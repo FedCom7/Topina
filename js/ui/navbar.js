@@ -12,7 +12,7 @@
 
 import { buildPlayerIndex, teamResults, playerResults, resultRow, teamLogoUrl, esc } from '../data/player-search-core.js?v=624';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { TEAMS } from '../sections/team.js?v=868';
+import { TEAMS } from '../sections/team.js?v=870';
 import { squadraPreferita, impostaSquadraPreferita } from '../utils/preferenze.js?v=1';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 

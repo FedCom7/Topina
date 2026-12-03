@@ -32813,6 +32813,13 @@ body.wr-open { overflow: hidden; }
     vertical-align: 1px;
 }
 .pm-ssn-row.is-bye { opacity: 0.5; }
+/* la giornata non ancora giocata: punti e statistiche sono la proiezione,
+   in blu e corsivo come `.proj-pts` nel resto del sito */
+.pm-ssn-row.is-proj .pm-ssn-pts,
+.pm-ssn-row.is-proj .pm-ssn-st {
+    color: var(--accent-blue);
+    font-style: italic;
+}
 /* giornata in cui la squadra ha giocato e lui no (infortunio, inattivo):
    l'avversario c'e', i punti no, e la targhetta lo dice — prima era "Bye" */
 .pm-ssn-row.is-dnp { opacity: 0.6; }

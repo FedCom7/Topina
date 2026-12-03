@@ -15,7 +15,7 @@
 
 import { getCareer, getPlayerAwards } from '../data/careers.js?v=644';
 import { getSeasonStats, getSeasonProjections, matchProjection, normName } from '../data/projections.js?v=637';
-import { TEAMS } from '../sections/team.js?v=868';
+import { TEAMS } from '../sections/team.js?v=870';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=674';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=856';
@@ -462,9 +462,17 @@ function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '
         const fuori = ora ? String(game.opponent || '').startsWith('@') : !!g?.isAway;
         const st = ora ? (game.stats || {}) : statsLega(g?.stats);
         const vuota = pts == null ? giornataVuota(w, partite, calendario, squadra) : null;
-        righe.push({ w, pts, avv, fuori, ora, live: ora && game?.gameState === 'in', st, vuota });
+        // prima del kickoff i punti della giornata in corso sono la PROIEZIONE
+        // (il Live la passa come punteggio, con `projected`): si mostra in blu
+        // come ovunque, e non entra in totale, media e migliore
+        const prevista = ora && !!game?.projected;
+        // le statistiche previste hanno i decimali ("FG 2.05/2.29"): una cifra basta
+        const stRiga = prevista
+            ? Object.fromEntries(Object.entries(st).map(([k, v]) => [k, Number.isFinite(+v) ? Math.round(v * 10) / 10 : v]))
+            : st;
+        righe.push({ w, pts, avv, fuori, ora, prevista, live: ora && game?.gameState === 'in', st: stRiga, vuota });
     }
-    const giocate = righe.filter(r => r.pts != null);
+    const giocate = righe.filter(r => r.pts != null && !r.prevista);
     const tot = giocate.reduce((a, r) => a + r.pts, 0);
     const media = giocate.length ? tot / giocate.length : 0;
     const migliore = giocate.reduce((a, r) => (!a || r.pts > a.pts ? r : a), null);
@@ -488,11 +496,11 @@ function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '
         </li>`;
     };
     const lista = righe.map(r => r.pts == null ? vuota(r) : `
-        <li class="pm-ssn-row${r.ora ? ' is-now' : ''}${r.live ? ' is-live' : ''}${migliore === r ? ' is-best' : ''}">
+        <li class="pm-ssn-row${r.ora ? ' is-now' : ''}${r.prevista ? ' is-proj' : ''}${r.live ? ' is-live' : ''}${migliore === r ? ' is-best' : ''}">
             <span class="pm-ssn-w">W${r.w}</span>
             <span class="pm-ssn-opp">${r.avv ? `${r.fuori ? '@' : 'vs'} ${r.avv}` : ''}</span>
             <span class="pm-ssn-st">${rigaStats(ruolo, r.st)}</span>
-            <b class="pm-ssn-pts">${r.pts.toFixed(1)}</b>
+            <b class="pm-ssn-pts"${r.prevista ? ' title="Projected"' : ''}>${r.pts.toFixed(1)}</b>
         </li>`).join('');
     return `
         <div class="pm-ssn-head">
@@ -502,7 +510,7 @@ function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '
         </div>
         <ol class="pm-ssn-list">${lista}</ol>
         <p class="pm-ssn-note">Fantasy points with the league's scoring${game?.week
-            ? ` · W${game.week} ${game.gameState === 'in' ? 'live ' : ''}from this game` : ''}.</p>`;
+            ? ` · W${game.week} ${game.projected ? 'projected, not in the totals' : `${game.gameState === 'in' ? 'live ' : ''}from this game`}` : ''}.</p>`;
 }
 
 /**
