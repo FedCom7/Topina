@@ -1,6 +1,6 @@
 {
  "season": 2026,
- "generatedAt": "2026-12-03T10:49:37.092Z",
+ "generatedAt": "2026-12-04T17:32:27.770Z",
  "weeks": 18,
  "scheduleOnly": false,
  "teams": {
@@ -48,7 +48,7 @@
     "QB": {
      "pgLeague": 11.3,
      "pgHalf": 12.2,
-     "rank": 31
+     "rank": 30
     },
     "RB": {
      "pgLeague": 20.1,
@@ -58,7 +58,7 @@
     "WR": {
      "pgLeague": 21.8,
      "pgHalf": 17.2,
-     "rank": 32
+     "rank": 31
     },
     "TE": {
      "pgLeague": 11.2,
@@ -85,7 +85,7 @@
      "playsPg": 13,
      "ydsPerPlay": 17,
      "rzPlaysPg": 20,
-     "passTd": 12,
+     "passTd": 13,
      "rushTd": 20,
      "turnovers": 26,
      "sacksAllowed": 21,
@@ -273,7 +273,7 @@
     "offense": {
      "ppg": 14,
      "totYdsPg": 12,
-     "passYdsPg": 14,
+     "passYdsPg": 13,
      "rushYdsPg": 12,
      "playsPg": 20,
      "ydsPerPlay": 7,
@@ -465,7 +465,7 @@
    "ranks": {
     "offense": {
      "ppg": 4,
-     "totYdsPg": 4,
+     "totYdsPg": 3,
      "passYdsPg": 8,
      "rushYdsPg": 7,
      "playsPg": 27,
@@ -475,7 +475,7 @@
      "rushTd": 5,
      "turnovers": 9,
      "sacksAllowed": 2,
-     "passInt": 7
+     "passInt": 6
     },
     "defense": {
      "papg": 9,
@@ -488,7 +488,7 @@
      "defTds": 1,
      "takeaways": 5,
      "passDefended": 23,
-     "tacklesForLoss": 21,
+     "tacklesForLoss": 22,
      "qbHits": 9
     }
    },
@@ -584,43 +584,43 @@
    ]
   },
   "LAR": {
-   "games": 11,
+   "games": 12,
    "record": {
     "w": 8,
-    "l": 3,
+    "l": 4,
     "t": 0
    },
    "offense": {
-    "ppg": 24.9,
-    "totYdsPg": 395.2,
-    "passYdsPg": 252.4,
-    "rushYdsPg": 142.8,
-    "playsPg": 68.1,
-    "ydsPerPlay": 5.8,
+    "ppg": 23.7,
+    "totYdsPg": 384.1,
+    "passYdsPg": 241.8,
+    "rushYdsPg": 142.3,
+    "playsPg": 66.8,
+    "ydsPerPlay": 5.75,
     "passRate": 0.54,
-    "rzPlaysPg": 10.5,
+    "rzPlaysPg": 9.9,
     "turnovers": 16,
-    "sacksAllowed": 16,
-    "passTd": 19,
+    "sacksAllowed": 19,
+    "passTd": 20,
     "rushTd": 14,
     "passInt": 11,
-    "snapsPg": 71.6
+    "snapsPg": 70.1
    },
    "defense": {
     "papg": 17.6,
-    "totYdsAllowedPg": 280.8,
-    "passYdsAllowedPg": 197.7,
-    "rushYdsAllowedPg": 93,
+    "totYdsAllowedPg": 290.7,
+    "passYdsAllowedPg": 207.5,
+    "rushYdsAllowedPg": 92.3,
     "sacks": 22,
-    "interceptions": 11,
+    "interceptions": 13,
     "fumblesForced": 13,
     "fumbleRecoveries": 4,
     "defTds": 0,
     "safeties": 0,
-    "takeaways": 15,
-    "passDefended": 62,
-    "tacklesForLoss": 48,
-    "qbHits": 48,
+    "takeaways": 17,
+    "passDefended": 68,
+    "tacklesForLoss": 51,
+    "qbHits": 49,
     "blockedKicks": 0
    },
    "fpa": {
@@ -630,17 +630,17 @@
      "rank": 25
     },
     "RB": {
-     "pgLeague": 17.1,
-     "pgHalf": 14.7,
-     "rank": 32
+     "pgLeague": 17.8,
+     "pgHalf": 15.3,
+     "rank": 31
     },
     "WR": {
-     "pgLeague": 26.2,
-     "pgHalf": 21.8,
-     "rank": 30
+     "pgLeague": 27.1,
+     "pgHalf": 22.5,
+     "rank": 28
     },
     "TE": {
-     "pgLeague": 10.1,
+     "pgLeague": 10.2,
      "pgHalf": 7.6,
      "rank": 27
     },
@@ -650,38 +650,38 @@
      "rank": 12
     },
     "DEF": {
-     "pgLeague": 4.8,
-     "pgHalf": 5.6,
+     "pgLeague": 5,
+     "pgHalf": 5.8,
      "rank": 23
     }
    },
    "ranks": {
     "offense": {
-     "ppg": 11,
-     "totYdsPg": 3,
-     "passYdsPg": 11,
-     "rushYdsPg": 3,
+     "ppg": 12,
+     "totYdsPg": 8,
+     "passYdsPg": 14,
+     "rushYdsPg": 5,
      "playsPg": 2,
-     "ydsPerPlay": 11,
-     "rzPlaysPg": 7,
-     "passTd": 13,
+     "ydsPerPlay": 13,
+     "rzPlaysPg": 9,
+     "passTd": 11,
      "rushTd": 8,
      "turnovers": 19,
-     "sacksAllowed": 4,
+     "sacksAllowed": 6,
      "passInt": 25
     },
     "defense": {
      "papg": 5,
-     "totYdsAllowedPg": 2,
-     "passYdsAllowedPg": 3,
-     "rushYdsAllowedPg": 7,
-     "sacks": 22,
-     "interceptions": 5,
+     "totYdsAllowedPg": 3,
+     "passYdsAllowedPg": 6,
+     "rushYdsAllowedPg": 5,
+     "sacks": 23,
+     "interceptions": 3,
      "fumblesForced": 2,
      "defTds": 17,
-     "takeaways": 8,
-     "passDefended": 4,
-     "tacklesForLoss": 22,
+     "takeaways": 6,
+     "passDefended": 2,
+     "tacklesForLoss": 19,
      "qbHits": 31
     }
    },
@@ -773,6 +773,14 @@
      "pa": 13,
      "pf": 26,
      "result": "W"
+    },
+    {
+     "week": 13,
+     "opp": "KC",
+     "home": false,
+     "pa": 17,
+     "pf": 10,
+     "result": "L"
     }
    ]
   },
@@ -850,11 +858,11 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 12,
+     "ppg": 11,
      "totYdsPg": 24,
-     "passYdsPg": 12,
+     "passYdsPg": 11,
      "rushYdsPg": 31,
-     "playsPg": 18,
+     "playsPg": 19,
      "ydsPerPlay": 23,
      "rzPlaysPg": 14,
      "passTd": 4,
@@ -872,7 +880,7 @@
      "interceptions": 19,
      "fumblesForced": 1,
      "defTds": 18,
-     "takeaways": 6,
+     "takeaways": 7,
      "passDefended": 28,
      "tacklesForLoss": 24,
      "qbHits": 13
@@ -1031,7 +1039,7 @@
     "WR": {
      "pgLeague": 26.8,
      "pgHalf": 22,
-     "rank": 28
+     "rank": 29
     },
     "TE": {
      "pgLeague": 15,
@@ -1075,7 +1083,7 @@
      "defTds": 7,
      "takeaways": 21,
      "passDefended": 32,
-     "tacklesForLoss": 19,
+     "tacklesForLoss": 20,
      "qbHits": 28
     }
    },
@@ -1250,7 +1258,7 @@
      "rushYdsPg": 24,
      "playsPg": 10,
      "ydsPerPlay": 31,
-     "rzPlaysPg": 8,
+     "rzPlaysPg": 7,
      "passTd": 16,
      "rushTd": 31,
      "turnovers": 20,
@@ -1262,7 +1270,7 @@
      "totYdsAllowedPg": 22,
      "passYdsAllowedPg": 14,
      "rushYdsAllowedPg": 25,
-     "sacks": 21,
+     "sacks": 22,
      "interceptions": 25,
      "fumblesForced": 20,
      "defTds": 19,
@@ -1448,8 +1456,8 @@
      "ppg": 31,
      "totYdsPg": 25,
      "passYdsPg": 29,
-     "rushYdsPg": 10,
-     "playsPg": 17,
+     "rushYdsPg": 9,
+     "playsPg": 18,
      "ydsPerPlay": 25,
      "rzPlaysPg": 24,
      "passTd": 29,
@@ -1649,14 +1657,14 @@
      "rushTd": 17,
      "turnovers": 17,
      "sacksAllowed": 8,
-     "passInt": 8
+     "passInt": 7
     },
     "defense": {
      "papg": 32,
      "totYdsAllowedPg": 32,
      "passYdsAllowedPg": 32,
      "rushYdsAllowedPg": 21,
-     "sacks": 23,
+     "sacks": 24,
      "interceptions": 12,
      "fumblesForced": 32,
      "defTds": 21,
@@ -1855,7 +1863,7 @@
      "defTds": 22,
      "takeaways": 17,
      "passDefended": 25,
-     "tacklesForLoss": 11,
+     "tacklesForLoss": 12,
      "qbHits": 15
     }
    },
@@ -2034,7 +2042,7 @@
     "offense": {
      "ppg": 29,
      "totYdsPg": 20,
-     "passYdsPg": 13,
+     "passYdsPg": 12,
      "rushYdsPg": 25,
      "playsPg": 14,
      "ydsPerPlay": 18,
@@ -2200,7 +2208,7 @@
     "RB": {
      "pgLeague": 17.4,
      "pgHalf": 14.8,
-     "rank": 31
+     "rank": 32
     },
     "WR": {
      "pgLeague": 33.1,
@@ -2215,7 +2223,7 @@
     "K": {
      "pgLeague": 7.7,
      "pgHalf": 8.1,
-     "rank": 21
+     "rank": 20
     },
     "DEF": {
      "pgLeague": 2.1,
@@ -2234,20 +2242,20 @@
      "rzPlaysPg": 4,
      "passTd": 6,
      "rushTd": 11,
-     "turnovers": 3,
-     "sacksAllowed": 5,
+     "turnovers": 2,
+     "sacksAllowed": 4,
      "passInt": 11
     },
     "defense": {
      "papg": 4,
      "totYdsAllowedPg": 8,
      "passYdsAllowedPg": 12,
-     "rushYdsAllowedPg": 6,
+     "rushYdsAllowedPg": 7,
      "sacks": 28,
-     "interceptions": 4,
+     "interceptions": 5,
      "fumblesForced": 29,
      "defTds": 8,
-     "takeaways": 7,
+     "takeaways": 8,
      "passDefended": 12,
      "tacklesForLoss": 30,
      "qbHits": 18
@@ -2442,7 +2450,7 @@
      "defTds": 24,
      "takeaways": 1,
      "passDefended": 11,
-     "tacklesForLoss": 7,
+     "tacklesForLoss": 8,
      "qbHits": 11
     }
    },
@@ -2591,7 +2599,7 @@
     "WR": {
      "pgLeague": 26.7,
      "pgHalf": 21.6,
-     "rank": 29
+     "rank": 30
     },
     "TE": {
      "pgLeague": 9.6,
@@ -2626,11 +2634,11 @@
     },
     "defense": {
      "papg": 1,
-     "totYdsAllowedPg": 3,
+     "totYdsAllowedPg": 2,
      "passYdsAllowedPg": 2,
      "rushYdsAllowedPg": 16,
      "sacks": 1,
-     "interceptions": 3,
+     "interceptions": 4,
      "fumblesForced": 25,
      "defTds": 25,
      "takeaways": 2,
@@ -2794,7 +2802,7 @@
     "K": {
      "pgLeague": 7.8,
      "pgHalf": 7.6,
-     "rank": 20
+     "rank": 19
     },
     "DEF": {
      "pgLeague": 4.1,
@@ -2805,7 +2813,7 @@
    "ranks": {
     "offense": {
      "ppg": 2,
-     "totYdsPg": 8,
+     "totYdsPg": 7,
      "passYdsPg": 17,
      "rushYdsPg": 2,
      "playsPg": 7,
@@ -2821,8 +2829,8 @@
      "papg": 7,
      "totYdsAllowedPg": 7,
      "passYdsAllowedPg": 15,
-     "rushYdsAllowedPg": 5,
-     "sacks": 19,
+     "rushYdsAllowedPg": 6,
+     "sacks": 20,
      "interceptions": 20,
      "fumblesForced": 26,
      "defTds": 26,
@@ -3002,7 +3010,7 @@
      "passYdsPg": 5,
      "rushYdsPg": 26,
      "playsPg": 9,
-     "ydsPerPlay": 12,
+     "ydsPerPlay": 11,
      "rzPlaysPg": 21,
      "passTd": 5,
      "rushTd": 30,
@@ -3175,7 +3183,7 @@
     "TE": {
      "pgLeague": 15.4,
      "pgHalf": 12.6,
-     "rank": 6
+     "rank": 7
     },
     "K": {
      "pgLeague": 9.5,
@@ -3386,15 +3394,15 @@
      "ppg": 3,
      "totYdsPg": 1,
      "passYdsPg": 4,
-     "rushYdsPg": 5,
+     "rushYdsPg": 4,
      "playsPg": 6,
      "ydsPerPlay": 2,
      "rzPlaysPg": 2,
      "passTd": 10,
      "rushTd": 3,
-     "turnovers": 4,
+     "turnovers": 3,
      "sacksAllowed": 11,
-     "passInt": 6
+     "passInt": 5
     },
     "defense": {
      "papg": 18,
@@ -3407,7 +3415,7 @@
      "defTds": 28,
      "takeaways": 25,
      "passDefended": 14,
-     "tacklesForLoss": 9,
+     "tacklesForLoss": 10,
      "qbHits": 5
     }
    },
@@ -3594,7 +3602,7 @@
      "totYdsAllowedPg": 27,
      "passYdsAllowedPg": 24,
      "rushYdsAllowedPg": 24,
-     "sacks": 20,
+     "sacks": 21,
      "interceptions": 30,
      "fumblesForced": 12,
      "defTds": 29,
@@ -3778,7 +3786,7 @@
      "rzPlaysPg": 27,
      "passTd": 18,
      "rushTd": 24,
-     "turnovers": 5,
+     "turnovers": 4,
      "sacksAllowed": 12,
      "passInt": 4
     },
@@ -3787,13 +3795,13 @@
      "totYdsAllowedPg": 21,
      "passYdsAllowedPg": 29,
      "rushYdsAllowedPg": 10,
-     "sacks": 24,
+     "sacks": 25,
      "interceptions": 8,
      "fumblesForced": 9,
      "defTds": 3,
      "takeaways": 3,
      "passDefended": 18,
-     "tacklesForLoss": 20,
+     "tacklesForLoss": 21,
      "qbHits": 10
     }
    },
@@ -3985,7 +3993,7 @@
      "fumblesForced": 30,
      "defTds": 10,
      "takeaways": 13,
-     "passDefended": 3,
+     "passDefended": 5,
      "tacklesForLoss": 29,
      "qbHits": 29
     }
@@ -4150,13 +4158,13 @@
     "DEF": {
      "pgLeague": 2.4,
      "pgHalf": 3.8,
-     "rank": 29
+     "rank": 30
     }
    },
    "ranks": {
     "offense": {
      "ppg": 1,
-     "totYdsPg": 6,
+     "totYdsPg": 5,
      "passYdsPg": 2,
      "rushYdsPg": 19,
      "playsPg": 4,
@@ -4165,7 +4173,7 @@
      "passTd": 2,
      "rushTd": 4,
      "turnovers": 11,
-     "sacksAllowed": 6,
+     "sacksAllowed": 5,
      "passInt": 13
     },
     "defense": {
@@ -4179,7 +4187,7 @@
      "defTds": 30,
      "takeaways": 26,
      "passDefended": 26,
-     "tacklesForLoss": 10,
+     "tacklesForLoss": 11,
      "qbHits": 16
     }
    },
@@ -4359,9 +4367,9 @@
      "ppg": 7,
      "totYdsPg": 2,
      "passYdsPg": 10,
-     "rushYdsPg": 4,
+     "rushYdsPg": 3,
      "playsPg": 1,
-     "ydsPerPlay": 13,
+     "ydsPerPlay": 12,
      "rzPlaysPg": 1,
      "passTd": 21,
      "rushTd": 2,
@@ -4380,7 +4388,7 @@
      "defTds": 11,
      "takeaways": 18,
      "passDefended": 24,
-     "tacklesForLoss": 8,
+     "tacklesForLoss": 9,
      "qbHits": 20
     }
    },
@@ -4550,13 +4558,13 @@
    "ranks": {
     "offense": {
      "ppg": 8,
-     "totYdsPg": 7,
+     "totYdsPg": 6,
      "passYdsPg": 6,
      "rushYdsPg": 15,
      "playsPg": 5,
      "ydsPerPlay": 9,
      "rzPlaysPg": 6,
-     "passTd": 11,
+     "passTd": 12,
      "rushTd": 9,
      "turnovers": 18,
      "sacksAllowed": 27,
@@ -4567,7 +4575,7 @@
      "totYdsAllowedPg": 26,
      "passYdsAllowedPg": 11,
      "rushYdsAllowedPg": 27,
-     "sacks": 25,
+     "sacks": 26,
      "interceptions": 14,
      "fumblesForced": 16,
      "defTds": 12,
@@ -4765,9 +4773,9 @@
      "fumblesForced": 17,
      "defTds": 13,
      "takeaways": 31,
-     "passDefended": 5,
+     "passDefended": 6,
      "tacklesForLoss": 31,
-     "qbHits": 21
+     "qbHits": 22
     }
    },
    "schedule": [
@@ -5148,14 +5156,14 @@
      "totYdsPg": 23,
      "passYdsPg": 22,
      "rushYdsPg": 16,
-     "playsPg": 16,
+     "playsPg": 17,
      "ydsPerPlay": 21,
      "rzPlaysPg": 30,
      "passTd": 15,
      "rushTd": 32,
-     "turnovers": 6,
+     "turnovers": 5,
      "sacksAllowed": 24,
-     "passInt": 9
+     "passInt": 8
     },
     "defense": {
      "papg": 6,
@@ -5167,9 +5175,9 @@
      "fumblesForced": 5,
      "defTds": 2,
      "takeaways": 11,
-     "passDefended": 2,
+     "passDefended": 3,
      "tacklesForLoss": 3,
-     "qbHits": 22
+     "qbHits": 23
     }
    },
    "schedule": [
@@ -5345,7 +5353,7 @@
      "ydsPerPlay": 16,
      "rzPlaysPg": 17,
      "passTd": 27,
-     "rushTd": 12,
+     "rushTd": 13,
      "turnovers": 32,
      "sacksAllowed": 9,
      "passInt": 32
@@ -5355,7 +5363,7 @@
      "totYdsAllowedPg": 28,
      "passYdsAllowedPg": 25,
      "rushYdsAllowedPg": 17,
-     "sacks": 26,
+     "sacks": 27,
      "interceptions": 32,
      "fumblesForced": 10,
      "defTds": 14,
@@ -5536,7 +5544,7 @@
      "rushYdsPg": 1,
      "playsPg": 11,
      "ydsPerPlay": 22,
-     "rzPlaysPg": 10,
+     "rzPlaysPg": 8,
      "passTd": 30,
      "rushTd": 10,
      "turnovers": 22,
@@ -5734,7 +5742,7 @@
      "rushTd": 26,
      "turnovers": 8,
      "sacksAllowed": 7,
-     "passInt": 10
+     "passInt": 9
     },
     "defense": {
      "papg": 8,
@@ -5748,7 +5756,7 @@
      "takeaways": 19,
      "passDefended": 15,
      "tacklesForLoss": 14,
-     "qbHits": 23
+     "qbHits": 24
     }
    },
    "schedule": [
@@ -5924,7 +5932,7 @@
      "ydsPerPlay": 32,
      "rzPlaysPg": 23,
      "passTd": 24,
-     "rushTd": 13,
+     "rushTd": 14,
      "turnovers": 12,
      "sacksAllowed": 3,
      "passInt": 16
@@ -5939,7 +5947,7 @@
      "fumblesForced": 18,
      "defTds": 5,
      "takeaways": 14,
-     "passDefended": 6,
+     "passDefended": 7,
      "tacklesForLoss": 13,
      "qbHits": 1
     }
@@ -6036,105 +6044,105 @@
    ]
   },
   "KC": {
-   "games": 11,
+   "games": 12,
    "record": {
-    "w": 8,
+    "w": 9,
     "l": 3,
     "t": 0
    },
    "offense": {
-    "ppg": 25.5,
-    "totYdsPg": 389.5,
-    "passYdsPg": 262.1,
-    "rushYdsPg": 127.4,
-    "playsPg": 61.2,
-    "ydsPerPlay": 6.37,
+    "ppg": 24.8,
+    "totYdsPg": 390.3,
+    "passYdsPg": 266.5,
+    "rushYdsPg": 123.8,
+    "playsPg": 61.8,
+    "ydsPerPlay": 6.31,
     "passRate": 0.56,
-    "rzPlaysPg": 10.1,
-    "turnovers": 7,
+    "rzPlaysPg": 9.8,
+    "turnovers": 9,
     "sacksAllowed": 14,
     "passTd": 22,
-    "rushTd": 12,
-    "passInt": 4,
-    "snapsPg": 63.6
+    "rushTd": 13,
+    "passInt": 6,
+    "snapsPg": 64.7
    },
    "defense": {
-    "papg": 16,
-    "totYdsAllowedPg": 297.1,
-    "passYdsAllowedPg": 207.8,
-    "rushYdsAllowedPg": 101.9,
-    "sacks": 22,
+    "papg": 15.5,
+    "totYdsAllowedPg": 292.2,
+    "passYdsAllowedPg": 201,
+    "rushYdsAllowedPg": 104.8,
+    "sacks": 25,
     "interceptions": 9,
     "fumblesForced": 7,
     "fumbleRecoveries": 5,
     "defTds": 0,
     "safeties": 0,
     "takeaways": 14,
-    "passDefended": 62,
-    "tacklesForLoss": 57,
-    "qbHits": 56,
+    "passDefended": 65,
+    "tacklesForLoss": 63,
+    "qbHits": 63,
     "blockedKicks": 0
    },
    "fpa": {
     "QB": {
-     "pgLeague": 11.4,
-     "pgHalf": 12.2,
-     "rank": 30
+     "pgLeague": 11.3,
+     "pgHalf": 12.1,
+     "rank": 31
     },
     "RB": {
-     "pgLeague": 18.8,
-     "pgHalf": 16.7,
+     "pgLeague": 18.6,
+     "pgHalf": 16.5,
      "rank": 30
     },
     "WR": {
-     "pgLeague": 22.9,
-     "pgHalf": 18.3,
-     "rank": 31
+     "pgLeague": 21.8,
+     "pgHalf": 17.3,
+     "rank": 32
     },
     "TE": {
-     "pgLeague": 15.1,
-     "pgHalf": 11.9,
-     "rank": 7
+     "pgLeague": 15.6,
+     "pgHalf": 12.3,
+     "rank": 6
     },
     "K": {
-     "pgLeague": 8,
-     "pgHalf": 8.6,
-     "rank": 19
+     "pgLeague": 7.7,
+     "pgHalf": 8.2,
+     "rank": 21
     },
     "DEF": {
-     "pgLeague": 2.3,
-     "pgHalf": 2.9,
-     "rank": 30
+     "pgLeague": 2.5,
+     "pgHalf": 3.1,
+     "rank": 29
     }
    },
    "ranks": {
     "offense": {
      "ppg": 10,
-     "totYdsPg": 5,
+     "totYdsPg": 4,
      "passYdsPg": 7,
-     "rushYdsPg": 9,
-     "playsPg": 19,
+     "rushYdsPg": 10,
+     "playsPg": 16,
      "ydsPerPlay": 3,
-     "rzPlaysPg": 9,
+     "rzPlaysPg": 10,
      "passTd": 7,
-     "rushTd": 14,
-     "turnovers": 2,
+     "rushTd": 12,
+     "turnovers": 6,
      "sacksAllowed": 1,
-     "passInt": 5
+     "passInt": 10
     },
     "defense": {
      "papg": 2,
      "totYdsAllowedPg": 4,
-     "passYdsAllowedPg": 6,
+     "passYdsAllowedPg": 3,
      "rushYdsAllowedPg": 11,
-     "sacks": 27,
+     "sacks": 19,
      "interceptions": 17,
      "fumblesForced": 22,
      "defTds": 32,
      "takeaways": 15,
-     "passDefended": 7,
-     "tacklesForLoss": 12,
-     "qbHits": 24
+     "passDefended": 4,
+     "tacklesForLoss": 7,
+     "qbHits": 21
     }
    },
    "schedule": [
@@ -6225,6 +6233,14 @@
      "pa": 13,
      "pf": 10,
      "result": "L"
+    },
+    {
+     "week": 13,
+     "opp": "LAR",
+     "home": false,
+     "pa": 10,
+     "pf": 17,
+     "result": "W"
     }
    ]
   }
