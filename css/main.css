@@ -11218,6 +11218,63 @@ a.mc-wv-p:hover .mc-wv-name {
     font-size: 0.72rem;
 }
 
+/* --- Tooltip ricco dei grafici (js/ui/tooltip-ricco.js) ---
+   Una card che segue il puntatore al posto del riquadro grigio del browser.
+   Fixed e appesa al body: nessun overflow dei contenitori la taglia. */
+.tt-card {
+    position: fixed;
+    z-index: 5000;
+    pointer-events: none;
+    min-width: 180px;
+    max-width: 300px;
+    padding: 11px 13px 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border-card);
+    background: color-mix(in srgb, var(--surface-card) 88%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    line-height: 1.35;
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+    transition: opacity .12s ease, transform .12s ease;
+}
+.tt-card.is-on { opacity: 1; transform: none; }
+:root[data-theme="light"] .tt-card { box-shadow: 0 14px 36px rgba(20, 18, 14, 0.16); }
+@media (prefers-reduced-motion: reduce) { .tt-card { transition: none; } }
+.tt-eyebrow {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 3px;
+    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-muted);
+}
+.tt-eyebrow i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.tt-title { font-weight: 700; font-size: 0.86rem; color: var(--text-primary); }
+.tt-big {
+    display: flex; align-items: baseline; gap: 7px; margin: 4px 0 2px;
+    font: 800 1.45rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; color: var(--text-primary);
+}
+.tt-big small { font: 500 0.7rem var(--font-body); color: var(--text-muted); }
+.tt-good { color: var(--accent-green) !important; }
+.tt-bad { color: var(--accent-red) !important; }
+.tt-pls { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.tt-pl { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 9px; }
+.tt-img, .tt-logo { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--bg-glass); }
+.tt-logo { border-radius: 0; object-fit: contain; background: none; }
+.tt-pl-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 5px; min-width: 0; }
+.tt-pl-who em { flex-basis: 100%; font-style: normal; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.tt-pl-who b { color: var(--text-primary); font-size: 0.82rem; }
+.tt-pl-who small { font-size: 0.62rem; font-weight: 700; }
+.tt-pl-who i { flex-basis: 100%; font-style: normal; font-size: 0.7rem; color: var(--text-muted); }
+.tt-pl strong { font-size: 0.86rem; color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tt-rows { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle); }
+.tt-row { display: flex; justify-content: space-between; gap: 14px; }
+.tt-row b { color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; }
+.tt-foot { margin-top: 5px; font-size: 0.72rem; color: var(--text-muted); }
+/* l'elemento sotto il puntatore si accende */
+circle.tt-on { stroke: var(--text-primary) !important; stroke-width: 2.5 !important; }
+td.tt-on { outline: 2px solid var(--text-primary); outline-offset: -2px; }
+
 /* --- League view: rankings --- */
 /* I pannelli hanno un bordo loro: il passo largo di prima serviva a separare
    blocchi senza contorno, ora basta il gap di Stats. */
@@ -11320,6 +11377,220 @@ a.mc-wv-p:hover .mc-wv-name {
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--text-muted);
+}
+
+.an-luck-kpi b small {
+    font-size: 0.6em;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+/* ── Contro le proiezioni (dal 2026) ──────────────────────────────────────
+   Le scelte di formazione contro ESPN e le partite con la probabilita' di
+   prima del via. Righe a griglia: settimana, due nomi (o la sfida), numero
+   a destra in cifre tabulari. Il colore dice l'esito, mai l'identita'. */
+.an-pj-calls,
+.an-pj-games {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 8px 0 14px;
+}
+
+.an-pj-call,
+.an-pj-game {
+    display: grid;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--border-card);
+    border-radius: 6px;
+    font-size: 0.85rem;
+}
+
+.an-pj-call { grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr) 64px; }
+.an-pj-game { grid-template-columns: 38px minmax(0, 1fr) 150px 120px; }
+
+.an-pj-call.is-good,
+.an-pj-game--w { border-left-color: var(--accent-green); }
+.an-pj-call.is-bad,
+.an-pj-game--l { border-left-color: var(--accent-red); }
+.an-pj-call.is-empty { border-left-color: var(--text-muted); border-left-style: dashed; }
+
+.an-pj-wk {
+    font-weight: 800;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.an-pj-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+    min-width: 0;
+}
+
+.an-pj-who em {
+    font-style: normal;
+    font-size: 0.66rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    flex-basis: 100%;
+}
+
+.an-pj-who small {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.an-pj-delta,
+.an-pj-score {
+    text-align: right;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.an-pj-call.is-good .an-pj-delta { color: var(--accent-green); }
+.an-pj-call.is-bad .an-pj-delta,
+.an-pj-call.is-empty .an-pj-delta { color: var(--accent-red); }
+
+.an-pj-match { min-width: 0; }
+
+.an-pj-tag {
+    font-style: normal;
+    font-size: 0.64rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 1px 6px;
+    margin-left: 4px;
+    border-radius: 4px;
+    color: var(--accent-amber);
+    border: 1px solid currentColor;
+    white-space: nowrap;
+}
+
+.an-pj-prob {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+}
+
+.an-pj-meter {
+    flex: 1;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--border-subtle);
+    overflow: hidden;
+}
+
+.an-pj-meter i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--an-tinta, var(--accent-red));
+}
+
+/* start/sit: una riga per allenatore, un pallino per scelta */
+.an-pj-sc { stroke: var(--bg-primary); stroke-width: 1.5; }
+.an-pj-sc--good { fill: var(--accent-green); }
+.an-pj-sc--bad { fill: var(--accent-red); }
+.an-pj-sc--empty { fill: transparent; stroke: var(--accent-red); stroke-width: 2; stroke-dasharray: 3 2; }
+.an-pj-sc:hover { stroke: var(--text-primary); stroke-width: 2; }
+.an-pj-sc-team { font-size: 14px; font-weight: 700; fill: var(--text-primary); }
+.an-pj-sc-net { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.an-legend-key.an-pj-sck { width: 10px; height: 10px; border-radius: 50%; }
+.an-pj-sck--good { background: var(--accent-green); }
+.an-pj-sck--bad { background: var(--accent-red); }
+.an-pj-sck--empty { background: transparent; border: 2px dashed var(--accent-red); box-sizing: border-box; }
+
+/* proiettato contro reale: squadra x giornata, divergente */
+.an-pj-heat {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 2px;
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+}
+.an-pj-heat th {
+    padding: 4px 6px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    text-align: center;
+    white-space: nowrap;
+}
+.an-pj-heat tbody th {
+    text-align: left;
+    font-size: 0.78rem;
+    letter-spacing: 0;
+    color: var(--text-primary);
+}
+.an-pj-heat td {
+    min-width: 34px;
+    padding: 7px 4px;
+    border-radius: 4px;
+    text-align: center;
+    color: var(--text-primary);
+}
+.an-pj-heat td.is-none { background: var(--bg-glass); opacity: .45; }
+.an-pj-heat th.is-po { color: var(--accent-amber); }
+.an-pj-heat-po th { padding: 0 4px; vertical-align: bottom; }
+.an-pj-graffa { display: block; width: 100%; height: 12px; }
+.an-pj-graffa-lbl {
+    display: block; margin-bottom: 2px; text-align: center;
+    font-size: 0.58rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-amber);
+}
+.an-pj-wk.is-po { color: var(--accent-amber); }
+
+/* tab squadra: tutti i titolari contro le proiezioni */
+.an-pj-tbl { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.an-pj-tbl th, .an-pj-tbl td { padding: 7px 8px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border-subtle); }
+.an-pj-tbl thead th {
+    font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted);
+}
+.an-pj-tbl thead th:first-child, .an-pj-tbl tbody th { text-align: left; }
+.an-pj-tbl tbody th { font-weight: 600; color: var(--text-primary); }
+.an-pj-tbl td { color: var(--text-secondary); }
+.an-pj-tbl td b { color: var(--text-primary); }
+.an-pj-tbl tbody tr:hover { background: var(--bg-glass); }
+.an-pj-tbl-who { display: inline-flex; align-items: center; gap: 8px; }
+.an-pj-tbl-img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg-glass); }
+.an-pj-tbl-bar { width: 26%; min-width: 120px; }
+.an-pj-tbl-track { position: relative; display: block; height: 8px; }
+.an-pj-tbl-track::before {
+    content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; border-left: 1px dashed var(--text-muted); opacity: .6;
+}
+.an-pj-tbl-track i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.an-pj-tbl-track i.is-good { background: var(--accent-green); border-radius: 0 4px 4px 0; }
+.an-pj-tbl-track i.is-bad { background: var(--accent-red); border-radius: 4px 0 0 4px; }
+.an-pj-tbl-d { font-weight: 700; }
+.an-pj-tbl-d.is-good { color: var(--accent-green); }
+.an-pj-tbl-d.is-bad { color: var(--accent-red); }
+.an-pj-heat td.an-pj-heat-tot { font-weight: 700; min-width: 48px; }
+
+/* favoriti: le partite sull'asse della probabilita' */
+.an-pj-coin { fill: var(--bg-glass); }
+.an-pj-dot { fill: var(--text-muted); stroke: var(--bg-primary); stroke-width: 2; }
+.an-pj-dot--upset { fill: var(--accent-amber); }
+.an-pj-dot-lbl { font-size: 8px; font-weight: 800; fill: #111; pointer-events: none; }
+.an-legend-key.an-pj-key { width: 10px; height: 10px; border-radius: 50%; background: var(--text-muted); }
+.an-legend-key.an-pj-key--upset { background: var(--accent-amber); }
+
+@media (max-width: 640px) {
+    .an-pj-call { grid-template-columns: 34px minmax(0, 1fr) 52px; }
+    .an-pj-call .an-pj-who + .an-pj-who { grid-column: 2; grid-row: 2; }
+    .an-pj-call .an-pj-delta { grid-column: 3; grid-row: 1 / span 2; }
+    .an-pj-game { grid-template-columns: 34px minmax(0, 1fr) auto; }
+    .an-pj-game .an-pj-prob { grid-column: 2 / -1; grid-row: 2; }
 }
 
 .an-luck-good b {
@@ -14328,6 +14599,9 @@ div.gb-out-player:last-of-type .gb-out-meta {
 .pp-wf-lbl--down { fill: var(--accent-red, #ff453a); }
 .pp-wf-lbl--actual { fill: var(--accent-amber, #f0b429); }
 .pp-wf-xlbl { fill: var(--text-muted); font-size: 9.5px; font-family: var(--font-body); }
+.pp-wf-xlbl--extra { fill: var(--accent-amber); font-weight: 700; }
+.pp-wf-graffa { stroke: var(--accent-amber); stroke-width: 1.6; }
+.pp-wf-graffa-lbl { fill: var(--accent-amber); font-size: 9px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; font-family: var(--font-body); }
 .pp-wf-lg-up { color: var(--accent-green, #30d158); }
 .pp-wf-lg-down { color: var(--accent-red, #ff453a); }
 
@@ -34570,6 +34844,109 @@ body.du-lock { overflow: hidden; }
     .du-stack { height: 120px; }
 }
 .du-st-subn { flex-basis: 100%; color: var(--text-muted); font-size: 0.7rem; }
+
+/* ================================
+   OFFENSES (#offenses, sotto Players)
+   I ruoli sono colori (du-c1…c5, la palette validata di Depth Charts), le
+   squadre di lega sono loghi: due linguaggi diversi per due misure diverse.
+   ================================ */
+.of-blk { margin-top: 22px; }
+.of-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.of-row { border-radius: var(--radius-md); }
+.of-row.is-open { background: var(--bg-glass); }
+.of-main {
+    width: 100%; display: grid; align-items: center; gap: 10px;
+    grid-template-columns: 26px 124px minmax(0, 1fr) 82px minmax(190px, 250px) 14px;
+    padding: 6px 10px; border: 0; border-radius: var(--radius-md);
+    background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.of-main:hover, .of-main:focus-visible { background: var(--bg-glass); }
+.of-main:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
+.of-rk { font: 700 0.74rem/1 var(--font-body); color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.of-team { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.of-team b { font: 700 0.86rem/1 var(--font-display); color: var(--text-primary); }
+.of-team small { font-size: 0.7rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.of-logo { width: 24px; height: 24px; object-fit: contain; flex: none; }
+.of-bar { display: block; height: 14px; }
+.of-stack { display: flex; gap: 2px; height: 100%; min-width: 2px; }
+.of-seg { display: block; min-width: 2px; flex-basis: 0; }
+.of-seg:first-child { border-radius: 2px 0 0 2px; }
+.of-seg:last-child { border-radius: 0 4px 4px 0; }
+.of-seg:only-child { border-radius: 2px 4px 4px 2px; }
+.of-seg:hover { filter: brightness(1.25); outline: 1px solid var(--text-primary); }
+.of-seg--free { background: var(--text-muted); }
+.du-sw.of-seg--free { display: inline-block; }
+.of-val { text-align: right; font: 700 0.9rem/1 var(--font-body); color: var(--text-primary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.of-val small { font-weight: 400; font-size: 0.66rem; color: var(--text-muted); }
+.of-own { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.of-chip {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 0.72rem; color: var(--text-secondary); font-variant-numeric: tabular-nums;
+}
+.of-lg { width: 18px; height: 18px; object-fit: contain; }
+.of-chip--free { color: var(--text-muted); }
+.of-chev { color: var(--text-muted); transition: transform .2s var(--ease); }
+.of-row.is-open .of-chev { transform: rotate(90deg); }
+.of-det { padding: 2px 10px 12px 46px; }
+.of-tbl a { color: var(--text-primary); text-decoration: none; }
+.of-tbl a:hover { text-decoration: underline; }
+.of-det-note { margin: 8px 0 0; font-size: 0.74rem; color: var(--text-muted); }
+.of-det-note a { color: var(--text-primary); }
+
+/* le rose, per attacco */
+.of-rose { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.of-rosa {
+    padding: 12px 12px 10px; border-radius: var(--radius-md); background: var(--bg-glass);
+    border: 1px solid var(--border-subtle);
+}
+.of-rosa-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.of-rosa-logo { width: 34px; height: 34px; object-fit: contain; }
+.of-rosa-head span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.of-rosa-head b { font: 700 0.92rem/1.2 var(--font-display); color: var(--text-primary); }
+.of-rosa-head small { font-size: 0.7rem; color: var(--text-muted); }
+.of-ros { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.of-ro {
+    display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: start;
+    padding: 7px 0; border-top: 1px solid var(--border-subtle);
+}
+.of-ro[hidden] { display: none; }
+.of-ro .of-logo { margin-top: 1px; }
+.of-ro-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.of-ro-team { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.of-ro-team b { font-size: 0.82rem; color: var(--text-primary); }
+.of-ro-team small { font-size: 0.68rem; color: var(--text-muted); }
+.of-tag {
+    padding: 1px 6px; border-radius: 999px; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--accent-amber); background: color-mix(in srgb, var(--accent-amber) 15%, transparent);
+}
+.of-ro-pls { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 0.74rem; }
+.of-pl { color: var(--text-secondary); text-decoration: none; white-space: nowrap; }
+.of-pl:hover { color: var(--text-primary); }
+.of-pl .player-pos { font-size: 0.62rem; }
+.of-ro-pts { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.of-ro-pts b { font-size: 0.84rem; color: var(--text-primary); }
+.of-ro-pts small { font-size: 0.66rem; color: var(--text-muted); }
+.of-more {
+    margin: 8px 0 0; padding: 6px 12px; border: 1px solid var(--border-subtle); border-radius: 999px;
+    background: none; color: var(--text-secondary); font: 600 0.74rem var(--font-body); cursor: pointer;
+}
+.of-more:hover, .of-more:focus-visible { color: var(--text-primary); border-color: var(--text-muted); }
+
+@media (max-width: 720px) {
+    .of-main {
+        grid-template-columns: 22px minmax(0, 1fr) auto 12px;
+        grid-template-areas: "rk team val chev" "rk bar bar bar" "rk own own own";
+        row-gap: 6px; padding: 8px 6px;
+    }
+    .of-rk { grid-area: rk; align-self: start; padding-top: 6px; }
+    .of-team { grid-area: team; }
+    .of-bar { grid-area: bar; height: 10px; }
+    .of-val { grid-area: val; }
+    .of-own { grid-area: own; }
+    .of-chev { grid-area: chev; }
+    .of-det { padding: 2px 4px 12px; }
+    .of-rose { grid-template-columns: 1fr; }
+}
 
 /* Depth Charts — interruttore "Fantasy rosters": tinge le righe dei
    giocatori in una rosa di lega col colore `bright` della squadra (--own,

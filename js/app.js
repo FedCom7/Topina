@@ -1,41 +1,42 @@
 /**
  * Topina League — SPA Router & Init
  */
-import { initHome } from './sections/home.js?v=1119';
-import { initGameCenter } from './sections/game-center.js?v=870';
+import { initHome } from './sections/home.js?v=1125';
+import { initGameCenter } from './sections/game-center.js?v=876';
 
-import { initStandings, initPlayoffs } from './sections/standings.js?v=798';
-import { initDraft } from './sections/draft.js?v=835';
-import { initDraftGrades } from './sections/draftgrades.js?v=847';
-import { initProjections } from './sections/projections.js?v=648';
-import { initManagerDna } from './sections/managerdna.js?v=76';
-import { initManagerDnaTeam } from './sections/managerdna-team.js?v=843';
-import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=846';
-import { initPlayerPage } from './sections/player-page.js?v=1093';
-import { initNflTeamPage } from './sections/nfl-team-page.js?v=1148';
+import { initStandings, initPlayoffs } from './sections/standings.js?v=804';
+import { initDraft } from './sections/draft.js?v=841';
+import { initDraftGrades } from './sections/draftgrades.js?v=853';
+import { initProjections } from './sections/projections.js?v=654';
+import { initManagerDna } from './sections/managerdna.js?v=82';
+import { initManagerDnaTeam } from './sections/managerdna-team.js?v=849';
+import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=852';
+import { initPlayerPage } from './sections/player-page.js?v=1099';
+import { initNflTeamPage } from './sections/nfl-team-page.js?v=1154';
 import { initNflGames } from './sections/nfl-games.js?v=14';
 import { initNflTactics } from './sections/nfl-tactics.js?v=14';
 import { initPlayersSearch } from './sections/players-search.js?v=1014';
-import { initStats } from './sections/stats.js?v=947';
-import { initHistory } from './sections/history.js?v=781';
-import { initHonors } from './sections/honors.js?v=766';
-import { initAllPro } from './sections/allpro.js?v=779';
-import { initHallOfFame } from './sections/halloffame.js?v=793';
-import { initTeam } from './sections/team.js?v=870';
-import { initTeams } from './sections/teams.js?v=763';
-import { initGame } from './sections/game.js?v=852';
-import { initAnalysis } from './sections/analysis.js?v=920';
-import { initLeaders } from './sections/leaders.js?v=159';
-import { initWaivers } from './sections/waivers.js?v=152';
-import { initPlayerStats } from './sections/player-stats.js?v=41';
-import { initPlayerTrends } from './sections/player-trends.js?v=15';
-import { initDepthCharts } from './sections/depth-charts.js?v=4';
+import { initStats } from './sections/stats.js?v=953';
+import { initHistory } from './sections/history.js?v=787';
+import { initHonors } from './sections/honors.js?v=772';
+import { initAllPro } from './sections/allpro.js?v=785';
+import { initHallOfFame } from './sections/halloffame.js?v=799';
+import { initTeam } from './sections/team.js?v=876';
+import { initTeams } from './sections/teams.js?v=769';
+import { initGame } from './sections/game.js?v=858';
+import { initAnalysis } from './sections/analysis.js?v=926';
+import { initLeaders } from './sections/leaders.js?v=165';
+import { initWaivers } from './sections/waivers.js?v=158';
+import { initPlayerStats } from './sections/player-stats.js?v=47';
+import { initPlayerTrends } from './sections/player-trends.js?v=21';
+import { initDepthCharts } from './sections/depth-charts.js?v=10';
+import { initOffenses } from './sections/offenses.js?v=6';
 
-import { initMagazine } from './sections/magazine.js?v=815';
-import { initLive } from './sections/live.js?v=1175';
+import { initMagazine } from './sections/magazine.js?v=821';
+import { initLive } from './sections/live.js?v=1181';
 import { avviaNightRecap } from './sections/night-recap.js?v=51';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=13';
-import { initNavbar } from './ui/navbar.js?v=707';
+import { initNavbar } from './ui/navbar.js?v=713';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=11';
 import { tieni as tieniSipario, rilasciaQuandoPronta } from './ui/sipario.js?v=1';
@@ -54,6 +55,7 @@ const SECTIONS = {
     'playerstats': initPlayerStats,
     'trends': initPlayerTrends,
     'depth': initDepthCharts,
+    'offenses': initOffenses,
     'draft': initDraft,
     'draftgrades': initDraftGrades,
     'projections': initProjections,
@@ -82,6 +84,7 @@ const NAV_PARENT = {
     'playerstats': 'leaders',
     'trends': 'leaders',
     'depth': 'leaders',
+    'offenses': 'leaders',
     'stats': 'history',
 };
 

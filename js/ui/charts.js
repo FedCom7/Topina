@@ -166,35 +166,46 @@ export function dumbbell(rows, opts = {}) {
 /**
  * Waterfall: da zero al totale, un passo per voce.
  *
- * `steps`: [{ label, d, tip }] — `d` è il contributo, con segno.
- * `opts`: { totalLabel, fmt, width }
+ * `steps`: [{ label, d, tip, vuoto }] — `d` è il contributo, con segno.
+ *   `vuoto: true` = colonna senza dato (giornata non ancora giocata): resta il
+ *   suo posto sull'asse, senza barra, e il livello prosegue tratteggiato.
+ * `opts`: { totalLabel, fmt, width, barW, extra, extraLabel }
+ *   - `barW` tetto alla larghezza delle colonne (42 di base): con tante voci su
+ *     un grafico largo restano sottili;
+ *   - `extra`: colonne DOPO il totale, ognuna dallo zero e fuori dal conto
+ *     (stessa forma di `steps`). Servono ai playoff, che si mostrano ma non si
+ *     sommano alla stagione; `extraLabel` mette sopra di loro la graffa oro
+ *     della striscia del record in Analysis, con la sua scritta.
  *
  * Serve a rispondere a "come si è formato questo numero": ogni colonna dice
  * quanto ha aggiunto o tolto quella voce, e l'ultima è il risultato.
  */
 export function waterfall(steps, opts = {}) {
-    const passi = (steps || []).filter(s => s && Number.isFinite(num(s.d)));
-    if (!passi.length) return '';
+    const passi = (steps || []).filter(s => s && (s.vuoto || Number.isFinite(num(s.d))));
+    if (!passi.some(s => !s.vuoto)) return '';
+    const extra = (opts.extra || []).filter(s => s && (s.vuoto || Number.isFinite(num(s.d))));
 
     const fmt = opts.fmt || ((v) => (Math.round(v * 10) / 10).toFixed(1));
-    const cats = [...passi.map(s => s.label), opts.totalLabel || 'Total'];
+    const cats = [...passi.map(s => s.label), opts.totalLabel || 'Total', ...extra.map(s => s.label)];
     const n = cats.length;
     const W = opts.width || Math.max(360, 60 + n * 62);
-    const H = 236;
-    const M = { l: 42, r: 16, t: 26, b: 58 };
+    const conGraffa = extra.length && opts.extraLabel;
+    const H = 236 + (conGraffa ? 24 : 0);
+    const M = { l: 42, r: 16, t: conGraffa ? 50 : 26, b: 58 };
     const plotW = W - M.l - M.r, plotH = H - M.t - M.b;
 
     // il cammino tocca valori sopra e sotto lo zero: l'asse deve contenerli
     let cum = 0;
-    const cammino = passi.map(s => { cum += num(s.d); return cum; });
+    const cammino = passi.map(s => { if (!s.vuoto) cum += num(s.d); return cum; });
     const totale = cum;
-    const lo = Math.min(0, ...cammino);
-    const hi = Math.max(0, ...cammino);
+    const valoriExtra = extra.filter(s => !s.vuoto).map(s => num(s.d));
+    const lo = Math.min(0, ...cammino, ...valoriExtra);
+    const hi = Math.max(0, ...cammino, ...valoriExtra);
     const ticks = niceTicks(lo, hi);
     const yLo = ticks[0], yHi = ticks[ticks.length - 1];
     const span = (yHi - yLo) || 1;
     const y = (v) => M.t + (1 - (v - yLo) / span) * plotH;
-    const bw = Math.min(42, (plotW / n) * 0.62);
+    const bw = Math.min(opts.barW || 42, (plotW / n) * 0.62);
     const cx = (i) => M.l + (i + 0.5) * (plotW / n);
 
     const grid = ticks.map(v => `
@@ -203,32 +214,40 @@ export function waterfall(steps, opts = {}) {
     const zero = `<line x1="${M.l}" y1="${y(0).toFixed(1)}" x2="${M.l + plotW}" y2="${y(0).toFixed(1)}"
                         stroke="var(--text-muted)" stroke-width="1" opacity="0.5"/>`;
 
-    const parti = [];
-    let corrente = 0;
-    passi.forEach((s, i) => {
-        const d = num(s.d);
-        const da = corrente, a = corrente + d;
+    const colonna = (xi, da, a, s, cls) => {
+        const d = a - da;
         const su = d >= 0;
         const yTop = Math.min(y(da), y(a));
         const h = Math.max(1.5, Math.abs(y(da) - y(a)));
+        let out = `<rect x="${(xi - bw / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}"
+                          height="${h.toFixed(1)}" rx="2" class="pp-wf-step pp-wf-step--${su ? 'up' : 'down'}${cls}">
+            <title>${esc(s.tip || s.label)} — ${su ? '+' : ''}${fmt(d)}</title></rect>`;
+        if (Math.abs(d) > 0.05) {
+            out += `<text x="${xi.toFixed(1)}" y="${(yTop - 6).toFixed(1)}"
+                              class="pp-wf-lbl pp-wf-lbl--${su ? 'up' : 'down'}" text-anchor="middle">${su ? '+' : ''}${fmt(d)}</text>`;
+        }
+        return out;
+    };
+
+    const parti = [];
+    let corrente = 0;
+    passi.forEach((s, i) => {
+        const da = corrente, a = corrente + (s.vuoto ? 0 : num(s.d));
         const xi = cx(i);
+        // il tratteggio porta il livello da una colonna all'altra; su una
+        // colonna vuota la attraversa
         if (i > 0) {
             parti.push(`<line x1="${(cx(i - 1) + bw / 2).toFixed(1)}" y1="${y(da).toFixed(1)}"
-                              x2="${(xi - bw / 2).toFixed(1)}" y2="${y(da).toFixed(1)}" class="pp-wf-conn"/>`);
+                              x2="${(xi + (s.vuoto ? bw / 2 : -bw / 2)).toFixed(1)}" y2="${y(da).toFixed(1)}" class="pp-wf-conn"/>`);
         }
-        parti.push(`<rect x="${(xi - bw / 2).toFixed(1)}" y="${yTop.toFixed(1)}" width="${bw.toFixed(1)}"
-                          height="${h.toFixed(1)}" rx="2" class="pp-wf-step pp-wf-step--${su ? 'up' : 'down'}">
-            <title>${esc(s.tip || s.label)} — ${su ? '+' : ''}${fmt(d)}</title></rect>`);
-        if (Math.abs(d) > 0.05) {
-            parti.push(`<text x="${xi.toFixed(1)}" y="${(yTop - 6).toFixed(1)}"
-                              class="pp-wf-lbl pp-wf-lbl--${su ? 'up' : 'down'}" text-anchor="middle">${su ? '+' : ''}${fmt(d)}</text>`);
-        }
+        if (!s.vuoto) parti.push(colonna(xi, da, a, s, ''));
         corrente = a;
     });
 
-    const xt = cx(n - 1);
+    const it = passi.length;
+    const xt = cx(it);
     const yTot = Math.min(y(0), y(totale));
-    parti.push(`<line x1="${(cx(n - 2) + bw / 2).toFixed(1)}" y1="${y(totale).toFixed(1)}"
+    parti.push(`<line x1="${(cx(it - 1) + bw / 2).toFixed(1)}" y1="${y(totale).toFixed(1)}"
                       x2="${(xt - bw / 2).toFixed(1)}" y2="${y(totale).toFixed(1)}" class="pp-wf-conn"/>`);
     parti.push(`<rect x="${(xt - bw / 2).toFixed(1)}" y="${yTot.toFixed(1)}" width="${bw.toFixed(1)}"
                       height="${Math.max(1.5, Math.abs(y(0) - y(totale))).toFixed(1)}" rx="2" class="pp-wf-actual">
@@ -236,7 +255,20 @@ export function waterfall(steps, opts = {}) {
     parti.push(`<text x="${xt.toFixed(1)}" y="${(yTot - 6).toFixed(1)}" class="pp-wf-lbl pp-wf-lbl--actual"
                       text-anchor="middle">${totale >= 0 ? '+' : ''}${fmt(totale)}</text>`);
 
-    const xlabels = cats.map((c, i) => `<text x="${cx(i).toFixed(1)}" y="${H - M.b + 16}" class="pp-wf-xlbl"
+    // le colonne fuori conto: ognuna dallo zero
+    extra.forEach((s, k) => {
+        if (!s.vuoto) parti.push(colonna(cx(it + 1 + k), 0, num(s.d), s, ' pp-wf-step--extra'));
+    });
+    if (conGraffa) {
+        const passoX = plotW / n;
+        const x1 = cx(it + 1) - passoX / 2 + 4, x2 = cx(n - 1) + passoX / 2 - 4, mx = (x1 + x2) / 2;
+        const b = M.t - 14;
+        parti.push(`<path d="M${x1.toFixed(1)},${b} Q${x1.toFixed(1)},${b - 5} ${(x1 + 5).toFixed(1)},${b - 5} L${(mx - 5).toFixed(1)},${b - 5} Q${mx.toFixed(1)},${b - 5} ${mx.toFixed(1)},${b - 10} Q${mx.toFixed(1)},${b - 5} ${(mx + 5).toFixed(1)},${b - 5} L${(x2 - 5).toFixed(1)},${b - 5} Q${x2.toFixed(1)},${b - 5} ${x2.toFixed(1)},${b}"
+                          fill="none" class="pp-wf-graffa"/>
+            <text x="${mx.toFixed(1)}" y="${b - 14}" class="pp-wf-graffa-lbl" text-anchor="middle">${esc(opts.extraLabel)}</text>`);
+    }
+
+    const xlabels = cats.map((c, i) => `<text x="${cx(i).toFixed(1)}" y="${H - M.b + 16}" class="pp-wf-xlbl${i > it ? ' pp-wf-xlbl--extra' : ''}"
         text-anchor="end" transform="rotate(-32 ${cx(i).toFixed(1)} ${H - M.b + 16})">${esc(c)}</text>`).join('');
 
     return `<div class="an-scroll"><svg viewBox="0 0 ${W} ${H}" class="an-svg an-svg--wide">${grid}${zero}${parti.join('')}${xlabels}</svg></div>`;
@@ -393,7 +425,9 @@ export function multiLine(series, opts = {}) {
  * è la forma parametrica: stesso contratto delle altre (dati piatti dentro,
  * stringa HTML fuori, tooltip `<title>` nativi).
  *
- * `points`: [{ x, y, color, label, tip, dim }] — `label` presente = etichetta
+ * `points`: [{ x, y, color, label, tip, dim, attrs }] — `attrs`: attributi in
+ *   piu' sul pallino (es. `data-tt` del tooltip ricco, che allora prende il
+ *   posto del `<title>`). `label` presente = etichetta
  *   scritta accanto al punto; gli altri restano punti muti col solo tooltip.
  *   `dim: true` per il contesto di sfondo (raggio e opacità ridotti).
  * `opts`: { width, height, xLabel, yLabel, xFmt, yFmt, curve, curveLabel,
@@ -455,8 +489,8 @@ export function scatter(points, opts = {}) {
     const ordinati = [...pts].sort((a, b) => (a.dim ? 0 : 1) - (b.dim ? 0 : 1));
     const dots = ordinati.map(p => `
         <circle cx="${fx(p.x).toFixed(1)}" cy="${fy(p.y).toFixed(1)}" r="${p.dim ? 2.6 : 4.2}"
-                fill="${p.color || 'var(--accent-blue)'}" ${p.dim ? 'opacity="0.45"' : 'stroke="#000" stroke-width="1.2"'}>
-            ${p.tip ? `<title>${esc(p.tip)}</title>` : ''}</circle>`).join('');
+                fill="${p.color || 'var(--accent-blue)'}" ${p.dim ? 'opacity="0.45"' : 'stroke="#000" stroke-width="1.2"'}${p.attrs || ''}>
+            ${p.tip && !p.attrs ? `<title>${esc(p.tip)}</title>` : ''}</circle>`).join('');
 
     // etichette dirette: scostate in verticale quando si accavallerebbero,
     // con la lineetta di richiamo quando si sono spostate abbastanza

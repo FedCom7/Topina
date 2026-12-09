@@ -24,8 +24,8 @@ import {
     slotPairs, weekPosRanks, diffMakers, teamStatTotals, seasonAvg,
     playerComment, playerNotes, recapArticle,
 } from '../data/matchup-analysis.js?v=819';
-import { dumbbell, dotPlot, multiLine, inkFor } from '../ui/charts.js?v=9';
-import { TEAMS } from './team.js?v=870';
+import { dumbbell, dotPlot, multiLine, inkFor } from '../ui/charts.js?v=13';
+import { TEAMS } from './team.js?v=876';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1003';
 

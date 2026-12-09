@@ -19,18 +19,18 @@
 import { SEASONS_DESC, CURRENT_SEASON, displayName } from '../data.js?v=597';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=178';
-import { TEAMS } from './team.js?v=870';
+import { TEAMS } from './team.js?v=876';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { getSeasonStats, getWeekStats, sommaGiornate, normName } from '../data/projections.js?v=637';
 import {
     buildSeasonModel, fmt, headshotImg, posBadge,
     hydrateImages, limitedRows, toggleExtraRows, playerSeasonDrill,
-} from './analysis.js?v=920';
+} from './analysis.js?v=926';
 import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=674';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import { getAdvancedPlayers } from '../data/context-score.js?v=684';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=856';
-import { niceTicks } from '../ui/charts.js?v=9';
+import { niceTicks } from '../ui/charts.js?v=13';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

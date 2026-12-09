@@ -8,14 +8,17 @@
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=597';
-import { TEAMS } from './team.js?v=870';
+import { TEAMS } from './team.js?v=876';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
-import { dotPlot, dumbbell, donutSeg } from '../ui/charts.js?v=9';
+import { dotPlot, dumbbell, donutSeg, waterfall, scatter, legend, inkFor } from '../ui/charts.js?v=13';
 import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1003';
 import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=637';
 import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=674';
+import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=2';
+import { getWinProbCalib } from '../data/win-prob.js?v=1';
+import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=1';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
@@ -35,6 +38,7 @@ let roleDistTeam = 'all';
 // Punti totali vs punti a partita nelle tabelle di confronto — toggle indipendente per sezione
 let rosterPtsMode = { drafted: 'total', best: 'total', pickups: 'total' };
 const modelCache = {};
+let calibWP = null;   // calibrazione della probabilita' di vittoria (data/win-prob.js)
 
 /*
  * "+ Unrostered": nella vista squadra i numeri di ogni giocatore contano solo
@@ -65,7 +69,15 @@ const TABS = [
     { id: 'market', label: 'Market' },
     { id: 'lineup', label: 'Lineup' },
     { id: 'compare', label: 'Comparison' },
+    // Le proiezioni ESPN contro la realta': esiste solo dal 2026, e nelle
+    // stagioni prima la tab non si mostra (vedi `tabsDi`).
+    { id: 'proj', label: 'Projections' },
 ];
+
+/** Le tab di questa stagione: "Projections" solo se ci sono le proiezioni. */
+function tabsDi(model) {
+    return proiezioniDi(model) ? TABS : TABS.filter(t => t.id !== 'proj');
+}
 
 // Slot reali dei lineup nei matchup
 const LINEUP_SLOTS = [
@@ -201,6 +213,10 @@ export async function buildSeasonModel(year) {
                         if (parseFloat(p.fantasy_points || 0) !== 0) playedWeeks.add(wk);
                         rec.weeks[wk] = {
                             pts: parseFloat(p.fantasy_points || 0),
+                            // La proiezione ESPN di quella giornata: c'e' solo
+                            // dal 2026 (vedi data/proiezioni-lega.js), prima e' null.
+                            proj: p.projected_points == null || p.projected_points === ''
+                                ? null : parseFloat(p.projected_points),
                             stats: p.stats || {},
                             started,
                             teamKey,
@@ -727,7 +743,10 @@ async function load() {
 
     let model;
     try {
-        model = await buildSeasonModel(currentYear);
+        // La calibrazione della probabilita' di vittoria serve al blocco
+        // delle proiezioni; e' un file piccolo e non fallisce mai (al
+        // massimo da' il ripiego incorporato).
+        [model, calibWP] = await Promise.all([buildSeasonModel(currentYear), getWinProbCalib()]);
     } catch (e) {
         console.error('Analysis load error:', e);
         wrap.innerHTML = `<div class="empty-state"><p class="empty-state-text">Errore nel caricamento: ${e.message}</p></div>`;
@@ -766,16 +785,21 @@ async function render(model) {
     // rosso di sempre.
     tintaSquadra(currentTeam);
 
+    // Passando a una stagione senza proiezioni la tab sparisce: si torna
+    // all'andamento invece di restare su una tab che non c'e'.
+    const tabs = tabsDi(model);
+    if (!tabs.some(t => t.id === currentTab)) currentTab = 'trend';
+
     const tabsHtml = `
         <div class="ghiera an-ghiera">
             <div class="an-tabs ghiera-riga">
-                ${TABS.map(t => `<button class="year-pill an-tab${t.id === currentTab ? ' active' : ''}" data-tab="${t.id}">${t.label}</button>`).join('')}
+                ${tabs.map(t => `<button class="year-pill an-tab${t.id === currentTab ? ' active' : ''}" data-tab="${t.id}">${t.label}</button>`).join('')}
             </div>
         </div>`;
 
     // Media e legenda dei badge riguardano le tabelle giocatori: nella tab
     // dell'andamento non c'è né una tabella né un badge, quindi non si mostrano.
-    const controlsHtml = currentTab === 'trend' ? '' : `
+    const controlsHtml = currentTab === 'trend' || currentTab === 'proj' ? '' : `
         <div class="an-controls">
             <div class="an-avg-toggle">
                 <span class="an-avg-label">Based on:</span>
@@ -819,6 +843,7 @@ async function render(model) {
         case 'draft': viewHtml = renderDraftTab(model); break;
         case 'market': viewHtml = renderMarketTab(model); break;
         case 'lineup': viewHtml = renderLineupTab(model); break;
+        case 'proj': viewHtml = renderProjTab(model); break;
         case 'compare': {
             const prevModel = await getPreviousModel(currentYear);
             viewHtml = renderCompareTab(model, prevModel);
@@ -1228,6 +1253,11 @@ function emptyState(text) {
 function bindContentEvents() {
     const wrap = document.getElementById('analysis-content');
     if (!wrap) return;
+    // la card al passaggio sui grafici, al posto del riquadro del browser
+    bindTooltipRicco(wrap, {
+        immagine: (p) => headshotImg({ name: p.name, position: p.pos, nflTeam: p.team }, 'tt-img'),
+        idrata: (el) => hydrateImages(el),
+    });
 
     wrap.addEventListener('click', (e) => {
         const infoBtn = e.target.closest('.an-info');
@@ -2110,6 +2140,23 @@ const INFO_GRAFICI = {
         cosa: 'Three rankings side by side: draft, market and bench.',
         base: 'Each has its own basis — which is exactly why this "i" is here.',
         regola: '<b>Best Draft</b>: the best lineup that could be fielded each week with the draft picks alone (the small number is everything those picks produced, bench included). <b>Best Pickups</b>: points scored as starters by players who arrived after the draft (small number: the total with bench weeks). <b>Points Left on the Bench</b>: NOT the sum of the bench, but the difference between the best possible lineup and the one actually fielded, week by week. All three include the playoffs.',
+    },
+
+    // Contro le proiezioni (dal 2026): i conti in data/proiezioni-lega.js
+    'pj-startsit': {
+        cosa: 'Whether going against ESPN\'s projections paid off when setting the lineup.',
+        base: 'Whole roster of each week: starters and bench. Regular season.',
+        regola: 'ESPN\'s lineup is the best one the roster allowed ranked by PROJECTION, with the same slots and the same rule as the best possible lineup elsewhere on this page. Where the lineup started was different, the gap in REAL points between the two is what the call was worth. A starter projected at zero (out, or on bye) is not a call but an empty slot, and is counted apart.',
+    },
+    'pj-vs': {
+        cosa: 'How far the starters scored above or below what ESPN projected for them.',
+        base: 'Starters only. Regular season.',
+        regola: 'Week by week, real points of the starters minus the sum of their projections, added up. The projection is the last one ESPN published before kickoff.',
+    },
+    'pj-favoriti': {
+        cosa: 'Who was the favourite before kickoff, and how many wins that was worth.',
+        base: 'The two lineups as they were started. Regular season.',
+        regola: 'The same win-probability model as the scoreboard banner, calibrated on every starter since 2019: each starter is centred on his projection with the spread measured for his position. Expected wins = the probabilities added up. Before kickoff that model is barely better than a coin flip over 2019–2025, so a gap of one or two wins is normal noise.',
     },
 };
 
@@ -3296,6 +3343,587 @@ function seasonTrendHTML(model) {
     </div>`;
 }
 
+/* ============================================================
+   CONTRO LE PROIEZIONI — solo dal 2026
+   I conti stanno in data/proiezioni-lega.js; qui solo il disegno.
+   ============================================================ */
+
+/** L'analisi delle proiezioni di una stagione, una volta per modello; null
+ *  se la stagione non ne ha (prima del 2026) o non e' cominciata. */
+function proiezioniDi(model) {
+    if (model._proiezioni !== undefined) return model._proiezioni;
+    const settimane = playedWeeks(model);
+    const cfg = getSeasonConfig(model.year);
+    // playoff e Super Bowl entrano nei grafici (marcati), non nei totali: il
+    // modulo li tiene fuori da solo partendo da `playoffDa`
+    const conPlayoff = [...settimane];
+    for (let w = cfg.regularSeasonWeeks + 1; w <= cfg.superBowlWeek; w++) conPlayoff.push(w);
+    model._proiezioni = settimane.length && haProiezioni(model, settimane)
+        ? analisiProiezioni(model, {
+            squadre: Object.values(TEAMS).map(t => ({ key: t.key, name: t.name })),
+            settimane: conPlayoff, playoffDa: cfg.regularSeasonWeeks + 1,
+            slots: LINEUP_SLOTS, calib: calibWP || undefined,
+        })
+        : null;
+    return model._proiezioni;
+}
+
+/**
+ * Tutta la stagione come colonne: regular season, poi playoff e Super Bowl.
+ * Le giornate senza dati (future, o playoff di chi e' fuori) restano al loro
+ * posto, vuote: l'asse e' sempre lo stesso e si riempie man mano.
+ */
+function colonneStagione(year) {
+    const cfg = getSeasonConfig(year);
+    return Array.from({ length: cfg.superBowlWeek }, (_, i) => {
+        const wk = i + 1;
+        const sb = wk === cfg.superBowlWeek;
+        const playoff = wk > cfg.regularSeasonWeeks;
+        return { wk, playoff, sb, corta: sb ? 'SB' : playoff ? 'PO' : `W${wk}`, lunga: sb ? 'Super Bowl' : playoff ? 'Playoffs' : `Week ${wk}` };
+    });
+}
+
+/** La graffa oro dei playoff, la stessa della striscia del record. */
+const GRAFFA_PO = `
+    <span class="an-pj-graffa-lbl">Playoffs</span>
+    <svg class="an-pj-graffa" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0,12 Q0,7 5,7 L45,7 Q50,7 50,0 Q50,7 55,7 L95,7 Q100,7 100,12"
+              fill="none" stroke="var(--accent-amber)" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+    </svg>`;
+
+const NOTA_PROIEZIONI = `ESPN's projection for every player on every roster, week by week, next to
+    what he really scored. It exists only from 2026, when the league moved to ESPN. Regular season
+    only. The projection kept is the last one before kickoff: a lineup set days earlier may have
+    looked at a different number.`;
+
+/** Asse con segno e senza decimali: "+40", "−20". */
+const assePiuMeno = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(Math.round(v))}`;
+/** Un record con il mezzo punto del pareggio: 9, 8½. */
+const vittorie = (v) => (Number.isInteger(v) ? String(v) : `${Math.floor(v)}½`);
+
+/** Una scelta contro ESPN come riga di pannello: chi e' entrato, su chi. */
+function rigaScelta(c, conSquadra) {
+    const d = c.dentro, f = c.fuori;
+    const pezzi = [
+        conSquadra ? TEAMS[c.teamKey]?.name : null,
+        `W${c.wk}`,
+        f ? `over ${f.name}` : null,
+        f ? `proj ${fmt1n(d.proj || 0)} vs ${fmt1n(f.proj || 0)}` : `proj ${fmt1n(d.proj || 0)}`,
+        f ? `scored ${fmt1n(d.pts)} vs ${fmt1n(f.pts)}` : `scored ${fmt1n(d.pts)}`,
+    ].filter(Boolean);
+    return {
+        img: headshotImg({ name: d.name, position: d.pos, nflTeam: d.nflTeam }, 'st-leader-img'),
+        nome: `${nomeGiocatore(d.name, d.pos)} ${posBadge(d.pos)}`,
+        sotto: pezzi,
+        valore: segno(c.delta),
+    };
+}
+
+/** Un giocatore contro le sue proiezioni, come riga di pannello. */
+function rigaGiocatoreProj(g, conSquadra) {
+    return {
+        img: headshotImg({ name: g.name, position: g.pos, nflTeam: g.nflTeam }, 'st-leader-img'),
+        nome: `${nomeGiocatore(g.name, g.pos)} ${posBadge(g.pos)}`,
+        sotto: [
+            conSquadra ? TEAMS[g.teamKey]?.name : null,
+            `${g.partite} starts`,
+            `beat it ${g.sopra} of ${g.partite}`,
+            `${fmt1n(g.pts / g.partite)} vs ${fmt1n(g.proj / g.partite)} proj a game`,
+        ].filter(Boolean),
+        valore: segno(g.pts - g.proj),
+    };
+}
+
+/** Il blocco intero della vista League, sotto "How the season is going". */
+function projectionsLeagueHTML(model) {
+    const an = proiezioniDi(model);
+    const squadre = (an?.squadre || []).filter(t => t.giornate.length);
+    if (!squadre.length) return '';
+    return `
+    <div class="an-season-block an-rule">
+        <h2 class="an-season-title">Against the projections</h2>
+        <p class="an-footnote an-season-note">${NOTA_PROIEZIONI}</p>
+        ${blockStartSit(an, squadre)}
+        ${blockVsProiezioni(an, squadre)}
+        ${blockFavoriti(an, squadre)}
+    </div>`;
+}
+
+/**
+ * Le scelte contro ESPN, una riga per allenatore: ogni scelta e' un pallino
+ * sui punti che ha fatto guadagnare o perdere (verde ha pagato, rosso no,
+ * vuoto = posto lasciato vuoto), a destra il saldo. Si vede ogni decisione e
+ * non solo la somma: lo stesso saldo puo' venire da una scelta disastrosa o
+ * da dieci piccole.
+ */
+function stripScelte(ordinate) {
+    // Sul telefono nome e saldo salgono SOPRA la riga e i pallini prendono
+    // tutta la larghezza: con le colonne ai lati restavano 180px per l'asse,
+    // e il saldo finiva fuori schermo.
+    const stretto = window.matchMedia?.('(max-width: 640px)').matches;
+    const W = stretto ? 360 : 1000, L = stretto ? 10 : 178, R = stretto ? 10 : 150;
+    const rowH = stretto ? 86 : 62, T = 24, r = stretto ? 6 : 7;
+    const plotW = W - L - R;
+    const tutte = ordinate.flatMap(t => [...t.scelte, ...t.vuoti].map(c => c.delta));
+    const lim = Math.max(10, Math.ceil(Math.max(...tutte.map(Math.abs), 1) / 10) * 10);
+    const x = (v) => L + (v + lim) / (2 * lim) * plotW;
+    const H = T + ordinate.length * rowH + 30;
+    const passo = stretto ? (lim >= 40 ? 20 : 10) : (lim >= 40 ? 10 : 5);
+    const ticks = [];
+    for (let v = -lim; v <= lim + 1e-9; v += passo) ticks.push(v);
+
+    const griglia = ticks.map(v => `
+        <line x1="${x(v).toFixed(1)}" y1="${T - 6}" x2="${x(v).toFixed(1)}" y2="${H - 26}" class="an-gridline"${v === 0 ? ' style="stroke:var(--text-muted);stroke-dasharray:3 3;opacity:.7"' : ''}/>
+        <text x="${x(v).toFixed(1)}" y="${H - 10}" class="an-tick" text-anchor="middle">${assePiuMeno(v)}</text>`).join('');
+    const versi = `
+        <text x="${x(0) - 8}" y="${T - 10}" class="an-tick" text-anchor="end">← cost points</text>
+        <text x="${x(0) + 8}" y="${T - 10}" class="an-tick" text-anchor="start">gained points →</text>`;
+
+    const righe = ordinate.map((t, i) => {
+        const cy = T + i * rowH + rowH / 2 + (stretto ? 14 : 0);
+        // pallini vicini si impilano in verticale, alternando sopra e sotto
+        const voci = [...t.scelte.map(c => ({ c, vuoto: false })), ...t.vuoti.map(c => ({ c, vuoto: true }))]
+            .sort((a, b) => a.c.delta - b.c.delta);
+        const occupati = [];
+        const pallini = voci.map(({ c, vuoto }) => {
+            const px = x(c.delta);
+            let k = 0;
+            while (occupati.some(o => o.k === k && Math.abs(o.px - px) < r * 2 + 1)) k++;
+            occupati.push({ px, k });
+            const dy = k === 0 ? 0 : (k % 2 ? -1 : 1) * Math.ceil(k / 2) * (r * 2 - 2);
+            const cls = vuoto ? 'an-pj-sc an-pj-sc--empty' : c.delta >= 0 ? 'an-pj-sc an-pj-sc--good' : 'an-pj-sc an-pj-sc--bad';
+            const pl = (g, etichetta, tono) => g && ({
+                name: g.name, pos: g.pos, team: g.nflTeam, etichetta,
+                nota: `proj ${fmt1n(g.proj || 0)}`, valore: `${fmt1n(g.pts)} pts`, tono,
+            });
+            const buono = c.delta >= 0;
+            const tt = ttAttr({
+                occhiello: `Week ${c.wk} · ${t.name}`, colore: CHART_COLORS[t.key],
+                titolo: vuoto ? 'Empty slot — started a player projected at 0' : buono ? 'Call that paid off' : 'Call that backfired',
+                giocatori: [pl(c.dentro, 'Started', buono ? 'good' : 'bad'), pl(c.fuori, 'Over', null)].filter(Boolean),
+                grande: { valore: segno(c.delta), etichetta: 'points vs ESPN\'s pick', tono: buono ? 'good' : 'bad' },
+            });
+            return `<circle cx="${px.toFixed(1)}" cy="${(cy + dy).toFixed(1)}" r="${r}" class="${cls}"${tt}></circle>`;
+        }).join('');
+        const netto = t.reale - t.espnReale;
+        const tinta = netto > 0 ? 'var(--accent-green)' : netto < 0 ? 'var(--accent-red)' : 'var(--text-secondary)';
+        const dettaglio = [`${t.scelte.length} ${t.scelte.length === 1 ? 'call' : 'calls'}`, t.vuoti.length ? `${t.vuoti.length} empty` : null]
+            .filter(Boolean).join(' · ');
+        return `
+        ${i ? `<line x1="0" y1="${T + i * rowH}" x2="${W}" y2="${T + i * rowH}" class="an-gridline" opacity=".5"/>` : ''}
+        ${stretto ? `
+        <text x="0" y="${cy - 34}" class="an-pj-sc-team">${escAttr(t.name)} <tspan class="an-tick">${dettaglio}</tspan></text>
+        <text x="${W}" y="${cy - 33}" class="an-pj-sc-net" text-anchor="end" fill="${tinta}">${segno(netto)}</text>` : `
+        <text x="0" y="${cy - 3}" class="an-pj-sc-team">${escAttr(t.name)}</text>
+        <text x="0" y="${cy + 13}" class="an-tick">${dettaglio}</text>
+        <text x="${W}" y="${cy + 2}" class="an-pj-sc-net" text-anchor="end" fill="${tinta}">${segno(netto)}</text>
+        <text x="${W}" y="${cy + 17}" class="an-tick" text-anchor="end">calls ${segno(t.nettoScelte)}${t.vuoti.length ? ` · empty ${segno(t.nettoVuoti)}` : ''}</text>`}
+        ${pallini}`;
+    }).join('');
+
+    return `
+    <div class="an-chart-legend">
+        <span class="an-legend-item"><i class="an-legend-key an-pj-sck an-pj-sck--good"></i>Call that paid off</span>
+        <span class="an-legend-item"><i class="an-legend-key an-pj-sck an-pj-sck--bad"></i>Call that backfired</span>
+        <span class="an-legend-item"><i class="an-legend-key an-pj-sck an-pj-sck--empty"></i>Empty slot (projected 0)</span>
+    </div>
+    <div class="an-scroll"><svg viewBox="0 0 ${W} ${H}" class="an-svg${stretto ? '' : ' an-svg--wide'}">${griglia}${versi}${righe}</svg></div>`;
+}
+
+/**
+ * 1. Start/sit: di quanto la formazione schierata ha battuto (o no) quella di
+ * ESPN, scelta per scelta, separando le scelte vere dai posti lasciati vuoti.
+ */
+function blockStartSit(an, squadre) {
+    const ordinate = [...squadre].sort((a, b) => (b.reale - b.espnReale) - (a.reale - a.espnReale));
+
+    const scelte = squadre.flatMap(t => t.scelte.map(c => ({ ...c, teamKey: t.key })))
+        .filter(c => c.fuori);
+    const migliori = [...scelte].filter(c => c.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5);
+    const peggiori = [...scelte].filter(c => c.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 5);
+
+    return `
+    ${sottoTitolo('pj-startsit', `Start/sit: managers vs ESPN`)}
+    <p class="an-footnote">Real points of the lineup each manager started, against the lineup ESPN's
+       projections would have started from the same roster. <b>Calls</b>: a player started
+       over one the projections liked more. <b>Empty slots</b>: a starter projected at zero (out, or on
+       bye) — not a call, and counted apart. Every dot is one decision, placed at the points it
+       gained or cost; the big number is the season's balance.</p>
+    ${stripScelte(ordinate)}
+    <div class="an-rankings">
+        ${pannelloClassifica('Best calls against ESPN', migliori.map(c => rigaScelta(c, true)),
+            { vuoto: 'No call against the projections has paid off yet' })}
+        ${pannelloClassifica('Worst calls against ESPN', peggiori.map(c => rigaScelta(c, true)),
+            { evidenza: 'male', vuoto: 'No call against the projections has backfired yet' })}
+    </div>`;
+}
+
+/**
+ * Cella di una heatmap divergente: verde sopra lo zero, rosso sotto, grigio
+ * neutro in mezzo; l'intensita' satura a `pieno` punti. Il numero resta
+ * sempre scritto: il colore aiuta a trovarlo, non lo sostituisce.
+ */
+function cellaDivergente(v, pieno = 40) {
+    if (v == null) return '';
+    const q = Math.round(Math.min(1, Math.abs(v) / pieno) * 52);
+    const tinta = v >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+    return `background:color-mix(in srgb, ${tinta} ${q}%, transparent)`;
+}
+
+/**
+ * 2. Proiezione contro realta'. Le squadre in una heatmap squadra × giornata
+ * (dove e quando sono finite sopra o sotto), i giocatori in uno scatter
+ * proiettato/reale a partita con la diagonale della proiezione esatta.
+ */
+function blockVsProiezioni(an, squadre) {
+    const ordinate = [...squadre].sort((a, b) => (b.reale - b.proiettato) - (a.reale - a.proiettato));
+    const sopra = ordinate[0], sotto = ordinate[ordinate.length - 1];
+    const scarto = (t) => `<b>${t.name}</b> (${segno(t.reale - t.proiettato)})`;
+    // Se stanno tutte sotto, "la piu' sopra" non e' sopra niente: ESPN e'
+    // ottimista per tutti (lo e' di due terzi di punto su ogni RB e WR, vedi
+    // data/win-prob.js), e va detto cosi'.
+    const lettura = sopra.reale - sopra.proiettato < 0
+        ? `Every lineup is below zero: ESPN's projections run optimistic for everyone. Closest to them:
+           ${scarto(sopra)}; furthest below: ${scarto(sotto)}.`
+        : `Furthest above: ${scarto(sopra)}; furthest below: ${scarto(sotto)}.`;
+
+    const colonne = colonneStagione(an.anno);
+    const regular = colonne.filter(c => !c.playoff);
+    const po = colonne.filter(c => c.playoff);
+    const heat = `
+    <div class="an-scroll"><table class="an-pj-heat">
+        <thead>
+            ${po.length ? `<tr class="an-pj-heat-po"><th colspan="${regular.length + 1}"></th><th colspan="${po.length}">${GRAFFA_PO}</th><th></th></tr>` : ''}
+            <tr><th></th>${colonne.map(c => `<th${c.playoff ? ' class="is-po"' : ''}>${c.corta}</th>`).join('')}<th class="an-pj-heat-tot">Season</th></tr>
+        </thead>
+        <tbody>${ordinate.map(t => {
+            const perW = new Map(t.giornate.map(g => [g.wk, g]));
+            return `<tr><th scope="row">${t.name}</th>${colonne.map(({ wk: w, lunga, playoff }) => {
+                const g = perW.get(w);
+                if (!g) return `<td class="is-none${playoff ? ' is-po' : ''}"></td>`;
+                const d = g.reale - g.proiettato;
+                const tt = ttAttr({
+                    occhiello: `${t.name} · ${lunga}`, colore: CHART_COLORS[t.key],
+                    grande: { valore: segno(d), etichetta: 'vs projections', tono: d >= 0 ? 'good' : 'bad' },
+                    righe: [['Starters scored', fmt(g.reale, 1)], ['ESPN projected', fmt(g.proiettato, 1)],
+                        ...(g.esito ? [['Result', `${g.esito === 'W' ? 'Won' : g.esito === 'L' ? 'Lost' : 'Tied'} ${fmt(g.score, 1)}–${fmt(g.oppScore, 1)} vs ${TEAMS[g.opp]?.name || g.opp}`, g.esito === 'W' ? 'good' : g.esito === 'L' ? 'bad' : null]] : [])],
+                });
+                return `<td style="${cellaDivergente(d)}"${tt}>${assePiuMeno(d)}</td>`;
+            }).join('')}<td class="an-pj-heat-tot" style="${cellaDivergente(t.reale - t.proiettato, 120)}"${ttAttr({
+                occhiello: `${t.name} · Season`, colore: CHART_COLORS[t.key],
+                grande: { valore: segno(t.reale - t.proiettato), etichetta: 'vs projections', tono: t.reale >= t.proiettato ? 'good' : 'bad' },
+                righe: [['Starters scored', fmt(t.reale, 1)], ['ESPN projected', fmt(t.proiettato, 1)], ['Weeks', String(t.regular.length)]],
+                piede: 'Regular season: the playoffs are shown, not counted.',
+            })}>${assePiuMeno(t.reale - t.proiettato)}</td></tr>`;
+        }).join('')}</tbody>
+    </table></div>`;
+
+    // lo scatter: un punto per giocatore, a partita; etichettati solo i piu'
+    // lontani dalla diagonale, tre per parte
+    const MIN_PARTITE = 4;
+    const giocatori = an.giocatori.filter(g => g.partite >= MIN_PARTITE).map(g => ({
+        ...g, pg: g.pts / g.partite, ppg: g.proj / g.partite, d: (g.pts - g.proj) / g.partite,
+    }));
+    const perScarto = [...giocatori].sort((a, b) => b.d - a.d);
+    const daNominare = new Set([...perScarto.slice(0, 3), ...perScarto.slice(-3)].filter(g => Math.abs(g.d) >= 2).map(g => g.name));
+    // le classifiche: totale di stagione, tutte le partite da titolare
+    const CLASSIFICA = 10;
+    const perTotale = [...an.giocatori].sort((a, b) => (b.pts - b.proj) - (a.pts - a.proj));
+    const oltre = perTotale.filter(g => g.pts > g.proj).slice(0, CLASSIFICA);
+    const sotto10 = perTotale.filter(g => g.pts < g.proj).reverse().slice(0, CLASSIFICA);
+    const tutti = giocatori.flatMap(g => [g.pg, g.ppg]);
+    const lo = Math.floor(Math.min(...tutti)), hi = Math.ceil(Math.max(...tutti));
+    const punti = giocatori.map(g => ({
+        x: g.ppg, y: g.pg, color: inkFor(CHART_COLORS[g.teamKey]),
+        label: daNominare.has(g.name) ? g.name.split(' ').slice(-1)[0] : null,
+        attrs: ttAttr({
+            occhiello: TEAMS[g.teamKey]?.name || '', colore: CHART_COLORS[g.teamKey],
+            giocatori: [{ name: g.name, pos: g.pos, team: g.nflTeam, nota: `${g.partite} starts · beat it ${g.sopra} times` }],
+            grande: { valore: `${g.d >= 0 ? '+' : '−'}${fmt1n(Math.abs(g.d))}`, etichetta: 'points a game vs projection', tono: g.d >= 0 ? 'good' : 'bad' },
+            righe: [['Real a game', fmt1n(g.pg)], ['Projected a game', fmt1n(g.ppg)],
+                ...(g.migliore ? [['Best week vs projection', `${segno(g.migliore.scarto)} · W${g.migliore.wk}`, g.migliore.scarto >= 0 ? 'good' : 'bad']] : []),
+                ...(g.peggiore ? [['Worst week vs projection', `${segno(g.peggiore.scarto)} · W${g.peggiore.wk}`, g.peggiore.scarto >= 0 ? 'good' : 'bad']] : [])],
+        }),
+    }));
+
+    return `
+    ${sottoTitolo('pj-vs', `Scoring above or below the projections`)}
+    <p class="an-footnote">Real points of the starters minus what ESPN projected for them, every week.
+       Green above, red below; the last column is the regular season — playoffs and Super Bowl are shown,
+       not counted. Empty: not played yet. ${lettura}</p>
+    ${heat}
+    <h4 class="an-season-sub">Player by player</h4>
+    <p class="an-footnote">Every starter with at least ${MIN_PARTITE} starts on the same team: projected points
+       a game across, real points a game up. Above the dashed line he beat his projections.</p>
+    ${legend(squadre.map(t => ({ name: t.name, color: inkFor(CHART_COLORS[t.key]) })))}
+    ${scatter(punti, {
+        height: 400, xLabel: 'Projected points a game', yLabel: 'Real points a game',
+        xFmt: (v) => fmt(v, 0), yFmt: (v) => fmt(v, 0),
+        curve: [{ x: lo, y: lo }, { x: hi, y: hi }], curveLabel: 'As projected',
+    })}
+    <div class="an-rankings">
+        ${pannelloClassifica('Most points over the projections', oltre.map(g => rigaGiocatoreProj(g, true)),
+            { vuoto: 'Nobody yet' })}
+        ${pannelloClassifica('Furthest below the projections', sotto10.map(g => rigaGiocatoreProj(g, true)),
+            { evidenza: 'male', vuoto: 'Nobody yet' })}
+    </div>
+    <p class="an-footnote">Season total, every start counted (regular season): real points minus ESPN's
+       projections for the weeks each player was in the lineup.</p>`;
+}
+
+/**
+ * Le partite sull'asse della probabilita' del favorito prima del via: grigie
+ * quelle andate come previsto, ambra le sorprese. La fascia 50-55% e' il
+ * testa o croce, dove nessun esito sorprende.
+ */
+function stripFavoriti(partite) {
+    const W = 1000, L = 24, R = 24, rr = 8, passo = 0.02;
+    const x = (p) => L + (p - 0.5) / 0.5 * (W - L - R);
+    // pile: un pallino sopra l'altro nella stessa fascia del 2%
+    const pile = new Map();
+    const dots = partite.map(p => {
+        const k = Math.round(p.prob / passo);
+        const i = pile.get(k) || 0; pile.set(k, i + 1);
+        return { p, i, cx: x(Math.min(1, k * passo)) };
+    });
+    const alt = Math.max(...dots.map(d => d.i)) + 1;
+    const base = 26 + alt * (rr * 2 + 3);
+    const H = base + 34;
+    const ticks = [0.5, 0.6, 0.7, 0.8, 0.9, 1].map(v => `
+        <line x1="${x(v)}" y1="18" x2="${x(v)}" y2="${base}" class="an-gridline"/>
+        <text x="${x(v)}" y="${base + 16}" class="an-tick" text-anchor="middle">${Math.round(v * 100)}%</text>`).join('');
+    const fascia = `<rect x="${x(0.5)}" y="18" width="${x(0.55) - x(0.5)}" height="${base - 18}" class="an-pj-coin"/>
+        <text x="${x(0.5) + 4}" y="13" class="an-tick" text-anchor="start">coin flip</text>`;
+    const pallini = dots.map(({ p, i, cx }) => {
+        const cy = base - rr - 2 - i * (rr * 2 + 3);
+        const cls = p.vinceFavorito ? 'an-pj-dot' : 'an-pj-dot an-pj-dot--upset';
+        const chi = p.vinceFavorito ? TEAMS[p.favorito]?.name : TEAMS[p.sfavorito]?.name;
+        const su = p.vinceFavorito ? TEAMS[p.sfavorito]?.name : TEAMS[p.favorito]?.name;
+        const lato = (k, punti, ruolo) => ({
+            name: TEAMS[k]?.name || k, logo: TEAMS[k]?.logo, etichetta: ruolo,
+            valore: fmt(punti, 1), tono: (k === p.favorito) === p.vinceFavorito ? 'good' : null,
+        });
+        const tt = ttAttr({
+            occhiello: `Week ${p.wk}`,
+            // sotto il 55% non c'e' un favorito vero: niente "sorpresa"
+            titolo: p.prob < 0.55 ? `Coin flip — ${chi} beat ${su}`
+                : p.vinceFavorito ? `${chi} won, as expected` : `Upset — ${chi} beat ${su}`,
+            giocatori: [
+                lato(p.favorito, p.punti[0], `Favourite · ${Math.round(p.prob * 100)}%`),
+                lato(p.sfavorito, p.punti[1], `Underdog · ${Math.round((1 - p.prob) * 100)}%`),
+            ],
+        });
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy}" r="${rr}" class="${cls}"${tt}></circle>
+            ${!p.vinceFavorito && p.prob >= 0.55 ? `<text x="${cx.toFixed(1)}" y="${cy + 3}" class="an-pj-dot-lbl" text-anchor="middle">${p.wk}</text>` : ''}`;
+    }).join('');
+    return `
+    <div class="an-chart-legend">
+        <span class="an-legend-item"><i class="an-legend-key an-pj-key"></i>Favourite won</span>
+        <span class="an-legend-item"><i class="an-legend-key an-pj-key an-pj-key--upset"></i>Upset (week number inside)</span>
+    </div>
+    <div class="an-scroll"><svg viewBox="0 0 ${W} ${H}" class="an-svg an-svg--wide">
+        ${fascia}${ticks}${pallini}
+        <text x="${W / 2}" y="${H - 2}" class="an-tick" text-anchor="middle">Favourite's win probability before kickoff</text>
+    </svg></div>`;
+}
+
+/** 3. Favoriti e sorprese: le partite sull'asse della probabilita', poi le squadre. */
+function blockFavoriti(an, squadre) {
+    const decise = an.partite.filter(p => p.vinceFavorito != null);
+    const favoriteVinte = decise.filter(p => p.vinceFavorito).length;
+    // Una sorpresa e' una vittoria di chi partiva al 45% o meno: sotto quella
+    // soglia la partita era un testa o croce, e chiamarla sorpresa sarebbe
+    // vendere rumore. La piu' grossa per prima.
+    const SOGLIA_SORPRESA = 0.55;
+    const sorprese = decise.filter(p => !p.vinceFavorito && p.prob >= SOGLIA_SORPRESA)
+        .sort((a, b) => b.prob - a.prob);
+    const righe = [...squadre]
+        .sort((a, b) => (b.vinte - b.attese) - (a.vinte - a.attese))
+        .map(t => ({
+            label: t.name, value: t.vinte, ref: t.attese,
+            meta: `vs ${fmt(t.attese, 1)} expected`,
+            tip: `${t.name} — ${vittorie(t.vinte)} wins, ${fmt(t.attese, 1)} expected before kickoff`,
+        }));
+
+    return `
+    ${sottoTitolo('pj-favoriti', `Favourites and upsets`)}
+    <p class="an-footnote">Every game, placed at the favourite's win probability before kickoff — the same
+       model as the scoreboard banner. Favourites won <b>${favoriteVinte} of ${decise.length}</b>. The model
+       barely beats a coin flip before kickoff, so an upset at 55–60% is ordinary; one far to the right is
+       a game the projections did not see coming.</p>
+    ${stripFavoriti(decise)}
+    ${sorprese.length ? `
+    <h4 class="an-season-sub">The upsets</h4>
+    ${partiteProiezioniHTML(sorprese.map(p => ({
+        wk: p.wk, vince: p.sfavorito, perde: p.favorito,
+        prob: 1 - p.prob, punti: [p.punti[1], p.punti[0]],
+    })))}
+    <p class="an-footnote">Won by the side given 45% or less before kickoff, biggest first. The bar is the winner's chance.</p>` : ''}
+    <h4 class="an-season-sub">Wins against expected</h4>
+    <p class="an-footnote">The expected wins add up every game's pre-kickoff probability. The dashed line is
+       the expectation; one or two wins of gap is noise.</p>
+    ${dotPlot(righe, { axisLabel: 'expected', fmt: (v) => vittorie(v) })}`;
+}
+
+/** Una lista di partite: chi ha vinto, su chi, con che probabilita' prima. */
+function partiteProiezioniHTML(righe) {
+    return `
+    <div class="an-pj-games">
+        ${righe.map(r => `
+        <div class="an-pj-game">
+            <span class="an-pj-wk">W${r.wk}</span>
+            <span class="an-pj-match"><b>${TEAMS[r.vince]?.name || r.vince}</b> beat ${TEAMS[r.perde]?.name || r.perde}</span>
+            <span class="an-pj-prob" title="Win probability before kickoff">
+                <span class="an-pj-meter" aria-hidden="true"><i style="width:${Math.round(r.prob * 100)}%"></i></span>
+                ${Math.round(r.prob * 100)}%
+            </span>
+            <span class="an-pj-score">${fmt(r.punti[0], 1)}–${fmt(r.punti[1], 1)}</span>
+        </div>`).join('')}
+    </div>`;
+}
+
+/** Tutti i titolari di una squadra contro le loro proiezioni, in tabella. */
+function tabellaGiocatoriProj(lista) {
+    if (!lista.length) return '<p class="an-footnote">No starter with a projection yet.</p>';
+    const max = Math.max(...lista.map(g => Math.abs(g.pts - g.proj)), 1);
+    const righe = lista.map(g => {
+        const d = g.pts - g.proj;
+        const w = Math.abs(d) / max * 50;
+        const tono = d > 0 ? 'good' : d < 0 ? 'bad' : '';
+        return `
+        <tr>
+            <th scope="row"><span class="an-pj-tbl-who">${headshotImg({ name: g.name, position: g.pos, nflTeam: g.nflTeam }, 'an-pj-tbl-img')}
+                ${nomeGiocatore(g.name, g.pos)} ${posBadge(g.pos)}</span></th>
+            <td>${g.partite}</td>
+            <td>${fmt(g.proj, 1)}</td>
+            <td><b>${fmt(g.pts, 1)}</b></td>
+            <td class="an-pj-tbl-bar"><span class="an-pj-tbl-track"><i class="is-${tono || 'zero'}"
+                style="${d >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></i></span></td>
+            <td class="an-pj-tbl-d${tono ? ` is-${tono}` : ''}">${segno(d)}</td>
+            <td>${segno(d / g.partite)}</td>
+            <td>${g.sopra}/${g.partite}</td>
+        </tr>`;
+    }).join('');
+    return `
+    <div class="an-scroll"><table class="an-pj-tbl">
+        <thead><tr><th>Player</th><th title="Starts">GS</th><th>Proj</th><th>Real</th><th></th>
+            <th>+/−</th><th title="Per start">Per GS</th><th title="Starts above the projection">Beat it</th></tr></thead>
+        <tbody>${righe}</tbody>
+    </table></div>`;
+}
+
+/** La tab "Projections" della vista squadra. */
+function renderProjTab(model) {
+    const an = proiezioniDi(model);
+    if (!an) return emptyState('Projections exist from 2026, when the league moved to ESPN');
+    const t = an.squadre.find(x => x.key === currentTeam);
+    if (!t || !t.giornate.length) return emptyState('No week played yet');
+
+    const vsProj = t.reale - t.proiettato;
+    const classe = (v) => (v > 0 ? 'an-luck-good' : v < 0 ? 'an-luck-bad' : '');
+    const kpi = `
+    <div class="an-luck-kpi">
+        <div class="${classe(vsProj)}"><b>${segno(vsProj)}</b><span>Starters vs projections</span></div>
+        <div class="${classe(t.nettoScelte)}"><b>${t.scelte.length ? segno(t.nettoScelte) : '—'}</b><span>Calls against ESPN · ${t.scelte.length}</span></div>
+        ${t.vuoti.length ? `<div class="an-luck-bad"><b>${segno(t.nettoVuoti)}</b><span>Empty slots · ${t.vuoti.length}</span></div>` : ''}
+        <div class="${classe(t.vinte - t.attese)}"><b>${vittorie(t.vinte)} <small>/ ${fmt(t.attese, 1)}</small></b><span>Wins / expected</span></div>
+    </div>`;
+
+    // 1. le scelte: prima il waterfall giornata per giornata (come si e'
+    // formato il saldo), poi l'elenco, dalla piu' recente
+    // Tutta la stagione: una colonna per giornata, quelle non giocate vuote,
+    // e playoff/Super Bowl dopo il totale, sotto la graffa oro e fuori dal
+    // conto — si vedono, ma "Season" resta la regular season.
+    const giocate = new Map(t.giornate.map(g => [g.wk, g]));
+    const colonna = ({ wk, corta, lunga }) => {
+        const g = giocate.get(wk);
+        if (!g) return { label: corta, vuoto: true };
+        const d = g.scambi.reduce((a, c) => a + c.delta, 0);
+        return { label: corta, d, tip: g.scambi.length ? `${lunga}: calls and empty slots` : `${lunga}: the lineup was ESPN's` };
+    };
+    const colonne = colonneStagione(an.anno);
+    const passi = t.giornate.some(g => g.scambi.length) ? colonne.filter(c => !c.playoff).map(colonna) : [];
+    const extraPo = colonne.filter(c => c.playoff).map(colonna);
+    // largo quanto la pagina, cosi' non viene ingrandito (a 860 di base lo
+    // stiravano a tutta larghezza e barre e scritte crescevano di un quarto);
+    // sul telefono una misura sua, che scorre invece di rimpicciolire
+    const stretto = window.matchMedia?.('(max-width: 640px)').matches;
+    const cascata = passi.length ? waterfall(passi, {
+        totalLabel: 'Season', fmt: (v) => fmt(v, 0), barW: 24,
+        extra: extraPo, extraLabel: 'Playoffs',
+        width: stretto ? Math.max(560, 60 + (passi.length + extraPo.length + 1) * 42) : 1100,
+    }) : '';
+    // l'elenco comprende anche le scelte dei playoff, marcate
+    const nomeW = new Map(colonne.map(c => [c.wk, c]));
+    const tutte = t.giornate.flatMap(g => g.scambi.map(c => ({ ...c, wk: g.wk })))
+        .sort((a, b) => (b.wk - a.wk) || (b.delta - a.delta));
+    const chi = (p, proj = true) => p
+        ? `${nomeGiocatore(p.name, p.pos)} ${posBadge(p.pos)}<small>${proj ? `proj ${fmt1n(p.proj || 0)} → ` : ''}${fmt1n(p.pts)} pts</small>`
+        : '<small>—</small>';
+    const scelte = tutte.length ? `
+    <div class="an-pj-calls">
+        ${tutte.map(c => `
+        <div class="an-pj-call ${c.vuoto ? 'is-empty' : c.delta > 0 ? 'is-good' : c.delta < 0 ? 'is-bad' : ''}">
+            <span class="an-pj-wk${nomeW.get(c.wk)?.playoff ? ' is-po' : ''}">${nomeW.get(c.wk)?.corta || `W${c.wk}`}</span>
+            <span class="an-pj-who"><em>${c.vuoto ? 'Started, projected 0' : 'Started'}</em>${chi(c.dentro)}</span>
+            <span class="an-pj-who"><em>${c.fuori ? 'over' : ''}</em>${chi(c.fuori)}</span>
+            <span class="an-pj-delta">${segno(c.delta)}</span>
+        </div>`).join('')}
+    </div>` : `<p class="an-footnote">The lineup started was ESPN's every single week.</p>`;
+
+    // 2. settimana per settimana: reale contro proiettato, una riga a giornata
+    const giornate = t.giornate.map(g => ({
+        label: nomeW.get(g.wk)?.corta || `W${g.wk}`, a: g.reale, b: g.proiettato,
+        tip: `${nomeW.get(g.wk)?.lunga || `W${g.wk}`} — ${fmt(g.reale, 1)} real, ${fmt(g.proiettato, 1)} projected`,
+    }));
+    const minG = Math.min(...giornate.flatMap(g => [g.a, g.b]));
+    const suoi = an.giocatori.filter(g => g.teamKey === t.key)
+        .sort((a, b) => (b.pts - b.proj) - (a.pts - a.proj));
+
+    // 3. le partite: favorita o no, e com'e' andata
+    const partite = t.giornate.filter(g => g.prob != null && g.esito).map(g => {
+        // stessa soglia della lista della lega: sotto il 45% per chi vince
+        const sorpresa = (g.esito === 'W' && g.prob <= 0.45) || (g.esito === 'L' && g.prob >= 0.55);
+        return `
+        <div class="an-pj-game an-pj-game--${g.esito === 'W' ? 'w' : g.esito === 'L' ? 'l' : 't'}">
+            <span class="an-pj-wk${g.playoff ? ' is-po' : ''}">${nomeW.get(g.wk)?.corta || `W${g.wk}`}</span>
+            <span class="an-pj-match">vs ${TEAMS[g.opp]?.name || g.opp}${sorpresa ? ` <i class="an-pj-tag">${g.esito === 'W' ? 'Upset win' : 'Upset loss'}</i>` : ''}</span>
+            <span class="an-pj-prob" title="Win probability before kickoff">
+                <span class="an-pj-meter" aria-hidden="true"><i style="width:${Math.round(g.prob * 100)}%"></i></span>
+                ${Math.round(g.prob * 100)}%
+            </span>
+            <span class="an-pj-score">${g.esito} ${fmt(g.score, 1)}–${fmt(g.oppScore, 1)}</span>
+        </div>`;
+    }).join('');
+
+    return `
+    <p class="an-footnote">${NOTA_PROIEZIONI}</p>
+    ${kpi}
+    ${sottoTitolo('pj-startsit', `Start/sit calls against ESPN`)}
+    <p class="an-footnote">Every week where the lineup started was not the one ESPN's projections
+       would have picked from the same roster, and what each swap was worth in real points.
+       A starter projected at zero (out, or on bye) is an empty slot, not a call.</p>
+    ${cascata}
+    ${scelte}
+    ${sottoTitolo('pj-vs', `Points vs projections, week by week`)}
+    ${dumbbell(giornate, {
+        a: { name: 'Real', color: CHART_COLORS[t.key] || 'var(--accent-red)' },
+        b: { name: 'Projected', color: 'var(--text-muted)' },
+        fmt: (v) => fmt(v, Number.isInteger(v) ? 0 : 1), labelW: 60, width: 900, rightW: 90,
+        min: Math.max(0, Math.floor(minG / 20) * 20 - 20),
+    })}
+    <h4 class="an-season-sub">Every starter against his projections</h4>
+    ${tabellaGiocatoriProj(suoi)}
+    <p class="an-footnote">Every player started at least once this regular season, from furthest above his
+       projections to furthest below. The bar is the season total; "Beat it" counts the starts where he
+       scored more than projected.</p>
+    ${sottoTitolo('pj-favoriti', `Favourite or underdog?`)}
+    <p class="an-footnote">Win probability before kickoff, from the two lineups as they were started.
+       ${vittorie(t.vinte)} ${t.vinte === 1 ? 'win' : 'wins'} against ${fmt(t.attese, 1)} expected. Before kickoff the model barely
+       beats a coin flip: read it as who was favoured, not as a forecast.</p>
+    <div class="an-pj-games">${partite}</div>`;
+}
+
 function renderLeagueView(model) {
     const series = weeklyScores(model);
     if (!series.length) return emptyState(`No data for the ${currentYear} season`);
@@ -3409,7 +4037,9 @@ function renderLeagueView(model) {
 
     ${sottoTitolo('confronto-pickup', `Pickups Comparison`)}
     ${buildPickupsCompareTable(model)}
-    <p class="an-footnote">In-season pickups sorted by points scored (best first), not by position.</p>`;
+    <p class="an-footnote">In-season pickups sorted by points scored (best first), not by position.</p>
+
+    ${projectionsLeagueHTML(model)}`;
 }
 
 /* ============================================================

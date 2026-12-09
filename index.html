@@ -57,7 +57,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1458">
+    <link rel="stylesheet" href="css/main.css?v=1464">
 </head>
 
 <body>
@@ -195,6 +195,7 @@
             <a href="#playerstats" class="nav-dp-item" data-section="playerstats">Player Stats</a>
             <a href="#trends" class="nav-dp-item" data-section="trends">Trends</a>
             <a href="#depth" class="nav-dp-item" data-section="depth">Depth Charts</a>
+            <a href="#offenses" class="nav-dp-item" data-section="offenses">Offenses</a>
         </div>
         <div class="nav-dropdown-panel" data-panel="draft">
             <a href="#draft" class="nav-dp-item nav-dp-header" data-section="draft">Draft Recap</a>
@@ -598,6 +599,25 @@
         </div>
     </section>
 
+    <!-- ====== OFFENSES (sotto Players) ======
+         Quali attacchi NFL portano punti nella lega, da quali ruoli, e chi
+         ne ha i giocatori in rosa: js/sections/offenses.js. -->
+    <section class="page-section" id="offenses">
+        <div class="section-inner">
+            <div class="section-header">
+                <h1 class="section-title">Offenses</h1>
+                <p class="section-subtitle">Which NFL offenses feed this league — and who owns them</p>
+            </div>
+            <div class="pick-row" id="of-pick-row"></div>
+            <div id="offenses-content">
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Loading box scores...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <!-- ====== PLAYER STATS ======
          Il deep dive sui numeri: frequenze, tabella completa, il "1" di ogni
          squadra. La chiave e' `playerstats` perche' `stats` e' gia' All-Time
@@ -680,7 +700,7 @@
         // qui solo prima.
         startLoadingArt();
     </script>
-    <script type="module" src="js/app.js?v=1546"></script>
+    <script type="module" src="js/app.js?v=1553"></script>
 
 </body>
 

@@ -940,6 +940,49 @@ prossime quattro giornate.
    t delle due metà nel dettaglio: il cambio è dentro o fuori le oscillazioni
    normali del giocatore.
 
+### Analysis — contro le proiezioni (solo dal 2026)
+
+`js/data/proiezioni-lega.js` (conti puri) + il blocco "Against the
+projections" nella vista League e la tab "Projections" nella vista squadra di
+`sections/analysis.js`. Usa `projected_points`, che lo scraper ESPN archivia
+per ogni giocatore di ogni rosa dal 2026: prima non c'e', e blocco e tab non
+escono (`tabsDi`).
+
+1. **Start/sit contro ESPN**: la formazione di ESPN e' la migliore della rosa
+   ordinata per PROIEZIONE, con gli stessi slot e la stessa avidita' di
+   `bestLineupPoints`. Lo scarto in punti veri dalla formazione schierata e'
+   quanto valevano le scelte. Un titolare proiettato a 0 (fuori, bye) e' un
+   **posto vuoto**, contato a parte: senza, una squadra lasciata andare per
+   qualche giornata (Lasers 2026, W12-13) sembrava quella che sbaglia le scelte.
+2. **Favoriti**: la probabilita' prima del via e' `matchupWinProb` di
+   `win-prob.js` sulle due formazioni schierate, stessa calibrazione del
+   banner. Prima del kickoff quel modello vale poco piu' di una moneta, e le
+   note lo dicono. "Upset" = vince chi partiva al 45% o meno.
+3. La proiezione archiviata e' l'ultima prima della partita: chi ha fatto la
+   formazione giorni prima puo' averne vista un'altra. Dichiarato a schermo.
+4. **Ogni domanda ha la sua forma**, e non si ripetono: start/sit = una riga
+   per allenatore con un pallino per scelta, sui punti guadagnati o persi
+   (`stripScelte`; verde/rosso/vuoto per i posti vuoti) e il saldo accanto —
+   i waterfall per squadra sono stati provati e scartati dall'utente;
+   sul telefono nome e saldo salgono sopra la riga; proiettato/reale = heatmap squadra × giornata divergente +
+   scatter per giocatore con la diagonale; favoriti = le partite sull'asse
+   della probabilita' (fascia 50-55% = testa o croce) + dot plot vinte/attese.
+   Nella tab squadra: waterfall delle scelte per giornata e dumbbell
+   reale/proiettato per giornata.
+4-bis. **Heatmap e waterfall delle scelte mostrano TUTTA la stagione**: ogni
+   giornata, playoff e Super Bowl compresi (`colonneStagione`), vuota finche'
+   non e' giocata. Playoff e SB stanno sotto la graffa oro della striscia del
+   record e restano FUORI dai totali: `analisiProiezioni` li riceve con
+   `playoffDa`, li tiene in `giornate` marcati `playoff` e conta solo
+   `regular`. Nel waterfall stanno dopo "Season", ognuno dallo zero
+   (`extra`/`extraLabel` di `waterfall` in charts.js).
+5. **Al passaggio sui grafici c'e' una card, non il riquadro del browser**:
+   `js/ui/tooltip-ricco.js`, agganciato una volta a `#analysis-content`. Chi
+   vuole il contenuto ricco (foto, numero grande, righe) mette `ttAttr({...})`
+   sull'elemento — nello scatter di charts.js passa da `attrs` del punto. Tutti
+   gli altri `<title>` degli SVG di Analysis vengono assorbiti da soli e
+   mostrati nella stessa card: non serve toccare i grafici vecchi.
+
 ### Depth Charts (#depth, sotto Players) — titolari, quote, infortuni
 
 `js/data/depth-usage.js` (conti puri) + `js/sections/depth-charts.js`. Una card
@@ -962,6 +1005,26 @@ la storia dei titolari.
 4. Colori delle barre impilate: palette dataviz validata (prime cinque, scale
    dark/light) + "Other" grigio; l'ordine e' quello di stagione, cosi' il
    colore segue il giocatore e non il rango della giornata.
+
+### Offenses (#offenses, sotto Players) — gli attacchi NFL e chi li ha
+
+`js/data/attacchi-nfl.js` (conti puri) + `js/sections/offenses.js`. Quanti punti
+di lega fa ogni attacco NFL a partita, per ruolo (QB/RB/WR/TE/K; le difese no),
+e di chi sono: quota sui giocatori in una rosa di lega oggi (a stagione chiusa:
+rosa di fine anno) e quota "Free". Sotto, rosa per rosa, da quali attacchi
+arrivano i punti dei suoi giocatori, con gli stack QB + bersaglio.
+
+1. **Fonti**: tabellini Sleeper (`getWeekStats`), solo giornate chiuse
+   (`finestraStagione` di Trends), sigle passate da `canonAbbr`; chi ha chi da
+   `roseDellaLega()`, come Players e Trends.
+2. **I punti di un giocatore ceduto restano all'attacco per cui li ha fatti**;
+   nelle card delle rose invece il giocatore sta sotto la sua squadra di oggi.
+3. **Sono i punti dei giocatori, non quelli schierati**: chi e' arrivato in
+   rosa a novembre porta anche settembre. La nota lo dice e rimanda ad
+   Analysis, che conta le formazioni vere.
+4. Ruoli = colori (`du-c1…c5`, la palette di Depth Charts), squadre di lega =
+   loghi: l'arancio di Capi e l'oro di Lasers sono vicini a due colori dei
+   ruoli, e due barre colorate affiancate si leggevano come la stessa misura.
 
 ### Area Draft — quattro sezioni sorelle
 
