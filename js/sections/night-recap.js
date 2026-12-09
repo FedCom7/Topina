@@ -16,6 +16,11 @@
  * non fa una sola richiesta di rete. I dati arrivano dietro al sipario, e se
  * non c'è niente da rivedere il sipario si abbassa da solo.
  *
+ * Il sipario è quello CONDIVISO di `ui/sipario.js`, scritto in index.html:
+ * questo modulo lo tiene finché non sa se c'è un replay, e lo lascia quando
+ * la scena è montata sopra (o non c'è niente). Si abbassa davvero quando lo
+ * hanno lasciato anche Final Whistle e la prima pagina.
+ *
  * Quando non parte nemmeno il sipario lo decide `valeTentare()` in
  * `data/night-recap.js`, che guarda solo localStorage — vedi là il perché dei
  * tre cancelli.
@@ -51,6 +56,7 @@ import {
     fattoreSupplementari, segnalibro, segnaViste, segnaTentativo, valeTentare,
 } from '../data/night-recap.js?v=19';
 import { ngsChartHTML, ngsLegendaHTML, ngsFasceHTML, bindNgsChart } from '../ui/ngs-chart.js?v=3';
+import { tieni as tieniSipario, rilascia } from '../ui/sipario.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -70,7 +76,8 @@ const logoNFL = (abbr) => `https://a.espncdn.com/i/teamlogos/nfl/500/${String(ab
 const BUDGET_TOTALE = 120000;
 
 let attivo = null;        // lo stato della riproduzione in corso
-let overlay = null;
+let overlay = null;       // la scena (o il caricamento del banco di prova)
+let sipario = false;      // si tiene il sipario d'apertura condiviso
 
 /* ============================================================
    1. IL SIPARIO — sincrono, prima che disegni qualunque cosa
@@ -85,15 +92,30 @@ let overlay = null;
  * home col punteggio sotto il naso.
  */
 export function alzaSipario() {
-    if (overlay) return true;
+    if (sipario || overlay) return true;
     if (!squadraPreferita()) return false;
     if (!valeTentare()) return false;
-    montaOverlay();
-    return true;
+    /* Il sipario e' quello condiviso (ui/sipario.js), non un `.nr-overlay`:
+       la scena si monta solo se c'e' un replay, sopra di lui, e soltanto
+       dopo lo si lascia. */
+    sipario = tieniSipario('nr', { crea: true });
+    return sipario;
+}
+
+/** Lascia il sipario condiviso, se lo si teneva. */
+function lasciaSipario() {
+    if (!sipario) return;
+    sipario = false;
+    rilascia('nr');
 }
 
 /**
- * Monta il sipario, senza chiedersi se sia il caso.
+ * Monta l'overlay della scena, senza chiedersi se sia il caso.
+ *
+ * Nel sito non fa piu' da sipario: quello e' condiviso (`ui/sipario.js`) e
+ * questo overlay nasce solo quando un replay c'e', in `riproduci()`. Il
+ * caricamento qui dentro lo vede soltanto il banco di prova
+ * (`anteprimaCaricamento`). Le note che seguono valgono per lui.
  *
  * Niente "Last night", niente Skip: finché non si sa se c'è un replay,
  * annunciarne uno (o dare un pulsante per saltarlo) prometteva qualcosa che
@@ -133,6 +155,7 @@ function chiudi({ segna = [], prossimaFine = 0 } = {}) {
     if (attivo) { attivo.spento = true; clearTimeout(attivo.timer); attivo = null; }
     fermaEffetti();
     if (segna.length) segnaViste(segna, prossimaFine);
+    lasciaSipario();
     const el = overlay;
     overlay = null;
     document.body.classList.remove('nr-open');
@@ -385,7 +408,7 @@ function agganciatore(titolari) {
 
 /** Risolve i dati dietro al sipario e, se c'è qualcosa, riproduce. */
 export async function risolviNightRecap() {
-    if (!overlay) return;
+    if (!sipario) return;
     let esito = null;
     try {
         esito = await raccogli();
@@ -406,7 +429,7 @@ export async function risolviNightRecap() {
     const niente = !esito?.capitoli?.length;
     segnaTentativo(niente ? (esito?.prossimaFine || 0) : 0);
 
-    if (!overlay) return;                        // già chiuso a mano nel frattempo
+    if (!sipario) return;                        // già chiuso a mano nel frattempo
     if (niente) {
         chiudi({ segna: (esito?.vuoti || []).map(c => c.partita.eventId) });
         return;
@@ -475,6 +498,9 @@ function riproduci(capitoli, daSegnare, prossimaFine = 0, opz = {}) {
         campo: opz.campo ?? true,
     };
 
+    // La scena nasce qui, sopra il sipario condiviso; il banco di prova la
+    // porta gia' montata.
+    if (!overlay) montaOverlay();
     overlay.classList.remove('nr-overlay--sipario');
     /* Il replay dell'avversario si riconosce prima di leggere una parola: la
        scena prende il SUO colore. Il rosso resta al margine quando sono
@@ -520,6 +546,9 @@ function riproduci(capitoli, daSegnare, prossimaFine = 0, opz = {}) {
      */
     rimisuraDensita();
     addEventListener('resize', adattaDensita);
+    // La scena copre gia' tutto: il sipario sotto si puo' lasciare (se Final
+    // Whistle lo tiene ancora resta su, e quando questa si chiude c'e' lui).
+    lasciaSipario();
     avanza();
 }
 

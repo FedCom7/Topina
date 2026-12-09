@@ -45,15 +45,32 @@
     <script>
         try { if (localStorage.getItem('topina-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { }
     </script>
+    <!-- Il sipario d'apertura (#sipario, in testa al body) si accende qui, per
+         chi ha una squadra del cuore: e' l'unico per cui possono partire Night
+         Recap e Final Whistle. Lo tengono loro e la prima pagina, e si abbassa
+         una volta sola: vedi js/ui/sipario.js. -->
+    <script>
+        try { if (localStorage.getItem('topina-team')) document.documentElement.classList.add('sipario-su'); } catch (e) { }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1457">
+    <link rel="stylesheet" href="css/main.css?v=1458">
 </head>
 
 <body>
+
+    <!-- Il sipario d'apertura: un caricamento solo, sopra tutto, finche' Night
+         Recap, Final Whistle e la pagina non hanno deciso (js/ui/sipario.js).
+         Si vede solo con `sipario-su` sull'html. -->
+    <div id="sipario" class="sipario" role="status" aria-label="Loading">
+        <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Loading...</p>
+        </div>
+    </div>
 
     <!-- Navigation -->
     <nav class="navbar" id="navbar">
@@ -663,7 +680,7 @@
         // qui solo prima.
         startLoadingArt();
     </script>
-    <script type="module" src="js/app.js?v=1545"></script>
+    <script type="module" src="js/app.js?v=1546"></script>
 
 </body>
 

@@ -243,7 +243,9 @@ in `SECTIONS` e non espone un `initXxx()`. È un livello sopra tutto il sito, e
    `localStorage`; i dati arrivano dietro al sipario e, se non c'è niente da
    rivedere, il sipario si abbassa da solo. Un `await` messo prima di quella
    riga brucia la funzionalità senza rompere niente — non se ne accorgerebbe
-   nessun test.
+   nessun test. Il sipario è quello condiviso con Final Whistle
+   (`js/ui/sipario.js`, vedi sotto): il `.nr-overlay` nasce solo quando un
+   replay c'è, in `riproduci()`.
 
 2. **"Di notte" è il KICKOFF in ora italiana, non il giorno della settimana.**
    Dopo la mezzanotte: Thursday/Sunday/Monday Night sono alle 02:15 italiane, il
@@ -820,12 +822,21 @@ Fuochi per chi vince, pioggia sul vetro per chi perde. Due file: i conti in
 `js/sections/week-result.js`.
 
 1. **Stesso schema del Night Recap, e parte DOPO di lui.** `boot()` chiama
-   `avviaEsitoSettimana()` subito dopo `avviaNightRecap()`: sipario sincrono
-   (il solito "Loading..."), dati dietro, sipario giu' se non c'e' niente. Il
-   suo z-index (3990) e' un gradino sotto quello del Night Recap (4000): se
-   partono tutti e due, il replay della notte va sopra e questa aspetta sotto
-   — guardando il DOM (`.nr-overlay`), non un evento: il Night Recap non sa
-   che questa esiste.
+   `avviaEsitoSettimana()` subito dopo `avviaNightRecap()`: sipario sincrono,
+   dati dietro, sipario giu' se non c'e' niente. La sua scena (3990) sta un
+   gradino sotto quella del Night Recap (4000): se partono tutti e due, il
+   replay della notte va sopra e questa aspetta che il Night Recap abbia
+   lasciato il sipario e che `.nr-overlay` non sia piu' nel DOM — non un
+   evento: il Night Recap non sa che questa esiste.
+
+   **Il sipario e' UNO solo** (`js/ui/sipario.js`), scritto in index.html e
+   acceso dal `<head>` (classe `sipario-su`) per chi ha una squadra del
+   cuore: c'e' dal primo istante, non da quando arriva app.js. Lo tengono
+   `nr`, `wr` e `pagina` (boot, finche' la sezione aperta non ha piu'
+   `.loading-state`, tetto 8 s) e si abbassa quando l'ha lasciato l'ultimo.
+   Le scene si montano SOPRA (3980 il sipario) e solo dopo lo lasciano.
+   Prima ognuno alzava il suo "Loading..." e sotto c'era quello della home:
+   all'apertura si vedevano tre caricamenti in fila (2026-12-09).
 2. **Quando coprire la pagina si decide senza rete** (`valeControllare`): una
    giornata si chiude solo il martedi', quindi martedi' (dalle 6) e mercoledi'
    si copre al massimo una volta l'ora — il workflow arriva spesso tardi —

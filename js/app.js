@@ -2,7 +2,7 @@
  * Topina League — SPA Router & Init
  */
 import { initHome } from './sections/home.js?v=1119';
-import { initGameCenter } from './sections/game-center.js?v=869';
+import { initGameCenter } from './sections/game-center.js?v=870';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=798';
 import { initDraft } from './sections/draft.js?v=835';
@@ -23,7 +23,7 @@ import { initAllPro } from './sections/allpro.js?v=779';
 import { initHallOfFame } from './sections/halloffame.js?v=793';
 import { initTeam } from './sections/team.js?v=870';
 import { initTeams } from './sections/teams.js?v=763';
-import { initGame } from './sections/game.js?v=851';
+import { initGame } from './sections/game.js?v=852';
 import { initAnalysis } from './sections/analysis.js?v=920';
 import { initLeaders } from './sections/leaders.js?v=159';
 import { initWaivers } from './sections/waivers.js?v=152';
@@ -33,11 +33,12 @@ import { initDepthCharts } from './sections/depth-charts.js?v=4';
 
 import { initMagazine } from './sections/magazine.js?v=815';
 import { initLive } from './sections/live.js?v=1175';
-import { avviaNightRecap } from './sections/night-recap.js?v=50';
-import { avviaEsitoSettimana } from './sections/week-result.js?v=12';
+import { avviaNightRecap } from './sections/night-recap.js?v=51';
+import { avviaEsitoSettimana } from './sections/week-result.js?v=13';
 import { initNavbar } from './ui/navbar.js?v=707';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=11';
+import { tieni as tieniSipario, rilasciaQuandoPronta } from './ui/sipario.js?v=1';
 import { controllaApertura, siGiocaOra } from './utils/apertura-live.js?v=2';
 import { sectionIdFor, activateSection } from './utils/route.js?v=2';
 
@@ -216,6 +217,15 @@ function boot() {
      * del Night Recap: se partono tutti e due, prima la notte, poi l'esito.
      */
     avviaEsitoSettimana();
+    /*
+     * Il sipario d'apertura e' UNO (ui/sipario.js, scritto in index.html) e lo
+     * tiene anche la pagina, finche' la sezione aperta non ha finito di
+     * caricare: abbassandosi prima si vedeva sotto il "Loading..." della home,
+     * cioe' un secondo caricamento dopo il primo. Solo se e' gia' su: chi non
+     * ha una squadra del cuore non ha sipario e vede il caricamento della
+     * pagina e basta.
+     */
+    tieniSipario('pagina');
     initNavbar();
     startAutoAbbr();
     startLoadingArt();
@@ -228,14 +238,17 @@ function boot() {
      */
     if (!controllaApertura()) {
         navigate();
+        rilasciaQuandoPronta('pagina');
         return;
     }
     const hash = location.hash;
     siGiocaOra().catch(() => false).then((live) => {
         // nel frattempo ha toccato una voce del menu: ha gia' scelto lui
-        if (location.hash !== hash) return;
+        // (e `hashchange` ha gia' disegnato la sua sezione)
+        if (location.hash !== hash) return rilasciaQuandoPronta('pagina');
         if (live) history.replaceState(null, '', '#live');
         navigate();
+        rilasciaQuandoPronta('pagina');
     });
 }
 

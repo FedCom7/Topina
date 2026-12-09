@@ -27,6 +27,7 @@ import {
     esitoSettimana, ultimaGiornataChiusa, segnalibroEsito, segnaEsitoVisto, segnaControllato,
     valeControllare, primaVoltaMostrabile, chiaveGiornata, piuNuova,
 } from '../data/week-result.js?v=1';
+import { tieni as tieniSipario, rilascia, rilasciato } from '../ui/sipario.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -398,7 +399,7 @@ function idrataFoto(root, year) {
    L'AVVIO — il sipario sincrono, poi i dati, poi la scena
    ============================================================ */
 
-let sipario = null;
+let sipario = false;     // si tiene il sipario d'apertura condiviso
 
 /**
  * Il punto d'ingresso, chiamato da `boot()` in app.js SUBITO DOPO
@@ -422,15 +423,9 @@ export function avviaEsitoSettimana() {
     // vedeva mai la giornata appena chiusa (successo il 2026-10-13, week 5).
     // Senza sipario la home puo' intravedersi per un attimo: meglio quello che
     // non vedere la schermata affatto.
-    if (valeControllare()) {
-        sipario = document.createElement('div');
-        sipario.className = 'wr-overlay wr-overlay--sipario';
-        sipario.setAttribute('role', 'dialog');
-        sipario.setAttribute('aria-label', 'Loading');
-        sipario.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading...</p></div>`;
-        document.body.appendChild(sipario);
-        document.body.classList.add('wr-open');
-    }
+    // Il sipario e' quello condiviso (ui/sipario.js): lo stesso del Night
+    // Recap, non un secondo "Loading..." sotto il suo.
+    if (valeControllare()) sipario = tieniSipario('wr', { crea: true });
     controlla();
     // Il sito resta aperto per ore: tornando sulla scheda si riguarda, al
     // massimo ogni dieci minuti, cosi' la giornata chiusa nel frattempo si
@@ -455,11 +450,9 @@ function controlla() {
 }
 
 function abbassaSipario() {
-    const el = sipario;
-    sipario = null;
-    if (!overlay) document.body.classList.remove('wr-open');
-    if (!el) return;
-    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).onfinish = () => el.remove();
+    if (!sipario) return;
+    sipario = false;
+    rilascia('wr');
 }
 
 async function risolvi() {
@@ -489,13 +482,15 @@ async function risolvi() {
 }
 
 /**
- * Aspetta che il Night Recap non sia piu' a schermo (il suo sipario o la sua
- * scena: tutti e due sono `.nr-overlay`). Se non e' mai partito, risolve
- * subito. Si guarda il DOM e non un evento suo: cosi' il Night Recap non
- * deve sapere che questa schermata esiste.
+ * Aspetta che il Night Recap abbia finito: prima che abbia deciso (tiene il
+ * sipario condiviso finche' non sa se c'e' un replay), poi che la sua scena
+ * (`.nr-overlay`) non sia piu' a schermo. Se non e' mai partito, risolve
+ * subito. Il Night Recap non deve sapere che questa schermata esiste: si
+ * guardano il sipario e il DOM, non un evento suo.
  */
-function finitoNightRecap() {
-    if (!document.querySelector('.nr-overlay')) return Promise.resolve();
+async function finitoNightRecap() {
+    await rilasciato('nr');
+    if (!document.querySelector('.nr-overlay')) return;
     return new Promise(ok => {
         const oss = new MutationObserver(() => {
             if (document.querySelector('.nr-overlay')) return;

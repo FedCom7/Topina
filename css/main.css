@@ -29550,6 +29550,22 @@ body.nu-open .nu-panel {
    il faro. Due copie di quei bagliori divergerebbero.
    ========================================================================== */
 
+/* Il sipario d'apertura (js/ui/sipario.js): uno solo per Night Recap, Final
+   Whistle e il primo disegno. Ha il fondo del sito, perche' a schermo e' il
+   caricamento del sito e basta; sta SOTTO le due scene (3990 e 4000), che ci
+   si montano sopra prima che si abbassi. */
+.sipario { display: none; }
+.sipario-su .sipario {
+    position: fixed;
+    inset: 0;
+    z-index: 3980;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-primary);
+}
+.sipario-su body { overflow: hidden; }
+
 .nr-overlay {
     position: fixed;
     inset: 0;
@@ -32352,8 +32368,6 @@ body.pg-gameday .nav-search-btn { display: none !important; }
     --wr-cta-ink: #fff;
 }
 body.wr-open { overflow: hidden; }
-/* il sipario: lo stesso caricamento del sito, centrato */
-.wr-overlay--sipario { display: flex; align-items: center; justify-content: center; }
 .wr-overlay::-webkit-scrollbar { width: 8px; }
 .wr-overlay::-webkit-scrollbar-track { background: transparent; }
 .wr-overlay::-webkit-scrollbar-thumb { background: #000; border: 1px solid var(--wr-line); border-radius: 4px; }
