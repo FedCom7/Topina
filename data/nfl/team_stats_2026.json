@@ -1,6 +1,6 @@
 {
  "season": 2026,
- "generatedAt": "2026-12-08T21:10:08.343Z",
+ "generatedAt": "2026-12-09T23:46:54.256Z",
  "weeks": 18,
  "scheduleOnly": false,
  "teams": {
@@ -1516,7 +1516,7 @@
      "fumblesForced": 9,
      "defTds": 21,
      "takeaways": 8,
-     "passDefended": 27,
+     "passDefended": 28,
      "tacklesForLoss": 32,
      "qbHits": 18
     }
@@ -1918,7 +1918,7 @@
      "fumblesForced": 3,
      "defTds": 23,
      "takeaways": 22,
-     "passDefended": 28,
+     "passDefended": 29,
      "tacklesForLoss": 17,
      "qbHits": 21
     }
@@ -4268,7 +4268,7 @@
     "defTds": 0,
     "safeties": 0,
     "takeaways": 10,
-    "passDefended": 44,
+    "passDefended": 45,
     "tacklesForLoss": 63,
     "qbHits": 68,
     "blockedKicks": 0
@@ -4330,7 +4330,7 @@
      "fumblesForced": 7,
      "defTds": 30,
      "takeaways": 28,
-     "passDefended": 29,
+     "passDefended": 27,
      "tacklesForLoss": 10,
      "qbHits": 16
     }
