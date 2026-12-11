@@ -32440,6 +32440,13 @@ body.fcp-locked { overflow: hidden; }
     font: 800 1rem/1.2 var(--font-display);
 }
 .ng-team-h img { width: 28px; height: 28px; object-fit: contain; }
+.ng-team-lato {
+    margin-left: auto;
+    font: 700 0.62rem/1 var(--font-body);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
 .ng-cmp {
     padding: 14px 16px;
     border-radius: var(--radius-lg);
@@ -32577,17 +32584,17 @@ body.fcp-locked { overflow: hidden; }
 .ng-xi-legend i { width: 1px; height: 12px; background: var(--text-muted); opacity: 0.6; }
 
 /* Game Day (#nfl-games): la barra in alto porta il titolo della giornata al
-   posto di impostazioni e ricerca. Solo su questa pagina: la classe la mette
-   app.js e la toglie uscendo. Il titolo sta nella barra solo quando la barra
+   posto di impostazioni e ricerca. Solo su questa pagina: la classe (sull'html)
+   la mette l'head di index.html al caricamento e app.js navigando. Il titolo sta nella barra solo quando la barra
    e' quella mobile (sotto i 1100px): su schermo largo al suo posto ci sono le
    voci del menu, e il titolo resta in testa alla pagina. */
 .nav-page-title { display: none; }
-body.pg-gameday .nav-prefs,
-body.pg-gameday .nav-search-btn { display: none !important; }
+html.pg-gameday .nav-prefs,
+html.pg-gameday .nav-search-btn { display: none !important; }
 @media (max-width: 1099px) {
     /* qui il titolo prende il posto del logo, non gli sta accanto */
-    body.pg-gameday .nav-logo { display: none; }
-    body.pg-gameday .nav-page-title:not([hidden]) {
+    html.pg-gameday .nav-logo { display: none; }
+    html.pg-gameday .nav-page-title {
         display: block;
         margin-right: auto;
         font: 800 0.95rem/1.1 var(--font-display);
@@ -32597,7 +32604,7 @@ body.pg-gameday .nav-search-btn { display: none !important; }
         text-overflow: ellipsis;
         min-width: 0;
     }
-    body.pg-gameday .ng-head { display: none; }
+    html.pg-gameday .ng-head { display: none; }
     .navbar:has(.nav-links.open) .nav-page-title { visibility: hidden; }
 }
 

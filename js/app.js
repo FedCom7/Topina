@@ -13,7 +13,7 @@ import { initManagerDnaTeam } from './sections/managerdna-team.js?v=849';
 import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=852';
 import { initPlayerPage } from './sections/player-page.js?v=1099';
 import { initNflTeamPage } from './sections/nfl-team-page.js?v=1154';
-import { initNflGames } from './sections/nfl-games.js?v=14';
+import { initNflGames } from './sections/nfl-games.js?v=15';
 import { initNflTactics } from './sections/nfl-tactics.js?v=14';
 import { initPlayersSearch } from './sections/players-search.js?v=1014';
 import { initStats } from './sections/stats.js?v=953';
@@ -33,8 +33,8 @@ import { initDepthCharts } from './sections/depth-charts.js?v=10';
 import { initOffenses } from './sections/offenses.js?v=6';
 
 import { initMagazine } from './sections/magazine.js?v=821';
-import { initLive } from './sections/live.js?v=1181';
-import { avviaNightRecap } from './sections/night-recap.js?v=51';
+import { initLive } from './sections/live.js?v=1182';
+import { avviaNightRecap } from './sections/night-recap.js?v=52';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=13';
 import { initNavbar } from './ui/navbar.js?v=713';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
@@ -147,9 +147,9 @@ function navigate() {
     // il caricamento a pagina piena in index.html, che gira prima di app.js.
     activateSection(sectionIdFor(active));
     // Game Day ha una barra sua: titolo della giornata al posto di impostazioni
-    // e ricerca (vedi `body.pg-gameday` in main.css). Fuori di li' si toglie.
-    document.body.classList.toggle('pg-gameday', isNflGames);
-    if (!isNflGames) { const t = document.getElementById('nav-page-title'); if (t) t.hidden = true; }
+    // e ricerca (vedi `.pg-gameday` in main.css). Fuori di li' si toglie.
+    // Sull'html e non sul body: al caricamento la mette gia' l'head.
+    document.documentElement.classList.toggle('pg-gameday', isNflGames);
 
     // Update nav — team pages mantengono "Teams" evidenziato,
     // le voci da dropdown evidenziano la voce madre

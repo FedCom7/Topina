@@ -879,6 +879,19 @@ Day. Icona, manifesto (`manifest-gameday.webmanifest`) e
 3. **Se iOS toglie il `#` allo `start_url`** resta `?app=gameday`, e lo
    stesso script riporta l'indirizzo su `#nfl-games`.
 
+4. **La barra in alto dice "Game Day" dal primo disegno.** La classe
+   `pg-gameday` sta sull'`<html>` e la mette lo stesso script del `<head>`
+   (poi `navigate()`): messa solo da app.js, il logo Topina compariva e
+   spariva. La settimana si aggiunge quando ESPN l'ha detta.
+
+Le statistiche dei difensori (intercetti, sack, placcaggi) vengono dal
+tabellino, in `usage[].players[].def`: fuori dalle chiavi fantasy, o
+diventerebbero punti. I fumble forzati e recuperati no: si contano dalle
+giocate (`play.fumble` in `nfl-plays.js`), perche' il tabellino non ha i
+forzati e mescola ai recuperi quelli dei propri. `play.fumble` sta fuori da
+`play.actors` di proposito: il Live accende i protagonisti leggendo tutti gli
+`actors`.
+
 I PNG si rifanno dalla proposta in `preview-gameday-icon.html` (locale, nel
 .gitignore). Un collegamento gia' creato non si aggiorna: va ricreato.
 

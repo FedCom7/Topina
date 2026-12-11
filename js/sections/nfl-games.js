@@ -15,12 +15,12 @@
  */
 
 import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=557';
-import { fetchPlays, headshotUrl } from '../data/nfl-plays.js?v=572';
+import { fetchPlays, headshotUrl } from '../data/nfl-plays.js?v=573';
 import { getStarters } from '../data/nfl-flip-card.js?v=9';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=574';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=575';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { fieldStripHTML, bindFieldStrip } from '../ui/field-strip.js?v=151';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=4';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=5';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { CURRENT_SEASON } from '../data.js?v=597';
 
@@ -62,10 +62,10 @@ export async function initNflGames() {
     const week = h.week || corrente.week;
     // Il titolo sta nella barra in alto (solo su questa pagina, vedi
     // `pg-gameday`); nella pagina resta per lo schermo largo, dove la barra
-    // e' occupata dalle voci del menu. Si riscrive a ogni ingresso: uscendo,
-    // app.js lo nasconde.
+    // e' occupata dalle voci del menu. "Game Day" e' gia' scritto in
+    // index.html: qui si aggiunge la giornata.
     const titolo = document.getElementById('nav-page-title');
-    if (titolo) { titolo.textContent = `Game Day · ${etichettaGiornata(tipo, week)}`; titolo.hidden = false; }
+    if (titolo) titolo.textContent = `Game Day · ${etichettaGiornata(tipo, week)}`;
     // Stessa giornata gia' a schermo (si torna dalla scheda di una squadra):
     // non si rifa' niente, si riprende da dov'era.
     if (stato && stato.anno === anno && stato.tipo === tipo && stato.week === week && sez.querySelector('.ng-game')) {
@@ -315,7 +315,7 @@ function scegliGiocata(i, drive) {
     if (corpo && g) aggiornaCampo(corpo, fieldStripHTML(statoCampo(g)).trim());
 }
 
-/* ─── Statistiche: i due attacchi e il confronto di squadra ─────────────── */
+/* ─── Statistiche: attacchi, difese e confronto di squadra ─────────────── */
 
 const voci = (arr) => arr.map(([v, e]) =>
     `<span class="live-uso-stat${v ? '' : ' is-zero'}"><b>${v || 0}</b> <i>${e}</i></span>`).join('');
@@ -342,7 +342,7 @@ function riga(nome, valore, max, dettaglio, pieno = 0) {
 function attaccoHTML(t) {
     const q = stato.box?.usage?.get(t.abbr);
     const giocatori = Array.isArray(q?.players) ? q.players : [...(q?.players?.values?.() || [])];
-    const testa = `<h3 class="ng-team-h"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}</h3>`;
+    const testa = `<h3 class="ng-team-h"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}<span class="ng-team-lato">Offense</span></h3>`;
     if (!giocatori.length) return `<section class="ng-team">${testa}<p class="pm-empty">No stats yet.</p></section>`;
 
     const ric = giocatori.filter(p => p.targets > 0).sort((a, b) => b.targets - a.targets).slice(0, 8);
@@ -367,6 +367,63 @@ function attaccoHTML(t) {
             voci([[p.targets, 'tgt'], [p.rec, 'rec'], [p.rec_yds, 'yd'], [p.rec_td, 'TD']]), p.rec || 0)).join(''))}
         ${blocco('Carries', ['car', 'yd', 'TD'], cor.map(p => riga(p.name, p.rush_att, maxC,
             voci([[p.rush_att, 'car'], [p.rush_yds, 'yd'], [p.rush_td, 'TD']]))).join(''))}
+    </section>`;
+}
+
+/**
+ * Fumble forzati e recuperati, per id ESPN. Il tabellino non ha i forzati e
+ * nei recuperi mescola quelli dei propri: si leggono dalle giocate, dove una
+ * revisione al replay ha gia' tolto quelli annullati. Un recupero conta solo
+ * se il pallone l'aveva perso l'altra squadra.
+ */
+function fumbleDaGiocate() {
+    const conta = { ff: new Map(), fr: new Map() };
+    const lati = [...(stato.box?.usage?.values?.() || [])].map(q => new Set((q.players || []).map(p => p.id)));
+    const lato = (id) => lati.findIndex(l => l.has(id));
+    const piu = (m, id) => m.set(id, (m.get(id) || 0) + 1);
+    for (const p of stato.plays.get(stato.sel) || []) {
+        const f = p.fumble;
+        if (!f) continue;
+        if (f.forcedBy) piu(conta.ff, f.forcedBy);
+        if (f.recoverer && f.fumbler && lato(f.recoverer) >= 0 && lato(f.recoverer) !== lato(f.fumbler)) piu(conta.fr, f.recoverer);
+    }
+    return conta;
+}
+
+/** La difesa di una squadra: intercetti, sack, fumble e placcaggi. */
+function difesaHTML(t, fum) {
+    const giocatori = stato.box?.usage?.get(t.abbr)?.players || [];
+    const testa = `<h3 class="ng-team-h"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}<span class="ng-team-lato">Defense</span></h3>`;
+    const d = giocatori.map(p => ({
+        name: p.name, tk: 0, solo: 0, sk: 0, tfl: 0, pd: 0, hit: 0, td: 0, int: 0, intYd: 0, intTd: 0, ...p.def,
+        ff: fum.ff.get(p.id) || 0, fr: fum.fr.get(p.id) || 0,
+    })).filter(p => p.tk || p.sk || p.tfl || p.pd || p.hit || p.td || p.int || p.ff || p.fr);
+    if (!d.length) return `<section class="ng-team">${testa}<p class="pm-empty">No stats yet.</p></section>`;
+
+    // Chi ha fatto la giocata c'e' sempre; il limite taglia solo il contorno
+    // (passaggi deviati e colpi al QB senza intercetto ne' sack).
+    const prendi = (lista, conto, n) => lista.slice(0, Math.max(n, lista.filter(conto).length));
+    const cop = prendi(d.filter(p => p.int || p.pd).sort((a, b) => b.int - a.int || b.pd - a.pd), p => p.int, 5);
+    const sac = prendi(d.filter(p => p.sk || p.hit).sort((a, b) => b.sk - a.sk || b.hit - a.hit), p => p.sk, 5);
+    const fmb = d.filter(p => p.ff || p.fr).sort((a, b) => (b.ff + b.fr) - (a.ff + a.fr));
+    const tac = d.filter(p => p.tk).sort((a, b) => b.tk - a.tk || b.solo - a.solo).slice(0, 8);
+    const maxS = Math.max(0, ...sac.map(p => p.sk));
+    const maxK = Math.max(0, ...tac.map(p => p.tk));
+
+    const blocco = (titolo, col, righe) => (righe ? `<div class="live-uso-blocco"><span class="live-uso-titolo">${titolo}</span>${testata(col, 'live-uso-qb')}${righe}</div>` : '');
+    const nuda = (p, v) => `
+        <div class="live-uso-qb"><span class="live-uso-nome">${esc(p.name)}</span><span class="live-uso-val">${voci(v)}</span></div>`;
+    return `
+    <section class="ng-team">
+        ${testa}
+        ${blocco('Interceptions and passes defended', ['INT', 'PD', 'yd', 'TD'], cop.map(p =>
+            nuda(p, [[p.int, 'INT'], [p.pd, 'PD'], [p.intYd, 'yd'], [p.intTd, 'TD']])).join(''))}
+        ${blocco('Sacks and QB hits', ['sack', 'hit', 'TFL'], sac.map(p => riga(p.name, p.sk, maxS,
+            voci([[p.sk, 'sack'], [p.hit, 'hit'], [p.tfl, 'TFL']]), p.sk)).join(''))}
+        ${blocco('Fumbles', ['FF', 'FR', 'TD'], fmb.map(p =>
+            nuda(p, [[p.ff, 'FF'], [p.fr, 'FR'], [Math.max(0, p.td - p.intTd), 'TD']])).join(''))}
+        ${blocco('Tackles', ['tot', 'solo', 'TFL'], tac.map(p => riga(p.name, p.tk, maxK,
+            voci([[p.tk, 'tot'], [p.solo, 'solo'], [p.tfl, 'TFL']]), p.solo)).join(''))}
     </section>`;
 }
 
@@ -431,8 +488,10 @@ function statsHTML(g) {
         return `<p class="pm-empty">Kicks off ${esc(oraItaliana(g.date) || 'soon')}. Plays and stats appear when the game starts.</p>`;
     }
     if (!stato.box) return '<p class="pm-empty">Box score not available right now.</p>';
+    const fum = fumbleDaGiocate();
     return `
     <div class="ng-teams">${attaccoHTML(g.away)}${attaccoHTML(g.home)}</div>
+    <div class="ng-teams">${difesaHTML(g.away, fum)}${difesaHTML(g.home, fum)}</div>
     ${confrontoHTML(g)}`;
 }
 

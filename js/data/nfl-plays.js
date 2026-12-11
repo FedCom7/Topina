@@ -24,6 +24,7 @@ const KEEP_ROLES = new Set([
     'passer', 'receiver', 'rusher', 'kicker', 'punter', 'returner',
     'sackedBy', 'passDefender', 'scorer', 'patScorer',
 ]);
+const FUMBLE_ROLES = new Set(['fumbler', 'forcedBy', 'recoverer']);
 
 /** Fetch con scadenza: senza, una risposta che non arriva mai terrebbe il
  *  polling appeso e la pagina sullo spinner. */
@@ -62,6 +63,7 @@ function playYards(p, text) {
  * Giocata normalizzata:
  *   { id, seq, type, text, yards, scoring, period, clock, ts,
  *     actors: { passer: '11252', receiver: '3123076', ... },
+ *     fumble: { fumbler, forcedBy, recoverer } | null,
  *     offenseTeamId, defenseTeamId,
  *     down, distance, toEZ, toEZEnd, turnover, scoreValue, awayScore, homeScore }
  *
@@ -73,7 +75,15 @@ function playYards(p, text) {
  */
 function normalizePlay(p) {
     const actors = {};
+    // A parte e non negli attori: il Live accende i protagonisti leggendo
+    // TUTTI gli `actors`, e chi raccoglie un fumble non e' uno di quelli.
+    let fumble = null;
     for (const part of p.participants || []) {
+        if (FUMBLE_ROLES.has(part.type)) {
+            const id = athleteId(part.athlete?.$ref);
+            fumble = fumble || {};
+            if (id && !fumble[part.type]) fumble[part.type] = id;
+        }
         if (!KEEP_ROLES.has(part.type)) continue;
         const id = athleteId(part.athlete?.$ref);
         // primo attore per ruolo: su una giocata sola non ce ne sono due
@@ -92,6 +102,7 @@ function normalizePlay(p) {
         clock: p.clock?.displayValue || null,
         ts: p.wallclock ? Date.parse(p.wallclock) : Date.now(),
         actors,
+        fumble,
         offenseTeamId: teamId(tp.find(t => t.type === 'offense')?.team?.$ref) || tp.find(t => t.type === 'offense')?.id || null,
         defenseTeamId: teamId(tp.find(t => t.type === 'defense')?.team?.$ref) || tp.find(t => t.type === 'defense')?.id || null,
         down: p.start?.down ?? null,

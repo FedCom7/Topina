@@ -15,7 +15,7 @@
  */
 
 import { canonAbbr } from './nfl-schedule.js?v=552';
-import { fetchPlays } from './nfl-plays.js?v=572';
+import { fetchPlays } from './nfl-plays.js?v=573';
 
 const SUMMARY = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary';
 
@@ -138,7 +138,7 @@ export async function fetchBoxscoreTotals(eventIds = [], finite = new Set()) {
                     if (!nm) continue;
                     const e = add(players, nm);
                     const u = quadro.players.get(nm)
-                        || { name: a.athlete?.displayName || '', pos: a.athlete?.position?.abbreviation || '' };
+                        || { id: String(a.athlete?.id || ''), name: a.athlete?.displayName || '', pos: a.athlete?.position?.abbreviation || '' };
                     quadro.players.set(nm, u);
                     const st = {};
                     keys.forEach((k, i) => { st[k] = (a.stats || [])[i]; });
@@ -170,6 +170,22 @@ export async function fetchBoxscoreTotals(eventIds = [], finite = new Set()) {
                             bump(e, 'rec_yds', g('receivingYards'));
                             bump(e, 'rec_td', g('receivingTouchdowns'));
                             bump(e, 'targets', g('receivingTargets'));
+                            break;
+                        // I difensori: li legge solo Game Day (nfl-games.js).
+                        // In `def` e non in `e`, che diventa punti fantasy.
+                        case 'defensive':
+                            u.def = {
+                                ...u.def,
+                                tk: g('totalTackles'), solo: g('soloTackles'), sk: g('sacks'),
+                                tfl: g('tacklesForLoss'), pd: g('passesDefended'), hit: g('QBHits'),
+                                td: g('defensiveTouchdowns'),
+                            };
+                            break;
+                        case 'interceptions':
+                            u.def = {
+                                ...u.def,
+                                int: g('interceptions'), intYd: g('interceptionYards'), intTd: g('interceptionTouchdowns'),
+                            };
                             break;
                         case 'fumbles':
                             bump(e, 'fum_lost', g('fumblesLost'));
