@@ -342,8 +342,7 @@ function riga(nome, valore, max, dettaglio, pieno = 0) {
 function attaccoHTML(t) {
     const q = stato.box?.usage?.get(t.abbr);
     const giocatori = Array.isArray(q?.players) ? q.players : [...(q?.players?.values?.() || [])];
-    const testa = `<h3 class="ng-team-h"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}<span class="ng-team-lato">Offense</span></h3>`;
-    if (!giocatori.length) return `<section class="ng-team">${testa}<p class="pm-empty">No stats yet.</p></section>`;
+    if (!giocatori.length) return '<p class="pm-empty">No stats yet.</p>';
 
     const ric = giocatori.filter(p => p.targets > 0).sort((a, b) => b.targets - a.targets).slice(0, 8);
     const cor = giocatori.filter(p => p.rush_att > 0).sort((a, b) => b.rush_att - a.rush_att).slice(0, 5);
@@ -360,14 +359,11 @@ function attaccoHTML(t) {
         </div>`;
     };
     return `
-    <section class="ng-team">
-        ${testa}
         ${lan.length ? `<div class="live-uso-blocco"><span class="live-uso-titolo">Passing</span>${testata(['c/a', 'yd', 'TD', 'INT'], 'live-uso-qb')}${lan.map(lancio).join('')}</div>` : ''}
         ${blocco('Targets and catches', ['tgt', 'rec', 'yd', 'TD'], ric.map(p => riga(p.name, p.targets, maxT,
             voci([[p.targets, 'tgt'], [p.rec, 'rec'], [p.rec_yds, 'yd'], [p.rec_td, 'TD']]), p.rec || 0)).join(''))}
         ${blocco('Carries', ['car', 'yd', 'TD'], cor.map(p => riga(p.name, p.rush_att, maxC,
-            voci([[p.rush_att, 'car'], [p.rush_yds, 'yd'], [p.rush_td, 'TD']]))).join(''))}
-    </section>`;
+            voci([[p.rush_att, 'car'], [p.rush_yds, 'yd'], [p.rush_td, 'TD']]))).join(''))}`;
 }
 
 /**
@@ -393,12 +389,11 @@ function fumbleDaGiocate() {
 /** La difesa di una squadra: intercetti, sack, fumble e placcaggi. */
 function difesaHTML(t, fum) {
     const giocatori = stato.box?.usage?.get(t.abbr)?.players || [];
-    const testa = `<h3 class="ng-team-h"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}<span class="ng-team-lato">Defense</span></h3>`;
     const d = giocatori.map(p => ({
         name: p.name, tk: 0, solo: 0, sk: 0, tfl: 0, pd: 0, hit: 0, td: 0, int: 0, intYd: 0, intTd: 0, ...p.def,
         ff: fum.ff.get(p.id) || 0, fr: fum.fr.get(p.id) || 0,
     })).filter(p => p.tk || p.sk || p.tfl || p.pd || p.hit || p.td || p.int || p.ff || p.fr);
-    if (!d.length) return `<section class="ng-team">${testa}<p class="pm-empty">No stats yet.</p></section>`;
+    if (!d.length) return '<p class="pm-empty">No stats yet.</p>';
 
     // Chi ha fatto la giocata c'e' sempre; il limite taglia solo il contorno
     // (passaggi deviati e colpi al QB senza intercetto ne' sack).
@@ -414,8 +409,6 @@ function difesaHTML(t, fum) {
     const nuda = (p, v) => `
         <div class="live-uso-qb"><span class="live-uso-nome">${esc(p.name)}</span><span class="live-uso-val">${voci(v)}</span></div>`;
     return `
-    <section class="ng-team">
-        ${testa}
         ${blocco('Interceptions and passes defended', ['INT', 'PD', 'yd', 'TD'], cop.map(p =>
             nuda(p, [[p.int, 'INT'], [p.pd, 'PD'], [p.intYd, 'yd'], [p.intTd, 'TD']])).join(''))}
         ${blocco('Sacks and QB hits', ['sack', 'hit', 'TFL'], sac.map(p => riga(p.name, p.sk, maxS,
@@ -423,7 +416,18 @@ function difesaHTML(t, fum) {
         ${blocco('Fumbles', ['FF', 'FR', 'TD'], fmb.map(p =>
             nuda(p, [[p.ff, 'FF'], [p.fr, 'FR'], [Math.max(0, p.td - p.intTd), 'TD']])).join(''))}
         ${blocco('Tackles', ['tot', 'solo', 'TFL'], tac.map(p => riga(p.name, p.tk, maxK,
-            voci([[p.tk, 'tot'], [p.solo, 'solo'], [p.tfl, 'TFL']]), p.solo)).join(''))}
+            voci([[p.tk, 'tot'], [p.solo, 'solo'], [p.tfl, 'TFL']]), p.solo)).join(''))}`;
+}
+
+/** Il riquadro di una squadra: attacco sopra, difesa sotto, ognuno col suo colore. */
+function squadraHTML(t, fum) {
+    const lato = (nome, cls, dentro) => `
+        <div class="ng-lato ng-lato--${cls}"><h4 class="ng-lato-h">${nome}</h4>${dentro}</div>`;
+    return `
+    <section class="ng-team ng-team--lati">
+        <h3 class="ng-team-h"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}</h3>
+        ${lato('Offense', 'att', attaccoHTML(t))}
+        ${lato('Defense', 'dif', difesaHTML(t, fum))}
     </section>`;
 }
 
@@ -490,8 +494,7 @@ function statsHTML(g) {
     if (!stato.box) return '<p class="pm-empty">Box score not available right now.</p>';
     const fum = fumbleDaGiocate();
     return `
-    <div class="ng-teams">${attaccoHTML(g.away)}${attaccoHTML(g.home)}</div>
-    <div class="ng-teams">${difesaHTML(g.away, fum)}${difesaHTML(g.home, fum)}</div>
+    <div class="ng-teams ng-teams--lati">${squadraHTML(g.away, fum)}${squadraHTML(g.home, fum)}</div>
     ${confrontoHTML(g)}`;
 }
 

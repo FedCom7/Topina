@@ -32440,13 +32440,33 @@ body.fcp-locked { overflow: hidden; }
     font: 800 1rem/1.2 var(--font-display);
 }
 .ng-team-h img { width: 28px; height: 28px; object-fit: contain; }
-.ng-team-lato {
-    margin-left: auto;
-    font: 700 0.62rem/1 var(--font-body);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-muted);
+/* Attacco e difesa nello stesso riquadro: una fascia a tutta larghezza per
+   ciascuno, e le barre del suo colore. Le righe sono condivise fra le due
+   squadre (subgrid), cosi' le due fasce Defense stanno alla stessa altezza
+   anche se un attacco ha piu' giocatori dell'altro. */
+.ng-teams--lati { row-gap: 0; }
+.ng-team--lati {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    padding-bottom: 0;
+    overflow: hidden;
 }
+.ng-lato { min-width: 0; padding-bottom: 14px; }
+.ng-lato--att { --lato: var(--accent-amber); }
+.ng-lato--dif { --lato: var(--accent-blue); }
+.ng-lato-h {
+    margin: 0 -16px 10px;
+    padding: 8px 16px;
+    font: 800 0.72rem/1 var(--font-body);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--lato);
+    background: color-mix(in srgb, var(--lato) 14%, transparent);
+}
+.ng-lato .live-uso-fill { background: color-mix(in srgb, var(--lato) 30%, transparent); }
+.ng-lato .live-uso-done { background: var(--lato); }
 .ng-cmp {
     padding: 14px 16px;
     border-radius: var(--radius-lg);
@@ -32477,6 +32497,8 @@ body.fcp-locked { overflow: hidden; }
 
 @media (max-width: 760px) {
     .ng-teams { grid-template-columns: 1fr; }
+    .ng-teams--lati { row-gap: 16px; }
+    .ng-team--lati { grid-row: auto; grid-template-rows: none; }
     /* sul telefono il confronto si legge dai numeri: le barre colorate in
        mezzo rubavano spazio alle etichette */
     .ng-cmp .live-cmpteam-bar { display: none; }
