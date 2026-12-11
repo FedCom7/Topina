@@ -35024,3 +35024,154 @@ body.du-lock { overflow: hidden; }
 .du-show-own .du-tr-row.du-owned { background: color-mix(in srgb, var(--own) 18%, transparent); }
 .du-show-own .du-tr-row.du-owned th { box-shadow: inset 3px 0 0 var(--own); }
 :root[data-theme="light"] .du-show-own .du-row.du-owned { background: color-mix(in srgb, var(--own) 18%, transparent); }
+
+/* ============================================================
+   TEMA DI NATALE — `natale` sulla radice, dal 1 dicembre al 1 gennaio
+   (lo decide la data, nel <head> di index.html; la neve e' js/ui/natale.js).
+
+   Il colpo d'occhio sta in un posto solo, la copertina della home: notte
+   rosso vino in tutti e due i temi, perche' la neve bianca ha bisogno del
+   buio. Sul resto del sito cambiano il rosso d'accento, la barra col suo
+   menu, un filo di neve sotto e i fiocchi. Finito Natale qui non va tolto niente.
+   ============================================================ */
+html.natale {
+    --accent-red: #dc3040;
+    --accent-gradient: linear-gradient(135deg, #cf1228 0%, #f2505e 100%);
+}
+html.natale[data-theme="light"] {
+    --accent-red: #bd1426;
+    --accent-gradient: linear-gradient(135deg, #b30f22 0%, #e0303f 100%);
+}
+
+/* La barra e tutti i suoi pannelli: rosso pieno, scritte bianche. Si ridefiniscono
+   i token e non i colori di ogni voce, cosi' menu, sottomenu e ricerca
+   cambiano insieme; uguali nei due temi. */
+html.natale .navbar {
+    --nav-bg: #b3121f;
+    --nav-overlay-bg: #9c0f1b;
+    --surface-card: #9c0f1b;
+    --bg-primary: #9c0f1b;
+    --bg-tertiary: #8a0c17;
+    --bg-glass: rgba(255, 255, 255, 0.16);
+    --border-subtle: rgba(255, 255, 255, 0.2);
+    --border-card: rgba(255, 255, 255, 0.3);
+    --text-primary: #ffffff;
+    --text-secondary: #ffffff;
+    --text-muted: rgba(255, 255, 255, 0.78);
+    color: var(--text-primary);
+}
+html.natale .navbar .nav-link[data-section="teams"] { color: var(--text-primary) !important; }
+@media (min-width: 1100px) { html.natale .navbar .nav-link { font-weight: 600; } }
+/* sul rosso i colori delle squadre si perdono: il marchio va su una targhetta
+   bianca, coi colori del tema chiaro */
+html.natale .brand-mark {
+    --bm-1: #800020;
+    --bm-4: #004C54;
+    padding: 3px 4px;
+    border-radius: 5px;
+    background: #fff;
+}
+
+/* i numeroni della classifica: con le cifre tabellari l'1 ha un'altra forma
+   da quella che natale.js misura, e la neve cadeva di fianco */
+html.natale .st-rank-number { font-variant-numeric: normal; }
+
+/* il cumulo di neve nell'angolo di una card (lo mette natale.js) */
+.nt-drift {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+.nt-drift::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    width: min(62%, 420px);
+    height: 18px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 22' preserveAspectRatio='none'%3E%3Cpath d='M0 0H400C372 1 360 3 338 4C312 5 300 4 278 6C254 8 246 13 224 13C204 13 196 8 176 9C154 10 148 17 124 17C102 17 94 11 74 13C54 15 46 22 26 22C12 22 4 20 0 19Z' fill='%23a9bed8'/%3E%3Cpath d='M0 0H400C368 0 352 1 332 2C306 3 296 2 274 4C250 6 244 10 222 10C202 10 194 5 174 6C152 7 146 14 122 14C100 14 92 8 72 10C52 12 44 19 24 19C12 19 4 17 0 16Z' fill='%23f8fbff'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.nt-drift--dx::before {
+    left: auto;
+    right: -1px;
+    width: min(46%, 320px);
+    transform: scaleX(-1);
+}
+
+/* la neve posata sul bordo della barra: sta sopra la pagina ma sotto le barre
+   fisse delle sezioni, che hanno z-index 20 e devono restare leggibili */
+html.natale body::before {
+    content: '';
+    position: fixed;
+    top: calc(var(--nav-height) - 1px);
+    left: 0;
+    right: 0;
+    z-index: 19;
+    height: 16px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='16'%3E%3Cpath d='M0 0H240V6C230 6 227 11 218 11C208 11 206 6 196 6C186 6 182 14 172 14C162 14 160 7 150 7C142 7 138 10 128 10C120 10 118 6 108 6C98 6 94 13 84 13C74 13 70 6 60 6C50 6 46 9 38 9C30 9 26 6 16 6C10 6 8 6 0 6Z' fill='%23f6f9fd'/%3E%3Cpath d='M240 6C230 6 227 11 218 11C208 11 206 6 196 6C186 6 182 14 172 14C162 14 160 7 150 7C142 7 138 10 128 10C120 10 118 6 108 6C98 6 94 13 84 13C74 13 70 6 60 6C50 6 46 9 38 9C30 9 26 6 16 6C10 6 8 6 0 6' fill='none' stroke='%23c3d0e0' stroke-width='1.2'/%3E%3C/svg%3E") 0 0 / 240px 16px repeat-x;
+    pointer-events: none;
+}
+html.natale[data-theme="light"] body::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='16'%3E%3Cpath d='M0 0H240V6C230 6 227 11 218 11C208 11 206 6 196 6C186 6 182 14 172 14C162 14 160 7 150 7C142 7 138 10 128 10C120 10 118 6 108 6C98 6 94 13 84 13C74 13 70 6 60 6C50 6 46 9 38 9C30 9 26 6 16 6C10 6 8 6 0 6Z' fill='%23ffffff'/%3E%3Cpath d='M240 6C230 6 227 11 218 11C208 11 206 6 196 6C186 6 182 14 172 14C162 14 160 7 150 7C142 7 138 10 128 10C120 10 118 6 108 6C98 6 94 13 84 13C74 13 70 6 60 6C50 6 46 9 38 9C30 9 26 6 16 6C10 6 8 6 0 6' fill='none' stroke='%23b9c9dc' stroke-width='1.2'/%3E%3C/svg%3E");
+    filter: drop-shadow(0 1px 1px rgba(60, 85, 120, 0.22));
+}
+
+.nt-snow {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0.3) 100%);
+    mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0.3) 100%);
+}
+.nt-snow[hidden] { display: none; }
+
+/* La copertina: i token del tema scuro anche in quello chiaro, perche' qui
+   il fondo e' scuro sempre. */
+html.natale .mc-hero {
+    --text-primary: #fff6f2;
+    --text-muted: #e3b9b6;
+    --bg-glass: rgba(255, 255, 255, 0.1);
+    --border-card: rgba(255, 255, 255, 0.22);
+    --outline-stroke: rgba(255, 246, 242, 0.8);
+    --accent-gradient: linear-gradient(135deg, #f0263a 0%, #ff5560 100%);
+    color: var(--text-primary);
+    padding-bottom: 62px;
+    border-color: rgba(255, 130, 130, 0.22);
+    background: radial-gradient(110% 120% at 50% 0%, #7d0d1b 0%, #4a0710 45%, #1f0307 100%);
+}
+html.natale .mc-hero-grid { display: none; }
+html.natale .mc-hero::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 46px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60V34C140 8 300 6 470 26C620 43 720 46 860 26C980 9 1100 10 1200 30V60Z' fill='%23c9d8ea'/%3E%3Cpath d='M0 60V44C120 30 240 24 400 40C560 56 700 54 840 38C980 24 1090 28 1200 44V60Z' fill='%23fbfdff'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    pointer-events: none;
+}
+.nt-hero-snow {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+.nt-caps,
+.nt-hat {
+    position: absolute;
+    pointer-events: none;
+}
+.nt-caps { z-index: 3; }
+.nt-hat {
+    z-index: 4;
+    max-width: none;
+    transform: rotate(9deg);
+    transform-origin: 46% 90%;
+}

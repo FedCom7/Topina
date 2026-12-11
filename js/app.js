@@ -260,3 +260,10 @@ if (document.readyState === 'loading') {
 } else {
     boot();
 }
+
+// Il tema di Natale si scarica solo nel suo periodo: la classe la mette il
+// <head> di index.html guardando la data.
+if (document.documentElement.classList.contains('natale')) {
+    import('./ui/natale.js?v=1').then(m => m.avviaNatale())
+        .catch(e => console.warn('[natale]', e.message));
+}

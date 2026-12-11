@@ -895,6 +895,25 @@ forzati e mescola ai recuperi quelli dei propri. `play.fumble` sta fuori da
 I PNG si rifanno dalla proposta in `preview-gameday-icon.html` (locale, nel
 .gitignore). Un collegamento gia' creato non si aggiorna: va ricreato.
 
+### Tema di Natale — dal 1 dicembre al 1 gennaio, da solo
+
+Uno script nel `<head>` di `index.html` guarda la data e mette `natale`
+sull'`<html>`; app.js importa `js/ui/natale.js` (la neve) solo se c'e', e i
+colori stanno in fondo a `main.css` sotto `html.natale`. Il 2 gennaio sparisce
+da se' e l'anno dopo torna: non c'e' niente da togliere a mano.
+
+- Il colpo d'occhio sta solo nella copertina della home, scura in tutti e due
+  i temi (la neve bianca sul bianco non si vede). Altrove: rosso d'accento,
+  barra rossa con le scritte bianche (token ridefiniti su `.navbar`), filo di
+  neve sotto la barra, neve sulle scritte grandi (`TITOLI`) e cumuli
+  nell'angolo delle card (`CARD`).
+  Sui titoli piccoli e pieni NO: provato, mangia le lettere. I fiocchi cadono su TUTTE le pagine, Live compreso: deciso con
+  l'utente.
+- La neve sulle lettere segue il font vero: si ridisegnano di nascosto e si
+  cercano le cime pixel per pixel. Cambiando font o parole si adatta da sola,
+  ma il cappello sta sull'ULTIMA lettera della prima parola.
+- Con le animazioni ridotte non nevica; le lettere restano innevate.
+
 ### Aprendo l'app mentre si gioca si va sul Live
 
 `js/utils/apertura-live.js`, chiamato da `boot()` dopo i due sipari. Se c'e' una

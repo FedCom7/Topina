@@ -48,6 +48,15 @@
     <script>
         try { if (localStorage.getItem('topina-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { }
     </script>
+    <!-- Tema di Natale: dal 1 dicembre al 1 gennaio compreso, poi sparisce da
+         solo. Qui decide solo la data; i colori sono sotto `html.natale` in
+         main.css, la neve in js/ui/natale.js. -->
+    <script>
+        (function () {
+            var d = new Date(), m = d.getMonth();
+            if (m === 11 || (m === 0 && d.getDate() === 1)) document.documentElement.classList.add('natale');
+        })();
+    </script>
     <!-- Il sipario d'apertura (#sipario, in testa al body) si accende qui, per
          chi ha una squadra del cuore: e' l'unico per cui possono partire Night
          Recap e Final Whistle. Lo tengono loro e la prima pagina, e si abbassa
@@ -60,7 +69,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1466">
+    <link rel="stylesheet" href="css/main.css?v=1467">
 </head>
 
 <body>
@@ -704,7 +713,7 @@
         // qui solo prima.
         startLoadingArt();
     </script>
-    <script type="module" src="js/app.js?v=1555"></script>
+    <script type="module" src="js/app.js?v=1556"></script>
 
 </body>
 
