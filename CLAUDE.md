@@ -84,6 +84,21 @@ cominciata, Buffalo aveva le stats di due partite e una sola partita contata:
 dalle stesse partite. A stagione chiusa il filtro non cambia niente (verificato
 rigenerando il 2025 con e senza).
 
+**Attenzione: `api.nfldata.org` non risponde più** (dicembre 2026: il dominio
+non si risolve). Il builder ci legge il calendario ufficiale; senza, il filtro
+sulle settimane chiuse è spento e `schedule` è quello di ripiego dalle DEF di
+Sleeper — solo partite giocate, casa/trasferta sempre "@". Il ribbon
+"Schedule · season" della pagina squadra NFL (`ribbonGames` in
+`nfl-team-page.js`) completa per questo le giornate mancanti, la
+casa/trasferta e i punteggi a metà dal calendario ESPN; non tocca
+`ctx.opponents`, che SOS e analisi leggono sulle sole partite giocate.
+
+Sul telefono (≤760px) il dettaglio di una partita del calendario non si apre
+più sotto la riga ma in un foglio a tutto schermo (`openGameSheet`): la riga si
+allarga fino a riempire lo schermo e chiudendo ci si richiude sopra; il tasto
+indietro del telefono lo chiude (voce di cronologia con lo stesso indirizzo,
+quindi niente `hashchange`). Su desktop resta l'apertura sotto la riga.
+
 A una giornata giocata un rank NFL è quasi rumore, e il sito lo dichiara invece
 di nasconderlo: `sampleTag()` in `player-page.js` mette " · N games" accanto
 all'anno finché la stagione non è completa, e sotto le 4 partite
@@ -913,6 +928,9 @@ da se' e l'anno dopo torna: non c'e' niente da togliere a mano.
   cercano le cime pixel per pixel. Cambiando font o parole si adatta da sola,
   ma il cappello sta sull'ULTIMA lettera della prima parola.
 - Con le animazioni ridotte non nevica; le lettere restano innevate.
+- Gli omini dei caricamenti hanno il cappello di Babbo Natale: è già
+  nell'SVG di `js/ui/spinner.js` (`.tl-hat`, nel gruppo che si muove con la
+  testa) e lo accende solo `html.natale`.
 
 ### Aprendo l'app mentre si gioca si va sul Live
 

@@ -60,6 +60,8 @@ const RUN = `
          della palla. -->
     <line class="tl-run-torso" x1="24.5" y1="14" x2="20.5" y2="25" />
     <circle class="tl-run-head" cx="25.8" cy="8.2" r="3.5" />
+    <!-- solo col tema di Natale (main.css, html.natale .tl-hat) -->
+    <g class="tl-hat" aria-hidden="true"><path class="tl-hat-body" d="M22.3 6 Q21.6 3.4 19.6 3.2 Q24.1 -2.4 29.1 5.1 Z" /><line class="tl-hat-fur" x1="22.2" y1="6.1" x2="29.2" y2="5.2" /><circle class="tl-hat-pom" cx="19.6" cy="3.3" r="1.2" /></g>
   </g>
 
   <!-- 2. la palla: sopra il corpo, sotto le braccia che la stringono.
@@ -151,6 +153,7 @@ const PASS = `
     <g class="tl-pass-r-upper">
       <line class="tl-pass-torso" x1="130" y1="14" x2="134" y2="25" />
       <circle class="tl-pass-head" cx="128.7" cy="8.2" r="3.5" />
+      <g class="tl-hat" aria-hidden="true"><path class="tl-hat-body" d="M132.2 6 Q132.9 3.4 134.9 3.2 Q130.4 -2.4 125.4 5.1 Z" /><line class="tl-hat-fur" x1="132.3" y1="6.1" x2="125.3" y2="5.2" /><circle class="tl-hat-pom" cx="134.9" cy="3.3" r="1.2" /></g>
       <!-- il suo braccio libero e' il SINISTRO, quindi quello lontano -->
       <g class="tl-pass-r-arm tl-pass-r-arm-off tl-pass-far">
         <line x1="130" y1="14" x2="130" y2="20" />
@@ -183,6 +186,7 @@ const PASS = `
     <g class="tl-pass-l-upper">
       <line class="tl-pass-torso" x1="24" y1="14" x2="20" y2="25" />
       <circle class="tl-pass-head" cx="25.3" cy="8.2" r="3.5" />
+      <g class="tl-hat" aria-hidden="true"><path class="tl-hat-body" d="M21.8 6 Q21.1 3.4 19.1 3.2 Q23.6 -2.4 28.6 5.1 Z" /><line class="tl-hat-fur" x1="21.7" y1="6.1" x2="28.7" y2="5.2" /><circle class="tl-hat-pom" cx="19.1" cy="3.3" r="1.2" /></g>
       <!-- il suo braccio del lancio e' il DESTRO, che da questo lato e' quello
            lontano: spento, e disegnato prima di quello libero -->
       <g class="tl-pass-l-arm tl-pass-l-arm-throw tl-pass-far">

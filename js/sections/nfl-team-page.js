@@ -242,8 +242,53 @@ function fillResultsFromLive(ctx, live) {
  * e punteggio; le settimane di bye sono evidenziate. Sopra la tabella matchup
  * (che resta col dettaglio per ruolo e il click al box-score). Read-only.
  */
-function seasonRibbonBlock({ ctx, abbr }) {
-    const games = ctx?.opponents;
+/**
+ * Il calendario del ribbon arriva a fine stagione anche quando il file statico
+ * si ferma all'ultima giornata giocata. `team_stats_{Y}.json` ha solo le
+ * partite chiuse se il calendario ufficiale (nfldata.org) non risponde — nel
+ * 2026 non risponde mai, e il ribbon finiva alla W13 a dicembre. Le giornate
+ * mancanti si prendono dal calendario ESPN già caricato per la tabella sotto;
+ * da lì arriva anche casa/trasferta, che nel file di ripiego è sempre "@".
+ * Non tocca `ctx.opponents`: lo leggono SOS e analisi, che devono restare
+ * sulle sole partite giocate.
+ */
+function ribbonGames(ctx, live, leagueTeams) {
+    const base = (ctx?.opponents || []).map(g => ({ ...g }));
+    const espn = ctx?.fallback ? [] : (live?.fullSchedule || [])
+        .filter(g => g.seasonType === 2 && g.weekNum != null && g.opp);
+    if (!espn.length) return base;
+    const byWeek = new Map(base.map(g => [g.week, g]));
+    for (const e of espn) {
+        const home = e.homeAway === 'home';
+        const g = byWeek.get(e.weekNum);
+        // Giocata ma non ancora nel file (rigenerato una volta al giorno), o nel
+        // file a metà (SEA-MIN 2025, 26-0: pa nullo → trattino): il punteggio
+        // c'è già in ESPN, come per fillResultsFromLive.
+        const pf = +e.score, pa = +e.oppScore;
+        const conPunti = (e.completed || e.state === 'in') && e.score != null && e.oppScore != null
+            && Number.isFinite(pf) && Number.isFinite(pa);
+        if (g) {
+            if (g.opp !== e.opp) continue;
+            g.home = home;
+            if (e.completed && conPunti && (g.pf == null || g.pa == null)) {
+                g.pf = pf; g.pa = pa; g.result = pf > pa ? 'W' : pf < pa ? 'L' : 'T';
+            }
+            continue;
+        }
+        const opp = leagueTeams?.[e.opp] || null;
+        byWeek.set(e.weekNum, {
+            week: e.weekNum, opp: e.opp, home, record: opp?.record || null,
+            pf: conPunti ? pf : null, pa: conPunti ? pa : null,
+            result: conPunti && e.completed ? (pf > pa ? 'W' : pf < pa ? 'L' : 'T') : null,
+            inProgress: conPunti && !e.completed,
+            upcoming: !conPunti,
+        });
+    }
+    return [...byWeek.values()].sort((a, b) => a.week - b.week);
+}
+
+function seasonRibbonBlock({ ctx, abbr }, live, leagueTeams) {
+    const games = ribbonGames(ctx, live, leagueTeams);
     if (!games?.length) return '';
     const byWeek = new Map(games.map(g => [g.week, g]));
     const minW = Math.min(...games.map(g => g.week)), maxW = Math.max(...games.map(g => g.week));
@@ -252,14 +297,15 @@ function seasonRibbonBlock({ ctx, abbr }) {
         const g = byWeek.get(w);
         if (!g) { cells.push(`<div class="nfl-rib-cell nfl-rib-bye"><span class="nfl-rib-wk">W${w}</span><span class="nfl-rib-byelbl">BYE</span></div>`); continue; }
         const resCls = g.result === 'W' ? ' nfl-rib-w' : g.result === 'L' ? ' nfl-rib-l' : g.result ? ' nfl-rib-t'
-            : g.inProgress ? ' nfl-rib-live' : '';
+            : g.inProgress ? ' nfl-rib-live' : g.upcoming ? ' nfl-rib-next' : '';
         const ha = g.home ? 'vs' : '@';
         // Il punteggio segue pf/pa, non l'esito: una gara IN CORSO ha i punti
         // ma non ancora W/L, e con la vecchia condizione restava un trattino.
-        const score = (g.pf != null && g.pa != null) ? `${g.pf}-${g.pa}` : '—';
+        // Da giocare: 0-0, bordo bianco (chiesto così).
+        const score = (g.pf != null && g.pa != null) ? `${g.pf}-${g.pa}` : g.upcoming ? '0-0' : '—';
         const games = g.record ? g.record.w + g.record.l + (g.record.t || 0) : 0;
         const oppWp = games ? (g.record.w + (g.record.t || 0) * 0.5) / games : null;
-        const tip = `W${g.week} ${ha} ${g.opp}${g.record ? ` (${g.record.w}-${g.record.l})` : ''}${g.pf != null ? ` · ${score}${g.result ? ` ${g.result}` : ' (live)'}` : ''}${oppWp != null ? ` · avversario ${(oppWp * 100).toFixed(0)}% W` : ''}`;
+        const tip = `W${g.week} ${ha} ${g.opp}${g.record ? ` (${g.record.w}-${g.record.l})` : ''}${g.pf != null ? ` · ${score}${g.result ? ` ${g.result}` : ' (live)'}` : g.upcoming ? ' · not played yet' : ''}${oppWp != null ? ` · opponent ${(oppWp * 100).toFixed(0)}% W` : ''}`;
         const diffBar = oppWp != null ? `<span class="nfl-rib-diff"><i style="width:${Math.round(oppWp * 100)}%"></i></span>` : '';
         cells.push(`<div class="nfl-rib-cell${resCls}" title="${esc(tip)}">
             <span class="nfl-rib-wk">W${g.week}</span>
@@ -273,7 +319,7 @@ function seasonRibbonBlock({ ctx, abbr }) {
     <section class="pm-block pp-block">
         <span class="mc-kicker">Schedule · season ${ctx.season}</span>
         <div class="nfl-ribbon">${cells.join('')}</div>
-        <p class="pm-note">One cell per week: <b style="color:#22c55e">green</b> border = win, <b style="color:var(--accent-red)">red</b> = loss, bye highlighted; score below. The <b style="color:var(--accent-amber)">amber bar</b> at the bottom is the opponent's strength (fuller = stronger team, from its record). Per-role detail (FPA, matchup) and the box score are in the table below.</p>
+        <p class="pm-note">One cell per week: <b style="color:#22c55e">green</b> border = win, <b style="color:var(--accent-red)">red</b> = loss, <b>white</b> = not played yet (0-0), bye highlighted; score below. The <b style="color:var(--accent-amber)">amber bar</b> at the bottom is the opponent's strength (fuller = stronger team, from its record). Per-role detail (FPA, matchup) and the box score are in the table below.</p>
     </section>`;
 }
 
@@ -608,7 +654,7 @@ function render(section, ctx) {
         </div>
 
         <div class="nfl-sec" data-secid="schedule" hidden>
-            <div id="nfl-calendar">${seasonRibbonBlock(wrap)}${teamScheduleBlock(live, wrap)}</div>
+            <div id="nfl-calendar">${seasonRibbonBlock(wrap, live, ctx.leagueStats?.teams)}${teamScheduleBlock(live, wrap)}</div>
         </div>
 
         <div class="nfl-sec" data-secid="roster" hidden>
@@ -1104,7 +1150,7 @@ function bindYearRepaint(section, ctx0) {
         set('#nfl-live-a', fpiBlock(live) + futuresBlock(live) + teamLeadersBlock(live));
         set('#nfl-ctx-stats', teamContextBlock(wrap) + defStatsBlock(wrap));
         set('#nfl-live-b', seasonStatsBlock(live));
-        set('#nfl-calendar', seasonRibbonBlock(wrap) + teamScheduleBlock(live, wrap));
+        set('#nfl-calendar', seasonRibbonBlock(wrap, live, leagueStats?.teams) + teamScheduleBlock(live, wrap));
         set('#nfl-roster', rosterBlock(seasonData.teamRoster));
         set('#nfl-depth', depthChartTab(live, year));
         set('#nfl-flip', flipCardTab({ live }));
@@ -3149,7 +3195,7 @@ function gameHeaderHtml(s) {
     const info = [
         gi.venue ? `${esc(gi.venue)}${gi.city ? `, ${esc(gi.city)}` : ''}` : '',
         gi.attendance ? `${(+gi.attendance).toLocaleString('en-US')} attendance` : '',
-        gi.officials?.length ? `${gi.officials.length} arbitri` : '',
+        gi.officials?.length ? `${gi.officials.length} officials` : '',
     ].filter(Boolean).join(' · ');
     return `<div class="pp-gh">
         ${teamSide(away, 'away')}
@@ -3526,8 +3572,8 @@ function teamStatsPanelHtml(s, boxCats) {
     let chipsHtml = '';
     const chips = [];
     if (s.prediction?.homePct != null && away && home) {
-        chips.push(factChip(`${Math.round(s.prediction.awayPct)}%`, `proiez. ${away.abbr}`));
-        chips.push(factChip(`${Math.round(s.prediction.homePct)}%`, `proiez. ${home.abbr}`));
+        chips.push(factChip(`${Math.round(s.prediction.awayPct)}%`, `proj. ${away.abbr}`));
+        chips.push(factChip(`${Math.round(s.prediction.homePct)}%`, `proj. ${home.abbr}`));
     }
     if (s.odds?.details) chips.push(factChip(esc(s.odds.details), s.odds.provider ? esc(s.odds.provider) : 'line'));
     if (s.odds?.overUnder != null) chips.push(factChip(`O/U ${esc(String(s.odds.overUnder))}`, ''));
@@ -3977,6 +4023,7 @@ function annotateCalendar(section) {
 async function openGameDetail(section, abbr, eventId, rowEl) {
     const table = rowEl.closest('table');
     if (!table) return;
+    if (matchMedia(SHEET_MQ).matches) return openGameSheet(abbr, eventId, rowEl);
     const wasOpenHere = rowEl.nextElementSibling?.classList.contains('pp-game-detail-row');
 
     // Chiudi qualsiasi dettaglio aperto e deseleziona (un solo dettaglio per volta).
@@ -4005,6 +4052,111 @@ async function openGameDetail(section, abbr, eventId, rowEl) {
     if (wrap) inner.style.width = `${wrap.clientWidth}px`;
     bindGameDetail(inner);
 }
+
+/* ─── Dettaglio partita a schermo intero, sul telefono ─────────────────
+ *
+ * Aperto dentro la tabella il dettaglio finiva in una card dentro una card
+ * dentro una riga di tabella: tre cornici, tre margini, e su 390px restava
+ * mezza larghezza per il campo e il play-by-play. Sul telefono quindi si apre
+ * un foglio a tutto schermo, e la RIGA cliccata si allarga fino a diventarlo
+ * (clip-path dal suo rettangolo a tutto lo schermo): si vede da dove arriva e,
+ * chiudendo, ci si richiude sopra. Il contenuto è lo stesso di sempre
+ * (gameBodyHtml + bindGameDetail).
+ *
+ * Il tasto indietro del telefono chiude il foglio invece di lasciare la
+ * pagina: all'apertura si aggiunge una voce di cronologia con lo STESSO
+ * indirizzo (niente hashchange, quindi il router non si accorge di nulla) e
+ * popstate la consuma. */
+const SHEET_MQ = '(max-width: 760px)';
+let _sheet = null;
+
+function sheetClip(rect) {
+    if (!rect) return 'inset(0 0 0 0 round 0px)';
+    const W = innerWidth, H = innerHeight;
+    const top = Math.max(0, rect.top), bot = Math.max(0, H - rect.bottom);
+    return `inset(${top}px ${Math.max(0, W - rect.right)}px ${bot}px ${Math.max(0, rect.left)}px round 10px)`;
+}
+
+async function openGameSheet(abbr, eventId, rowEl) {
+    closeGameSheet(true);
+    const wrap = rowEl.closest('.pm-table-wrap');
+    const gruppo = wrap?.previousElementSibling?.classList.contains('nfl-sched-group')
+        ? wrap.previousElementSibling.textContent.trim() : '';
+    const cells = rowEl.querySelectorAll('td');
+    const wk = cells[0]?.textContent.trim() || '';
+    // Pezzo per pezzo: "vs", logo e sigla sono nodi attaccati, col textContent
+    // intero usciva "vsLAC".
+    const opp = [...(rowEl.querySelector('.pp-opp')?.childNodes || [])]
+        .map(n => n.textContent.trim()).filter(Boolean).join(' ');
+    const titolo = [/^\d+$/.test(wk) ? `Week ${wk}` : wk, opp].filter(Boolean).join(' · ');
+
+    const el = document.createElement('div');
+    el.className = 'gsheet';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-label', titolo || 'Game detail');
+    el.innerHTML = `
+        <header class="gsheet-bar">
+            <button type="button" class="gsheet-back" aria-label="Back to the schedule"><span aria-hidden="true">‹</span> Schedule</button>
+            <div class="gsheet-title"><b>${esc(titolo)}</b>${gruppo ? `<span>${esc(gruppo)}</span>` : ''}</div>
+        </header>
+        <div class="gsheet-body"><div class="loading-state"><div class="spinner"></div></div></div>`;
+    document.body.appendChild(el);
+    document.body.classList.add('gsheet-lock');
+    rowEl.classList.add('pp-game-row--active');
+
+    const ridotto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const anim = ridotto ? null : el.animate(
+        [{ clipPath: sheetClip(rowEl.getBoundingClientRect()), opacity: .6 }, { clipPath: sheetClip(null), opacity: 1 }],
+        { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
+
+    const stato = { el, rowEl, anim, chiuso: false };
+    _sheet = stato;
+    history.pushState({ gsheet: true }, '', location.href);
+    stato.onPop = () => closeGameSheet(false);
+    addEventListener('popstate', stato.onPop);
+    stato.onKey = (e) => { if (e.key === 'Escape') closeGameSheet(true); };
+    document.addEventListener('keydown', stato.onKey);
+    el.querySelector('.gsheet-back').addEventListener('click', () => closeGameSheet(true));
+    el.querySelector('.gsheet-back').focus({ preventScroll: true });
+
+    const [summary, boxCats] = await Promise.all([
+        getGameSummary(eventId).catch(() => null),
+        getTeamGameBoxscore(abbr, eventId).catch(() => []),
+    ]);
+    if (stato.chiuso) return;
+    const body = el.querySelector('.gsheet-body');
+    body.innerHTML = `<div class="gsheet-game">${gameBodyHtml(summary, boxCats)}</div>`;
+    bindGameDetail(body.firstElementChild);
+}
+
+/** Chiude il foglio. `dallaPagina` = chiuso da un nostro tasto: la voce di
+ *  cronologia aggiunta all'apertura va tolta a mano (con popstate è già andata). */
+function closeGameSheet(dallaPagina) {
+    const s = _sheet;
+    if (!s || s.chiuso) return;
+    s.chiuso = true;
+    _sheet = null;
+    removeEventListener('popstate', s.onPop);
+    document.removeEventListener('keydown', s.onKey);
+    if (dallaPagina && history.state?.gsheet) history.back();
+    document.body.classList.remove('gsheet-lock');
+    const fine = () => { s.el.remove(); s.rowEl.classList.remove('pp-game-row--active'); };
+    const r = s.rowEl.isConnected ? s.rowEl.getBoundingClientRect() : null;
+    const visibile = r && r.bottom > 0 && r.top < innerHeight;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return fine();
+    s.anim?.cancel();
+    const a = s.el.animate(
+        visibile
+            ? [{ clipPath: sheetClip(null), opacity: 1 }, { clipPath: sheetClip(r), opacity: .4 }]
+            : [{ opacity: 1 }, { opacity: 0 }],
+        { duration: visibile ? 280 : 180, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+    a.onfinish = fine;
+}
+
+// Cambio di sezione con il foglio aperto (link dentro il dettaglio, menu):
+// il foglio è nel body, fuori dalla sezione, e resterebbe sopra la pagina nuova.
+addEventListener('hashchange', () => closeGameSheet(false));
 
 /** Movimenti roster (transactions). Nascosto se ESPN non ne restituisce. */
 function transactionsBlock({ transactions }) {

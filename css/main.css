@@ -16917,6 +16917,11 @@ a.pp-recap-team--link:hover { background: color-mix(in srgb, var(--text-primary)
 .nfl-rib-t { border-top-color: var(--text-muted); }
 /* Gara in corso: ha il punteggio ma non ancora l'esito — ambra, non verde/rosso. */
 .nfl-rib-live { border-top-color: var(--accent-amber); }
+/* Da giocare: filetto bianco e 0-0 spento. Sul tema chiaro il bianco sparirebbe
+   sulla card, quindi lì il filetto è il grigio del testo secondario. */
+.nfl-rib-next { border-top-color: #fff; }
+.nfl-rib-next .nfl-rib-score { color: var(--text-muted); }
+:root[data-theme="light"] .nfl-rib-next { border-top-color: var(--text-muted); }
 .nfl-rib-live .nfl-rib-score { color: var(--accent-amber); }
 .nfl-rib-wk { font-size: 10px; color: var(--text-muted); font-weight: 600; letter-spacing: .02em; }
 .nfl-rib-opp { display: flex; align-items: center; gap: 3px; }
@@ -19204,6 +19209,93 @@ td.ps-div-seed {
        sua volta e lo sticky "scappa" lateralmente a ogni redraw. */
     overflow-x: hidden;
 }
+
+/* Dettaglio partita a schermo intero sul telefono (openGameSheet): la riga
+   cliccata si allarga fino a coprire lo schermo. Fondo pieno, non vetro: il
+   clip-path che fa l'animazione e il backdrop-filter non vanno d'accordo. */
+body.gsheet-lock { overflow: hidden; }
+.gsheet {
+    position: fixed;
+    inset: 0;
+    z-index: 1200; /* sopra la navbar (1000) e la neve */
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+.gsheet-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px 6px;
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-primary);
+}
+.gsheet-back {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 40px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--accent-red);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.gsheet-back span { font-size: 1.5rem; line-height: 1; margin-top: -3px; }
+.gsheet-back:focus-visible { outline: 2px solid var(--accent-red); outline-offset: 2px; }
+.gsheet-title {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+}
+.gsheet-title b { font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gsheet-title span { font-size: 0.72rem; color: var(--text-muted); }
+.gsheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+.gsheet-game {
+    padding: 14px 12px calc(env(safe-area-inset-bottom, 0px) + 28px);
+    animation: fadeUp 0.2s var(--ease) both;
+}
+.gsheet .loading-state { padding: 60px 0; }
+/* Il foglio È già la cornice: le card dentro i pannelli perdono la loro
+   (bordo, fondo, rientro), se no si torna alle scatole una dentro l'altra. */
+.gsheet .pp-gd-panel > .pp-block {
+    padding: 4px 0 8px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+.gsheet .pp-gd-panel > .pp-block + .pp-block { border-top: 1px solid var(--border-subtle); padding-top: 16px; }
+.gsheet .nt-drift { display: none; }
+/* Le tab restano in alto mentre si scorre, su una riga sola che scorre di lato. */
+.gsheet .pp-gd-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 4px -12px 12px;
+    padding: 8px 12px;
+    background: var(--bg-primary);
+}
+.gsheet .pp-gd-tabs::-webkit-scrollbar { display: none; }
+.gsheet .pp-gd-tab { flex: none; white-space: nowrap; }
 
 /* ═══ Header dettaglio partita stile ESPN ═════════════════════════════════
    away (sx): logo · nome/record · punteggio | linescore al centro | home (dx):
@@ -35175,3 +35267,15 @@ html.natale .mc-hero::before {
     transform: rotate(9deg);
     transform-origin: 46% 90%;
 }
+
+/* Il cappello di Babbo Natale sugli omini dei caricamenti (js/ui/spinner.js).
+   Sta nel gruppo che si muove con la testa, quindi segue corsa e lancio da
+   solo. Rosso e bianco fissi in tutti e due i temi: nel chiaro il pelo bianco
+   ha un filo grigio attorno, se no sparirebbe nel fondo. */
+.tl-hat { display: none; }
+html.natale .tl-hat { display: inline; }
+.tl-hat-body { fill: #d42a3a; stroke: none; }
+.tl-hat-fur { stroke: #fff; stroke-width: 1.8; stroke-linecap: round; fill: none; }
+.tl-hat-pom { fill: #fff; stroke: none; }
+:root[data-theme="light"] .tl-hat-pom { stroke: #c3c9d2; stroke-width: 0.4; }
+:root[data-theme="light"] .tl-hat-fur { stroke: #f1f3f6; }
