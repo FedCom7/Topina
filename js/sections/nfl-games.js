@@ -88,9 +88,28 @@ async function caricaGiornata(sez, anno, tipo, week, ev = null) {
                 <h1 class="ng-title">Game day</h1>
             </div>
         </header>
-        <nav class="ng-games" aria-label="Games"></nav>
-        <div class="ng-body"><div class="loading-state"><div class="spinner"></div><p>Loading games…</p></div></div>
+        <div class="ng-layout">
+            <div class="ng-main">
+                <div class="ng-games-bar">
+                    <nav class="ng-games" aria-label="Games"></nav>
+                    <button type="button" class="ng-side-open" aria-controls="ng-side" aria-expanded="false">
+                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h12"/></svg>
+                        <span>Scores</span>
+                    </button>
+                </div>
+                <div class="ng-body"><div class="loading-state"><div class="spinner"></div><p>Loading games…</p></div></div>
+            </div>
+            <aside class="ng-side" id="ng-side" aria-label="All games by kickoff">
+                <div class="ng-side-h">
+                    <span class="mc-kicker">Scores</span>
+                    <button type="button" class="ng-side-close" aria-label="Close scores">✕</button>
+                </div>
+                <div class="ng-side-list"></div>
+            </aside>
+        </div>
+        <div class="ng-side-scrim" hidden></div>
     </div>`;
+    bindSide(sez);
     // Niente selettore della giornata: la pagina e' quella della settimana in
     // corso. Un'altra giornata ci arriva solo dal tabellone dell'NFL Hub.
 
@@ -107,6 +126,7 @@ async function caricaGiornata(sez, anno, tipo, week, ev = null) {
         const b = e.target.closest('[data-ng-ev]');
         if (b) scegliPartita(b.dataset.ngEv);
     });
+    aggiornaLato();
     // All'apertura: quella chiesta, se no la prima in corso, se no l'ultima
     // finita, se no la prima da giocare.
     const scelta = (ev && dati.games.find(g => String(g.eventId) === String(ev)))
@@ -144,8 +164,9 @@ async function scegliPartita(ev) {
     stato.sel = String(ev);
     stato.scelta = null;
     const sez = document.getElementById('nfl-games');
-    sez.querySelectorAll('.ng-pill').forEach(b => b.classList.toggle('active', b.dataset.ngEv === stato.sel));
+    sez.querySelectorAll('.ng-pill, .ng-sb').forEach(b => b.classList.toggle('active', b.dataset.ngEv === stato.sel));
     tieniInVista(sez.querySelector('.ng-pill.active'));
+    tieniInVistaLato(sez.querySelector('.ng-sb.active'));
     // Sulla giornata in corso l'indirizzo resta `#nfl-games`, senza partita:
     // e' il link che si salva, e deve portare sempre alla settimana di adesso.
     // Su un'altra giornata dice giornata e partita, cosi' un link porta li'.
@@ -522,6 +543,7 @@ function fermaPolling() {
 
 /** Solo numeri e stato nelle pillole: la fila non si rifa', resta dov'era. */
 function aggiornaPillole() {
+    aggiornaLato();
     const fila = document.querySelector('#nfl-games .ng-games');
     if (!fila) return;
     for (const g of stato.games) {
@@ -536,4 +558,138 @@ function aggiornaPillole() {
             b.innerHTML = n.innerHTML;
         }
     }
+}
+
+/* ─── Il tabellone di destra: tutte le partite, per orario d'inizio ───────
+ *
+ * Le pillole in testa dicono "quali partite ci sono", ma per sapere come sta
+ * andando la giornata bisognava scorrerle di lato una per una. Qui le partite
+ * stanno tutte in colonna, compatte come i tabellini a lato di ESPN, divise
+ * per FASCIA ORARIA d'inizio (ora italiana): in alto quelle cominciate prima,
+ * sotto quelle dopo. Su schermo largo è una colonna fissa accanto alla
+ * partita; sotto i 1100px è un pannello che scorre da destra, aperto dal
+ * tasto "Scores" in fondo alla fila delle pillole.
+ *
+ * Si aggiorna con lo stesso polling delle pillole, e solo se è cambiato
+ * qualcosa: rifacendolo a ogni giro si perdeva il punto della lista. */
+
+const fmtRoma = (d, opz) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', ...opz }).format(d);
+
+/** La fascia: giorno e ora di inizio, in ora italiana. */
+function fascia(g) {
+    const d = new Date(g.date);
+    if (Number.isNaN(d.getTime())) return { key: 'tbd', label: 'Time TBD' };
+    const giorno = fmtRoma(d, { weekday: 'short', day: 'numeric', month: 'short' });
+    const ora = fmtRoma(d, { hour: '2-digit', minute: '2-digit', hour12: false });
+    return { key: `${giorno} ${ora}`, label: `${giorno} · ${ora}` };
+}
+
+/** "13:16 - 3rd" di ESPN diventa "3rd 13:16": prima il quarto, come in TV. */
+function statoLato(g) {
+    if (g.state === 'pre') return { testo: g.tv || '', cls: 'pre' };
+    if (g.state === 'post') return { testo: /^final/i.test(g.status) ? g.status : 'Final', cls: 'post' };
+    const m = String(g.status || '').match(/^(\d{1,2}:\d{2})\s*-\s*(.+)$/);
+    return { testo: m ? `${m[2]} ${m[1]}` : (g.status || 'Live'), cls: 'in' };
+}
+
+function rigaLato(t, g, lato) {
+    const altro = lato === 'home' ? g.away : g.home;
+    const perde = g.state === 'post' && t.score != null && altro.score != null && t.score < altro.score;
+    const punti = g.state !== 'pre' && t.score != null;
+    return `<span class="ng-sb-t${perde ? ' is-loser' : ''}">
+        <img src="${LOGO(t.abbr)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+        <b>${esc(t.abbr)}</b>${t.record ? `<small>${esc(t.record)}</small>` : ''}
+        <i>${punti ? t.score : ''}</i>
+    </span>`;
+}
+
+function partitaLato(g) {
+    const st = statoLato(g);
+    const ev = String(g.eventId);
+    return `
+    <button type="button" class="ng-sb ng-sb--${g.state}${ev === stato?.sel ? ' active' : ''}" data-ng-ev="${esc(ev)}"
+            title="${esc(g.away.name)} at ${esc(g.home.name)}">
+        ${rigaLato(g.away, g, 'away')}
+        ${rigaLato(g.home, g, 'home')}
+        <span class="ng-sb-st ng-sb-st--${st.cls}">${esc(st.testo)}</span>
+    </button>`;
+}
+
+function latoHTML() {
+    if (!stato?.games.length) return '';
+    // L'ordine viene da getWeekGames (per data): le fasce escono già in fila.
+    const fasce = [];
+    for (const g of stato.games) {
+        const f = fascia(g);
+        const ultima = fasce[fasce.length - 1];
+        if (ultima?.key === f.key) ultima.games.push(g);
+        else fasce.push({ ...f, games: [g] });
+    }
+    return fasce.map(f => {
+        const live = f.games.filter(g => g.state === 'in').length;
+        const finite = f.games.every(g => g.state === 'post');
+        const nota = live ? `<span class="ng-sb-live">${live} live</span>` : finite ? '<span>Final</span>' : '';
+        return `
+        <section class="ng-sb-slot">
+            <h3 class="ng-sb-slot-h"><span>${esc(f.label)}</span>${nota}</h3>
+            ${f.games.map(partitaLato).join('')}
+        </section>`;
+    }).join('');
+}
+
+function aggiornaLato() {
+    const lista = document.querySelector('#nfl-games .ng-side-list');
+    if (!lista) return;
+    const nuovo = latoHTML();
+    if (lista.dataset.firma === nuovo) return;
+    const su = lista.scrollTop;
+    lista.innerHTML = nuovo;
+    lista.dataset.firma = nuovo;
+    lista.scrollTop = su;
+}
+
+/** La partita scelta resta visibile nella colonna, senza muovere la pagina. */
+function tieniInVistaLato(b) {
+    const lista = b?.closest('.ng-side-list');
+    if (!lista || !lista.clientHeight) return;
+    const r = b.getBoundingClientRect(), l = lista.getBoundingClientRect();
+    if (r.top < l.top) lista.scrollTop -= l.top - r.top + 40;
+    else if (r.bottom > l.bottom) lista.scrollTop += r.bottom - l.bottom + 12;
+}
+
+const MQ_STRETTO = '(max-width: 1099px)';
+
+function apriLato(sez, apri) {
+    const lato = sez?.querySelector('.ng-side');
+    if (!lato) return;
+    const scrim = sez.querySelector('.ng-side-scrim');
+    lato.classList.toggle('is-open', apri);
+    sez.querySelector('.ng-side-open')?.setAttribute('aria-expanded', String(apri));
+    if (scrim) scrim.hidden = !apri;
+    document.body.classList.toggle('ng-side-lock', apri);
+    if (apri) {
+        tieniInVistaLato(lato.querySelector('.ng-sb.active'));
+        lato.querySelector('.ng-side-close')?.focus({ preventScroll: true });
+    }
+}
+
+let latoGlobale = false;
+function bindSide(sez) {
+    sez.querySelector('.ng-side-open')?.addEventListener('click', () => apriLato(sez, true));
+    sez.querySelector('.ng-side-close')?.addEventListener('click', () => apriLato(sez, false));
+    sez.querySelector('.ng-side-scrim')?.addEventListener('click', () => apriLato(sez, false));
+    sez.querySelector('.ng-side-list')?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-ng-ev]');
+        if (!b) return;
+        // Sul telefono il pannello copre la partita: scelta fatta, si chiude.
+        if (matchMedia(MQ_STRETTO).matches) apriLato(sez, false);
+        if (b.dataset.ngEv !== stato?.sel) scegliPartita(b.dataset.ngEv);
+    });
+    if (latoGlobale) return;
+    latoGlobale = true;
+    const chiudi = () => apriLato(document.getElementById('nfl-games'), false);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') chiudi(); });
+    addEventListener('hashchange', () => { if (!(location.hash || '').startsWith('#nfl-games')) chiudi(); });
+    // Allargando la finestra il pannello diventa la colonna fissa: niente velo.
+    matchMedia(MQ_STRETTO).addEventListener('change', (e) => { if (!e.matches) chiudi(); });
 }

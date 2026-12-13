@@ -32511,6 +32511,211 @@ body.fcp-locked { overflow: hidden; }
     vertical-align: 1px;
 }
 
+/* ── Il tabellone di destra (latoHTML in nfl-games.js) ──────────────────
+   Su schermo largo una colonna fissa accanto alla partita, e le pillole in
+   testa spariscono (dicono la stessa cosa); sotto i 1100px un pannello che
+   scorre da destra, aperto dal tasto "Scores" in fondo alla fila. */
+.ng-layout { display: block; }
+.ng-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.ng-games-bar { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+.ng-games-bar .ng-games { flex: 1; min-width: 0; }
+.ng-side-open {
+    flex: none;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--bg-glass-border);
+    background: var(--surface-card);
+    color: var(--text-primary);
+    font: 700 0.62rem/1 var(--font-body);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+.ng-side-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.ng-side-open:focus-visible, .ng-side-close:focus-visible, .ng-sb:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+
+.ng-side {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border: 1px solid var(--bg-glass-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+    overflow: hidden;
+}
+.ng-side-h {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.ng-side-close {
+    display: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border-subtle);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+.ng-side-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 0 8px 10px;
+}
+.ng-sb-slot + .ng-sb-slot { margin-top: 4px; }
+.ng-sb-slot-h {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 -8px;
+    padding: 10px 14px 6px;
+    background: var(--surface-card);
+    font: 700 0.68rem/1.2 var(--font-body);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+}
+.ng-sb-slot-h > :last-child { color: var(--text-muted); font-weight: 600; }
+.ng-sb-slot-h .ng-sb-live { color: var(--accent-green); }
+.ng-sb {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 4.6rem;
+    grid-template-rows: auto auto;
+    column-gap: 10px;
+    row-gap: 3px;
+    width: 100%;
+    margin-top: 4px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--text-primary) 3%, transparent);
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+.ng-sb:hover { background: color-mix(in srgb, var(--text-primary) 7%, transparent); }
+.ng-sb.active {
+    border-color: var(--accent-red);
+    background: color-mix(in srgb, var(--accent-red) 14%, var(--surface-card));
+}
+.ng-sb-t {
+    grid-column: 1;
+    display: grid;
+    grid-template-columns: 20px auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.82rem;
+}
+.ng-sb-t img { width: 20px; height: 20px; object-fit: contain; }
+.ng-sb-t b { font-weight: 800; letter-spacing: 0.03em; color: var(--text-primary); }
+.ng-sb-t small { font: 500 0.66rem/1 var(--font-body); color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ng-sb-t i {
+    font-style: normal;
+    font-weight: 800;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+.ng-sb-t.is-loser b, .ng-sb-t.is-loser i { color: var(--text-muted); font-weight: 600; }
+.ng-sb-t.is-loser img { opacity: 0.55; }
+.ng-sb-st {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    padding-left: 10px;
+    border-left: 1px solid var(--border-subtle);
+    font: 600 0.68rem/1.25 var(--font-body);
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ng-sb-st--in { color: var(--accent-green); }
+.ng-sb-st--in::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    vertical-align: 1px;
+}
+.ng-sb-st--post { color: var(--text-secondary); }
+
+@media (min-width: 1100px) {
+    #nfl-games .section-inner { max-width: 1520px; }
+    .ng-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 24px;
+        align-items: start;
+    }
+    .ng-games-bar { display: none; }
+    .ng-side {
+        position: sticky;
+        top: calc(var(--nav-height) + 16px);
+        max-height: calc(100vh - var(--nav-height) - 32px);
+    }
+    .ng-side-scrim { display: none; }
+}
+@media (max-width: 1099px) {
+    body.ng-side-lock { overflow: hidden; }
+    .ng-side {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 1210; /* sopra la navbar (1000) e la neve */
+        width: min(88vw, 340px);
+        border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+        border-right: 0;
+        padding-top: env(safe-area-inset-top, 0px);
+        background: var(--bg-primary);
+        box-shadow: -18px 0 48px rgba(0, 0, 0, 0.45);
+        transform: translateX(105%);
+        visibility: hidden;
+        transition: transform 0.28s cubic-bezier(.2, .8, .2, 1), visibility 0s linear 0.28s;
+    }
+    .ng-side.is-open {
+        transform: none;
+        visibility: visible;
+        transition: transform 0.28s cubic-bezier(.2, .8, .2, 1);
+    }
+    .ng-side .ng-sb-slot-h { background: var(--bg-primary); }
+    .ng-side-close { display: inline-grid; place-items: center; }
+    .ng-side-scrim {
+        position: fixed;
+        inset: 0;
+        z-index: 1205;
+        background: rgba(0, 0, 0, 0.45);
+        animation: pm-fade 0.2s var(--ease);
+    }
+    .ng-side-scrim[hidden] { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ng-side, .ng-side.is-open { transition: none; }
+}
+
 .ng-game { display: flex; flex-direction: column; gap: 18px; }
 .ng-teams {
     display: grid;

@@ -899,6 +899,15 @@ Day. Icona, manifesto (`manifest-gameday.webmanifest`) e
    (poi `navigate()`): messa solo da app.js, il logo Topina compariva e
    spariva. La settimana si aggiunge quando ESPN l'ha detta.
 
+5. **Il tabellone di destra** (`latoHTML` in `nfl-games.js`): tutte le
+   partite della giornata in colonna, compatte, divise per fascia oraria
+   d'inizio in ora italiana — le prime in alto. Da 1100px è una colonna fissa
+   accanto alla partita e le pillole in testa spariscono (dicono la stessa
+   cosa); sotto è un pannello che scorre da destra, aperto dal tasto "Scores"
+   in fondo alla fila delle pillole, e si chiude scegliendo una partita. Si
+   riscrive col polling solo se è cambiato qualcosa, tenendo il punto della
+   lista.
+
 Le statistiche dei difensori (intercetti, sack, placcaggi) vengono dal
 tabellino, in `usage[].players[].def`: fuori dalle chiavi fantasy, o
 diventerebbero punti. I fumble forzati e recuperati no: si contano dalle
