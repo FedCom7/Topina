@@ -20,7 +20,7 @@
  */
 
 import { cacheGet, cacheSet } from './storage.js?v=19';
-import { getPartiteOra } from '../data/nfl-schedule.js?v=557';
+import { getPartiteOra } from '../data/nfl-schedule.js?v=558';
 import { CURRENT_SEASON, getSeasonConfig } from '../data.js?v=597';
 
 const CHIAVE = 'topina_apertura_v1';

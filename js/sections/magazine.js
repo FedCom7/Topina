@@ -29,7 +29,7 @@ import {
     getSeasonConfig, getWeekCount, getSuperBowlMatchup,
 } from '../data.js?v=597';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=877';
+import { TEAMS } from './team.js?v=878';
 import { getLeagueData } from '../data/league-data.js?v=586';
 import { getHonorsBundle } from '../data/honors.js?v=724';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
@@ -58,10 +58,10 @@ import { superBowlLogoSVG, leagueShieldSVG, SB_LOGO_INK, sbEdition, faceFor, ens
 // catena usata dalle card della home (vedi home.js:loadPostDraftGrades).
 import { getSeasonProjections } from '../data/projections.js?v=637';
 import { getHistoryIndex } from '../data/player-history.js?v=596';
-import { predictSeason } from '../data/draft-predictions.js?v=695';
-import { evaluateLeague } from '../data/team-eval.js?v=596';
-import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=66';
-import { computeGrades, makeEvaluator } from './draftgrades.js?v=854';
+import { predictSeason } from '../data/draft-predictions.js?v=696';
+import { evaluateLeague } from '../data/team-eval.js?v=597';
+import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=67';
+import { computeGrades, makeEvaluator } from './draftgrades.js?v=855';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

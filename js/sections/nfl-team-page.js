@@ -12,11 +12,11 @@
  */
 
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { getTeamTrades, getTeamATS, getFranchiseHistory } from '../data/nfl-team-profile-extra.js?v=534';
-import { getTeamDraftHistory, getTeamUsage, getLeagueReceivers, getLeagueTeamsAdvanced, getLeagueTeamFantasy } from '../data/context-score.js?v=684';
-import { getTeamDepthChart, currentNflSeason } from '../data/nfl-team-extras.js?v=1004';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=856';
-import { canonAbbr } from '../data/nfl-schedule.js?v=557';
+import { getTeamTrades, getTeamATS, getFranchiseHistory } from '../data/nfl-team-profile-extra.js?v=535';
+import { getTeamDraftHistory, getTeamUsage, getLeagueReceivers, getLeagueTeamsAdvanced, getLeagueTeamFantasy } from '../data/context-score.js?v=685';
+import { getTeamDepthChart, currentNflSeason } from '../data/nfl-team-extras.js?v=1005';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
+import { canonAbbr } from '../data/nfl-schedule.js?v=558';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { bindTabSwipe, centerActiveTab, nextTab } from '../ui/tab-swipe.js?v=1';
 import { donutPoint, donutSeg, donutLabel } from '../ui/charts.js?v=13';
@@ -29,18 +29,18 @@ import {
     getTeamProfile, getTeamPowerIndex, getTeamScheduleLive, getTeamScheduleFull,
     getTeamTransactions, getTeamSeasonStats, getTeamFutures, getLeagueStandings,
     getGameSummary, getTeamGameBoxscore, getTeamLeaders, getNews,
-} from '../data/nfl-team-live.js?v=646';
+} from '../data/nfl-team-live.js?v=647';
 import {
     esc, teamLogo, factChip, tile, fmt0, fmt1, fmt2, ord, TEAM_HISTORY_YEARS,
     teamContextBlock, defStatsBlock, fpaBlock, fpaTableHtml, matchupBlock, teamInjuriesBlock, rosterStatusListsBlock,
     teamHistoryBlock, teamExtrasBlock, rosterTableDetails, rankBadge, meterBar,
     teamYearPicker, fetchTeamSeasonData, fetchTeamHistory, hydrateCharts,
     sampleTag, smallSampleNote,
-} from './player-page.js?v=1100';
+} from './player-page.js?v=1101';
 import {
     calendarBlocksBlock, draftBlock, preseasonWeek,
     divisionStandingsBlock, formationFieldBlock, hydrateFormationPhotos,
-} from './nfl-team-home.js?v=1132';
+} from './nfl-team-home.js?v=1133';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 
 export async function initNflTeamPage() {
@@ -2996,7 +2996,7 @@ async function flipLoad(section, i) {
     // cadere l'intero grafo dei moduli — app.js non partiva e tutto il sito
     // restava su "Loading...". Cosi' al massimo si spegne questa tab.
     let modulo = null;
-    try { modulo = await import('../data/nfl-flip-card.js?v=9'); } catch { modulo = null; }
+    try { modulo = await import('../data/nfl-flip-card.js?v=10'); } catch { modulo = null; }
     const card = modulo ? await modulo.getFlipCard({
         eventId: g.eventId,
         homeAbbr: g.homeAway === 'home' ? mio : g.opp,
@@ -3043,7 +3043,7 @@ function bindFlipCard(section, ctx) {
             if (openBtn && _flipState?.card) {
                 // Import dinamico, stessa ragione del modulo dati (vedi sopra):
                 // la vista stampa non deve poter spegnere il resto della pagina.
-                import('../ui/flip-card-print.js?v=23').then(m => m.openFlipPrint(_flipState.card, _flipState.abbr)).catch(() => {});
+                import('../ui/flip-card-print.js?v=24').then(m => m.openFlipPrint(_flipState.card, _flipState.abbr)).catch(() => {});
             }
         });
     }

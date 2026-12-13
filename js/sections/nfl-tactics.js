@@ -133,7 +133,7 @@ async function disegna(sez) {
     _film?.lasciaFilm();
     // Study of the Game: anche lui a parte, caricato solo quando lo si apre.
     if (stato.vista === 'study') {
-        const m = await import('./nfl-study.js?v=7').catch(() => null);
+        const m = await import('./nfl-study.js?v=8').catch(() => null);
         if (!m) { corpo.innerHTML = '<p class="pm-note">The lab could not be loaded.</p>'; return; }
         await m.renderStudy(corpo, { team, anno, avv: stato.gid });
         return;

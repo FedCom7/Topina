@@ -16,14 +16,14 @@
  */
 
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=597';
-import { TEAMS } from './team.js?v=877';
+import { TEAMS } from './team.js?v=878';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { getWeekStats } from '../data/projections.js?v=637';
-import { fmt, posBadge } from './analysis.js?v=927';
-import { roseDellaLega } from './leaders.js?v=166';
-import { finestraStagione } from './player-trends.js?v=22';
+import { fmt, posBadge } from './analysis.js?v=928';
+import { roseDellaLega } from './leaders.js?v=167';
+import { finestraStagione } from './player-trends.js?v=23';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { canonAbbr } from '../data/nfl-schedule.js?v=557';
+import { canonAbbr } from '../data/nfl-schedule.js?v=558';
 import { teamLogoUrl, esc } from '../data/player-search-core.js?v=624';
 import { attacchiNfl, RUOLI_ATTACCO } from '../data/attacchi-nfl.js?v=1';
 

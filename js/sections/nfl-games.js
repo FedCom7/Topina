@@ -14,13 +14,13 @@
  * tornava all'inizio, lontano dalla partita scelta (successo nel Live).
  */
 
-import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=557';
+import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=558';
 import { fetchPlays, headshotUrl } from '../data/nfl-plays.js?v=574';
-import { getStarters } from '../data/nfl-flip-card.js?v=9';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=576';
+import { getStarters } from '../data/nfl-flip-card.js?v=10';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=577';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { fieldStripHTML, bindFieldStrip } from '../ui/field-strip.js?v=152';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=6';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=7';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { CURRENT_SEASON } from '../data.js?v=597';
 
@@ -92,10 +92,6 @@ async function caricaGiornata(sez, anno, tipo, week, ev = null) {
             <div class="ng-main">
                 <div class="ng-games-bar">
                     <nav class="ng-games" aria-label="Games"></nav>
-                    <button type="button" class="ng-side-open" aria-controls="ng-side" aria-expanded="false">
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h12"/></svg>
-                        <span>Scores</span>
-                    </button>
                 </div>
                 <div class="ng-body"><div class="loading-state"><div class="spinner"></div><p>Loading games…</p></div></div>
             </div>
@@ -108,7 +104,11 @@ async function caricaGiornata(sez, anno, tipo, week, ev = null) {
             </aside>
         </div>
         <div class="ng-side-scrim" hidden></div>
+        <button type="button" class="ng-side-tab" aria-controls="ng-side" aria-expanded="false" hidden>
+            <span class="ng-side-tab-txt">Scores</span><span class="ng-side-tab-n" hidden></span>
+        </button>
     </div>`;
+    document.body.classList.remove('ng-side-lock'); // il pannello di prima non c'e' piu'
     bindSide(sez);
     // Niente selettore della giornata: la pagina e' quella della settimana in
     // corso. Un'altra giornata ci arriva solo dal tabellone dell'NFL Hub.
@@ -209,7 +209,7 @@ function squadre(g) {
         abbr: t.abbr, name: t.name || t.abbr, logo: LOGO(t.abbr),
         color: getTeamIdentity(t.abbr)?.color || 'var(--accent-red)',
         color2: getTeamIdentity(t.abbr)?.color2 || '',
-        score: t.score ?? 0, timeouts: null,
+        score: t.score ?? 0, timeouts: t.timeouts ?? null,
     });
     return { home: lato(g.home), away: lato(g.away) };
 }
@@ -566,9 +566,11 @@ function aggiornaPillole() {
  * andando la giornata bisognava scorrerle di lato una per una. Qui le partite
  * stanno tutte in colonna, compatte come i tabellini a lato di ESPN, divise
  * per FASCIA ORARIA d'inizio (ora italiana): in alto quelle cominciate prima,
- * sotto quelle dopo. Su schermo largo è una colonna fissa accanto alla
- * partita; sotto i 1100px è un pannello che scorre da destra, aperto dal
- * tasto "Scores" in fondo alla fila delle pillole.
+ * sotto quelle dopo. Su ogni schermo è un pannello che esce da destra,
+ * aperto dalla linguetta "Scores" sul bordo dello schermo — la stessa di
+ * "Next up" nel Live (scelta dell'utente: la colonna fissa su desktop e il
+ * tasto in fondo alle pillole non gli piacevano). Sulla linguetta, quante
+ * partite sono in corso.
  *
  * Si aggiorna con lo stesso polling delle pillole, e solo se è cambiato
  * qualcosa: rifacendolo a ogni giro si perdeva il punto della lista. */
@@ -640,6 +642,15 @@ function latoHTML() {
 function aggiornaLato() {
     const lista = document.querySelector('#nfl-games .ng-side-list');
     if (!lista) return;
+    const tab = document.querySelector('#nfl-games .ng-side-tab');
+    if (tab) {
+        tab.hidden = !stato?.games.length;
+        const live = stato?.games.filter(g => g.state === 'in').length || 0;
+        const n = tab.querySelector('.ng-side-tab-n');
+        n.hidden = !live;
+        n.textContent = live ? String(live) : '';
+        tab.setAttribute('aria-label', live ? `Scores, ${live} live` : 'Scores');
+    }
     const nuovo = latoHTML();
     if (lista.dataset.firma === nuovo) return;
     const su = lista.scrollTop;
@@ -657,14 +668,13 @@ function tieniInVistaLato(b) {
     else if (r.bottom > l.bottom) lista.scrollTop += r.bottom - l.bottom + 12;
 }
 
-const MQ_STRETTO = '(max-width: 1099px)';
-
 function apriLato(sez, apri) {
     const lato = sez?.querySelector('.ng-side');
     if (!lato) return;
     const scrim = sez.querySelector('.ng-side-scrim');
     lato.classList.toggle('is-open', apri);
-    sez.querySelector('.ng-side-open')?.setAttribute('aria-expanded', String(apri));
+    lato.setAttribute('aria-hidden', String(!apri));
+    sez.querySelector('.ng-side-tab')?.setAttribute('aria-expanded', String(apri));
     if (scrim) scrim.hidden = !apri;
     document.body.classList.toggle('ng-side-lock', apri);
     if (apri) {
@@ -673,23 +683,54 @@ function apriLato(sez, apri) {
     }
 }
 
+/**
+ * Col dito il pannello segue il trascinamento verso destra, come quello del
+ * Live: lasciato oltre un quarto della sua larghezza si chiude, se no torna
+ * al suo posto. Solo in orizzontale: in verticale scorre la lista.
+ */
+function trascinaLato(sez, lato) {
+    let x0 = null, y0 = null, dx = 0, orizzontale = null;
+    lato.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        x0 = t.clientX; y0 = t.clientY; dx = 0; orizzontale = null;
+    }, { passive: true });
+    lato.addEventListener('touchmove', (e) => {
+        if (x0 == null) return;
+        const t = e.touches[0];
+        const mx = t.clientX - x0, my = t.clientY - y0;
+        if (orizzontale == null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) orizzontale = Math.abs(mx) > Math.abs(my);
+        if (!orizzontale) return;
+        dx = Math.max(0, mx);
+        lato.style.transition = 'none';
+        lato.style.transform = `translateX(${dx}px)`;
+    }, { passive: true });
+    lato.addEventListener('touchend', () => {
+        if (x0 == null) return;
+        lato.style.transition = '';
+        lato.style.transform = '';
+        if (orizzontale && dx > lato.offsetWidth * 0.25) apriLato(sez, false);
+        x0 = null;
+    });
+}
+
 let latoGlobale = false;
 function bindSide(sez) {
-    sez.querySelector('.ng-side-open')?.addEventListener('click', () => apriLato(sez, true));
+    const lato = sez.querySelector('.ng-side');
+    lato?.setAttribute('aria-hidden', 'true');
+    sez.querySelector('.ng-side-tab')?.addEventListener('click', () => apriLato(sez, true));
     sez.querySelector('.ng-side-close')?.addEventListener('click', () => apriLato(sez, false));
     sez.querySelector('.ng-side-scrim')?.addEventListener('click', () => apriLato(sez, false));
     sez.querySelector('.ng-side-list')?.addEventListener('click', (e) => {
         const b = e.target.closest('[data-ng-ev]');
         if (!b) return;
-        // Sul telefono il pannello copre la partita: scelta fatta, si chiude.
-        if (matchMedia(MQ_STRETTO).matches) apriLato(sez, false);
+        // Il pannello copre la partita: scelta fatta, si chiude.
+        apriLato(sez, false);
         if (b.dataset.ngEv !== stato?.sel) scegliPartita(b.dataset.ngEv);
     });
+    if (lato) trascinaLato(sez, lato);
     if (latoGlobale) return;
     latoGlobale = true;
     const chiudi = () => apriLato(document.getElementById('nfl-games'), false);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') chiudi(); });
     addEventListener('hashchange', () => { if (!(location.hash || '').startsWith('#nfl-games')) chiudi(); });
-    // Allargando la finestra il pannello diventa la colonna fissa: niente velo.
-    matchMedia(MQ_STRETTO).addEventListener('change', (e) => { if (!e.matches) chiudi(); });
 }

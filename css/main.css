@@ -32512,68 +32512,114 @@ body.fcp-locked { overflow: hidden; }
 }
 
 /* ── Il tabellone di destra (latoHTML in nfl-games.js) ──────────────────
-   Su schermo largo una colonna fissa accanto alla partita, e le pillole in
-   testa spariscono (dicono la stessa cosa); sotto i 1100px un pannello che
-   scorre da destra, aperto dal tasto "Scores" in fondo alla fila. */
+   Su ogni schermo un pannello che esce da destra, aperto dalla linguetta
+   "Scores" sul bordo: la stessa forma di .nu-tab ("Next up" nel Live). */
 .ng-layout { display: block; }
 .ng-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
-.ng-games-bar { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
-.ng-games-bar .ng-games { flex: 1; min-width: 0; }
-.ng-side-open {
-    flex: none;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 6px 10px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--bg-glass-border);
-    background: var(--surface-card);
-    color: var(--text-primary);
-    font: 700 0.62rem/1 var(--font-body);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    cursor: pointer;
-}
-.ng-side-open svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.ng-side-open:focus-visible, .ng-side-close:focus-visible, .ng-sb:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.ng-games-bar { min-width: 0; }
 
-.ng-side {
+.ng-side-tab {
+    position: fixed;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 900; /* sotto la navbar, come .nu-tab */
     display: flex;
     flex-direction: column;
-    min-height: 0;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 7px;
     border: 1px solid var(--bg-glass-border);
-    border-radius: var(--radius-lg);
+    border-right: 0;
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
     background: var(--surface-card);
-    overflow: hidden;
+    color: var(--text-primary);
+    box-shadow: -6px 0 24px rgba(0, 0, 0, 0.25), var(--glass-sheen);
+    cursor: pointer;
+    font: 700 11px/1 var(--font-display);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: padding-right 0.2s ease, background 0.2s ease;
+}
+.ng-side-tab[hidden] { display: none; }
+.ng-side-tab:hover { padding-right: 11px; background: var(--bg-card-hover); }
+.ng-side-tab-txt { writing-mode: vertical-rl; transform: rotate(180deg); }
+.ng-side-tab-n {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: var(--pill-radius);
+    display: grid;
+    place-items: center;
+    font: 800 10px/1 var(--font-body);
+    letter-spacing: 0;
+    color: #fff;
+    background: var(--accent-green);
+}
+.ng-side-tab-n[hidden] { display: none; }
+body.ng-side-lock .ng-side-tab { visibility: hidden; }
+.ng-side-tab:focus-visible, .ng-side-close:focus-visible, .ng-sb:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+
+body.ng-side-lock { overflow: hidden; }
+.ng-side {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1210; /* sopra la navbar (1000) e la neve */
+    width: min(88vw, 360px);
+    display: flex;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+    border-left: 1px solid var(--bg-glass-border);
+    background: var(--bg-secondary);
+    box-shadow: -18px 0 48px rgba(0, 0, 0, 0.4);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.3s;
+}
+.ng-side.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
 .ng-side-h {
     flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 12px 14px 10px;
+    padding: 10px 12px 10px 16px;
     border-bottom: 1px solid var(--border-subtle);
 }
 .ng-side-close {
-    display: none;
+    display: inline-grid;
+    place-items: center;
     width: 32px;
     height: 32px;
     border-radius: 50%;
-    border: 1px solid var(--border-subtle);
-    background: transparent;
+    border: 1px solid var(--border-card);
+    background: var(--bg-glass);
     color: var(--text-secondary);
     cursor: pointer;
+    font-size: 14px;
 }
+.ng-side-close:hover { color: var(--text-primary); }
 .ng-side-list {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-    padding: 0 8px 10px;
+    padding: 0 8px calc(16px + env(safe-area-inset-bottom));
 }
+.ng-side-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 1205;
+    background: rgba(0, 0, 0, 0.45);
+    animation: pm-fade 0.2s var(--ease);
+}
+.ng-side-scrim[hidden] { display: none; }
 .ng-sb-slot + .ng-sb-slot { margin-top: 4px; }
 .ng-sb-slot-h {
     position: sticky;
@@ -32585,7 +32631,7 @@ body.fcp-locked { overflow: hidden; }
     gap: 8px;
     margin: 0 -8px;
     padding: 10px 14px 6px;
-    background: var(--surface-card);
+    background: var(--bg-secondary);
     font: 700 0.68rem/1.2 var(--font-body);
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -32661,59 +32707,8 @@ body.fcp-locked { overflow: hidden; }
     vertical-align: 1px;
 }
 .ng-sb-st--post { color: var(--text-secondary); }
-
-@media (min-width: 1100px) {
-    #nfl-games .section-inner { max-width: 1520px; }
-    .ng-layout {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 300px;
-        gap: 24px;
-        align-items: start;
-    }
-    .ng-games-bar { display: none; }
-    .ng-side {
-        position: sticky;
-        top: calc(var(--nav-height) + 16px);
-        max-height: calc(100vh - var(--nav-height) - 32px);
-    }
-    .ng-side-scrim { display: none; }
-}
-@media (max-width: 1099px) {
-    body.ng-side-lock { overflow: hidden; }
-    .ng-side {
-        position: fixed;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 1210; /* sopra la navbar (1000) e la neve */
-        width: min(88vw, 340px);
-        border-radius: var(--radius-lg) 0 0 var(--radius-lg);
-        border-right: 0;
-        padding-top: env(safe-area-inset-top, 0px);
-        background: var(--bg-primary);
-        box-shadow: -18px 0 48px rgba(0, 0, 0, 0.45);
-        transform: translateX(105%);
-        visibility: hidden;
-        transition: transform 0.28s cubic-bezier(.2, .8, .2, 1), visibility 0s linear 0.28s;
-    }
-    .ng-side.is-open {
-        transform: none;
-        visibility: visible;
-        transition: transform 0.28s cubic-bezier(.2, .8, .2, 1);
-    }
-    .ng-side .ng-sb-slot-h { background: var(--bg-primary); }
-    .ng-side-close { display: inline-grid; place-items: center; }
-    .ng-side-scrim {
-        position: fixed;
-        inset: 0;
-        z-index: 1205;
-        background: rgba(0, 0, 0, 0.45);
-        animation: pm-fade 0.2s var(--ease);
-    }
-    .ng-side-scrim[hidden] { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
-    .ng-side, .ng-side.is-open { transition: none; }
+    .ng-side, .ng-side.is-open, .ng-side-tab { transition: none; }
 }
 
 .ng-game { display: flex; flex-direction: column; gap: 18px; }

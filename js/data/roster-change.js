@@ -31,8 +31,8 @@
  */
 
 import { normName } from './projections.js?v=634';
-import { getAdvancedPlayers } from './context-score.js?v=684';
-import { canonAbbr } from './nfl-schedule.js?v=552';
+import { getAdvancedPlayers } from './context-score.js?v=685';
+import { canonAbbr } from './nfl-schedule.js?v=558';
 
 const _cache = {};   // year → Promise<risultato | null>
 

@@ -15,10 +15,10 @@
 
 import { getCareer, getPlayerAwards } from '../data/careers.js?v=644';
 import { getSeasonStats, getSeasonProjections, matchProjection, normName } from '../data/projections.js?v=637';
-import { TEAMS } from '../sections/team.js?v=877';
+import { TEAMS } from '../sections/team.js?v=878';
 import { playerImageService } from '../services/player-image-service.js?v=535';
-import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=674';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=856';
+import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=675';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
 import { getHallOfFameYear } from '../data/hall-of-fame.js?v=633';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 

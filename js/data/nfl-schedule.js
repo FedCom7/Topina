@@ -178,10 +178,14 @@ function _toGame(ev) {
         if (!c) return null;
         const raw = c.score;
         const score = raw == null || raw === '' ? null : Number(typeof raw === 'object' ? (raw.value ?? raw.displayValue) : raw);
+        // Timeout rimasti: ESPN li mette in `situation` solo a partita in
+        // corso. Senza il dato restano null e il tabellone non li disegna.
+        const to = (st.state === 'in') ? comp.situation?.[`${homeAway}Timeouts`] : null;
         return {
             abbr: canonAbbr(c.team?.abbreviation),
             name: c.team?.shortDisplayName || c.team?.displayName || '',
             score: Number.isFinite(score) ? score : null,
+            timeouts: Number.isFinite(to) ? Math.max(0, Math.min(3, to)) : null,
             record: (c.records || []).find(r => r.type === 'total')?.summary || null,
             winner: c.winner === true,
         };

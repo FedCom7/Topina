@@ -18,8 +18,8 @@
  */
 
 import { normName } from './projections.js?v=634';
-import { getTeamStats } from './nfl-team-stats.js?v=856';
-import { canonAbbr } from './nfl-schedule.js?v=552';
+import { getTeamStats } from './nfl-team-stats.js?v=857';
+import { canonAbbr } from './nfl-schedule.js?v=558';
 import { getSeasonConfig } from '../data.js?v=594';
 
 const _players = {};   // year → adv_players json (o null)

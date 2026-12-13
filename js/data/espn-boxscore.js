@@ -14,7 +14,7 @@
  * un disallineamento, e nessuna è deducibile dalla documentazione.
  */
 
-import { canonAbbr } from './nfl-schedule.js?v=552';
+import { canonAbbr } from './nfl-schedule.js?v=558';
 import { fetchPlays } from './nfl-plays.js?v=574';
 
 const SUMMARY = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary';

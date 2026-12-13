@@ -1,12 +1,12 @@
 import { fetchFantasyData, fetchDraftData, getWeekCount, weeksWithPending, displayName, teamNameHTML, SEASONS, SEASONS_DESC, CURRENT_SEASON, getSeasonConfig, getSuperBowlMatchup } from '../data.js?v=597';
-import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=178';
+import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=179';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=48';
-import { getWeekSchedule } from '../data/nfl-schedule.js?v=557';
+import { getWeekSchedule } from '../data/nfl-schedule.js?v=558';
 import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=877';
+import { TEAMS } from './team.js?v=878';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import { prenotaEsitoPartita } from './week-result.js?v=14';
-import { initPlayerModal } from '../components/player-modal.js?v=813';
+import { initPlayerModal } from '../components/player-modal.js?v=814';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=15';

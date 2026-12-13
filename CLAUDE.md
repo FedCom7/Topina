@@ -901,10 +901,12 @@ Day. Icona, manifesto (`manifest-gameday.webmanifest`) e
 
 5. **Il tabellone di destra** (`latoHTML` in `nfl-games.js`): tutte le
    partite della giornata in colonna, compatte, divise per fascia oraria
-   d'inizio in ora italiana — le prime in alto. Da 1100px è una colonna fissa
-   accanto alla partita e le pillole in testa spariscono (dicono la stessa
-   cosa); sotto è un pannello che scorre da destra, aperto dal tasto "Scores"
-   in fondo alla fila delle pillole, e si chiude scegliendo una partita. Si
+   d'inizio in ora italiana — le prime in alto. Su ogni schermo è un pannello
+   che esce da destra, aperto dalla linguetta "Scores" sul bordo (la stessa
+   forma di "Next up" nel Live, con il numero di partite in corso): la
+   colonna fissa su desktop e il tasto in fondo alle pillole sono stati
+   provati e scartati dall'utente. Si chiude scegliendo una partita, con la
+   X, Esc, il velo o trascinandolo a destra. Si
    riscrive col polling solo se è cambiato qualcosa, tenendo il punto della
    lista.
 

@@ -36,12 +36,12 @@
 import { montaGhiera } from '../ui/ghiera.js?v=1';
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=597';
 import { getSeasonStats } from '../data/projections.js?v=637';
-import { getAdvancedPlayers } from '../data/context-score.js?v=684';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=856';
+import { getAdvancedPlayers } from '../data/context-score.js?v=685';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
 import { teamLogoUrl } from '../data/player-search-core.js?v=624';
-import { canonAbbr } from '../data/nfl-schedule.js?v=557';
+import { canonAbbr } from '../data/nfl-schedule.js?v=558';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
-import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages } from './analysis.js?v=927';
+import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages } from './analysis.js?v=928';
 import { LEAGUE_SCORING, scoreProjectedStats } from '../data/scoring.js?v=593';
 import {
     tassiLega, tdAttesi, puntiAttesi, costanza, lineaTitolare, calendario, alberi, MISURE_ALBERO,

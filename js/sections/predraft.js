@@ -23,8 +23,8 @@
  * rende contestabili tutte le altre.
  */
 
-import { buildPreDraft, buildRoundPlan, hydrateContext } from '../data/predraft.js?v=68';
-import { POSITION_COLORS, TAIL_COLORS, lastName, ordinal, ROUND_MAX } from '../data/draft-strategy.js?v=49';
+import { buildPreDraft, buildRoundPlan, hydrateContext } from '../data/predraft.js?v=69';
+import { POSITION_COLORS, TAIL_COLORS, lastName, ordinal, ROUND_MAX } from '../data/draft-strategy.js?v=50';
 import { scatter, dumbbell } from '../ui/charts.js?v=13';
 
 const POS_COLOR = { ...POSITION_COLORS, ...TAIL_COLORS };

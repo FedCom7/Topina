@@ -49,7 +49,7 @@
  * restano in italiano.
  */
 
-import { replacementLevels, pickStarters } from './team-eval.js?v=596';
+import { replacementLevels, pickStarters } from './team-eval.js?v=597';
 import { matchProjection, normName } from './projections.js?v=634';
 import { ROSTER_SLOTS } from './league-rules.js?v=528';
 

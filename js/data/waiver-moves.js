@@ -25,10 +25,10 @@
  * squadra), e soprattutto la stessa ricostruzione fatta in due posti diverge.
  */
 
-import { fetchTransactions, fetchPlayerNames, fantasyTeamName } from './espn-fantasy.js?v=178';
+import { fetchTransactions, fetchPlayerNames, fantasyTeamName } from './espn-fantasy.js?v=179';
 import { TEAM_KEYS } from './team-config.js?v=538';
 import { fetchFantasyData, displayName } from '../data.js?v=595';
-import { buildSeasonModel } from '../sections/analysis.js?v=927';
+import { buildSeasonModel } from '../sections/analysis.js?v=928';
 
 // I tipi che ESPN dichiara sulla transazione. Quelli che non muovono un
 // giocatore fra le rose (i cambi di formazione) non sono mosse di mercato e

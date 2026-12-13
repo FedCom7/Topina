@@ -44,13 +44,13 @@
  */
 
 import { getSeasonProjections, getSeasonStats, normName } from './projections.js?v=634';
-import { replacementLevels, demandByPos, NUM_TEAMS, getByeWeeks } from './team-eval.js?v=596';
-import { NEED_TARGET, marketSurvival, getAdpDispersion } from './draft-grade.js?v=66';
-import { computeStrategy, pickNumber, roundOf, ROUND_MAX, STRATEGY_POSITIONS } from './draft-strategy.js?v=49';
+import { replacementLevels, demandByPos, NUM_TEAMS, getByeWeeks } from './team-eval.js?v=597';
+import { NEED_TARGET, marketSurvival, getAdpDispersion } from './draft-grade.js?v=67';
+import { computeStrategy, pickNumber, roundOf, ROUND_MAX, STRATEGY_POSITIONS } from './draft-strategy.js?v=50';
 import { ROSTER_SLOTS, FLEX_ELIGIBLE, BENCH_SIZE, RESERVE_SIZE, SCORING } from './league-rules.js?v=528';
-import { getRosterChange } from './roster-change.js?v=31';
+import { getRosterChange } from './roster-change.js?v=32';
 import { computeSeasonMetrics } from './player-metrics.js?v=530';
-import { getContextScore } from './context-score.js?v=684';
+import { getContextScore } from './context-score.js?v=685';
 import { cacheGet, cacheSet, cacheAgeMs } from '../utils/storage.js?v=16';
 
 const OFF = ['QB', 'RB', 'WR', 'TE'];

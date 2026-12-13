@@ -13,7 +13,7 @@ import { getSeasonStats, matchProjection, trimStats } from './projections.js?v=6
 import { cacheGet, cacheSet } from '../utils/storage.js?v=16';
 import { scoreProjectedStats, LEAGUE_SCORING } from './scoring.js?v=592';
 import { TEAM_ABBR_MAP } from './player-map.js?v=513';
-import { canonAbbr } from './nfl-schedule.js?v=552';
+import { canonAbbr } from './nfl-schedule.js?v=558';
 import { CURRENT_SEASON } from '../data.js?v=594';
 
 export const FIRST_STATS_YEAR = 2015; // prima stagione con stats Sleeper affidabili
