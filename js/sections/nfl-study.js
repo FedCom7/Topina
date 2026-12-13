@@ -22,7 +22,7 @@
  * ESPN (LDE, LCB…) è la sinistra della DIFESA, cioè la destra dell'attacco.
  */
 
-import { DIMS } from '../data/tactics-catalog.js?v=1';
+import { DIMS } from '../data/tactics-catalog.js?v=2';
 import { getTeamIdentity, NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 

@@ -48,7 +48,7 @@ import { replacementLevels, demandByPos, NUM_TEAMS, getByeWeeks } from './team-e
 import { NEED_TARGET, marketSurvival, getAdpDispersion } from './draft-grade.js?v=66';
 import { computeStrategy, pickNumber, roundOf, ROUND_MAX, STRATEGY_POSITIONS } from './draft-strategy.js?v=49';
 import { ROSTER_SLOTS, FLEX_ELIGIBLE, BENCH_SIZE, RESERVE_SIZE, SCORING } from './league-rules.js?v=528';
-import { getRosterChange } from './roster-change.js?v=30';
+import { getRosterChange } from './roster-change.js?v=31';
 import { computeSeasonMetrics } from './player-metrics.js?v=530';
 import { getContextScore } from './context-score.js?v=684';
 import { cacheGet, cacheSet, cacheAgeMs } from '../utils/storage.js?v=16';

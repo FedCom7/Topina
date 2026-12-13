@@ -7,7 +7,7 @@
  * confronto squadre della NFL reale (vedi loadLeaguePanel).
  */
 
-import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=645';
+import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=646';
 import { CURRENT_SEASON } from '../data.js?v=597';
 import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=624';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=856';
@@ -15,7 +15,7 @@ import { getLeagueTeamsAdvanced } from '../data/context-score.js?v=684';
 import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=557';
 import { getTeamIdentity, NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { getSeasonStats, getSeasonProjections } from '../data/projections.js?v=637';
-import { currentNflSeason } from '../data/nfl-team-extras.js?v=1003';
+import { currentNflSeason } from '../data/nfl-team-extras.js?v=1004';
 
 /*
  * Game Day si apre come DOCUMENTO a se', non come cambio di hash: la query

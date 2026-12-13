@@ -9,8 +9,8 @@
  * niente rete: chi chiama passa squadre, stato e giocate.
  */
 
-import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=151';
-import { headshotUrl } from './nfl-plays.js?v=573';
+import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=152';
+import { headshotUrl } from './nfl-plays.js?v=574';
 import { teamNameFromAbbr } from './espn-fantasy.js?v=178';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
 

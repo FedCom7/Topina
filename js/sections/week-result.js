@@ -26,7 +26,7 @@ import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import {
     esitoSettimana, ultimaGiornataChiusa, segnalibroEsito, segnaEsitoVisto, segnaControllato,
     valeControllare, primaVoltaMostrabile, chiaveGiornata, piuNuova,
-} from '../data/week-result.js?v=1';
+} from '../data/week-result.js?v=2';
 import { tieni as tieniSipario, rilascia, rilasciato } from '../ui/sipario.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

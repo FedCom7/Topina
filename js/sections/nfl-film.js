@@ -25,10 +25,10 @@
  * non lo scarica.
  */
 
-import { DIMS } from '../data/tactics-catalog.js?v=1';
+import { DIMS } from '../data/tactics-catalog.js?v=2';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { scorebugHTML } from '../ui/field-strip.js?v=151';
-import { scenaGiocata, filmSVG, montaFilm, NOMI_COPERTURA } from '../ui/film-field.js?v=2';
+import { scorebugHTML } from '../ui/field-strip.js?v=152';
+import { scenaGiocata, filmSVG, montaFilm, NOMI_COPERTURA } from '../ui/film-field.js?v=3';
 
 const LOGO = (abbr) => `https://a.espncdn.com/i/teamlogos/nfl/500/${String(abbr || '').toLowerCase()}.png`;
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
