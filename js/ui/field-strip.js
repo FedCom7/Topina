@@ -1042,6 +1042,152 @@ export function scorebugHTML(s) {
         </div>`;
 }
 
+/* ─── La linea del tempo di una partita finita ──────────────────────────
+ *
+ * Sopra il "game flow": il margine nel punteggio lungo la partita, la casa
+ * sopra e l'ospite sotto, ognuno nel suo colore; le segnature come punti nel
+ * colore di chi ha segnato (cliccabili: portano alla giocata), le palle
+ * perse come anelli rossi, i quarti come righe sottili con l'etichetta
+ * sotto. La testina verticale e' la giocata scelta.
+ *
+ * Il cursore e' un `<input type=range>` VERO, steso trasparente su tutto il
+ * riquadro: tastiera, trascinamento e lettori di schermo li fa il browser.
+ * L'asse e' l'indice della giocata, non il cronometro: e' la stessa scala
+ * del cursore, quindi un punto sta esattamente dove il cursore lo raggiunge.
+ */
+const pctTl = (i, n) => (n > 1 ? (i / (n - 1)) * 100 : 0);
+
+/* Luminanza relativa di un colore #rrggbb; null se non e' un esadecimale. */
+function luminanza(c) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '').trim());
+    if (!m) return null;
+    const v = parseInt(m[1], 16);
+    const [r, g, b] = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map(x => {
+        x /= 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * Il colore di una squadra che si LEGGE sul nero del grafico: il primo dei
+ * candidati con contrasto almeno 3:1, se no il primo schiarito. Il verde dei
+ * Packers o il blu dei Bears, presi cosi' come sono, sparivano.
+ */
+function tintaSuNero(...cand) {
+    for (const c of cand) {
+        const l = luminanza(c);
+        if (l != null && l >= 0.1) return c;
+    }
+    const base = cand.find(c => luminanza(c) != null);
+    return base ? `color-mix(in srgb, ${base} 55%, #fff)` : (cand.find(Boolean) || '#9aa0a6');
+}
+
+function timelineHTML(t, s) {
+    const { n, i, margine = [], quarti = [], segni = [], perse = [] } = t;
+    const max = Math.max(7, ...margine.map(Math.abs));
+    // y in percento dell'altezza: 50 e' la parita', 6 e 94 i bordi
+    const y = (m) => 50 - (m / max) * 44;
+    const X = (k) => pctTl(k, n) * 10;          // viewBox largo 1000
+    let d = `M0 ${y(margine[0] || 0).toFixed(2)}`;
+    for (let k = 1; k < n; k++) {
+        if (margine[k] !== margine[k - 1]) d += ` H${X(k).toFixed(1)} V${y(margine[k]).toFixed(2)}`;
+    }
+    d += ' H1000';
+    // Una barretta per giocata, dalla parita' alla linea del margine, nel
+    // colore di chi aveva la palla: i drive diventano blocchi di colore.
+    // A punteggio pari la barretta e' corta e centrata, o il possesso dei
+    // primi minuti non si vedrebbe.
+    const passo = 1000 / Math.max(1, n);
+    const larga = Math.max(passo * 0.62, 0.8);
+    const barre = { h: '', a: '' };
+    for (let k = 0; k < n; k++) {
+        const chi = t.palla?.[k];
+        if (!chi) continue;
+        let y0 = 50, y1 = y(margine[k] || 0);
+        if (Math.abs(y1 - 50) < 5) { y0 = 46; y1 = 54; }
+        const top = Math.min(y0, y1), alt = Math.abs(y1 - y0);
+        barre[chi] += `M${(X(k) - larga / 2).toFixed(1)} ${top.toFixed(2)}h${larga.toFixed(2)}v${alt.toFixed(2)}h${(-larga).toFixed(2)}Z`;
+    }
+    const sep = quarti.slice(1).map(q => `<i class="fst-tl-sep" style="left:${pctTl(q.da, n).toFixed(2)}%"></i>`).join('');
+    const etichette = quarti.map((q, k) => {
+        const fine = k + 1 < quarti.length ? quarti[k + 1].da : n - 1;
+        const dentro = q.da <= i && i <= fine && (k + 1 >= quarti.length || i < quarti[k + 1].da);
+        return `<span class="fst-tl-q${dentro ? ' is-on' : ''}" style="left:${pctTl((q.da + fine) / 2, n).toFixed(2)}%">${esc(q.nome)}</span>`;
+    }).join('');
+    const punto = (cls, p) => `
+        <button type="button" class="fst-tl-pt ${cls}${p.i === i ? ' is-on' : ''}" data-fst-go="${p.i}"
+                style="left:${pctTl(p.i, n).toFixed(2)}%;top:${y(margine[p.i] || 0).toFixed(2)}%"
+                title="${esc(p.titolo)}" aria-label="${esc(p.titolo)}"></button>`;
+    return `
+        <div class="fst-tl" data-chiave="${esc(t.chiave || '')}"
+             style="--p:${pctTl(i, n).toFixed(3)}%;--tl-casa:${tintaSuNero(s.home?.color, s.home?.color2)};--tl-osp:${tintaSuNero(s.away?.color2, s.away?.color)}">
+            <button class="fst-tl-btn" type="button" data-fst-step="-1" aria-label="Previous play">‹</button>
+            <div class="fst-tl-stack">
+                <div class="fst-tl-flow">
+                    <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+                        <path class="fst-tl-bar fst-tl-bar--home" d="${barre.h}"/>
+                        <path class="fst-tl-bar fst-tl-bar--away" d="${barre.a}"/>
+                        <line class="fst-tl-zero" x1="0" y1="50" x2="1000" y2="50" vector-effect="non-scaling-stroke"/>
+                        <path class="fst-tl-line" d="${d}" vector-effect="non-scaling-stroke"/>
+                    </svg>
+                    <span class="fst-tl-team fst-tl-team--home">${esc(t.casa || '')}</span>
+                    <span class="fst-tl-team fst-tl-team--away">${esc(t.ospite || '')}</span>
+                    ${sep}
+                    <i class="fst-tl-head" aria-hidden="true"></i>
+                    ${perse.map(p => punto(`fst-tl-pt--perse fst-tl-pt--${p.chi}`, p)).join('')}
+                    ${segni.map(p => punto(`fst-tl-pt--${p.tipo} fst-tl-pt--${p.chi}`, p)).join('')}
+                </div>
+                <div class="fst-tl-track" aria-hidden="true"><i class="fst-tl-fill"></i><i class="fst-tl-knob"></i></div>
+                <input class="fst-tl-range" type="range" min="0" max="${n - 1}" value="${i}" step="1" data-fst-range
+                       aria-label="Play ${i + 1} of ${n}" aria-valuetext="${esc(t.quando || '')}, play ${i + 1} of ${n}">
+                <div class="fst-tl-qs" aria-hidden="true">${etichette}</div>
+            </div>
+            <button class="fst-tl-btn" type="button" data-fst-step="1" aria-label="Next play">›</button>
+            <span class="fst-tl-when"><b>${esc(t.quando || '')}</b><i>${i + 1} / ${n}</i></span>
+        </div>`;
+}
+
+/**
+ * Sostituisce una striscia con una nuova e ritorna quella che resta nel
+ * documento. Se tutte e due hanno la linea del tempo della stessa partita,
+ * la linea del tempo NON si tocca: si aggiorna sul posto e si rimpiazza
+ * tutto quello che le sta attorno, tenendo il contenitore vecchio.
+ * Rimpiazzarla — o anche solo spostarla da un contenitore all'altro — la
+ * stacca dal documento, e il browser molla il cursore sotto il dito: ogni
+ * passo cambia giocata, quindi scena, quindi striscia, e il trascinamento
+ * finiva alla prima giocata.
+ */
+export function sostituisciStriscia(vecchia, fresca) {
+    const tv = vecchia?.querySelector?.('.fst-tl');
+    const tn = fresca?.querySelector?.('.fst-tl');
+    if (!tv || !tn || tv.dataset.chiave !== tn.dataset.chiave || tv.parentElement !== vecchia || tn.parentElement !== fresca) {
+        vecchia.replaceWith(fresca);
+        return fresca;
+    }
+    tv.style.setProperty('--p', tn.style.getPropertyValue('--p'));
+    tv.querySelector('.fst-tl-when').innerHTML = tn.querySelector('.fst-tl-when').innerHTML;
+    const rv = tv.querySelector('[data-fst-range]'), rn = tn.querySelector('[data-fst-range]');
+    if (rv && rn) {
+        if (rv.value !== rn.value) rv.value = rn.value;
+        rv.setAttribute('aria-label', rn.getAttribute('aria-label'));
+        rv.setAttribute('aria-valuetext', rn.getAttribute('aria-valuetext'));
+    }
+    const sel = rn?.value;
+    tv.querySelectorAll('.fst-tl-pt').forEach(b => b.classList.toggle('is-on', b.dataset.fstGo === sel));
+    const qn = [...tn.querySelectorAll('.fst-tl-q')];
+    tv.querySelectorAll('.fst-tl-q').forEach((q, k) => q.classList.toggle('is-on', !!qn[k]?.classList.contains('is-on')));
+    // il contenitore vecchio prende attributi e figli del nuovo, tranne lei
+    for (const at of [...vecchia.attributes]) if (!fresca.hasAttribute(at.name)) vecchia.removeAttribute(at.name);
+    for (const at of [...fresca.attributes]) vecchia.setAttribute(at.name, at.value);
+    for (const c of [...vecchia.childNodes]) if (c !== tv) c.remove();
+    const figli = [...fresca.childNodes];
+    const k = figli.indexOf(tn);
+    tv.before(...figli.slice(0, k));
+    tv.after(...figli.slice(k + 1));
+    return vecchia;
+}
+
 export function fieldStripHTML(s) {
     ID = String(++nIstanza);
     /*
@@ -1082,15 +1228,7 @@ export function fieldStripHTML(s) {
                 data-fst-drive="${d.i}" title="${esc(d.team)} · ${esc(d.res)}">${esc(d.tag)}</button>`).join('')}
         </div>` : ''}
 
-        ${s.timeline ? `
-        <div class="fst-tl">
-            <button class="fst-tl-btn" type="button" data-fst-step="-1" aria-label="Previous play">‹</button>
-            <input class="fst-tl-range" type="range" min="0" max="${s.timeline.n - 1}"
-                   value="${s.timeline.i}" step="1" data-fst-range
-                   aria-label="Play ${s.timeline.i + 1} of ${s.timeline.n}">
-            <button class="fst-tl-btn" type="button" data-fst-step="1" aria-label="Next play">›</button>
-            <span class="fst-tl-num">${s.timeline.i + 1}/${s.timeline.n}</span>
-        </div>` : ''}
+        ${s.timeline ? timelineHTML(s.timeline, s) : ''}
 
         ${s.timeout ? `
         <div class="fst-last fst-last--timeout">
@@ -1140,21 +1278,33 @@ export function fieldStripHTML(s) {
 export function bindFieldStrip(root, onScegli) {
     const fst = root?.querySelector?.('.fst') || root;
     if (!fst) return;
+    // La linea del tempo puo' arrivare gia' agganciata da un campo di prima
+    // (`sostituisciStriscia`): riagganciarla raddoppierebbe ogni click.
+    const tl = fst.querySelector('.fst-tl');
+    const tlGia = !!tl?.dataset.legata;
+    if (tl) tl.dataset.legata = '1';
     const range = fst.querySelector('[data-fst-range]');
-    if (range) {
+    if (range && !tlGia) {
         // `input` e non `change`: si vuole vedere il campo muoversi mentre si
-        // trascina, non solo quando si lascia.
-        range.addEventListener('input', () => onScegli(Number(range.value)));
+        // trascina, non solo quando si lascia. La testina si sposta subito,
+        // senza aspettare il ridisegno.
+        range.addEventListener('input', () => {
+            const v = Number(range.value);
+            range.closest('.fst-tl')?.style.setProperty('--p', `${pctTl(v, Number(range.max) + 1).toFixed(3)}%`);
+            onScegli(v);
+        });
     }
-    fst.querySelectorAll('[data-fst-step]').forEach(b =>
+    if (!tlGia) fst.querySelectorAll('[data-fst-step]').forEach(b =>
         b.addEventListener('click', () => {
             if (!range) return;
             const v = Number(range.value) + Number(b.dataset.fstStep);
             const max = Number(range.max);
             onScegli(Math.max(0, Math.min(max, v)));
         }));
-    fst.querySelectorAll('[data-fst-go]').forEach(li =>
-        li.addEventListener('click', () => onScegli(Number(li.dataset.fstGo))));
+    fst.querySelectorAll('[data-fst-go]').forEach(li => {
+        if (tlGia && tl.contains(li)) return;
+        li.addEventListener('click', () => onScegli(Number(li.dataset.fstGo)));
+    });
     fst.querySelectorAll('[data-fst-drive]').forEach(b =>
         b.addEventListener('click', () => onScegli(null, Number(b.dataset.fstDrive))));
 }

@@ -219,6 +219,21 @@ la legge da solo:
   passo per il play-by-play) e del Game Center sulla stagione in corso.
   È il porto in JS di `scraper/espn/{maps,normalize}.py`: se cambia una delle
   due, allineare l'altra.
+
+  **Il giro del Live costa solo quando si gioca** (2026-12-14, come Game Day):
+  30 s se una partita NFL e' in corso o comincia entro dieci minuti, se no un
+  giro ogni tre minuti (`prossimoGiroLega`); un tabellone per giro, passato
+  da `fetchLeagueWeek` a `hydrateScheduleAndRender` invece di riscaricarlo;
+  il tabellino di una partita in corso si rilegge solo se le sue giocate sono
+  cambiate (`firmaBox`, tetto due minuti — attenzione: `liveSchedule` ha una
+  voce per SQUADRA, ogni partita passa due volte); le giocate dalla coda
+  (`fetchPlaysTail`, tenute nell'ordine di ESPN in `codaDi`, mentre
+  `giocateDi` e' la stessa lista ordinata per sequenza: ESPN mette la
+  segnatura dopo il time-out che la segue). Una partita finita si rilegge
+  per intero UNA volta (`finaleLetta`), o le giocate fra l'ultimo giro e il
+  fischio finale andavano perse. Rientrando nella sezione o sulla scheda il
+  giro riparte, e subito se l'ultimo e' vecchio: prima, tornando da
+  un'altra sezione, il Live restava fermo.
 - `js/data/nfl-plays.js` — play-by-play per le card delle giocate.
 - `js/data/espn-boxscore.js` — rete di sicurezza: ricompone i totali dal
   tabellino ufficiale se una partita è iniziata ma i punti non arrivano.
@@ -999,6 +1014,28 @@ Day. Icona, manifesto (`manifest-gameday.webmanifest`) e
    X, Esc, il velo o trascinandolo a destra. Si
    riscrive col polling solo se è cambiato qualcosa, tenendo il punto della
    lista.
+
+6. **L'aggiornamento costa solo quando succede qualcosa** (`giro()` in
+   `nfl-games.js`, 2026-12-14). Prima: ogni 30 s tabellone + tabellino +
+   TUTTE le giocate, ~1,7 MB di JSON a giro anche a partita finita, e il
+   tabellino a sua volta riscaricava di nuovo tutte le giocate per i field
+   goal da 50+. E se la pagina si apriva prima del kickoff il polling non
+   partiva mai. Ora:
+   - passo 20 s se la partita scelta e' in corso, 30 s se lo sono altre;
+     senza partite in corso si dorme fino al primo kickoff, poi un giro al
+     minuto finche' ESPN non la da' cominciata; tutte finite = fermo;
+   - le giocate si leggono dalla CODA (`fetchPlaysTail` in nfl-plays.js:
+     pagine a passo fisso, si rilegge l'ultima con cinque giocate di
+     ripasso per i ritocchi di ESPN), ~30 KB invece di 820;
+   - il tabellino si riscarica solo se le giocate sono cambiate (tetto 2
+     minuti); a partita finita una lettura completa e poi piu' niente;
+   - scheda nascosta = nessun giro; tornandoci si aggiorna subito.
+   I field goal da 50+ in `fetchBoxscoreTotals` vengono dalle
+   `scoringPlays` del tabellino ("X 52 Yd Field Goal"), solo
+   `Field Goal Good` — "Blocked Field Goal" e' il ritorno in meta della
+   difesa. Validato su tutta la regular season 2025 contro il conteggio
+   dalle giocate: 931 field goal, zero differenze. Le giocate restano il
+   ripiego se i field goal letti non tornano col totale del kicker.
 
 Le statistiche dei difensori (intercetti, sack, placcaggi) vengono dal
 tabellino, in `usage[].players[].def`: fuori dalle chiavi fantasy, o

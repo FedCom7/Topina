@@ -9,8 +9,8 @@
  * niente rete: chi chiama passa squadre, stato e giocate.
  */
 
-import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=152';
-import { headshotUrl } from './nfl-plays.js?v=574';
+import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=156';
+import { headshotUrl } from './nfl-plays.js?v=576';
 import { teamNameFromAbbr } from './espn-fantasy.js?v=179';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
 
@@ -37,6 +37,69 @@ export function drivesDi(tutte) {
         else out.push({ id, plays: [p] });
     }
     return out;
+}
+
+const nomeQuarto = (q) => (q >= 5 ? (q === 5 ? 'OT' : `OT${q - 4}`) : `Q${q}`);
+
+/**
+ * La linea del tempo di una partita finita: quarti, margine, segnature.
+ *
+ * Il margine (casa meno ospite) si muove SOLO sulle giocate di segnatura,
+ * che portano il punteggio dopo la meta compresa la trasformazione. Non si
+ * legge giocata per giocata: ESPN mette a volte il time-out PRIMA della
+ * segnatura con il punteggio gia' nuovo, e la linea saliva una giocata in
+ * anticipo — e il punto della meta finiva su un tratto piatto.
+ * Chi ha segnato si ricava da quale dei due punteggi e' salito (un pick-six
+ * e' della difesa), e solo se il punteggio manca dall'attacco.
+ */
+function timelineDati(tutte, idx, home, away) {
+    const n = tutte.length;
+    const idCasa = String(ESPN_TEAM_IDS[home.abbr] ?? '');
+    const quarti = [];
+    const margine = new Array(n);
+    const palla = new Array(n).fill(null);
+    const segni = [];
+    const perse = [];
+    let a = 0, h = 0;
+    tutte.forEach((x, k) => {
+        const q = Number(x.period) || 0;
+        if (q && (!quarti.length || quarti[quarti.length - 1].q !== q)) quarti.push({ q, da: k, nome: nomeQuarto(q) });
+        const tipo = String(x.type || '');
+        const td = /touchdown/i.test(tipo), fg = /field goal good/i.test(tipo), saf = /safety/i.test(tipo);
+        if (x.scoring && (td || fg || saf)) {
+            const na = Math.max(a, Number(x.awayScore) || 0), nh = Math.max(h, Number(x.homeScore) || 0);
+            let chi = nh > h ? 'home' : na > a ? 'away' : null;
+            if (!chi) {
+                // punteggio assente: si va per l'attacco, e la palla persa la ribalta
+                const att = String(x.offenseTeamId) === idCasa ? 'home' : 'away';
+                const pt = Number(x.scoreValue) || (td ? 6 : fg ? 3 : 2);
+                chi = (saf || x.turnover) ? (att === 'home' ? 'away' : 'home') : att;
+                if (chi === 'home') h += pt; else a += pt;
+            } else { a = na; h = nh; }
+            segni.push({
+                i: k, chi, tipo: td ? 'td' : fg ? 'fg' : 'saf',
+                titolo: `${td ? 'Touchdown' : fg ? 'Field goal' : 'Safety'} ${chi === 'home' ? home.abbr : away.abbr} · ${nomeQuarto(q)} ${x.clock || ''} · ${away.abbr} ${a}–${h} ${home.abbr}`,
+            });
+        } else if (x.turnover) {
+            const att = String(x.offenseTeamId) === idCasa ? 'home' : 'away';
+            perse.push({ i: k, chi: att, titolo: `${titoloGiocata(x) || 'Turnover'} · ${att === 'home' ? home.abbr : away.abbr} lose it · ${nomeQuarto(q)} ${x.clock || ''}` });
+        }
+        margine[k] = h - a;
+        // Chi aveva la palla, per la barretta della giocata. Le righe di
+        // servizio (time-out, fine quarto, calci d'inizio, trasformazioni,
+        // lancio della moneta) non sono possesso di nessuno: niente barretta.
+        const servizio = eDiServizio(x) || /coin toss|end (of )?(game|half|period|quarter)/i.test(`${tipo} ${x.text || ''}`);
+        palla[k] = servizio || !x.offenseTeamId ? null
+            : String(x.offenseTeamId) === idCasa ? 'h' : 'a';
+    });
+    const p = tutte[idx];
+    return {
+        n, i: idx,
+        chiave: `${away.abbr}@${home.abbr}#${n}`,
+        quando: p ? `${p.period ? nomeQuarto(p.period) : ''} ${p.clock || ''}`.trim() : '',
+        quarti, margine, palla, segni, perse,
+        casa: home.abbr, ospite: away.abbr,
+    };
 }
 
 /**
@@ -87,7 +150,7 @@ export function statoPartita({ sigla, home, away, stato, detail, tutte = [], sce
         // restare sul presente, e una barra che si allunga sotto le dita
         // mentre si guarda sarebbe da combattere invece che da usare.
         timeline: (g.state === 'post' && tutte.length > 1)
-            ? { n: tutte.length, i: idx } : null,
+            ? timelineDati(tutte, idx, home, away) : null,
         // Dal vivo si guarda quello che sta succedendo, non l'archivio: il
         // recap compare a partita chiusa, insieme alla timeline.
         recap: g.state !== 'post' ? [] : tutte.map((x, k) => ({

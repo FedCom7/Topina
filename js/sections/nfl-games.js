@@ -15,12 +15,12 @@
  */
 
 import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=558';
-import { fetchPlays, headshotUrl } from '../data/nfl-plays.js?v=574';
+import { fetchPlays, fetchPlaysTail, headshotUrl } from '../data/nfl-plays.js?v=576';
 import { getStarters } from '../data/nfl-flip-card.js?v=10';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=577';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=580';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { fieldStripHTML, bindFieldStrip } from '../ui/field-strip.js?v=152';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=7';
+import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=156';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=12';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { CURRENT_SEASON } from '../data.js?v=597';
 
@@ -70,7 +70,8 @@ export async function initNflGames() {
     // non si rifa' niente, si riprende da dov'era.
     if (stato && stato.anno === anno && stato.tipo === tipo && stato.week === week && sez.querySelector('.ng-game')) {
         if (h.ev && h.ev !== stato.sel) scegliPartita(h.ev);
-        avviaPolling();
+        // Tornando dopo un po' si aggiorna subito, non al prossimo giro.
+        avviaPolling(Date.now() - stato.ultimoGiro > RIPRESA_MS);
         return;
     }
     caricaGiornata(sez, anno, tipo, week, h.ev);
@@ -79,7 +80,10 @@ export async function initNflGames() {
 async function caricaGiornata(sez, anno, tipo, week, ev = null) {
     fermaPolling();
     const mio = ++gettone;
-    stato = { anno, tipo, week, games: [], sel: null, box: null, plays: new Map(), scelta: null, titolari: new Map() };
+    stato = {
+        anno, tipo, week, games: [], sel: null, box: null, plays: new Map(), scelta: null, titolari: new Map(),
+        boxEv: null, boxT: 0, chiuse: new Set(), timer: null, inGiro: false, ultimoGiro: 0,
+    };
     sez.innerHTML = `
     <div class="section-inner ng">
         <header class="ng-head">
@@ -134,6 +138,7 @@ async function caricaGiornata(sez, anno, tipo, week, ev = null) {
         || [...dati.games].reverse().find(g => g.state === 'post')
         || dati.games[0];
     scegliPartita(String(scelta.eventId));
+    stato.ultimoGiro = Date.now();
     avviaPolling();
 }
 
@@ -188,20 +193,60 @@ function tieniInVista(b) {
     else if (da + b.offsetWidth > fila.scrollLeft + fila.clientWidth) fila.scrollLeft = da + b.offsetWidth - fila.clientWidth + 16;
 }
 
+/**
+ * Tabellino e giocate della partita scelta. Riscaricare tutto a ogni giro
+ * costava ~1,4 MB di JSON ogni 30 secondi (tabellino 617 KB + giocate
+ * 822 KB), anche a partita finita. Ora:
+ *  - in corso: le giocate dalla coda (`fetchPlaysTail`, pochi KB) e il
+ *    tabellino SOLO se e' successo qualcosa — durante pause, time-out e
+ *    intervallo non si scarica niente. Un tetto di due minuti lo rilegge
+ *    comunque, per gli infortuni annunciati senza una giocata;
+ *  - finita: una lettura completa, l'ultima (corregge anche le giocate
+ *    ritoccate fuori dalla coda), poi piu' niente.
+ */
+const BOX_MAX_MS = 120000;
+
 async function aggiornaPartita(daCapo = false) {
     const st = stato;
     const ev = st?.sel;
     const g = st?.games.find(x => String(x.eventId) === ev);
     if (!g) return;
     const mio = gettone;
-    const [box, plays] = await Promise.all([
-        g.state === 'pre' ? null : fetchBoxscoreTotals([ev], new Set(g.state === 'post' ? [ev] : [])).catch(() => null),
-        g.state === 'pre' ? [] : fetchPlays(ev, { all: true }).catch(() => []),
-    ]);
+    if (g.state === 'pre') {
+        st.box = null; st.boxEv = null;
+        st.plays.set(ev, []);
+        disegna(daCapo);
+        return;
+    }
+    const prima = st.plays.get(ev) || [];
+    const finita = g.state === 'post';
+    let plays = prima, cambiate = false;
+    if (finita) {
+        if (!st.chiuse.has(ev) || !prima.length) {
+            // `fresco`: la stessa lista intera si e' gia' chiesta all'apertura,
+            // e ESPN la dichiara in cache per 15 minuti (visto sulle partite
+            // finite). Senza, a fine partita il browser poteva ridare la copia
+            // presa al kickoff invece delle giocate vere.
+            plays = await fetchPlays(ev, { all: true, fresco: true }).catch(() => []);
+            cambiate = true;
+            if (plays.length) st.chiuse.add(ev); else plays = prima;
+        }
+    } else {
+        ({ plays, cambiate } = await fetchPlaysTail(ev, prima).catch(() => ({ plays: prima, cambiate: false })));
+    }
     if (mio !== gettone || st.sel !== ev) return;
-    st.box = box;
-    st.plays.set(ev, plays || []);
-    disegna(daCapo);
+    st.plays.set(ev, plays);
+
+    // Il tabellino di una partita finita non si riscarica (lo tiene
+    // fetchBoxscoreTotals), quindi chiederlo costa zero dopo la prima volta.
+    const serveBox = daCapo || finita || cambiate || st.boxEv !== ev
+        || Date.now() - (st.boxT || 0) > BOX_MAX_MS;
+    if (serveBox) {
+        const box = await fetchBoxscoreTotals([ev], new Set(finita ? [ev] : [])).catch(() => null);
+        if (mio !== gettone || st.sel !== ev) return;
+        if (box || st.boxEv !== ev) { st.box = box; st.boxEv = ev; st.boxT = Date.now(); }
+    }
+    disegna(daCapo, serveBox || cambiate);
 }
 
 function squadre(g) {
@@ -224,7 +269,7 @@ function statoCampo(g) {
     });
 }
 
-function disegna(daCapo) {
+function disegna(daCapo, statsNuove = true) {
     const sez = document.getElementById('nfl-games');
     const corpo = sez?.querySelector('.ng-body');
     const g = stato.games.find(x => String(x.eventId) === stato.sel);
@@ -234,9 +279,10 @@ function disegna(daCapo) {
     if (!daCapo && corpo.querySelector('.ng-game')) {
         // Aggiornamento: il campo si ritocca solo se e' cambiato, e se la
         // scena e' la stessa si cambia il solo scorebug (rifare l'SVG fa
-        // ripartire l'animazione della giocata); il resto si riscrive.
+        // ripartire l'animazione della giocata); le statistiche si
+        // riscrivono solo se tabellino o giocate sono cambiati.
         aggiornaCampo(corpo, campo);
-        corpo.querySelector('.ng-stats').innerHTML = statsHTML(g);
+        if (statsNuove) corpo.querySelector('.ng-stats').innerHTML = statsHTML(g);
         return;
     }
     corpo.innerHTML = `
@@ -316,10 +362,11 @@ function aggiornaCampo(corpo, nuova) {
         return;
     }
     const aperto = vecchia.querySelector('.fst-recap')?.open;
-    vecchia.replaceWith(fresca);
-    const det = fresca.querySelector('.fst-recap');
+    // la linea del tempo resta al suo posto: il cursore resta sotto il dito
+    const viva = sostituisciStriscia(vecchia, fresca);
+    const det = viva.querySelector('.fst-recap');
     if (det && aperto) det.open = true;
-    bindFieldStrip(fresca, scegliGiocata);
+    bindFieldStrip(viva, scegliGiocata);
 }
 
 /** Dalla timeline o da una pastiglia di drive: come nel Live. */
@@ -521,25 +568,82 @@ function statsHTML(g) {
 
 /* ─── Aggiornamento dal vivo ───────────────────────────────────────────── */
 
-function avviaPolling() {
+/*
+ * Il passo si sceglie a ogni giro, su com'e' la giornata:
+ *  - la partita scelta e' in corso → 20 s: il campo e' quello che si guarda,
+ *    e un giro senza giocate nuove costa solo tabellone + coda (~25 KB);
+ *  - in corso ce ne sono altre → 30 s, per pillole e tabellone di destra;
+ *  - nessuna in corso ma ne restano da giocare → si dorme fino al kickoff
+ *    della prima, poi un giro al minuto finche' ESPN non la da' cominciata.
+ *    Prima qui il polling non partiva affatto: aperta la pagina alla vigilia
+ *    del Monday Night, restava ferma su "pre" per tutta la partita;
+ *  - tutte finite → ci si ferma.
+ * A scheda nascosta non si gira; tornandoci, se l'ultimo giro e' vecchio
+ * si aggiorna SUBITO invece di aspettare il prossimo. setTimeout e non
+ * setInterval: un giro lento (tre richieste da 8 s di scadenza) non deve
+ * accavallarsi col successivo.
+ */
+const GIRO_LIVE_MS = 20000;
+const GIRO_MS = POLL_MS;
+const ATTESA_KICKOFF_MS = 60000;
+const RIPRESA_MS = 10000;
+const SONNO_MAX_MS = 6 * 3600e3;
+// Un kickoff piu' vecchio di cosi' e ancora "pre" e' una partita rinviata:
+// non si resta a guardarla un giro al minuto per sempre.
+const RINVIO_MS = 4 * 3600e3;
+
+function prossimoGiro() {
+    const gs = stato?.games || [];
+    if (gs.find(g => String(g.eventId) === stato.sel)?.state === 'in') return GIRO_LIVE_MS;
+    if (gs.some(g => g.state === 'in')) return GIRO_MS;
+    const ora = Date.now();
+    const kick = gs.filter(g => g.state === 'pre').map(g => Date.parse(g.date))
+        .filter(t => Number.isFinite(t) && t > ora - RINVIO_MS);
+    if (!kick.length) return null;
+    const primo = Math.min(...kick);
+    return primo > ora ? Math.min(primo - ora + 5000, SONNO_MAX_MS) : ATTESA_KICKOFF_MS;
+}
+
+function avviaPolling(subito = false) {
     fermaPolling();
-    if (!stato?.games.some(g => g.state === 'in')) return;
-    stato.timer = setInterval(async () => {
-        if (!(location.hash || '').startsWith('#nfl-games')) { fermaPolling(); return; }
-        if (document.hidden) return;
-        const mio = gettone;
-        const dati = await getWeekGames(stato.anno, stato.week, stato.tipo).catch(() => null);
-        if (mio !== gettone || !dati?.games?.length) return;
-        stato.games = dati.games;
-        aggiornaPillole();
-        await aggiornaPartita(false);
-        if (!stato.games.some(g => g.state === 'in')) fermaPolling();
-    }, POLL_MS);
+    if (!stato) return;
+    if (subito) giro(); else programma();
+}
+function programma() {
+    if (!stato || stato.timer) return;
+    const ms = prossimoGiro();
+    if (ms != null) stato.timer = setTimeout(giro, ms);
 }
 function fermaPolling() {
-    if (stato?.timer) clearInterval(stato.timer);
+    if (stato?.timer) clearTimeout(stato.timer);
     if (stato) stato.timer = null;
 }
+
+async function giro() {
+    const st = stato;
+    if (!st) return;
+    st.timer = null;
+    if (!(location.hash || '').startsWith('#nfl-games')) return;   // si riparte rientrando
+    if (document.hidden || st.inGiro) return;                         // riparte da visibilitychange
+    st.inGiro = true;
+    const mio = gettone;
+    try {
+        const dati = await getWeekGames(st.anno, st.week, st.tipo).catch(() => null);
+        if (mio !== gettone) return;
+        if (dati?.games?.length) { st.games = dati.games; aggiornaPillole(); }
+        await aggiornaPartita(false);
+        st.ultimoGiro = Date.now();
+    } finally {
+        st.inGiro = false;
+        if (mio === gettone && st === stato) programma();
+    }
+}
+
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !stato || stato.inGiro) return;
+    if (!(location.hash || '').startsWith('#nfl-games')) return;
+    avviaPolling(Date.now() - stato.ultimoGiro > RIPRESA_MS);
+});
 
 /** Solo numeri e stato nelle pillole: la fila non si rifa', resta dov'era. */
 function aggiornaPillole() {

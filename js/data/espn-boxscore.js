@@ -15,7 +15,7 @@
  */
 
 import { canonAbbr } from './nfl-schedule.js?v=558';
-import { fetchPlays } from './nfl-plays.js?v=574';
+import { fetchPlays } from './nfl-plays.js?v=576';
 
 const SUMMARY = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary';
 
@@ -107,8 +107,12 @@ export async function fetchBoxscoreTotals(eventIds = [], finite = new Set()) {
         } finally { clearTimeout(timer); }
     }));
 
-    for (const d of summaries) {
+    const fgLetti = new Map();   // nome normalizzato → [yard, ...] dei field goal segnati
+    const kickerEv = new Map();  // nome normalizzato → partita (per il ripiego sulle giocate)
+    const fgIlleggibili = new Set(); // partite con un field goal che non si legge
+    for (const [i, d] of summaries.entries()) {
         if (!d?.boxscore) continue;
+        const evId = String(eventIds[i]);
 
         for (const blocco of d.injuries || []) {
             const sigla = canonAbbr(blocco.team?.abbreviation);
@@ -195,6 +199,7 @@ export async function fetchBoxscoreTotals(eventIds = [], finite = new Set()) {
                             bump(e, 'fg_made', num(String(st['fieldGoalsMade/fieldGoalAttempts'] || '').split('/')[0]));
                             bump(e, 'fg_att', num(String(st['fieldGoalsMade/fieldGoalAttempts'] || '').split('/')[1]));
                             kickerIds.set(nm, String(a.athlete?.id || ''));
+                            kickerEv.set(nm, evId);
                             break;
                         case 'kickReturns':
                             bump(e, 'ret_td', g('kickReturnTouchdowns'));
@@ -304,13 +309,47 @@ export async function fetchBoxscoreTotals(eventIds = [], finite = new Set()) {
                 if (nm) bump(add(players, nm), 'two_pt', 1);
             }
         }
+
+        // Field goal segnati, con la distanza: sono segnature, quindi stanno
+        // in `scoringPlays` ("Trey Smack 52 Yd Field Goal") — nella risposta
+        // che si e' appena scaricata.
+        for (const s of d.scoringPlays || []) {
+            // "Field Goal Good" e non "field goal" e basta: "Blocked Field
+            // Goal" e' il calcio bloccato riportato in meta dalla difesa.
+            if (!/^field goal good$/i.test((s.type?.text || '').trim())) continue;
+            const m = (s.text || '').match(/^(.+?)\s+(\d+)\s*Yd\s+Field Goal/i);
+            if (!m) { fgIlleggibili.add(evId); continue; }
+            const nm = normName(m[1]);
+            if (!fgLetti.has(nm)) fgLetti.set(nm, []);
+            fgLetti.get(nm).push(Number(m[2]));
+        }
     }
 
-    // Le fasce dei field goal si trovano solo nelle giocate: il tabellino dà il
-    // totale e il più lungo, ma da noi un 50+ vale 5 punti contro 3.
-    const kickers = [...kickerIds.values()].filter(Boolean);
-    if (kickers.length) {
-        const lists = await Promise.all(eventIds.map(id => fetchPlays(id, { all: true })));
+    // Le fasce dei field goal: il tabellino dà il totale e il più lungo, ma da
+    // noi un 50+ vale 5 punti contro 3. Prima si ricavavano dalle giocate,
+    // riscaricandole TUTTE (~820 KB a partita) a ogni lettura del tabellino:
+    // il Live lo faceva ogni 30 s per ogni partita cominciata, finite comprese.
+    // Ora vengono dalle segnature, e le giocate restano il ripiego per un
+    // kicker i cui field goal non tornano col totale del tabellino (nome
+    // scritto diversamente, segnatura illeggibile).
+    const daGiocate = new Map();     // partita → [nomi dei kicker da ricontare]
+    for (const nm of kickerIds.keys()) {
+        const e = players.get(nm);
+        if (!e) continue;
+        const letti = fgLetti.get(nm) || [];
+        const ev = kickerEv.get(nm);
+        if (letti.length !== (e.fg_made || 0) || fgIlleggibili.has(ev)) {
+            if (!daGiocate.has(ev)) daGiocate.set(ev, []);
+            daGiocate.get(ev).push(nm);
+            continue;
+        }
+        const n50 = letti.filter(y => y >= 50).length;
+        e.fg_50_plus = n50;
+        e.fg_0_39 = Math.max(0, (e.fg_made || 0) - n50);
+    }
+    if (daGiocate.size) {
+        const ids = [...daGiocate.keys()];
+        const lists = await Promise.all(ids.map(id => fetchPlays(id, { all: true })));
         const over50 = new Map();
         for (const plays of lists) {
             for (const p of plays) {
@@ -318,10 +357,9 @@ export async function fetchBoxscoreTotals(eventIds = [], finite = new Set()) {
                 if (p.yards >= 50) over50.set(p.actors.kicker, (over50.get(p.actors.kicker) || 0) + 1);
             }
         }
-        for (const [nm, id] of kickerIds) {
+        for (const nm of [...daGiocate.values()].flat()) {
             const e = players.get(nm);
-            if (!e) continue;
-            const n50 = over50.get(id) || 0;
+            const n50 = over50.get(kickerIds.get(nm)) || 0;
             e.fg_50_plus = n50;
             e.fg_0_39 = Math.max(0, (e.fg_made || 0) - n50);
         }

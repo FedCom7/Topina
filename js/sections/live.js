@@ -19,17 +19,17 @@ import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SE
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { TEAMS } from './team.js?v=878';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=558';
-import { fetchPlays, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=574';
-import { fieldStripHTML, bindFieldStrip, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=152';
+import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=576';
+import { fieldStripHTML, bindFieldStrip, sostituisciStriscia, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=156';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { scorePlay, scoreWeeklyStats } from '../data/scoring.js?v=593';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=577';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=580';
 import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=179';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=48';
 import { fieldSVG } from '../ui/field-svg.js?v=30';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=7';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=12';
 import { slotPairs } from '../data/matchup-analysis.js?v=819';
 import { initPlayerModal } from '../components/player-modal.js?v=814';
 import { mountFx, effettoPer, sparaEffetto, fermaEffetti, montaLivello, festaAttorno } from '../ui/live-fx.js?v=38';
@@ -285,27 +285,65 @@ export async function initLive() {
     const root = document.getElementById('live-root');
     if (!root) return;
 
+    // Uscendo dal Live il polling si ferma; RIENTRANDO deve ripartire. Prima
+    // ripartiva solo tornando sulla scheda del browser: `initLive` gira una
+    // volta sola, quindi chi passava da un'altra sezione e tornava trovava i
+    // punti fermi a quando era uscito.
     window.addEventListener('hashchange', () => {
-        if (!location.hash.startsWith('#live')) { stopPolling(); stopPlayPolling(); }
+        if (!location.hash.startsWith('#live')) { stopPolling(); stopPlayPolling(); return; }
+        riprendi();
     });
     document.addEventListener('visibilitychange', () => {
-        if (document.hidden) { stopPolling(); stopPlayPolling(); }
-        else {
-            if (isLiveSource) startPolling();
-            startPlayPolling();
-        }
+        if (document.hidden) { stopPolling(); stopPlayPolling(); return; }
+        if (location.hash.startsWith('#live')) riprendi();
     });
 
     await loadData();
 }
 
 function stopPolling() {
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
 }
 
+/* Il passo della lega si sceglie a ogni giro. 30 s se una partita NFL e' in
+   corso o comincia entro dieci minuti; altrimenti un giro ogni tre minuti
+   (le formazioni si cambiano anche a partite ferme, ma nessuno le aspetta al
+   secondo), mai oltre i dieci minuti prima del prossimo kickoff. Prima
+   erano 30 s sempre: dal martedi' al sabato ~290 KB ogni mezzo minuto per
+   non scoprire niente. */
+const POLL_CALMO_MS = 3 * 60000;
+const PRE_KICKOFF_MS = 10 * 60000;
+const RINVIO_MS = 4 * 3600e3;   // "pre" con kickoff passato da ore: rinviata
+let ultimoGiroLega = 0;
+
+function prossimoGiroLega() {
+    if (!liveSchedule) return POLL_MS;
+    const ora = Date.now();
+    let prossimo = Infinity;
+    for (const g of liveSchedule.values()) {
+        if (g.state === 'in') return POLL_MS;
+        const t = g.state === 'pre' ? g.start?.getTime?.() : NaN;
+        if (Number.isFinite(t) && t > ora - RINVIO_MS) prossimo = Math.min(prossimo, t);
+    }
+    if (prossimo - ora <= PRE_KICKOFF_MS) return POLL_MS;
+    return Math.max(POLL_MS, Math.min(POLL_CALMO_MS, prossimo - ora - PRE_KICKOFF_MS));
+}
+
+/* setTimeout e non setInterval: `loadData` rimette il giro dopo quando ha
+   finito, quindi un giro lento non si accavalla col successivo. */
 function startPolling() {
     stopPolling();
-    pollTimer = setInterval(() => loadData({ silent: true }), POLL_MS);
+    pollTimer = setTimeout(() => { pollTimer = null; loadData({ silent: true }); }, prossimoGiroLega());
+}
+
+/** Rientro (sezione o scheda): se l'ultimo giro e' vecchio si aggiorna
+ *  SUBITO, invece di aspettare il prossimo. */
+function riprendi() {
+    if (isLiveSource) {
+        if (Date.now() - ultimoGiroLega > POLL_MS) { stopPolling(); loadData({ silent: true }); }
+        else if (!pollTimer) startPolling();
+    }
+    startPlayPolling();
 }
 
 /** Il play-by-play non dipende dal feed fantasy: gli bastano il calendario NFL
@@ -342,6 +380,11 @@ const PBP_MAX_CARDS = 150;
 let pbpTimer = null;
 let pbpSeen = new Set();   // id giocate già trasformate in card
 let pbpCards = [];         // card pronte, più recenti in testa
+/* Le giocate di ogni partita nell'ordine di ESPN, quello delle pagine: serve
+   a `fetchPlaysTail` per sapere da dove riprendere. `giocateDi` (piu' sotto)
+   e' la stessa lista ordinata per sequenza, per tutto il resto. */
+const codaDi = new Map();
+const finaleLetta = new Set();
 let pbpFull = new Set();   // partite già scaricate per intero (non si rileggono da capo)
 let pbpFirstRun = true;    // al primo giro si riempie senza animare
 let pbpBusy = false;
@@ -641,10 +684,14 @@ async function pollPlays() {
     // vivono in memoria e alla ricarica non ci sono piu': marcata "gia' letta",
     // una partita conclusa non veniva piu' scaricata e timeline e recap
     // restavano vuoti per sempre. Se le giocate mancano, si rilegge.
+    // `finaleLetta`: una partita finita fra due giri va riletta UNA volta per
+    // intero, o le sue ultime giocate (magari il touchdown della vittoria) non
+    // arrivavano mai — era gia' marcata "letta" mentre era in corso.
     const games = gamesToWatch({ finite: true })
         .filter(id => inCorso.has(String(id))
             || !pbpFull.has(String(id))
-            || !giocateDi.has(String(id)));
+            || !giocateDi.has(String(id))
+            || !finaleLetta.has(String(id)));
     if (!games.length) return;
     pbpBusy = true;
     try {
@@ -660,8 +707,31 @@ async function pollPlays() {
             // marcata "gia' letta" ma senza giocate in memoria, la partita
             // scaricava solo l'ultima pagina — venticinque azioni invece di
             // centottanta, e il recap ne mostrava una manciata.
-            lists = await Promise.all(games.map(id =>
-                fetchPlays(id, { all: !pbpFull.has(String(id)) || !giocateDi.has(String(id)) })));
+            // In corso: dalla coda (`fetchPlaysTail`, una richiesta da ~30 KB).
+            // Prima erano due: la prima pagina da 25 giocate INTERE (118 KB)
+            // solo per sapere quante pagine c'erano, poi l'ultima.
+            // Finita: una lettura completa, l'ultima, saltando la cache del
+            // browser (ESPN dichiara la lista in cache per 15 minuti).
+            lists = await Promise.all(games.map(async id => {
+                const k = String(id);
+                const prima = codaDi.get(k) || [];
+                let plays;
+                if (inCorso.has(k) && prima.length) {
+                    plays = (await fetchPlaysTail(k, prima)).plays;
+                } else {
+                    plays = await fetchPlays(k, { all: true, fresco: !inCorso.has(k) });
+                    if (!plays.length) plays = prima;
+                    else if (!inCorso.has(k)) finaleLetta.add(k);
+                }
+                if (plays.length) {
+                    codaDi.set(k, plays);
+                    // ESPN mette la segnatura DOPO il time-out che la segue
+                    // (9 giocate su 186 in BUF-GB): per il campo e la race si
+                    // ordina per sequenza, la coda resta nell'ordine di ESPN.
+                    giocateDi.set(k, [...plays].sort((a, b) => (a.seq || 0) - (b.seq || 0)));
+                }
+                return plays;
+            }));
             games.forEach(id => pbpFull.add(String(id)));
         }
         const nuove = [];
@@ -671,7 +741,7 @@ async function pollPlays() {
                 // fatto della partita, non un evento. Dentro, con la cache del
                 // play-by-play gia' piena tutte risultano viste e il campo
                 // restava vuoto per sempre alla riapertura della pagina.
-                segnaUltimaGiocata(play);
+                if (pbpDemo()) segnaUltimaGiocata(play);
                 if (pbpSeen.has(play.id)) continue;
                 pbpSeen.add(play.id);
                 if (pbpDemo()) applyDemoPlay(play, scorePlay(play));
@@ -793,9 +863,12 @@ function aggiornaCampo() {
         return;
     }
 
-    vecchia.outerHTML = nuova;
-    const fresca = sez.querySelector('.fst');
-    if (!fresca) return;
+    const tmpF = document.createElement('div');
+    tmpF.innerHTML = nuova;
+    if (!tmpF.firstElementChild) return;
+    // La linea del tempo resta al suo posto: rimpiazzata, il cursore
+    // spariva sotto il dito a ogni giocata trascinando.
+    const fresca = sostituisciStriscia(vecchia, tmpF.firstElementChild);
     const det = fresca.querySelector('.fst-recap');
     if (det && aperto) det.open = true;
     bindFieldStrip(fresca, scegliGiocata);
@@ -899,7 +972,10 @@ async function loadData({ silent = false } = {}) {
         // Il tabellone si carica quando la settimana è nota, non prima: al
         // primo giro `espnWeek` è null e chiedere quello della week 1 faceva
         // risultare ogni partita già finita.
-        const games = (w) => getWeekSchedule(CURRENT_SEASON, w);
+        // Il tabellone che serve alla lega e' lo stesso che serve dopo: si
+        // tiene e si passa, invece di riscaricarlo (261 KB) nello stesso giro.
+        let tabellone = null;
+        const games = async (w) => (tabellone = await getWeekSchedule(CURRENT_SEASON, w));
         const { week, matchups: live, drafted } = await fetchLeagueWeek(CURRENT_SEASON, espnWeek, games);
         if (live.length) {
             espnWeek = week;
@@ -925,7 +1001,8 @@ async function loadData({ silent = false } = {}) {
                 : week === config.playoffWeek ? 'Playoffs' : `Week ${week}`;
             etichettaRound = round;
             weekLabelText = `${CURRENT_SEASON} · ${round}`;
-            await hydrateScheduleAndRender(CURRENT_SEASON, week);
+            await hydrateScheduleAndRender(CURRENT_SEASON, week, tabellone);
+            ultimoGiroLega = Date.now();
             startPolling();
             return;
         }
@@ -1040,19 +1117,48 @@ async function loadSituations() {
     situationByEvent = new Map(entries.filter(([, s]) => s));
 }
 
+/* Per partita in corso: com'erano le sue giocate all'ultima lettura del
+   tabellino, e quando. Se non sono cambiate il tabellino non puo' essere
+   cambiato (ogni statistica nasce da una giocata), e si riusa quello di
+   prima: ~600 KB a partita risparmiati a ogni giro di pausa, time-out e
+   intervallo. Un tetto di due minuti lo rilegge comunque (infortuni). */
+const BOX_MAX_MS = 120000;
+const firmaBox = new Map();
+
+function firmaGiocate(id) {
+    const l = codaDi.get(String(id));
+    if (!l?.length) return null;
+    const u = l[l.length - 1];
+    return `${l.length}|${u.id}|${(u.text || '').length}`;
+}
+
 async function loadBoxscores() {
     const games = startedGames();
     if (!games.length) { boxData = null; return; }
     // Le partite finite si leggono una volta sola: il loro tabellino non cambia
     // più, e con sedici partite di preseason aperte rileggerle tutte ogni dieci
-    // secondi significa farsi strozzare le richieste da ESPN.
-    const finite = new Set();
+    // secondi significa farsi strozzare le richieste da ESPN. Lo stesso
+    // insieme porta le partite in corso ferme dall'ultima lettura.
+    const riusa = new Set();
+    const ora = Date.now();
+    // Il tabellone ha una voce per SQUADRA: ogni partita passa due volte, e
+    // la seconda trovava la firma appena scritta dalla prima e la dava ferma.
+    const viste = new Set();
     if (liveSchedule) {
         for (const g of liveSchedule.values()) {
-            if (g.eventId && g.state === 'post') finite.add(String(g.eventId));
+            if (!g.eventId) continue;
+            const id = String(g.eventId);
+            if (viste.has(id)) continue;
+            viste.add(id);
+            if (g.state === 'post') { riusa.add(id); continue; }
+            if (g.state !== 'in') continue;
+            const f = firmaGiocate(id);
+            const prima = firmaBox.get(id);
+            if (f && prima && prima.f === f && ora - prima.t < BOX_MAX_MS) riusa.add(id);
+            else firmaBox.set(id, { f, t: ora });
         }
     }
-    boxData = await fetchBoxscoreTotals(games, finite);
+    boxData = await fetchBoxscoreTotals(games, riusa);
 }
 
 async function fillFromEspn() {
@@ -1124,9 +1230,9 @@ function fillMissingOpponents() {
     return n;
 }
 
-async function hydrateScheduleAndRender(year, week) {
+async function hydrateScheduleAndRender(year, week, tabellone = null) {
     try {
-        liveSchedule = await getWeekSchedule(year, week);
+        liveSchedule = tabellone || await getWeekSchedule(year, week);
     } catch {
         liveSchedule = null;
     }

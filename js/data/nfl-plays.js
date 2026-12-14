@@ -12,7 +12,8 @@
  * passaggio è di Love per Golden" invece di leggerlo dal testo.
  *
  * Costi misurati su una partita conclusa (189 giocate): tutte insieme 39 KB
- * gzip, l'ultima pagina da 20 giocate 2 KB. Il polling usa la seconda forma.
+ * gzip, l'ultima pagina da 20 giocate 2 KB. Il polling usa la seconda forma
+ * (il Live con `fetchPlays`, Game Day con `fetchPlaysTail`).
  */
 
 import { cacheGet, cacheSet } from '../utils/storage.js?v=16';
@@ -28,11 +29,12 @@ const FUMBLE_ROLES = new Set(['fumbler', 'forcedBy', 'recoverer']);
 
 /** Fetch con scadenza: senza, una risposta che non arriva mai terrebbe il
  *  polling appeso e la pagina sullo spinner. */
-async function getJson(url, ms = 8000) {
+async function getJson(url, ms = 8000, { fresco = false } = {}) {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), ms);
     try {
-        const res = await fetch(url, { signal: stop.signal });
+        // `fresco`: si salta la cache del browser e si chiede al server.
+        const res = await fetch(url, { signal: stop.signal, ...(fresco ? { cache: 'no-cache' } : {}) });
         if (!res.ok) throw new Error(`ESPN ${res.status}`);
         return await res.json();
     } finally { clearTimeout(timer); }
@@ -128,7 +130,7 @@ function normalizePlay(p) {
  * Ritorna [] su qualsiasi errore: il widget non deve rompersi se una singola
  * partita non risponde.
  */
-export async function fetchPlays(eventId, { all = false, pageSize = 25 } = {}) {
+export async function fetchPlays(eventId, { all = false, pageSize = 25, fresco = false } = {}) {
     if (!eventId) return [];
     const base = `${CORE}/events/${eventId}/competitions/${eventId}/plays`;
     // La giocata si porta dietro la partita da cui viene: chi le raccoglie da
@@ -136,7 +138,7 @@ export async function fetchPlays(eventId, { all = false, pageSize = 25 } = {}) {
     const con = (arr) => (arr || []).map(p => ({ ...normalizePlay(p), eventId: String(eventId) }));
     try {
         if (all) {
-            return con((await getJson(`${base}?limit=400`)).items);
+            return con((await getJson(`${base}?limit=400`, 8000, { fresco })).items);
         }
         // Una prima richiesta minima serve solo a sapere quante pagine ci sono;
         // la risposta utile è la seconda, sull'ultima pagina.
@@ -148,6 +150,59 @@ export async function fetchPlays(eventId, { all = false, pageSize = 25 } = {}) {
     } catch (e) {
         console.warn(`[nfl-plays] giocate non disponibili per ${eventId}:`, e.message);
         return [];
+    }
+}
+
+/**
+ * Le giocate di una partita IN CORSO, aggiornate dalla coda.
+ *
+ * Game Day riscaricava tutte le giocate a ogni giro: 820 KB di JSON (41 KB
+ * compressi) a partita intera, ogni 30 secondi, per scoprire una o due azioni
+ * nuove. Le pagine di ESPN hanno passo fisso (verificato: con `limit=25` la
+ * pagina 7 comincia esattamente dalla giocata 150 della lista intera), quindi
+ * da quante giocate si hanno gia' si sa in che pagina finisce la lista: si
+ * chiede solo quella, partendo qualche giocata PRIMA della fine (`ripasso`),
+ * perche' ESPN ritocca le ultime azioni — penalita' accettate, challenge,
+ * testo corretto. Tutto quello che sta prima resta com'era; a partita finita
+ * il chiamante rilegge comunque tutto una volta.
+ *
+ * Se la coda non torna (giocate sparite prima della pagina, troppe nuove,
+ * errore) si rilegge tutto. Ritorna { plays, cambiate }: `cambiate` falso
+ * vuol dire che dal giro prima non e' successo niente, e il chiamante puo'
+ * risparmiarsi il tabellino.
+ */
+export async function fetchPlaysTail(eventId, prima = [], { pageSize = 10, ripasso = 5, maxPagine = 4 } = {}) {
+    if (!eventId) return { plays: [], cambiate: false };
+    const tutte = async () => {
+        const plays = await fetchPlays(eventId, { all: true });
+        // [] e' anche "ESPN non risponde": meglio le giocate di prima
+        return plays.length ? { plays, cambiate: true } : { plays: prima, cambiate: false };
+    };
+    if (!prima.length) return tutte();
+    const base = `${CORE}/events/${eventId}/competitions/${eventId}/plays`;
+    const n = prima.length;
+    const pagina = Math.floor(Math.max(0, n - ripasso) / pageSize) + 1;
+    const inizio = (pagina - 1) * pageSize;
+    try {
+        const coda = [];
+        let totale = NaN;
+        for (let p = pagina; p < pagina + maxPagine; p++) {
+            const r = await getJson(`${base}?limit=${pageSize}&page=${p}`);
+            totale = Number(r.count);
+            coda.push(...(r.items || []));
+            if (!(r.items || []).length || inizio + coda.length >= totale) break;
+        }
+        if (!Number.isFinite(totale) || inizio + coda.length !== totale) return tutte();
+        const nuove = coda.map(p => ({ ...normalizePlay(p), eventId: String(eventId) }));
+        const plays = prima.slice(0, inizio).concat(nuove);
+        const cambiate = plays.length !== n || nuove.some((p, i) => {
+            const v = prima[inizio + i];
+            return !v || v.id !== p.id || v.text !== p.text
+                || v.homeScore !== p.homeScore || v.awayScore !== p.awayScore;
+        });
+        return { plays, cambiate };
+    } catch {
+        return tutte();
     }
 }
 

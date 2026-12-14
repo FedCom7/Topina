@@ -125,7 +125,7 @@ async function disegna(sez) {
     const { team, anno, lato } = stato;
     // Sala video: modulo a parte, caricato solo quando la si apre.
     if (stato.vista === 'film') {
-        const m = _film = await import('./nfl-film.js?v=8').catch(() => null);
+        const m = _film = await import('./nfl-film.js?v=12').catch(() => null);
         if (!m) { corpo.innerHTML = '<p class="pm-note">The film room could not be loaded.</p>'; return; }
         await m.renderFilm(corpo, { team, anno, gid: stato.gid });
         return;

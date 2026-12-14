@@ -27347,10 +27347,11 @@ a.sb:hover {
 .fst-ds .pp-ds-ev:hover { transform: scale(1.06); }
 
 .fst-tl {
+    --tl-flow: 46px;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 2px 0;
+    gap: 10px;
+    padding: 14px 2px 0;
 }
 
 .fst-tl-btn {
@@ -27359,58 +27360,266 @@ a.sb:hover {
     height: 30px;
     border-radius: 50%;
     border: 1px solid var(--border-subtle);
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--text-primary) 5%, transparent);
     color: var(--text-secondary);
     font-size: 1rem;
     line-height: 1;
     cursor: pointer;
-    transition: all 0.15s var(--ease);
+    transition: color 0.15s var(--ease), background 0.15s var(--ease);
+    /* centrati sulla traccia, non su tutto il blocco con le etichette */
+    align-self: flex-start;
+    margin-top: calc(var(--tl-flow) - 9px);
 }
 
 .fst-tl-btn:hover {
     color: var(--text-primary);
-    background: rgba(255, 255, 255, 0.1);
+    background: color-mix(in srgb, var(--text-primary) 10%, transparent);
 }
 
-.fst-tl-range {
+.fst-tl-stack {
+    position: relative;
     flex: 1;
     min-width: 0;
+}
+
+/* Il game flow: casa sopra la parita', ospite sotto. */
+.fst-tl-flow {
+    position: relative;
+    height: var(--tl-flow);
+}
+
+.fst-tl-flow svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.fst-tl-bar { opacity: 0.75; }
+.fst-tl-bar--home { fill: var(--tl-casa); }
+.fst-tl-bar--away { fill: var(--tl-osp); }
+
+.fst-tl-zero {
+    stroke: color-mix(in srgb, var(--text-primary) 18%, transparent);
+    stroke-width: 1;
+}
+
+.fst-tl-line {
+    fill: none;
+    stroke: color-mix(in srgb, var(--text-primary) 55%, transparent);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+
+/* Chi sta sopra e chi sotto: il colore da solo non basta. */
+.fst-tl-team {
+    position: absolute;
+    left: 0;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.fst-tl-team--home { top: 0; color: var(--tl-casa); }
+.fst-tl-team--away { bottom: 0; color: var(--tl-osp); }
+
+.fst-tl-sep {
+    position: absolute;
+    top: 0;
+    bottom: -10px;
+    width: 0;
+    border-left: 1px dashed color-mix(in srgb, var(--text-primary) 16%, transparent);
+    pointer-events: none;
+}
+
+/* La testina: la giocata scelta, dal grafico fino alla traccia. */
+.fst-tl-head {
+    position: absolute;
+    top: -4px;
+    bottom: -12px;
+    left: var(--p);
+    width: 2px;
+    margin-left: -1px;
+    background: var(--text-primary);
+    opacity: 0.55;
+    border-radius: 1px;
+    pointer-events: none;
+}
+
+.fst-tl-track {
+    position: relative;
+    height: 4px;
+    margin-top: 10px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+}
+
+.fst-tl-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--p);
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--text-primary) 50%, transparent);
+}
+
+.fst-tl-knob {
+    position: absolute;
+    top: 50%;
+    left: var(--p);
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    border-radius: 50%;
+    background: var(--text-primary);
+    box-shadow: 0 0 0 3px var(--bg-primary), 0 1px 6px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+    transition: transform 0.15s var(--ease);
+}
+
+/* Il cursore vero, invisibile, steso su grafico e traccia: si clicca o si
+   trascina dovunque. Il pollice e' sottile cosi' la posizione del click
+   coincide con quella disegnata. */
+.fst-tl-range {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: calc(var(--tl-flow) + 14px);
+    width: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
     -webkit-appearance: none;
     appearance: none;
-    height: 4px;
-    border-radius: 2px;
-    background: rgba(255, 255, 255, 0.14);
-    cursor: pointer;
+    background: transparent;
 }
 
 .fst-tl-range::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    background: var(--text-primary);
-    border: 2px solid var(--bg-primary);
-    cursor: pointer;
+    width: 2px;
+    height: calc(var(--tl-flow) + 14px);
 }
 
 .fst-tl-range::-moz-range-thumb {
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    background: var(--text-primary);
-    border: 2px solid var(--bg-primary);
+    width: 2px;
+    height: calc(var(--tl-flow) + 14px);
+    border: 0;
+}
+
+.fst-tl-stack:hover .fst-tl-knob,
+.fst-tl-range:active ~ .fst-tl-track .fst-tl-knob { transform: scale(1.15); }
+
+.fst-tl-stack:has(.fst-tl-range:focus-visible) .fst-tl-knob {
+    box-shadow: 0 0 0 3px var(--bg-primary), 0 0 0 5px var(--text-primary);
+}
+
+/* Segnature e palle perse: sopra il cursore, cliccabili. L'area di click e'
+   piu' grande del punto. */
+.fst-tl-pt {
+    position: absolute;
+    z-index: 2;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    padding: 0;
+    border: 0;
+    background: transparent;
     cursor: pointer;
 }
 
-.fst-tl-num {
-    flex-shrink: 0;
-    font-size: 0.7rem;
+.fst-tl-pt::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--d, 9px);
+    height: var(--d, 9px);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: var(--c);
+    box-shadow: 0 0 0 2px var(--bg-primary);
+    transition: transform 0.15s var(--ease);
+}
+
+.fst-tl-pt--home { --c: var(--tl-casa); }
+.fst-tl-pt--away { --c: var(--tl-osp); }
+.fst-tl-pt--fg, .fst-tl-pt--saf { --d: 7px; }
+
+.fst-tl-pt--perse { --d: 7px; }
+.fst-tl-pt--perse::before {
+    background: var(--bg-primary);
+    box-shadow: inset 0 0 0 2px var(--accent-red, #e5484d);
+}
+
+.fst-tl-pt:hover::before,
+.fst-tl-pt:focus-visible::before,
+.fst-tl-pt.is-on::before { transform: translate(-50%, -50%) scale(1.45); }
+
+.fst-tl-pt:focus-visible { outline: none; }
+.fst-tl-pt:focus-visible::before { box-shadow: 0 0 0 2px var(--bg-primary), 0 0 0 4px var(--text-primary); }
+
+.fst-tl-qs {
+    position: relative;
+    height: 14px;
+    margin-top: 8px;
+}
+
+.fst-tl-q {
+    position: absolute;
+    transform: translateX(-50%);
+    font-size: 0.62rem;
     font-weight: 700;
+    letter-spacing: 0.04em;
     color: var(--text-muted);
+    white-space: nowrap;
+    transition: color 0.15s var(--ease);
+}
+
+.fst-tl-q.is-on { color: var(--text-primary); }
+
+.fst-tl-when {
+    flex-shrink: 0;
+    align-self: flex-start;
+    margin-top: calc(var(--tl-flow) - 6px);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 56px;
     font-variant-numeric: tabular-nums;
-    min-width: 46px;
-    text-align: right;
+    line-height: 1.1;
+}
+
+.fst-tl-when b {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.fst-tl-when i {
+    font-style: normal;
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+/* Sul bianco l'oro dei Packers o il giallo degli Steelers come testo non si
+   leggono: le sigle si scuriscono (i punti hanno gia' l'anello). */
+:root[data-theme="light"] .fst-tl-team { filter: brightness(0.7) saturate(1.2); }
+
+@media (max-width: 560px) {
+    .fst-tl { --tl-flow: 40px; gap: 6px; }
+    .fst-tl-btn { width: 28px; height: 28px; margin-top: calc(var(--tl-flow) - 8px); }
+    .fst-tl-when { min-width: 46px; }
 }
 
 /* Il recap sta chiuso: sono duecento righe, e aperto di suo spingerebbe in
