@@ -954,13 +954,21 @@ function render(section, year) {
             </div>
         </div>
         <div id="ps-scoreboard" class="ps-sb-wrap"></div>
-        <!-- Le sezioni di studio: si entra da qui e dalla pagina squadra NFL,
-             il menu delle 32 squadre per division resta com'è. -->
-        <a class="ps-study" href="#nfl-tactics">
-            <span class="mc-kicker">Study the game</span>
-            <b>Tactics · Film room · Study of the Game</b>
-            <span>How every team plays (formations, personnel, motion, play action, coverages, blitzes, routes, situations — every scheme stat nflverse publishes, 2016 to today), every snap of every game since 2023, and a lab to line up two real depth charts against each other.</span>
-        </a>
+        <!-- Le sezioni di studio e l'albo d'oro: si entra da qui (Tactics anche
+             dalla pagina squadra NFL), il menu delle 32 squadre per division
+             resta com'è. -->
+        <div class="ps-study-row">
+            <a class="ps-study" href="#nfl-tactics">
+                <span class="mc-kicker">Study the game</span>
+                <b>Tactics · Film room · Study of the Game</b>
+                <span>How every team plays (formations, personnel, motion, play action, coverages, blitzes, routes, situations — every scheme stat nflverse publishes, 2016 to today), every snap of every game since 2023, and a lab to line up two real depth charts against each other.</span>
+            </a>
+            <a class="ps-study" href="#nfl-honors">
+                <span class="mc-kicker">History</span>
+                <b>Champions &amp; awards</b>
+                <span>Every Super Bowl champion and every end-of-season award — MVP, Offensive and Defensive Player of the Year, the rookies, Comeback, Coach, Man of the Year — season by season, from ESPN.</span>
+            </a>
+        </div>
         <div id="ps-divisions" class="ps-div-block"></div>
         <div id="ps-results" class="ps-results"></div>
         <div id="ps-league" class="ps-league">

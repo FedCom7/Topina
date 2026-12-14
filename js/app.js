@@ -15,7 +15,8 @@ import { initPlayerPage } from './sections/player-page.js?v=1101';
 import { initNflTeamPage } from './sections/nfl-team-page.js?v=1158';
 import { initNflGames } from './sections/nfl-games.js?v=20';
 import { initNflTactics } from './sections/nfl-tactics.js?v=16';
-import { initPlayersSearch } from './sections/players-search.js?v=1017';
+import { initNflHonors } from './sections/nfl-honors.js?v=20';
+import { initPlayersSearch } from './sections/players-search.js?v=1018';
 import { initStats } from './sections/stats.js?v=955';
 import { initHistory } from './sections/history.js?v=789';
 import { initHonors } from './sections/honors.js?v=774';
@@ -100,6 +101,7 @@ function getSection() {
     if (hash.startsWith('nfl-team/')) return hash; // #nfl-team/{abbr}/{anno?}
     if (hash === 'nfl-games' || hash.startsWith('nfl-games/')) return hash; // #nfl-games/{anno}/{tipo}/{week}/{ev?}
     if (hash === 'nfl-tactics' || hash.startsWith('nfl-tactics/')) return hash; // #nfl-tactics/{sigla}/{anno}
+    if (hash === 'nfl-honors' || hash.startsWith('nfl-honors/')) return hash; // #nfl-honors/{sigla?}
     return SECTIONS[hash] ? hash : 'home';
 }
 
@@ -143,6 +145,7 @@ function navigate() {
     const isNflTeam = active.startsWith('nfl-team/');
     const isNflGames = active.startsWith('nfl-games');
     const isNflTactics = active.startsWith('nfl-tactics');
+    const isNflHonors = active.startsWith('nfl-honors');
     // La mappa hash -> sezione sta in js/utils/route.js, non qui: la usa anche
     // il caricamento a pagina piena in index.html, che gira prima di app.js.
     activateSection(sectionIdFor(active));
@@ -154,7 +157,7 @@ function navigate() {
     // Update nav — team pages mantengono "Teams" evidenziato,
     // le voci da dropdown evidenziano la voce madre
     document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
-    const navTarget = isTeam ? 'teams' : isGame ? 'game-center' : (isDGTeam || isDnaTeam) ? 'draft' : (isPlayer || isNflTeam || isNflGames || isNflTactics) ? 'players' : (NAV_PARENT[active] || active);
+    const navTarget = isTeam ? 'teams' : isGame ? 'game-center' : (isDGTeam || isDnaTeam) ? 'draft' : (isPlayer || isNflTeam || isNflGames || isNflTactics || isNflHonors) ? 'players' : (NAV_PARENT[active] || active);
     document.querySelector(`.nav-link[data-section="${navTarget}"]`)?.classList.add('active');
 
     // Close mobile menu
@@ -177,6 +180,8 @@ function navigate() {
         initNflGames();
     } else if (isNflTactics) {
         initNflTactics();
+    } else if (isNflHonors) {
+        initNflHonors();
     } else {
         SECTIONS[active]?.();
     }

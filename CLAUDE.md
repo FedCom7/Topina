@@ -740,6 +740,96 @@ si tocca**.
    giocatore NON usa ancora tutte le colonne NGS/PFR (vedi la tabella nella
    conversazione del 2026-10-19): da completare a parte.
 
+### Honors (#nfl-honors) — Super Bowl e premi, SOLO da ESPN
+
+L'albo d'oro: ogni stagione dal 1966 col suo Super Bowl e i premi di fine
+stagione (MVP, OPOY, DPOY, OROY, DROY, Comeback, Coach, Man of the Year, Super
+Bowl MVP). Si entra dal secondo riquadro accanto a "Study the game" nella
+pagina NFL Hub; `#nfl-honors/{SIGLA}` filtra una squadra (i chip dei titoli).
+`js/sections/nfl-honors.js` legge `data/nfl/honors.json`, scritto da
+`scripts/espn/build_nfl_honors.py` (core API `seasons/{Y}/awards` + tabellone
+`seasontype=3` per Super Bowl e playoff).
+
+1. **Solo ESPN, deciso con l'utente.** Quello che ESPN non ha resta vuoto,
+   non si completa da Wikipedia o altro — ma prima di dire "non c'è" si
+   guarda bene: molti premi portano solo l'atleta, e la squadra sta nel suo
+   profilo STAGIONALE (`seasons/{Y}/athletes/{id}` → `team`; recuperate 55
+   su 70, Khalil Mack 2016 → OAK). I premi che l'API tiene vuoti
+   (`winners: [{}]`, es. MVP 1976) si riempiono dagli **elenchi che ESPN
+   pubblica sul sito** (MVP, Man of the Year, OROY, DROY: chiesti
+   dall'utente), copiati in `scripts/espn/honors_liste_espn.json` con le URL
+   — 42 vincitori, segnati `src: "espn-list"` e a schermo con †. Si usano
+   SOLO dove l'API non ha il nome, e mai se l'API ha una squadra diversa
+   (OROY 1970: API Buffalo, elenco Duane Thomas dei Cowboys — sono due
+   premi diversi); le discordanze si stampano a ogni giro (DROY 1986: API
+   Leslie O'Neal, elenco Offerdahl; resta l'API). Per Coach, OPOY, DPOY e
+   Comeback ESPN non ha elenchi: i buchi restano. Del Coach of the Year
+   l'API tiene quasi sempre solo la squadra, e il suo elenco allenatori per
+   stagione restituisce quello di OGGI (Dallas 1985 → Schottenheimer): non
+   si usa, e la pagina mostra logo e nome della squadra. Restano anche gli errori di ESPN, dichiarati nella nota a fondo
+   pagina: stadi col nome di oggi, il Super Bowl XVIII al Superdome invece
+   che a Tampa, un "Zek Parker" Coach of the Year 1982 e 1983, la finale AFC
+   1970 datata 31 gennaio.
+1-bis. **Le partite prima del 2000 ESPN le ha, ma non per giornata.**
+   `seasontype=3&week=N` torna vuoto prima del 2000 e per un po' si è creduto
+   che non ci fossero; chiedendo PER MESE (`dates=YYYYMM`, dicembre-febbraio,
+   filtro su `season.year` e `season.type`) arrivano tutte fino al Super Bowl
+   I. Senza giornata il turno si legge dalle note ("AFC Playoffs-Second
+   Round"); 1966-69 è AFL contro NFL (ESPN scrive "NFC" anche per la NFL),
+   fino al 1977 niente Wild Card (il primo turno è la Divisional), il 1982 ha
+   sedici squadre. Game Day apre le partite per giornata, quindi quelle
+   prima del 2000 nella pagina **non sono link**. Mancano partite in qualche
+   anno (NFC 1975 e 1986): lì il tabellone ripiega sull'elenco per turno.
+1-ter. **Filtro e titoli ragionano per franchigia** (`fr()`): ESPN scrive il
+   nome giusto dell'epoca ma a volte la sigla di oggi, e "BAL" è sia i
+   Baltimore Colts del 1970 sia i Ravens. La franchigia si decide prima dal
+   nome (`FRANCHIGIA`) e poi dalla sigla (`SIGLA`, che vale anche per i
+   vecchi indirizzi `#nfl-honors/OAK`); a schermo resta la sigla di ESPN.
+   Dal colore della franchigia viene anche lo stendardo.
+2. **Incrementale, nel giro giornaliero di `build-nflverse.yml`**: rifà le
+   stagioni mancanti e le ultime due (~20 richieste), così Super Bowl e
+   premi di febbraio compaiono da soli. `--all` rifà tutto (~1800).
+3. La data del Super Bowl si scrive in ora di New York: in ora italiana il
+   kickoff delle 18:30 ET cade il giorno dopo.
+4. **Playoff picture** (`playoffs` nel JSON): si apre cliccando il
+   riquadro del Super Bowl, in un OVERLAY su `body` (deciso con l'utente:
+   prima si apriva sotto la stagione) — finestra al centro su desktop, tutto
+   schermo sul telefono. Si chiude con X, velo, Esc e tasto indietro (voce di
+   cronologia con lo stesso indirizzo, come `openGameSheet`); finché è aperto
+   `history.scrollRestoration` è `manual`, se no tornando indietro il
+   browser rimetteva il suo scorrimento e la pagina saltava. AFC (AFL prima
+   del 1970) a sinistra, NFC (NFL) a destra in specchio, Super Bowl in mezzo;
+   sotto i 1100px impilate e nello stesso verso. Le colonne sono i turni che
+   quella conference ha giocato davvero, da uno a tre (`--pb-n`; la colonna
+   in specchio è la classe `nh-pb-m*`). Dal 2000 la conference viene dalle
+   note ESPN o, dove mancano, dal tabellone stesso (le partite prima del
+   Super Bowl formano due gruppi; il nome a maggioranza sulle sigle NFC, così
+   Seattle AFC fino al 2001 non sbaglia). L'ordine si ricava dai risultati;
+   le **teste di serie ESPN non le dà** e non si scrivono; una "Bye" è una
+   squadra entrata dalla Divisional, e c'è solo negli anni con la Wild Card.
+5. **Lo stendardo è l'unica cosa a colori** (`stendardoHTML`): ogni stagione
+   apre con lo stendardo dei campioni — coda di rondine nel colore di chi ha
+   vinto (`getTeamIdentity`, bordo nel secondo colore, inchiostro bianco o
+   nero secondo la luminanza) e il numero del Super Bowl in Bevan, ricavato
+   dall'anno (stagione 1966 = I, il 50 in cifre). Senza partita resta
+   tratteggiato e senza colore: il vincitore non si deduce dall'MVP. Il resto
+   della pagina sta nei toni del sito: niente riquadri sfumati, niente
+   etichette in maiuscolo. Il corpo del numero è una frazione della larghezza
+   (`--nk`), così vale anche nello stendardo piccolo dell'overlay. Le linee
+   del tabellone stanno sulle caselle `.nh-slot`, che occupano tutte le righe
+   del loro turno; il tabellone di ripiego non le ha.
+6. **La linea del tempo a destra** (`binarioHTML`, chiesta dall'utente al
+   posto della barra dei decenni): una tacca per stagione, i decenni scritti
+   (bottoni, per la tastiera), il segno dell'anno che si guarda; si tocca o
+   si trascina. È **fissa**, non sticky: da sticky a inizio pagina stava più
+   in basso e al primo trascinamento saliva sotto il dito, e l'anno saltava
+   di vent'anni. La colonna le resta libera col padding di `.nh-wrap`. Due
+   trappole: su un elemento fisso `offsetParent` è sempre null (la
+   visibilità si guarda con `getClientRects()`), e il sito ha
+   `scroll-behavior: smooth`, quindi trascinando si salta con `'instant'` —
+   con `'auto'` la lista restava indietro rispetto al dito. Sul telefono i
+   decenni sono a due cifre e l'anno compare solo trascinando.
+
 ### Pagina giocatore — tutte le colonne NGS e PFR
 
 Il blocco "Advanced metrics" mostra poche colonne scelte per ruolo: sono le

@@ -197,6 +197,14 @@ jobs:
         run: python scripts/espn/build_inactives.py ${{ steps.yrs.outputs.seasons }}
         continue-on-error: true   # fonte di rete: se ESPN e' giu' restano i dati precedenti
 
+      # Albo d'oro (#nfl-honors): Super Bowl e premi di fine stagione da ESPN.
+      # Incrementale: rifa' solo le stagioni mancanti e le ultime due, una
+      # ventina di richieste. Giornaliero perche' Super Bowl e premi arrivano
+      # a febbraio in giorni diversi, e cosi' compaiono il giorno dopo.
+      - name: Albo d'oro NFL (Super Bowl e premi, ESPN)
+        run: python scripts/espn/build_nfl_honors.py
+        continue-on-error: true   # fonte di rete: se ESPN e' giu' resta il file precedente
+
       - name: Commit dei JSON derivati (se cambiati)
         run: |
           git config user.name  "github-actions[bot]"
@@ -219,7 +227,8 @@ jobs:
                    data/nfl/unrostered_scores_*.json data/nfl/best_available_*.json \
                    data/nfl/player_status_*.json data/nfl/inactives_*.json \
                    data/nfl/depth/*.json data/nfl/tactics/*/*.json data/nfl/plays/*/*.json \
-                   data/nfl/advfull/*.json data/nfl/advweek/*.json; do
+                   data/nfl/advfull/*.json data/nfl/advweek/*.json \
+                   data/nfl/honors.json; do
             [ -e "$p" ] && git add "$p"
           done
           # Ogni JSON porta dentro `generatedAt`, quindi risulterebbe sempre
