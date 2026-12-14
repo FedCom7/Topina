@@ -7,7 +7,7 @@
  * confronto squadre della NFL reale (vedi loadLeaguePanel).
  */
 
-import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=648';
+import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=649';
 import { CURRENT_SEASON } from '../data.js?v=597';
 import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=624';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
@@ -250,6 +250,62 @@ function buildLeagueRows(stats, adv, fpiByAbbr) {
     return rows;
 }
 
+// Sul telefono i grafici si disegnano stretti e alti: il viewBox da 900 di
+// larghezza schiacciato in 330px faceva le scritte di 5px.
+const _MQ_STRETTO = '(max-width: 600px)';
+const _stretto = () => typeof matchMedia === 'function' && matchMedia(_MQ_STRETTO).matches;
+
+/** Ridisegna `draw` quando si passa da largo a stretto e viceversa, finche'
+ *  `host` resta nel documento (cambiando stagione il pannello si rifa'). */
+function _ridisegnaAlCambio(host, draw) {
+    if (typeof matchMedia !== 'function') return;
+    const mq = matchMedia(_MQ_STRETTO);
+    const f = () => { if (!host.isConnected) { mq.removeEventListener('change', f); return; } draw(); };
+    mq.addEventListener('change', f);
+}
+
+/**
+ * Etichette che non si accavallano. Per ognuna si prova a destra, a sinistra,
+ * sopra e sotto il suo segno: vince il primo posto che non tocca altre
+ * etichette ne' altri segni, poi il primo che non tocca altre etichette.
+ * Se non c'e' posto l'etichetta salta (il logo o il tooltip dicono chi e'),
+ * tranne quella evidenziata (`forza`), che va comunque a destra.
+ * items: [{cx, cy, r, text, fs, weight, fill, forza}] in ordine di priorita';
+ * segni: [{cx, cy, r}] tutti i segni disegnati.
+ */
+function _etichette(items, segni, area) {
+    const ov = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+    const boxSegni = segni.map(g => ({ x0: g.cx - g.r, y0: g.cy - g.r, x1: g.cx + g.r, y1: g.cy + g.r, g }));
+    const prese = [];
+    const out = [];
+    const ordine = [...items].sort((a, b) => (b.forza ? 1 : 0) - (a.forza ? 1 : 0));
+    for (const it of ordine) {
+        const w = it.text.length * it.fs * 0.62, h = it.fs, gap = 3;
+        const posti = [
+            { x: it.cx + it.r + gap, y: it.cy + h * 0.35, a: 'start', b: { x0: it.cx + it.r + gap, x1: it.cx + it.r + gap + w, y0: it.cy - h / 2, y1: it.cy + h / 2 } },
+            { x: it.cx - it.r - gap, y: it.cy + h * 0.35, a: 'end', b: { x0: it.cx - it.r - gap - w, x1: it.cx - it.r - gap, y0: it.cy - h / 2, y1: it.cy + h / 2 } },
+            { x: it.cx, y: it.cy - it.r - gap, a: 'middle', b: { x0: it.cx - w / 2, x1: it.cx + w / 2, y0: it.cy - it.r - gap - h * 0.8, y1: it.cy - it.r - gap + h * 0.2 } },
+            { x: it.cx, y: it.cy + it.r + gap + h * 0.8, a: 'middle', b: { x0: it.cx - w / 2, x1: it.cx + w / 2, y0: it.cy + it.r + gap, y1: it.cy + it.r + gap + h } },
+        ].filter(p => p.b.x0 >= area.x0 && p.b.x1 <= area.x1 && p.b.y0 >= area.y0 && p.b.y1 <= area.y1);
+        const liberoDaEtichette = p => !prese.some(q => ov(p.b, q));
+        const liberoDaSegni = p => !boxSegni.some(q => !(q.g.cx === it.cx && q.g.cy === it.cy) && ov(p.b, q));
+        const p = posti.find(q => liberoDaEtichette(q) && liberoDaSegni(q))
+            || posti.find(liberoDaEtichette)
+            || (it.forza ? { x: it.cx + it.r + gap, y: it.cy + h * 0.35, a: 'start', b: { x0: 0, x1: 0, y0: 0, y1: 0 } } : null);
+        if (!p) continue;
+        prese.push(p.b);
+        out.push(`<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="${p.a}" font-size="${it.fs}" font-weight="${it.weight}" fill="${it.fill}" pointer-events="none">${esc(it.text)}</text>`);
+    }
+    return out.join('');
+}
+
+/** Cognome per le etichette: "Kenneth Walker III" e' Walker, non III. */
+function _cognome(nome) {
+    const t = String(nome || '').trim().split(/\s+/);
+    while (t.length > 1 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(t[t.length - 1])) t.pop();
+    return t[t.length - 1] || '';
+}
+
 // Tick "tondi" per gli assi dello scatter.
 function _lcTicks(min, max, n = 4) {
     const span = (max - min) || 1;
@@ -273,7 +329,9 @@ function _lcBigScatter(rows, cfg) {
     const P = rows.map(r => ({ abbr: r.abbr, name: r.name, x: r[cfg.xKey], y: r[cfg.yKey], c: mc ? r[cfg.cKey] : null }))
         .filter(p => p.x != null && p.y != null);
     if (P.length < 6) return '<p class="pm-note">Not enough data for this metric combination.</p>';
-    const W = 900, H = 500, m = { l: 66, r: 26, t: 30, b: 60 };
+    const N = _stretto();
+    const W = N ? 400 : 900, H = N ? 540 : 500, m = N ? { l: 46, r: 14, t: 30, b: 52 } : { l: 66, r: 26, t: 30, b: 60 };
+    const fs = N ? 13 : 12;   // sul telefono il viewBox si rimpicciolisce meno, ma comunque un po'
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
     const xs = P.map(p => p.x), ys = P.map(p => p.y);
     let xmin = Math.min(...xs), xmax = Math.max(...xs), ymin = Math.min(...ys), ymax = Math.max(...ys);
@@ -283,8 +341,8 @@ function _lcBigScatter(rows, cfg) {
     const X = v => m.l + (mx.low ? (xmax - v) : (v - xmin)) / xr * pw; // low-good → migliore a destra
     const Y = v => m.t + (my.low ? (v - ymin) : (ymax - v)) / yr * ph; // low-good → migliore in alto
     const med = arr => { const a = [...arr].sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; };
-    const yTicks = _lcTicks(ymin, ymax).map(v => `<line x1="${m.l}" y1="${Y(v).toFixed(1)}" x2="${m.l + pw}" y2="${Y(v).toFixed(1)}" stroke="var(--border-subtle)"/><text x="${m.l - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--text-muted)">${my.fmt(v)}</text>`).join('');
-    const xTicks = _lcTicks(xmin, xmax).map(v => `<line x1="${X(v).toFixed(1)}" y1="${m.t}" x2="${X(v).toFixed(1)}" y2="${m.t + ph}" stroke="var(--border-subtle)" opacity="0.55"/><text x="${X(v).toFixed(1)}" y="${(m.t + ph + 20).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--text-muted)">${mx.fmt(v)}</text>`).join('');
+    const yTicks = _lcTicks(ymin, ymax).map(v => `<line x1="${m.l}" y1="${Y(v).toFixed(1)}" x2="${m.l + pw}" y2="${Y(v).toFixed(1)}" stroke="var(--border-subtle)"/><text x="${m.l - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--text-muted)">${my.fmt(v)}</text>`).join('');
+    const xTicks = _lcTicks(xmin, xmax, N ? 3 : 4).map(v => `<line x1="${X(v).toFixed(1)}" y1="${m.t}" x2="${X(v).toFixed(1)}" y2="${m.t + ph}" stroke="var(--border-subtle)" opacity="0.55"/><text x="${X(v).toFixed(1)}" y="${(m.t + ph + 20).toFixed(1)}" text-anchor="middle" font-size="${fs}" fill="var(--text-muted)">${mx.fmt(v)}</text>`).join('');
     const guides = `<line x1="${X(med(xs)).toFixed(1)}" y1="${m.t}" x2="${X(med(xs)).toFixed(1)}" y2="${m.t + ph}" class="ts-guide"/><line x1="${m.l}" y1="${Y(med(ys)).toFixed(1)}" x2="${m.l + pw}" y2="${Y(med(ys)).toFixed(1)}" class="ts-guide"/>`;
     let colOf = () => 'var(--text-muted)';
     if (mc) {
@@ -294,22 +352,27 @@ function _lcBigScatter(rows, cfg) {
     // Logo (trasparente) della squadra al posto del punto; la 3ª metrica, se attiva,
     // resta leggibile come alone colorato dietro il logo (verde=meglio, rosso=peggio).
     const draw = cfg.hi ? [...P].sort((a, b) => (a.abbr === cfg.hi ? 1 : 0) - (b.abbr === cfg.hi ? 1 : 0)) : P; // evidenziata sopra
+    const segni = [], etich = [];
     const dots = draw.map(p => {
         const isHi = cfg.hi && p.abbr === cfg.hi;
         const dim = cfg.iso && cfg.hi && !isHi;
         const s = isHi ? 30 : 22, cx = X(p.x), cy = Y(p.y);
+        if (!dim) {
+            segni.push({ cx, cy, r: s / 2 });
+            etich.push({ cx, cy, r: s / 2, text: p.abbr, fs: isHi ? 13 : (N ? 12 : 11), weight: isHi ? 800 : 600, fill: isHi ? 'var(--accent-red)' : 'var(--text-secondary)', forza: isHi });
+        }
         const auraCol = isHi ? 'var(--accent-red)' : (mc ? colOf(p.c) : null);
         const aura = auraCol
             ? (isHi
                 ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(s / 2 + 3).toFixed(1)}" fill="none" stroke="var(--accent-red)" stroke-width="2.5"/>`
                 : `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(s / 2 + 2).toFixed(1)}" fill="${auraCol}" fill-opacity="0.9"/>`)
             : '';
-        const lbl = dim ? '' : `<text x="${(cx + s / 2 + 2).toFixed(1)}" y="${(cy + 3).toFixed(1)}" font-size="${isHi ? 13 : 11}" font-weight="${isHi ? 800 : 600}" fill="${isHi ? 'var(--accent-red)' : 'var(--text-secondary)'}">${esc(p.abbr)}</text>`;
         const tip = `${p.name}\n${mx.label}: ${mx.fmt(p.x)}\n${my.label}: ${my.fmt(p.y)}${mc ? `\n${mc.label}: ${mc.fmt(p.c)}` : ''}`;
-        return `<a href="#nfl-team/${p.abbr}" data-tip="${esc(tip)}"><g opacity="${dim ? 0.14 : 1}">${aura}<image href="${teamLogoUrl(p.abbr)}" x="${(cx - s / 2).toFixed(1)}" y="${(cy - s / 2).toFixed(1)}" width="${s}" height="${s}"/>${lbl}</g></a>`;
+        return `<a href="#nfl-team/${p.abbr}" data-tip="${esc(tip)}"><g opacity="${dim ? 0.14 : 1}">${aura}<image href="${teamLogoUrl(p.abbr)}" x="${(cx - s / 2).toFixed(1)}" y="${(cy - s / 2).toFixed(1)}" width="${s}" height="${s}"/></g></a>`;
     }).join('');
-    const axl = `<text x="${m.l}" y="18" text-anchor="start" font-size="13" font-weight="700" fill="var(--text-secondary)">↑ ${esc(my.label)} · migliore</text><text x="${m.l + pw}" y="${H - 6}" text-anchor="end" font-size="13" font-weight="700" fill="var(--text-secondary)">${esc(mx.label)} · migliore →</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}" class="lc-svg" role="img" aria-label="${esc(mx.label)} contro ${esc(my.label)}">${xTicks}${yTicks}${guides}${dots}${axl}</svg>`;
+    const lbls = _etichette(etich, segni, { x0: m.l - 4, x1: W - 2, y0: m.t - 6, y1: m.t + ph + 4 });
+    const axl = `<text x="${m.l}" y="18" text-anchor="start" font-size="13" font-weight="700" fill="var(--text-secondary)">↑ ${esc(my.label)} · better</text><text x="${m.l + pw}" y="${H - 6}" text-anchor="end" font-size="13" font-weight="700" fill="var(--text-secondary)">${esc(mx.label)} · better →</text>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="lc-svg" role="img" aria-label="${esc(mx.label)} vs ${esc(my.label)}">${xTicks}${yTicks}${guides}${dots}${lbls}${axl}</svg>`;
 }
 
 /** Legenda della scala colore (rosso peggio → verde meglio) per la terza metrica. */
@@ -323,10 +386,10 @@ function _lcColorLegend(mc) {
 const LC_COLS = [
     { key: 'net', fmt: v => v == null ? '—' : (v >= 0 ? '+' : '') + _lcF1(v), rank: 'netRank', label: 'Diff' },
     { key: 'epa', fmt: _lcF2, rank: 'epaRank', label: 'EPA off' },
-    { key: 'defEpa', fmt: _lcF2, rank: 'defEpaRank', label: 'EPA dif' },
+    { key: 'defEpa', fmt: _lcF2, rank: 'defEpaRank', label: 'EPA def' },
     { key: 'succ', fmt: v => v == null ? '—' : Math.round(v * 100) + '%', rank: 'succRank', label: 'Succ%' },
     { key: 'ppg', fmt: _lcF1, rank: 'ppgRank', label: 'PF/g' },
-    { key: 'papg', fmt: _lcF1, rank: 'papgRank', label: 'PS/g' },
+    { key: 'papg', fmt: _lcF1, rank: 'papgRank', label: 'PA/g' },
     { key: 'take', fmt: _lcF0, rank: 'takeRank', label: 'Takeaway' },
     { key: 'fpi', fmt: v => v == null ? '—' : (v > 0 ? '+' : '') + _lcF1(v), rank: null, label: 'FPI' },
 ];
@@ -335,7 +398,7 @@ const LC_COLS = [
 function leagueTable(rows) {
     const sorted = [...rows].sort((a, b) => (b.net ?? -99) - (a.net ?? -99));
     const head = `<th>Team</th>` + LC_COLS.map((c, i) =>
-        `<th data-sortable data-col="${i + 1}" style="cursor:pointer;text-align:center" title="Ordina per ${esc(c.label)}">${esc(c.label)}</th>`).join('');
+        `<th data-sortable data-col="${i + 1}" style="cursor:pointer;text-align:center" title="Sort by ${esc(c.label)}">${esc(c.label)}</th>`).join('');
     const body = sorted.map(r => {
         const cells = LC_COLS.map(c => {
             const v = r[c.key], rk = c.rank ? r[c.rank] : null;
@@ -374,20 +437,41 @@ function _powerRanking(rows) {
 }
 
 /** Lollipop della classifica composita: barra per squadra, top-5 verdi, bottom-5 rossi. */
-function _powerLollipop(scored) {
+function _powerLollipop(scored, opt = {}) {
     if (scored.length < 6) return '';
     const n = scored.length;
+    const largh = opt.largh || (r => r.power);
+    const valore = opt.valore || (r => r.power);
+    const titolo = opt.titolo || (r => `${r.name} · ${r.power}/100 — Diff ${r.parts.net ?? '—'}° · EPA off ${r.parts.epa ?? '—'}° · EPA def ${r.parts.defEpa ?? '—'}° · FPI ${r.parts.fpi ?? '—'}°`);
     return `<div class="lc-pr">${scored.map((r, i) => {
         const tier = i < 5 ? 'good' : i >= n - 5 ? 'bad' : 'mid';
-        const tip = `${r.name} · ${r.power}/100 — Diff ${r.parts.net ?? '—'}° · EPA off ${r.parts.epa ?? '—'}° · EPA dif ${r.parts.defEpa ?? '—'}° · FPI ${r.parts.fpi ?? '—'}°`;
-        return `<a class="lc-pr-row" href="#nfl-team/${r.abbr}" title="${esc(tip)}">
+        return `<a class="lc-pr-row" href="#nfl-team/${r.abbr}" title="${esc(titolo(r))}">
             <span class="lc-pr-rank">${i + 1}</span>
             <span class="lc-pr-team"><img src="${teamLogoUrl(r.abbr)}" alt="" onerror="this.style.display='none'"><b>${esc(r.abbr)}</b></span>
-            <span class="lc-pr-track"><span class="lc-pr-fill lc-pr-${tier}" style="width:${r.power}%"></span></span>
-            <span class="lc-pr-val">${r.power}</span>
+            <span class="lc-pr-track"><span class="lc-pr-fill lc-pr-${tier}" style="width:${Math.max(3, Math.min(100, largh(r)))}%"></span></span>
+            <span class="lc-pr-val">${esc(String(valore(r)))}</span>
         </a>`;
     }).join('')}</div>`;
 }
+
+/** Classifica FPI di ESPN nella stessa forma del composito: barra = posizione
+ *  fra il peggiore e il migliore FPI della lega, numero = FPI. */
+function _fpiLollipop(fpiByAbbr) {
+    const righe = Object.entries(fpiByAbbr || {}).filter(([, v]) => v != null)
+        .map(([abbr, fpi]) => ({ abbr, name: getTeamIdentity(abbr)?.name || abbr, fpi: +fpi }))
+        .sort((a, b) => b.fpi - a.fpi);
+    if (righe.length < 6) return '';
+    const lo = righe[righe.length - 1].fpi, hi = righe[0].fpi, span = (hi - lo) || 1;
+    const segno = v => (v > 0 ? '+' : '') + v.toFixed(1);
+    return _powerLollipop(righe, {
+        largh: r => 6 + (r.fpi - lo) / span * 94,
+        valore: r => segno(r.fpi),
+        titolo: r => `${r.name} · FPI ${segno(r.fpi)}: expected point margin vs an average opponent`,
+    });
+}
+
+/** Il "mostra tutte" del power ranking: sul telefono se ne vedono dieci. */
+const _prAltre = n => n > 10 ? `<button type="button" class="lc-pr-more" aria-expanded="false">Show all ${n}</button>` : '';
 
 /**
  * Power ranking da solo, prima del kickoff: quando non è stata giocata
@@ -415,7 +499,7 @@ function preseasonPowerRankingBlock(fpiByAbbr, year) {
     <section class="pm-block pp-block lc-module">
         <span class="mc-kicker">Power ranking · ${year} preseason</span>
         <p class="pm-note">No regular-season game has been played yet, so point differential, EPA and success rate don't exist for this season: this early ranking runs on ESPN's Football Power Index alone. It turns into the full "Compare all 32 teams" module — differential, EPA, success rate, extended stats — as soon as Week 1 kicks off.</p>
-        <div class="lc-prwrap">${_powerLollipop(scored)}</div>
+        <div class="lc-prwrap"><div class="lc-pr-panel">${_powerLollipop(scored)}${_prAltre(scored.length)}</div></div>
     </section>`;
 }
 
@@ -425,7 +509,9 @@ function _lcStrip(rows, metricKey, hiKey) {
     const m = _lcMetric(metricKey);
     const pts = rows.map(r => ({ abbr: r.abbr, name: r.name, v: r[metricKey] })).filter(p => p.v != null);
     if (pts.length < 6) return '<p class="pm-note">Not enough data for this metric.</p>';
-    const W = 900, H = 160, mn = { l: 24, r: 24, t: 26, b: 28 };
+    // sul telefono piu' stretta e piu' alta: i loghi si impilano invece di sparire
+    const N = _stretto();
+    const W = N ? 400 : 900, H = N ? 230 : 160, mn = { l: 16, r: 16, t: 26, b: 28 };
     const pw = W - mn.l - mn.r;
     const vals = pts.map(p => p.v);
     let vmin = Math.min(...vals), vmax = Math.max(...vals);
@@ -476,11 +562,30 @@ function leagueCompareModule({ year, stats, adv, live }, fpiByAbbr) {
         <span class="mc-kicker">Compare all 32 teams · ${year}</span>
         ${live ? `<p class="pm-note">Season in progress: EPA/play, success rate and PROE come from nflverse's raw play-by-play, rebuilt after the season (or periodically) rather than live — for now this runs on points, yards, sacks and takeaways only, computed live from Sleeper's weekly stats.</p>` : ''}
 
-        ${scored.length >= 6 ? `<div class="lc-prwrap">
-            <h3 class="pp-cat-title">Power ranking · best and worst</h3>
-            <p class="pm-note">Composite ranking 0-100: weighted average of percentiles for point differential (30%), offensive EPA (20%), defensive EPA (20%), off/def success rate (10%+10%) and FPI (10%)${live ? ' — EPA/success not available yet this season, so for now it runs on differential + FPI only' : ''}. <b style="color:#22c55e">Green</b> = top-5, <b style="color:var(--accent-red)">red</b> = bottom-5. Hover for the breakdown, click for the team page.</p>
-            ${_powerLollipop(scored)}
-        </div>` : ''}
+        ${scored.length >= 6 ? (() => {
+            // un power ranking solo: il composito e quello FPI di ESPN, che prima
+            // era un blocco a parte piu' in basso con le stesse 32 squadre
+            const fpi = _fpiLollipop(fpiByAbbr);
+            return `<div class="lc-prwrap" data-pr="comp">
+            <div class="lc-pr-head">
+                <h3 class="pp-cat-title">Power ranking</h3>
+                ${fpi ? `<div class="lc-pr-tabs" role="group" aria-label="Ranking">
+                    <button type="button" class="lc-pr-tab is-on" data-pr-tab="comp" aria-pressed="true">Composite</button>
+                    <button type="button" class="lc-pr-tab" data-pr-tab="fpi" aria-pressed="false">ESPN FPI</button>
+                </div>` : ''}
+            </div>
+            <div class="lc-pr-panel" data-pr-panel="comp">
+                <p class="pm-note">Composite ranking 0-100: weighted average of percentiles for point differential (30%), offensive EPA (20%), defensive EPA (20%), off/def success rate (10%+10%) and FPI (10%)${live ? ' — EPA/success not available yet this season, so for now it runs on differential + FPI only' : ''}. <b style="color:#22c55e">Green</b> = top-5, <b style="color:var(--accent-red)">red</b> = bottom-5. Hover for the breakdown, click for the team page.</p>
+                ${_powerLollipop(scored)}
+                ${_prAltre(scored.length)}
+            </div>
+            ${fpi ? `<div class="lc-pr-panel" data-pr-panel="fpi" hidden>
+                <p class="pm-note">ESPN Football Power Index: net team strength, as the expected point margin against an average opponent on a neutral field.</p>
+                ${fpi}
+                ${_prAltre(Object.values(fpiByAbbr).filter(v => v != null).length)}
+            </div>` : ''}
+        </div>`;
+        })() : ''}
 
         <div class="lc-toolbar">
             <label class="lc-field"><span>Highlight team</span><select id="lc-team">${teamOpts}</select></label>
@@ -618,6 +723,29 @@ function bindLeagueCompare(container) {
     drawHero();
     drawCfg();
     drawStrip();
+    _ridisegnaAlCambio(heroHost, () => { drawHero(); drawCfg(); drawStrip(); });
+}
+
+/** Power ranking: Composite / ESPN FPI, e "Show all" sul telefono. Delegato
+ *  sul pannello, che vale anche per il ranking di preseason. */
+function bindPowerRanking(container) {
+    container.addEventListener('click', (e) => {
+        const tab = e.target.closest('.lc-pr-tab');
+        if (tab) {
+            const wrap = tab.closest('.lc-prwrap');
+            wrap.querySelectorAll('.lc-pr-tab').forEach(t => { const on = t === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', on); });
+            wrap.querySelectorAll('.lc-pr-panel').forEach(p => { p.hidden = p.dataset.prPanel !== tab.dataset.prTab; });
+            return;
+        }
+        const piu = e.target.closest('.lc-pr-more');
+        if (piu) {
+            const panel = piu.closest('.lc-pr-panel');
+            const tutte = !panel.classList.contains('is-all');
+            panel.classList.toggle('is-all', tutte);
+            piu.setAttribute('aria-expanded', tutte);
+            piu.textContent = tutte ? 'Show top 10' : `Show all ${panel.querySelectorAll('.lc-pr-row').length}`;
+        }
+    });
 }
 
 // ─── Dashboard giocatori · lega NFL (gemello del confronto squadre) ──────────
@@ -701,7 +829,9 @@ function _lpScatter(rows, cfg) {
     const P = rows.map(r => ({ key: r.key, name: r.name, pos: r.pos, team: r.team, ppg: r.ppg, vsProj: r.vsProj, x: r[cfg.xKey], y: r[cfg.yKey], c: mc ? r[cfg.cKey] : null }))
         .filter(p => p.x != null && p.y != null);
     if (P.length < 5) return '<p class="pm-note">Not enough data for this combination (at least 5 players needed).</p>';
-    const W = 900, H = 540, m = { l: 60, r: 24, t: 34, b: 56 };
+    const N = _stretto();
+    const W = N ? 400 : 900, H = N ? 540 : 540, m = N ? { l: 42, r: 12, t: 34, b: 50 } : { l: 60, r: 24, t: 34, b: 56 };
+    const fs = N ? 13 : 12;
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
     const xs = P.map(p => p.x), ys = P.map(p => p.y);
     let xmin, xmax, ymin, ymax;
@@ -716,8 +846,8 @@ function _lpScatter(rows, cfg) {
     const xr = (xmax - xmin) || 1, yr = (ymax - ymin) || 1;
     const X = v => m.l + (mx.low ? (xmax - v) : (v - xmin)) / xr * pw;
     const Y = v => m.t + (my.low ? (v - ymin) : (ymax - v)) / yr * ph;
-    const yTicks = _lcTicks(ymin, ymax).map(v => `<line x1="${m.l}" y1="${Y(v).toFixed(1)}" x2="${m.l + pw}" y2="${Y(v).toFixed(1)}" stroke="var(--border-subtle)"/><text x="${m.l - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="12" fill="var(--text-muted)">${my.fmt(v)}</text>`).join('');
-    const xTicks = _lcTicks(xmin, xmax).map(v => `<line x1="${X(v).toFixed(1)}" y1="${m.t}" x2="${X(v).toFixed(1)}" y2="${m.t + ph}" stroke="var(--border-subtle)" opacity="0.55"/><text x="${X(v).toFixed(1)}" y="${(m.t + ph + 20).toFixed(1)}" text-anchor="middle" font-size="12" fill="var(--text-muted)">${mx.fmt(v)}</text>`).join('');
+    const yTicks = _lcTicks(ymin, ymax).map(v => `<line x1="${m.l}" y1="${Y(v).toFixed(1)}" x2="${m.l + pw}" y2="${Y(v).toFixed(1)}" stroke="var(--border-subtle)"/><text x="${m.l - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--text-muted)">${my.fmt(v)}</text>`).join('');
+    const xTicks = _lcTicks(xmin, xmax, N ? 3 : 4).map(v => `<line x1="${X(v).toFixed(1)}" y1="${m.t}" x2="${X(v).toFixed(1)}" y2="${m.t + ph}" stroke="var(--border-subtle)" opacity="0.55"/><text x="${X(v).toFixed(1)}" y="${(m.t + ph + 20).toFixed(1)}" text-anchor="middle" font-size="${fs}" fill="var(--text-muted)">${mx.fmt(v)}</text>`).join('');
     // Diagonale "ha reso = proiezione": sopra = breakout, sotto = bust.
     const diag = cfg.diag ? (() => {
         const lo = Math.max(xmin, ymin), hi = Math.min(xmax, ymax);
@@ -739,19 +869,27 @@ function _lpScatter(rows, cfg) {
         byV.slice(0, 4).forEach(p => labelKeys.add(p.key));
         byV.slice(-4).forEach(p => labelKeys.add(p.key));
     }
+    const segni = [], etich = [];
     const dots = P.map(p => {
         const isHi = cfg.hiKey && p.key === cfg.hiKey;
         const dim = cfg.iso && cfg.hiKey && !isHi;
         const fill = isHi ? 'var(--accent-red)' : colOf(p.c);
         const r = isHi ? 9 : (mc ? 6 : 5.5);
         const op = dim ? 0.1 : (mc ? 0.92 : 0.82);
-        const showLbl = !dim && (isHi || labelKeys.has(p.key));
-        const lbl = showLbl ? `<text x="${(X(p.x) + r + 2).toFixed(1)}" y="${(Y(p.y) + 3).toFixed(1)}" font-size="${isHi ? 12 : 10.5}" font-weight="${isHi ? 800 : 600}" fill="${isHi ? 'var(--accent-red)' : 'var(--text-secondary)'}">${esc(p.name.split(' ').slice(-1)[0])}</text>` : '';
-        const tip = `${p.name} · ${p.pos} ${p.team}\n${mx.label}: ${mx.fmt(p.x)}\n${my.label}: ${my.fmt(p.y)}${mc ? `\n${mc.label}: ${mc.fmt(p.c)}` : ''}\nPunti/gara: ${_lcF1(p.ppg)}`;
-        return `<a href="#player/${_lpState.year}/${p.pos}/${encodeURIComponent(p.name)}" data-tip="${esc(tip)}"><circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="${r}" fill="${fill}" fill-opacity="${op}" stroke="#000" stroke-width="${isHi ? 2.5 : 0.7}"/>${lbl}</a>`;
+        const cx = X(p.x), cy = Y(p.y);
+        if (!dim) {
+            segni.push({ cx, cy, r });
+            if (isHi || labelKeys.has(p.key)) etich.push({ key: p.key, cx, cy, r, text: _cognome(p.name), fs: isHi ? 12.5 : (N ? 12 : 10.5), weight: isHi ? 800 : 600, fill: isHi ? 'var(--accent-red)' : 'var(--text-secondary)', forza: isHi });
+        }
+        const tip = `${p.name} · ${p.pos} ${p.team}\n${mx.label}: ${mx.fmt(p.x)}\n${my.label}: ${my.fmt(p.y)}${mc ? `\n${mc.label}: ${mc.fmt(p.c)}` : ''}\nPoints/game: ${_lcF1(p.ppg)}`;
+        return `<a href="#player/${_lpState.year}/${p.pos}/${encodeURIComponent(p.name)}" data-tip="${esc(tip)}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${fill}" fill-opacity="${op}" stroke="#000" stroke-width="${isHi ? 2.5 : 0.7}"/></a>`;
     }).join('');
+    // a priorita' gli estremi gia' scelti: l'ordine di labelKeys
+    const ordineK = [...labelKeys];
+    etich.sort((a, b) => ordineK.indexOf(a.key) - ordineK.indexOf(b.key));
+    const lbls = _etichette(etich, segni, { x0: m.l - 4, x1: W - 2, y0: m.t - 6, y1: m.t + ph + 4 });
     const axl = `<text x="${m.l}" y="18" text-anchor="start" font-size="13" font-weight="700" fill="var(--text-secondary)">↑ ${esc(my.label)}${my.low ? ' · better' : ''}</text><text x="${m.l + pw}" y="${H - 6}" text-anchor="end" font-size="13" font-weight="700" fill="var(--text-secondary)">${esc(mx.label)} ${mx.low ? '· better ' : ''}→</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}" class="lc-svg" role="img" aria-label="${esc(mx.label)} contro ${esc(my.label)}">${xTicks}${yTicks}${diag}${dots}${axl}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="lc-svg" role="img" aria-label="${esc(mx.label)} vs ${esc(my.label)}">${xTicks}${yTicks}${diag}${dots}${lbls}${axl}</svg>`;
 }
 
 /** Classifica-insight compatta (lollipop orizzontale): una domanda fantasy per lista. */
@@ -923,6 +1061,7 @@ function bindLeaguePlayers(container) {
     xSel.addEventListener('change', markCustom); ySel.addEventListener('change', markCustom); cSel.addEventListener('change', markCustom);
 
     fillPlayers(); drawHero(); drawCfg(); drawTable();
+    _ridisegnaAlCambio(heroHost, redrawAll);
 }
 
 /** Statistiche reali dei giocatori (join stats+proiezioni) della stagione scelta, o null. */
@@ -941,7 +1080,7 @@ function render(section, year) {
     <div class="section-inner">
         <div class="section-header">
             <h1 class="section-title">NFL Hub</h1>
-            <p class="section-subtitle">Search a player (full Topina history) or an NFL team</p>
+            <p class="section-subtitle">Players since 2019, all 32 NFL teams</p>
         </div>
         <div class="nfl-year-menu" id="ps-year-menu" role="listbox" aria-label="Season" hidden></div>
         <!-- L'anno sta DENTRO la riga di ricerca: su mobile è la capsula a
@@ -1204,7 +1343,7 @@ async function initWeekScoreboard(container, year, isCurrent = () => true) {
     container.innerHTML = `
     <section class="pm-block pp-block ps-sb">
         <div class="ps-sb-top">
-            <span class="mc-kicker">NFL Scoreboard · <span id="ps-sb-title">${sbStepLabel(sel)} · ${year}</span></span>
+            <span class="mc-kicker">NFL Scoreboard · <span id="ps-sb-title">${sbStepLabel(sel)}</span></span>
             <a class="ps-sb-full" id="ps-sb-full" href="${GAME_DAY}#nfl-games/${year}/${sel.seasonType}/${sel.week}">Every game ›</a>
         </div>
         <div class="ps-sb-weeks" id="ps-sb-weeks">${sbWeeksHtml()}</div>
@@ -1224,7 +1363,7 @@ async function initWeekScoreboard(container, year, isCurrent = () => true) {
         const idx = Math.min(Math.max(sbStepIdx(nextSel), 0), SB_STEPS.length - 1);
         sel = SB_STEPS[idx];
         const mine = ++token;
-        title.textContent = `${sbStepLabel(sel)} · ${year}`;
+        title.textContent = sbStepLabel(sel);
         // sulla giornata in corso il link e' quello "sempre attuale", senza settimana
         if (full) full.href = (now && now.year === year && sel.seasonType === 2 && sel.week === now.week)
             ? `${GAME_DAY}#nfl-games` : `${GAME_DAY}#nfl-games/${year}/${sel.seasonType}/${sel.week}`;
@@ -1317,7 +1456,7 @@ function divisionRow(e, odds) {
         </tr>`;
 }
 
-function divisionsBlock({ year, value }, odds = null) {
+function divisionsBlock({ year, value }, odds = null, classificaHtml = '') {
     const confs = value.map(conf => {
         const key = /american/i.test(conf.name || '') || conf.abbr === 'AFC' ? 'AFC' : 'NFC';
         // Le division non arrivano dall'endpoint: si ricavano dall'anagrafica statica.
@@ -1333,7 +1472,7 @@ function divisionsBlock({ year, value }, odds = null) {
     if (!confs.length) return '';
 
     const confHtml = ({ key, divs }) => `
-        <div class="ps-div-conf" style="--conf:${CONF_COLOR[key]}">
+        <div class="ps-div-conf" data-conf="${key}" style="--conf:${CONF_COLOR[key]}">
             <h4 class="ps-div-conf-title">${key}</h4>
             <div class="ps-div-grid">${divs.map(d => `
                 <div class="ps-div">
@@ -1345,13 +1484,17 @@ function divisionsBlock({ year, value }, odds = null) {
     return `
     <section class="pm-block pp-block">
         <span class="mc-kicker">Divisions &amp; playoff picture · ${year}</span>
-        <div class="ps-div-wrap">${confs.map(confHtml).join('')}</div>
+        ${confs.length > 1 ? `<div class="ps-div-switch" role="group" aria-label="Conference">${confs.map((c, i) => `
+            <button type="button" class="ps-div-sw${i ? '' : ' is-on'}" data-conf-sw="${c.key}" aria-pressed="${!i}" style="--conf:${CONF_COLOR[c.key]}">${c.key}</button>`).join('')}
+        </div>` : ''}
+        <div class="ps-div-wrap" data-conf-on="${confs[0].key}">${confs.map(confHtml).join('')}</div>
         <div class="ps-div-legend">
             <span><i class="ps-div-key ps-div-key--winner"></i>Division leader — direct berth (seeds 1-4)</span>
             <span><i class="ps-div-key ps-div-key--wc"></i>Wild card — best teams without a division (seeds 5-7)</span>
             <span><i class="ps-div-bye">BYE</i>Top seed: first-round bye</span>
         </div>
         <p class="pm-note">Seeding as it stands today (ESPN, official tiebreakers). Clinch codes as on NFL.com: <b>x</b> clinched playoff · <b>y</b> clinched wild card · <b>z</b> clinched division · <b>*</b> clinched division and homefield advantage · <b>e</b> eliminated.${odds ? ' The % next to the record is the chance of making the playoffs: ESPN FPI simulates the rest of the schedule 10,000 times, weighting every remaining game by team strength and applying the official tiebreakers. <b>IN</b> / <b>OUT</b> = already decided.' : ''}</p>
+        ${classificaHtml}
     </section>`;
 }
 
@@ -1390,7 +1533,7 @@ async function loadLeaguePanel(container, divisions, year, isCurrent = () => tru
             <h4 class="pp-cat-title">${esc(conf.name)}</h4>
             <div class="pm-table-wrap pp-scroll">
                 <table class="pm-table pp-table">
-                    <thead><tr><th>#</th><th>Team</th><th>W-L${conf.entries.some(e => e.ties) ? '-T' : ''}</th><th>%</th><th>PF</th><th>PS</th><th>Diff</th><th>Streak</th></tr></thead>
+                    <thead><tr><th>#</th><th>Team</th><th>W-L${conf.entries.some(e => e.ties) ? '-T' : ''}</th><th>%</th><th>PF</th><th>PA</th><th>Diff</th><th>Streak</th></tr></thead>
                     <tbody>${conf.entries.map(e => `
                         <tr>
                             <td>${e.seed ?? '—'}</td>
@@ -1410,30 +1553,16 @@ async function loadLeaguePanel(container, divisions, year, isCurrent = () => tru
     const odds = {};
     for (const r of rankings?.value || []) if (r.abbr != null && r.probPlayoffs != null) odds[canonAbbr(r.abbr)] = r.probPlayoffs;
     const raceOpen = Object.values(odds).some(p => p > 0.5 && p < 99.5);
-    if (divisions) divisions.innerHTML = standings ? divisionsBlock(standings, raceOpen ? odds : null) : '';
+    // La classifica per conference ripeteva i record delle division: sta
+    // dentro quel blocco, chiusa, per chi cerca punti fatti/subiti e serie.
     const standingsHtml = standings ? `
-        <section class="pm-block pp-block">
-            <span class="mc-kicker">NFL Standings · ${standings.year}</span>
+        <details class="pp-recap-ids ps-conf-standings">
+            <summary>Conference standings · points for and against, streak</summary>
             <div class="ps-standings-grid">${standings.value.map(confTable).join('')}</div>
             <p class="pm-note">Playoff seed, record, points scored/allowed and streak — live from ESPN. Click an abbreviation for the team page.</p>
-        </section>` : '';
+        </details>` : '';
+    if (divisions) divisions.innerHTML = standings ? divisionsBlock(standings, raceOpen ? odds : null, standingsHtml) : '';
 
-    const rk = rankings?.value || [];
-    const rankHtml = rankings ? `
-        <section class="pm-block pp-block">
-            <span class="mc-kicker">Power Ranking · FPI ${rankings.year}</span>
-            <div class="ps-rank-grid">${rk.slice(0, 12).map(r => `
-                <a class="ps-rank-row" href="#nfl-team/${r.abbr}">
-                    <span class="ps-rank-n">${r.rank ?? '—'}</span>
-                    <img class="ps-rank-logo" src="${teamLogoUrl(r.abbr)}" alt="" onerror="this.style.display='none'">
-                    <span class="ps-rank-abbr">${esc(r.abbr)}</span>
-                    <span class="ps-rank-fpi">${r.fpi != null ? (r.fpi > 0 ? '+' : '') + (+r.fpi).toFixed(1) : '—'}</span>
-                </a>`).join('')}</div>
-            ${rk.length > 12 ? `<details class="pp-recap-ids" style="margin-top:8px"><summary>Full ranking (32)</summary>
-                <div class="ps-rank-grid" style="margin-top:8px">${rk.slice(12).map(r => `
-                    <a class="ps-rank-row" href="#nfl-team/${r.abbr}"><span class="ps-rank-n">${r.rank ?? '—'}</span><img class="ps-rank-logo" src="${teamLogoUrl(r.abbr)}" alt="" onerror="this.style.display='none'"><span class="ps-rank-abbr">${esc(r.abbr)}</span><span class="ps-rank-fpi">${r.fpi != null ? (r.fpi > 0 ? '+' : '') + (+r.fpi).toFixed(1) : '—'}</span></a>`).join('')}</div></details>` : ''}
-            <p class="pm-note">ESPN Football Power Index: net team strength (expected point margin vs an average opponent).</p>
-        </section>` : '';
 
     const newsHtml = news?.length ? `
         <section class="pm-block pp-block">
@@ -1458,9 +1587,10 @@ async function loadLeaguePanel(container, divisions, year, isCurrent = () => tru
             <p class="pm-note">Top 5 NFL by category (regular season) — ESPN.</p>
         </section>` : '';
 
-    container.innerHTML = `<h3 class="pp-cat-title ps-league-title">NFL · League</h3>${playersHtml}${compareHtml}${standingsHtml}${rankHtml}${leadHtml}${newsHtml}`;
+    container.innerHTML = `${playersHtml}${compareHtml}${leadHtml}${newsHtml}`;
     bindLeaguePlayers(container);
     bindLeagueCompare(container);
+    if (!container.dataset.prBound) { container.dataset.prBound = '1'; bindPowerRanking(container); }
 }
 
 export async function initPlayersSearch() {
@@ -1492,6 +1622,13 @@ export async function initPlayersSearch() {
     };
     paintYear(year);
     bindYearPicker(section, year, paintYear);
+    divisions?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-conf-sw]');
+        if (!b) return;
+        const wrap = divisions.querySelector('.ps-div-wrap');
+        if (wrap) wrap.dataset.confOn = b.dataset.confSw;
+        divisions.querySelectorAll('[data-conf-sw]').forEach(x => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
+    });
 
     const teamsGroup = (teams) => teams.length ? `<div class="ps-group"><h3 class="pp-cat-title">NFL Teams</h3>${teams.map(resultRow).join('')}</div>` : '';
     const playersGroup = (players) => players.length ? `<div class="ps-group"><h3 class="pp-cat-title">Players</h3>${players.map(resultRow).join('')}</div>` : '';

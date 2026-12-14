@@ -22,7 +22,7 @@ export function teamsCardsHTML(league) {
             stats = `
                 <span class="teams-card-stat"><strong>${at.w}–${at.l}${at.t ? `–${at.t}` : ''}</strong> Record</span>
                 <span class="teams-card-stat"><strong>${winPct}%</strong> Win</span>
-                <span class="teams-card-stat"><strong>${titles}</strong> ${titles === 1 ? 'Titolo' : 'Titoli'}</span>`;
+                <span class="teams-card-stat"><strong>${titles}</strong> ${titles === 1 ? 'title' : 'titles'}</span>`;
         }
         return `
         <a href="#team-${team.key}" class="teams-card" style="--team-color:${team.color};--card-i:${i}">

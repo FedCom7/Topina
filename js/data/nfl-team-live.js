@@ -339,9 +339,9 @@ export async function getTeamTransactions(abbr, year) {
 // ─── Statistiche ufficiali di stagione (ESPN, con rank) ──────────────────
 
 const STAT_CAT_LABELS = {
-    general: 'Generale', passing: 'Lancio', rushing: 'Corsa', receiving: 'Ricezione',
-    defensive: 'Difesa', defensiveInterceptions: 'Intercetti', kicking: 'Kicking',
-    returning: 'Ritorni', punting: 'Punting', scoring: 'Punti', miscellaneous: 'Varie',
+    general: 'General', passing: 'Passing', rushing: 'Rushing', receiving: 'Receiving',
+    defensive: 'Defense', defensiveInterceptions: 'Interceptions', kicking: 'Kicking',
+    returning: 'Returns', punting: 'Punting', scoring: 'Scoring', miscellaneous: 'Miscellaneous',
 };
 
 /**
@@ -619,10 +619,10 @@ export async function getTeamLeaders(abbr, season) {
 // core `seasons/{y}/types/2/leaders`, che espone i leader NFL per categoria.
 
 const LEAGUE_LEADER_CATS = [
-    ['passingYards', 'Yard su lancio'], ['passingTouchdowns', 'TD su lancio'],
-    ['rushingYards', 'Yard su corsa'], ['rushingTouchdowns', 'TD su corsa'],
-    ['receivingYards', 'Yard in ricezione'], ['receptions', 'Ricezioni'],
-    ['sacks', 'Sack'], ['interceptions', 'Intercetti'], ['totalTackles', 'Tackle'],
+    ['passingYards', 'Passing yards'], ['passingTouchdowns', 'Passing TDs'],
+    ['rushingYards', 'Rushing yards'], ['rushingTouchdowns', 'Rushing TDs'],
+    ['receivingYards', 'Receiving yards'], ['receptions', 'Receptions'],
+    ['sacks', 'Sacks'], ['interceptions', 'Interceptions'], ['totalTackles', 'Tackles'],
 ];
 
 /**
@@ -658,8 +658,16 @@ export async function getLeagueLeaders(season, topN = 5) {
 export async function getNews(team, limit = 10) {
     const q = team ? `&team=${team.toLowerCase()}` : '';
     return cached(`news-${team || 'league'}-${limit}`, async () => {
-        const d = await fetchJson(`https://now.core.api.espn.com/v1/sports/news?sport=football&leagues=nfl${q}&limit=${limit}`);
-        return (d?.headlines || []).map(h => ({
+        // `leagues=nfl` non basta: il feed mescola il college football (meta'
+        // dei titoli, dicembre 2026). Ogni notizia porta le sue leghe fra le
+        // categorie: si tengono quelle NFL, chiedendone il triplo per restare
+        // a `limit`. Se ESPN smettesse di mandare le categorie, niente filtro.
+        const d = await fetchJson(`https://now.core.api.espn.com/v1/sports/news?sport=football&leagues=nfl${q}&limit=${limit * 3}`);
+        const tutte = d?.headlines || [];
+        const leghe = h => (h.categories || []).filter(c => c.type === 'league').map(c => c.description);
+        const nfl = tutte.filter(h => leghe(h).includes('NFL'));
+        const scelte = tutte.some(h => leghe(h).length) ? nfl : tutte;
+        return scelte.slice(0, limit).map(h => ({
             headline: h.headline || h.description || null,
             published: h.published || null,
             link: h.links?.web?.href || h.links?.[0]?.href || null,

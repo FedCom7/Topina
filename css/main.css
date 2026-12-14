@@ -17085,6 +17085,31 @@ a.pp-recap-team--link:hover { background: color-mix(in srgb, var(--text-primary)
 
 /* Power ranking · classifica composita (Lega / #players) */
 .lc-prwrap { margin: 4px 0 18px; }
+.lc-pr-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.lc-pr-head .pp-cat-title { margin: 0; }
+.lc-pr-tabs {
+    display: inline-flex; gap: 3px; padding: 3px;
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--text-muted) 12%, transparent);
+}
+.lc-pr-tab {
+    padding: 5px 12px; border: 0; border-radius: var(--radius-sm); background: transparent;
+    font: 700 0.8rem/1.2 var(--font-display); color: var(--text-secondary); cursor: pointer;
+}
+.lc-pr-tab:hover { color: var(--text-primary); }
+.lc-pr-tab.is-on { background: color-mix(in srgb, var(--text-primary) 90%, transparent); color: var(--bg-primary); }
+.lc-pr-tab:focus-visible, .lc-pr-more:focus-visible, .ps-div-sw:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.lc-pr-more { display: none; }
+@media (max-width: 600px) {
+    /* 32 righe in colonna erano una schermata e mezza: le prime dieci, poi a richiesta */
+    .lc-pr-panel:not(.is-all) .lc-pr-row:nth-child(n + 11) { display: none; }
+    .lc-pr-more {
+        display: block; width: 100%; margin-top: 4px; padding: 9px;
+        border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+        background: transparent; color: var(--text-secondary);
+        font: 600 0.82rem/1 var(--font-body); cursor: pointer;
+    }
+}
 .lc-pr { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 22px; margin: 10px 0; }
 .lc-pr-row { display: grid; grid-template-columns: 22px auto 1fr 30px; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 6px; text-decoration: none; color: inherit; }
 .lc-pr-row:hover { background: rgba(255, 255, 255, 0.05); }
@@ -17980,9 +18005,12 @@ a.pp-id:hover { color: var(--text-primary); border-color: var(--border-card); }
 
 .ps-sb-grid {
     display: grid;
-    grid-template-rows: repeat(2, 1fr);
+    /* tre file: su due le colonne erano otto, larghe 120px, e il record
+       andava a capo ("MIN 10-" e sotto "3"). Sotto i 1100px tornano due
+       file che scorrono (vedi sotto). */
+    grid-template-rows: repeat(3, auto);
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr);   /* le 8 colonne stanno sempre nella riga */
+    grid-auto-columns: minmax(0, 1fr);
     gap: 8px;
     overflow-x: auto;
     padding-bottom: 6px;
@@ -18025,9 +18053,9 @@ a.ps-sb-game:hover { border-color: var(--accent-blue, #4f9dff); transform: trans
 }
 .ps-sb-team img { width: 18px; height: 18px; object-fit: contain; }
 .ps-sb-team--loser { opacity: 0.5; }
-.ps-sb-name { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.ps-sb-name { display: flex; align-items: baseline; gap: 5px; min-width: 0; overflow: hidden; }
 .ps-sb-abbr { font-weight: 600; }
-.ps-sb-rec { font-size: 0.65rem; color: var(--text-muted); }
+.ps-sb-rec { font-size: 0.65rem; color: var(--text-muted); white-space: nowrap; }
 .ps-sb-score {
     font-family: var(--font-display);
     font-weight: 700;
@@ -18054,7 +18082,7 @@ a.ps-sb-game:hover { border-color: var(--accent-blue, #4f9dff); transform: trans
 /* Sotto i 1100px le card diventerebbero illeggibili: larghezza fissa e le due
    file scorrono insieme in orizzontale. */
 @media (max-width: 1100px) {
-    .ps-sb-grid { grid-auto-columns: 150px; }
+    .ps-sb-grid { grid-template-rows: repeat(2, auto); grid-auto-columns: 150px; }
     .ps-sb-pills { gap: 4px; }
     .ps-sb-pills .week-pill { width: 30px; height: 28px; }
 }
@@ -18428,8 +18456,6 @@ a.ps-sb-game:hover { border-color: var(--accent-blue, #4f9dff); transform: trans
    contenitore, altrimenti si toccano l'uno con l'altro. */
 .ps-league { margin-top: 28px; display: flex; flex-direction: column; gap: 22px; }
 .ps-league[hidden] { display: none; }
-.ps-league > .ps-league-title { margin-bottom: 0; }
-.ps-league-title { margin: 0 0 12px; font-size: 1rem; }
 .ps-standings-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -18559,6 +18585,22 @@ td.ps-div-odds.is-out { color: var(--text-muted); letter-spacing: 0.06em; font-s
 @media (max-width: 560px) {
     .ps-div-grid { grid-template-columns: minmax(0, 1fr); }
 }
+.ps-div-switch { display: none; }
+@media (max-width: 560px) {
+    /* otto division in colonna erano tre schermate: una conference per volta */
+    .ps-div-switch { display: flex; gap: 6px; margin: 12px 0 2px; }
+    .ps-div-sw {
+        flex: 1; padding: 8px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+        background: transparent; color: var(--text-secondary);
+        font: 800 0.85rem/1 var(--font-display); letter-spacing: 0.04em; cursor: pointer;
+    }
+    .ps-div-sw.is-on { border-color: var(--conf); color: var(--text-primary); background: color-mix(in srgb, var(--conf) 18%, transparent); }
+    .ps-div-wrap[data-conf-on="AFC"] .ps-div-conf[data-conf="NFC"],
+    .ps-div-wrap[data-conf-on="NFC"] .ps-div-conf[data-conf="AFC"] { display: none; }
+    .ps-div-wrap[data-conf-on] .ps-div-conf-title { display: none; }
+}
+.ps-conf-standings { margin-top: 16px; }
+.ps-conf-standings .ps-standings-grid { margin-top: 10px; }
 
 /* Power ranking FPI */
 .ps-rank-grid {
@@ -18641,9 +18683,10 @@ td.ps-div-odds.is-out { color: var(--text-muted); letter-spacing: 0.06em; font-s
 /* ═══ Leaderboard di lega (Players) — players-search.js ═══ */
 .ps-leaders-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 18px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px 28px;
 }
+@media (max-width: 760px) { .ps-leaders-grid { grid-template-columns: minmax(0, 1fr); } }
 .ps-leader-cat h4 { margin: 0 0 6px; }
 .ps-leader-row {
     display: flex; align-items: baseline; gap: 8px;

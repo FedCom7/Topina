@@ -1,7 +1,7 @@
 /**
  * Topina League — SPA Router & Init
  */
-import { initHome } from './sections/home.js?v=1127';
+import { initHome } from './sections/home.js?v=1128';
 import { initGameCenter } from './sections/game-center.js?v=878';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=806';
@@ -12,18 +12,18 @@ import { initManagerDna } from './sections/managerdna.js?v=84';
 import { initManagerDnaTeam } from './sections/managerdna-team.js?v=851';
 import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=854';
 import { initPlayerPage } from './sections/player-page.js?v=1101';
-import { initNflTeamPage } from './sections/nfl-team-page.js?v=1158';
+import { initNflTeamPage } from './sections/nfl-team-page.js?v=1159';
 import { initNflGames } from './sections/nfl-games.js?v=20';
 import { initNflTactics } from './sections/nfl-tactics.js?v=16';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
-import { initPlayersSearch } from './sections/players-search.js?v=1018';
+import { initPlayersSearch } from './sections/players-search.js?v=1019';
 import { initStats } from './sections/stats.js?v=955';
 import { initHistory } from './sections/history.js?v=789';
 import { initHonors } from './sections/honors.js?v=774';
 import { initAllPro } from './sections/allpro.js?v=787';
 import { initHallOfFame } from './sections/halloffame.js?v=801';
 import { initTeam } from './sections/team.js?v=878';
-import { initTeams } from './sections/teams.js?v=771';
+import { initTeams } from './sections/teams.js?v=772';
 import { initGame } from './sections/game.js?v=860';
 import { initAnalysis } from './sections/analysis.js?v=928';
 import { initLeaders } from './sections/leaders.js?v=167';
