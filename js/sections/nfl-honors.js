@@ -500,6 +500,15 @@ function applicaFiltro(sez) {
     const corpo = sez.querySelector('.nh-body');
     let visibili = 0;
     corpo.querySelectorAll('.nh-chip').forEach(c => c.classList.toggle('is-on', c.dataset.nhTeam === filtro));
+    // sul telefono le capsule scorrono di lato: quella scelta (anche da un
+    // link #nfl-honors/{SIGLA}) va portata in vista, senza muovere la pagina
+    const on = corpo.querySelector('.nh-chip.is-on');
+    if (on) {
+        const riga = on.parentElement;
+        if (riga.scrollWidth > riga.clientWidth && (on.offsetLeft < riga.scrollLeft || on.offsetLeft + on.offsetWidth > riga.scrollLeft + riga.clientWidth - 28)) {
+            riga.scrollTo({ left: on.offsetLeft - 12, behavior: 'smooth' });
+        }
+    }
     corpo.querySelectorAll('.nh-season').forEach(el => {
         const dentro = !filtro || el.dataset.nhTeams.split(' ').includes(filtro);
         el.hidden = !dentro;

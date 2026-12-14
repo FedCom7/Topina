@@ -34345,6 +34345,18 @@ a.nh-g:hover { border-color: var(--text-muted); }
     .nh-pb-conf--dx .nh-slot--out::after { left: auto; right: calc(var(--pb-gap) / -2); }
 }
 @media (max-width: 560px) {
+    /* i titoli su una riga sola che scorre di lato: a capo erano sei righe
+       di capsule prima della prima stagione. Il bordo destro sfuma per dire
+       che continua; il padding tiene dentro l'anello del fuoco */
+    .nh-chips {
+        position: relative; flex-wrap: nowrap; overflow-x: auto;
+        padding: 3px 28px 3px 3px; margin: -3px;
+        scrollbar-width: none; overscroll-behavior-x: contain;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    }
+    .nh-chips::-webkit-scrollbar { display: none; }
+    .nh-chip { flex: none; }
     /* sul telefono a tutto schermo */
     .nh-ov { padding: 0; }
     .nh-ov-box { width: 100%; height: 100%; border: 0; border-radius: 0; }
