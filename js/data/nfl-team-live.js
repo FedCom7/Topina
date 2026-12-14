@@ -196,6 +196,9 @@ async function powerIndexAll(season) {
             out[A] = {
                 fpi: p.fpi ?? null, rank: p.fpirank ?? null,
                 projW: p.projectedw ?? null, projL: p.projectedl ?? null, projT: p.projectedt ?? null,
+                // Probabilità (0-100) dalle 10.000 simulazioni FPI del calendario
+                // RIMANENTE, con i tiebreaker ufficiali: le usa il quadro playoff.
+                probPlayoffs: p.probmakeplayoffs ?? null, probDivision: p.probwindiv ?? null,
             };
         }
         return out;

@@ -7,7 +7,7 @@
  * confronto squadre della NFL reale (vedi loadLeaguePanel).
  */
 
-import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=647';
+import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=648';
 import { CURRENT_SEASON } from '../data.js?v=597';
 import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=624';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
@@ -1261,27 +1261,55 @@ const _winPct = (e) => {
     return g ? ((e.wins || 0) + (e.ties || 0) * 0.5) / g : 0;
 };
 
-function divisionRow(e) {
-    const seed = e.seed;
-    const winner = seed != null && seed <= 4;   // vincitrice di division: entra diretta
-    const wc = seed != null && seed >= 5 && seed <= 7;
-    const bye = seed === 1;                     // testa di serie: primo turno di riposo
-    const cls = ['ps-div-row', winner ? 'ps-div-row--winner' : '', wc ? 'ps-div-row--wc' : ''].filter(Boolean).join(' ');
+/**
+ * Probabilità di andare ai playoff accanto al record. Viene dalle simulazioni
+ * FPI di ESPN sul calendario RIMANENTE (tiebreaker ufficiali compresi); i
+ * verdetti già scritti (clinch / eliminazione) comandano sulla stima, così una
+ * squadra qualificata non legge mai "99%". Agli estremi non ancora decisi si
+ * scrive ">99%" / "<1%": arrotondare a 100 o 0 direbbe un verdetto che non c'è.
+ */
+function playoffOddsCell(e, odds) {
     const code = (e.clincher || '').trim();
-    const clinch = CLINCH_TITLE[code] ? `<span class="ps-div-clinch" title="${esc(CLINCH_TITLE[code])}">${esc(code)}</span>` : '';
+    const p = odds?.[e.abbr];
+    let txt, cls = '';
+    if (CLINCH_TITLE[code]) { txt = 'IN'; cls = 'is-in'; }
+    else if (code === 'e') { txt = 'OUT'; cls = 'is-out'; }
+    else if (p == null) txt = '—';
+    else if (p >= 99.5) { txt = '>99%'; cls = 'is-hi'; }
+    else if (p < 0.5) { txt = '<1%'; cls = 'is-lo'; }
+    else {
+        txt = `${Math.round(p)}%`;
+        cls = p >= 75 ? 'is-hi' : p < 25 ? 'is-lo' : 'is-mid';
+    }
+    const title = p != null ? `Playoff odds: ${p.toFixed(1)}% (ESPN FPI, remaining schedule)` : 'Playoff odds';
+    return `<td class="ps-div-odds ${cls}" title="${esc(title)}">${txt}</td>`;
+}
+
+function divisionRow(e, odds) {
+    const seed = e.seed;
+    const code = (e.clincher || '').trim();
+    const out = code === 'e';                   // eliminata: non c'è più seed che la riprenda
+    const winner = !out && seed != null && seed <= 4;   // vincitrice di division: entra diretta
+    const wc = !out && seed != null && seed >= 5 && seed <= 7;
+    const bye = seed === 1 && !out;             // testa di serie: primo turno di riposo
+    const cls = ['ps-div-row', winner ? 'ps-div-row--winner' : '', wc ? 'ps-div-row--wc' : '', out ? 'ps-div-row--out' : ''].filter(Boolean).join(' ');
+    const clinch = CLINCH_TITLE[code]
+        ? `<span class="ps-div-clinch" title="${esc(CLINCH_TITLE[code])}">${esc(code)}</span>`
+        : out ? '<span class="ps-div-clinch ps-div-clinch--out" title="Eliminated from playoff contention">e</span>' : '';
     return `
         <tr class="${cls}">
-            <td class="ps-div-seed">${seed != null && seed <= 7 ? seed : ''}</td>
+            <td class="ps-div-seed">${winner || wc ? seed : ''}</td>
             <td class="ps-div-team">
                 <a href="#nfl-team/${esc(e.abbr)}"><img src="${teamLogoUrl(e.abbr)}" alt="" onerror="this.style.display='none'"><b>${esc(e.abbr)}</b></a>
                 ${clinch}${bye ? '<span class="ps-div-bye" title="First-round bye">BYE</span>' : ''}
             </td>
             <td class="ps-div-rec">${e.wins ?? 0}-${e.losses ?? 0}${e.ties ? `-${e.ties}` : ''}</td>
+            ${odds ? playoffOddsCell(e, odds) : ''}
             <td class="ps-div-pct">${e.winPct != null ? String(e.winPct).replace(/^0/, '') : '—'}</td>
         </tr>`;
 }
 
-function divisionsBlock({ year, value }) {
+function divisionsBlock({ year, value }, odds = null) {
     const confs = value.map(conf => {
         const key = /american/i.test(conf.name || '') || conf.abbr === 'AFC' ? 'AFC' : 'NFC';
         // Le division non arrivano dall'endpoint: si ricavano dall'anagrafica statica.
@@ -1302,7 +1330,7 @@ function divisionsBlock({ year, value }) {
             <div class="ps-div-grid">${divs.map(d => `
                 <div class="ps-div">
                     <div class="ps-div-name">${esc(d.label)}</div>
-                    <table class="ps-div-table"><tbody>${d.teams.map(divisionRow).join('')}</tbody></table>
+                    <table class="ps-div-table"><tbody>${d.teams.map(t => divisionRow(t, odds)).join('')}</tbody></table>
                 </div>`).join('')}</div>
         </div>`;
 
@@ -1315,7 +1343,7 @@ function divisionsBlock({ year, value }) {
             <span><i class="ps-div-key ps-div-key--wc"></i>Wild card — best teams without a division (seeds 5-7)</span>
             <span><i class="ps-div-bye">BYE</i>Top seed: first-round bye</span>
         </div>
-        <p class="pm-note">Seeding as it stands today (ESPN, official tiebreakers). Clinch codes as on NFL.com: <b>x</b> clinched playoff · <b>y</b> clinched wild card · <b>z</b> clinched division · <b>*</b> clinched division and homefield advantage.</p>
+        <p class="pm-note">Seeding as it stands today (ESPN, official tiebreakers). Clinch codes as on NFL.com: <b>x</b> clinched playoff · <b>y</b> clinched wild card · <b>z</b> clinched division · <b>*</b> clinched division and homefield advantage · <b>e</b> eliminated.${odds ? ' The % next to the record is the chance of making the playoffs: ESPN FPI simulates the rest of the schedule 10,000 times, weighting every remaining game by team strength and applying the official tiebreakers. <b>IN</b> / <b>OUT</b> = already decided.' : ''}</p>
     </section>`;
 }
 
@@ -1369,7 +1397,12 @@ async function loadLeaguePanel(container, divisions, year, isCurrent = () => tru
             </div>
         </div>`;
 
-    if (divisions) divisions.innerHTML = standings ? divisionsBlock(standings) : '';
+    // Probabilità playoff FPI, solo finché la corsa è aperta: a stagione chiusa
+    // sarebbero tutte 0 o 100 e la colonna ripeterebbe i codici di clinch.
+    const odds = {};
+    for (const r of rankings?.value || []) if (r.abbr != null && r.probPlayoffs != null) odds[canonAbbr(r.abbr)] = r.probPlayoffs;
+    const raceOpen = Object.values(odds).some(p => p > 0.5 && p < 99.5);
+    if (divisions) divisions.innerHTML = standings ? divisionsBlock(standings, raceOpen ? odds : null) : '';
     const standingsHtml = standings ? `
         <section class="pm-block pp-block">
             <span class="mc-kicker">NFL Standings · ${standings.year}</span>

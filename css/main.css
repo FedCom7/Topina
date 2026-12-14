@@ -18506,6 +18506,29 @@ td.ps-div-seed {
 .ps-div-row--wc td:first-child { box-shadow: inset 3px 0 0 var(--accent-amber); }
 .ps-div-row--wc td { background: rgba(245, 158, 11, 0.07); }
 .ps-div-row:not(.ps-div-row--winner):not(.ps-div-row--wc) .ps-div-team b { color: var(--text-secondary); }
+/* Eliminate (codice "e"): spente, come su NFL.com */
+.ps-div-row--out .ps-div-team img { opacity: 0.45; }
+.ps-div-row--out .ps-div-team b,
+.ps-div-row--out .ps-div-rec { color: var(--text-muted); }
+.ps-div-clinch.ps-div-clinch--out { color: var(--text-muted); font-weight: 600; }
+
+/* Probabilità playoff (FPI) accanto al record */
+td.ps-div-odds {
+    width: 38px;
+    padding-left: 6px;
+    text-align: right;
+    font-size: 0.68rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--text-secondary);
+    cursor: help;
+}
+td.ps-div-odds.is-hi { color: var(--accent-green); }
+td.ps-div-odds.is-mid { color: var(--accent-amber); }
+td.ps-div-odds.is-lo { color: var(--text-muted); font-weight: 600; }
+td.ps-div-odds.is-in { color: var(--accent-green); letter-spacing: 0.06em; font-size: 0.6rem; }
+td.ps-div-odds.is-out { color: var(--text-muted); letter-spacing: 0.06em; font-size: 0.6rem; font-weight: 600; }
 
 .ps-div-clinch {
     font-family: var(--font-display);
