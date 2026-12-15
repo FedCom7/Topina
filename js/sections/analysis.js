@@ -8,7 +8,7 @@
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=597';
-import { TEAMS } from './team.js?v=878';
+import { TEAMS } from './team.js?v=883';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
@@ -19,6 +19,7 @@ import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=675
 import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=3';
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=2';
+import { montaStoria } from '../ui/analysis-story.js?v=6';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
@@ -765,6 +766,7 @@ async function render(model) {
 
     if (currentTeam === 'all') {
         wrap.innerHTML = renderLeagueView(model);
+        montaStoria(wrap.querySelector('#an-story'), model);
         bindCharts(wrap);
         bindLeaderControls(wrap, model);
         bindRoleDistControls(wrap, model);
@@ -3140,19 +3142,19 @@ function buildMarginDotPlot(teamMarginStats) {
         const jitH = MDP.lane * 0.6;
         const dotsFor = (values, sign, color) => values.map(m => {
             const dy = cy + (rnd() - 0.5) * jitH;
-            return `<circle cx="${x(sign * m).toFixed(1)}" cy="${dy.toFixed(1)}" r="2" fill="${color}" opacity="0.4"/>`;
+            return `<circle cx="${x(sign * m).toFixed(1)}" cy="${dy.toFixed(1)}" r="2.6" fill="${color}" opacity="0.6"/>`;
         }).join('');
         const bandFor = (stat, sign, color) => {
             if (!stat.n) return '';
             const lo = sign > 0 ? Math.max(stat.mean - stat.std, 0) : -(stat.mean + stat.std);
             const hi = sign > 0 ? (stat.mean + stat.std) : -Math.max(stat.mean - stat.std, 0);
-            return `<rect x="${x(lo).toFixed(1)}" y="${(cy - jitH / 2).toFixed(1)}" width="${(x(hi) - x(lo)).toFixed(1)}" height="${jitH.toFixed(1)}" fill="${color}" opacity="0.12" rx="3"/>`;
+            return `<rect x="${x(lo).toFixed(1)}" y="${(cy - jitH / 2).toFixed(1)}" width="${(x(hi) - x(lo)).toFixed(1)}" height="${jitH.toFixed(1)}" fill="${color}" opacity="0.16" rx="${(jitH / 2).toFixed(1)}"/>`;
         };
         const meanMarkFor = (stat, sign, color) => {
             if (!stat.n) return '';
             const mx = x(sign * stat.mean);
             return `
-            <line x1="${mx.toFixed(1)}" y1="${(cy - jitH / 2 - 3).toFixed(1)}" x2="${mx.toFixed(1)}" y2="${(cy + jitH / 2 + 3).toFixed(1)}" stroke="${color}" stroke-width="2.5"/>
+            <line x1="${mx.toFixed(1)}" y1="${(cy - jitH / 2 - 3).toFixed(1)}" x2="${mx.toFixed(1)}" y2="${(cy + jitH / 2 + 3).toFixed(1)}" stroke="${color}" stroke-width="3" stroke-linecap="round"/>
             <text x="${mx.toFixed(1)}" y="${(cy - jitH / 2 - 6).toFixed(1)}" class="an-tick" text-anchor="middle" style="fill:${color};font-weight:700">${fmt1n(stat.mean)}</text>`;
         };
         const winColor = '#22c55e', lossColor = '#B8433A';
@@ -3252,12 +3254,12 @@ function buildDotDistribution(dati, ordine, colori, etichetta, margineSx) {
         const jitH = RDP.lane * 0.62;
         const band = `<rect x="${x(Math.max(mean - std, 0)).toFixed(1)}" y="${(cy - jitH / 2).toFixed(1)}"
             width="${(x(mean + std) - x(Math.max(mean - std, 0))).toFixed(1)}" height="${jitH.toFixed(1)}"
-            fill="${color}" opacity="0.12" rx="3"/>`;
+            fill="${color}" opacity="0.16" rx="${(jitH / 2).toFixed(1)}"/>`;
         const dots = pts.map(p => {
             const dy = cy + (rnd() - 0.5) * jitH;
-            return `<circle cx="${x(p).toFixed(1)}" cy="${dy.toFixed(1)}" r="2" fill="${color}" opacity="0.35"/>`;
+            return `<circle cx="${x(p).toFixed(1)}" cy="${dy.toFixed(1)}" r="2.6" fill="${color}" opacity="0.55"/>`;
         }).join('');
-        const meanLine = `<line x1="${x(mean).toFixed(1)}" y1="${(cy - jitH / 2 - 3).toFixed(1)}" x2="${x(mean).toFixed(1)}" y2="${(cy + jitH / 2 + 3).toFixed(1)}" stroke="${color}" stroke-width="2.5"/>`;
+        const meanLine = `<line x1="${x(mean).toFixed(1)}" y1="${(cy - jitH / 2 - 3).toFixed(1)}" x2="${x(mean).toFixed(1)}" y2="${(cy + jitH / 2 + 3).toFixed(1)}" stroke="${color}" stroke-width="3" stroke-linecap="round"/>`;
         const meanLabel = `<text x="${x(mean).toFixed(1)}" y="${(cy - jitH / 2 - 6).toFixed(1)}" class="an-tick" text-anchor="middle" style="fill:${color};font-weight:700">${fmt1n(mean)}</text>`;
         const roleLabel = `<text x="${RDP.l - 10}" y="${(cy + 4).toFixed(1)}" class="st-role-label" text-anchor="end">${etichetta(role)}</text>`;
         return `${band}${dots}${meanLine}${meanLabel}${roleLabel}`;
@@ -3957,7 +3959,13 @@ function renderLeagueView(model) {
     const rk = leagueRankings(model);
     const topFlop = topFlopPerformances(model, 5);
 
-    return `
+    // In cima la stagione raccontata (js/ui/analysis-story.js), poi i grafici
+    // di sempre. La storia la monta render() appena il contenitore e' nel
+    // documento: i suoi grafici si misurano sulla larghezza vera.
+    return `<div class="an-league">
+    <div id="an-story" class="ls"></div>
+
+    <h2 class="an-league-part">The details</h2>
     <div class="stats-summary an-kpi">
         <div class="summary-stat">
             <div class="summary-stat-value">${fmt(totalPts)}</div>
@@ -4039,7 +4047,8 @@ function renderLeagueView(model) {
     ${buildPickupsCompareTable(model)}
     <p class="an-footnote">In-season pickups sorted by points scored (best first), not by position.</p>
 
-    ${projectionsLeagueHTML(model)}`;
+    ${projectionsLeagueHTML(model)}
+    </div>`;
 }
 
 /* ============================================================
@@ -4712,6 +4721,36 @@ function rankingBlockPerf(title, rows, variante = 'top') {
 
 const LC = { w: 800, h: 300, l: 44, r: 120, t: 16, b: 30 };
 
+/**
+ * Curva monotona (Fritsch-Carlson) per i punti dati: passa per ogni punto e
+ * non sbanda mai oltre i valori veri, quindi una linea che resta piatta resta
+ * piatta. Una spezzata con gli angoli si legge peggio a colpo d'occhio, una
+ * curva qualsiasi inventerebbe picchi che non ci sono.
+ */
+function curvaMonotona(pts) {
+    const n = pts.length;
+    if (n < 2) return n ? `M${pts[0][0]},${pts[0][1]}` : '';
+    const dx = [], m = [], t = [];
+    for (let i = 0; i < n - 1; i++) {
+        dx[i] = pts[i + 1][0] - pts[i][0];
+        m[i] = dx[i] ? (pts[i + 1][1] - pts[i][1]) / dx[i] : 0;
+    }
+    t[0] = m[0]; t[n - 1] = m[n - 2];
+    for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+    for (let i = 0; i < n - 1; i++) {
+        if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+        const a = t[i] / m[i], b = t[i + 1] / m[i], h = a * a + b * b;
+        if (h > 9) { const k = 3 / Math.sqrt(h); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; }
+    }
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n - 1; i++) {
+        const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], h = dx[i] / 3;
+        d += ` C${(x0 + h).toFixed(1)},${(y0 + t[i] * h).toFixed(1)} ${(x1 - h).toFixed(1)},${(y1 - t[i + 1] * h).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+    }
+    return d;
+}
+let idSfumatura = 0;
+
 function niceTicks(min, max, count = 4) {
     const span = max - min || 1;
     const step = Math.pow(10, Math.floor(Math.log10(span / count)));
@@ -4738,8 +4777,10 @@ function buildLineChart(series, opts = {}) {
     const x = wk => LC.l + (weeks.length > 1 ? (weeks.indexOf(wk) / (weeks.length - 1)) * plotW : plotW / 2);
     const y = v => LC.t + (1 - (v - yMin) / (yMax - yMin || 1)) * plotH;
 
+    // Lo zero, quando c'e', e' la riga che conta (sopra/sotto media, in
+    // vantaggio/in svantaggio): piu' marcata delle altre.
     const grid = ticks.map(v => `
-        <line x1="${LC.l}" y1="${y(v)}" x2="${LC.l + plotW}" y2="${y(v)}" class="an-gridline"/>
+        <line x1="${LC.l}" y1="${y(v)}" x2="${LC.l + plotW}" y2="${y(v)}" class="${v === 0 && yMin < 0 ? 'an-zeroline' : 'an-gridline'}"/>
         <text x="${LC.l - 8}" y="${y(v) + 3}" class="an-tick" text-anchor="end">${yFmt(v)}</text>`).join('');
 
     // Tutte le settimane sull'asse, sempre: saltarne una su due costringeva a
@@ -4760,15 +4801,30 @@ function buildLineChart(series, opts = {}) {
         if (ends[i].labelY - ends[i - 1].labelY < MIN_GAP) ends[i].labelY = ends[i - 1].labelY + MIN_GAP;
     }
 
-    const lines = series.map(s => {
-        const pts = s.values.map(v => `${x(v.wk).toFixed(1)},${y(v.score).toFixed(1)}`).join(' ');
-        return `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    // Sotto ogni linea una velatura del suo colore che sfuma verso la base
+    // (lo zero se c'e', se no il fondo del grafico): da' corpo alla linea
+    // senza coprire le altre.
+    const base = y(yMin < 0 && yMax > 0 ? 0 : yMin);
+    const pref = `an-lc${++idSfumatura}`;
+    const defs = series.map((s, i) => `
+        <linearGradient id="${pref}-${i}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="${s.color}" stop-opacity="${series.length > 2 ? 0.07 : 0.18}"/>
+            <stop offset="1" stop-color="${s.color}" stop-opacity="0"/>
+        </linearGradient>`).join('');
+    const lines = series.map((s, i) => {
+        const pts = s.values.map(v => [x(v.wk), y(v.score)]);
+        const d = curvaMonotona(pts);
+        const area = pts.length > 1
+            ? `<path d="${d} L${pts[pts.length - 1][0].toFixed(1)},${base.toFixed(1)} L${pts[0][0].toFixed(1)},${base.toFixed(1)} Z" fill="url(#${pref}-${i})" class="an-area"/>`
+            : '';
+        return `${area}<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" class="an-line"/>`;
     }).join('');
 
     const endDots = ends.map(({ s, lx, ly, labelY }) => `
         ${Math.abs(labelY - ly) > 2 ? `<line x1="${lx + 5}" y1="${ly}" x2="${lx + 12}" y2="${labelY}" class="an-leader"/>` : ''}
-        <circle cx="${lx}" cy="${ly}" r="4.5" fill="${s.color}" stroke="#000" stroke-width="2"/>
-        <text x="${lx + 14}" y="${labelY + 3.5}" class="an-endlabel">${s.name}</text>`).join('');
+        <circle cx="${lx}" cy="${ly}" r="9" fill="${s.color}" opacity="0.18"/>
+        <circle cx="${lx}" cy="${ly}" r="4.5" fill="${s.color}" stroke="var(--bg-primary)" stroke-width="2"/>
+        <text x="${lx + 14}" y="${labelY + 3.5}" class="an-endlabel" style="fill:${s.color}">${s.name}</text>`).join('');
 
     // Dati per il crosshair, serializzati sull'svg
     const data = { weeks, series: series.map(s => ({ name: s.name, color: s.color, values: s.values })) };
@@ -4776,6 +4832,7 @@ function buildLineChart(series, opts = {}) {
 
     return `
     <svg viewBox="0 0 ${LC.w} ${LC.h}" class="an-svg" data-chart="line" data-series='${dataAttr}'>
+        <defs>${defs}</defs>
         ${grid}${xTicks}${lines}${endDots}
         <line class="an-crosshair" x1="0" y1="${LC.t}" x2="0" y2="${LC.t + plotH}" visibility="hidden"/>
         <rect class="an-hit" x="${LC.l}" y="${LC.t}" width="${plotW}" height="${plotH}" fill="transparent"/>
@@ -4800,7 +4857,7 @@ function buildRoleChart(teams) {
     const plotW = BC.w - BC.l - BC.r;
     const plotH = BC.h - BC.t - BC.b;
     const groupW = plotW / ROLES.length;
-    const barW = Math.min(24, (groupW - 24) / teams.length - 2);
+    const barW = Math.min(30, (groupW - 20) / teams.length - 3);
     const y = v => BC.t + (1 - v / yMax) * plotH;
 
     const grid = ticks.map(v => `
@@ -4809,19 +4866,26 @@ function buildRoleChart(teams) {
 
     const bars = ROLES.map((role, ri) => {
         const groupX = BC.l + ri * groupW;
-        const totalBars = teams.length * barW + (teams.length - 1) * 2;
+        const totalBars = teams.length * barW + (teams.length - 1) * 3;
         const start = groupX + (groupW - totalBars) / 2;
-        return teams.map((t, ti) => {
+        // una fascia ogni due ruoli: il gruppo si legge come un blocco solo
+        const fascia = ri % 2 ? '' : `<rect x="${groupX + 4}" y="${BC.t}" width="${groupW - 8}" height="${plotH}" rx="10" class="an-band"/>`;
+        const top = Math.max(...teams.map(t => t.byRole[role] || 0));
+        return fascia + teams.map((t, ti) => {
             const val = t.byRole[role] || 0;
-            const bx = start + ti * (barW + 2);
+            const bx = start + ti * (barW + 3);
             const by = y(val);
-            return `<path d="${barPath(bx, by, barW, BC.t + plotH - by, 4)}" fill="${t.color}" class="an-bar"
-                data-team="${t.name}" data-role="${role}" data-val="${val.toFixed(1)}"/>`;
+            // il valore sopra la barra solo per la migliore del ruolo: tutti e
+            // ventiquattro farebbero un muro di numeri
+            const etich = val === top && val > 0
+                ? `<text x="${bx + barW / 2}" y="${by - 6}" class="an-tick an-bar-val" text-anchor="middle" style="fill:${t.color}">${fmt(val)}</text>` : '';
+            return `<path d="${barPath(bx, by, barW, BC.t + plotH - by, 5)}" fill="${t.color}" class="an-bar"
+                data-team="${t.name}" data-role="${role}" data-val="${val.toFixed(1)}"/>${etich}`;
         }).join('');
     }).join('');
 
     const xLabels = ROLES.map((role, ri) =>
-        `<text x="${BC.l + ri * groupW + groupW / 2}" y="${BC.h - 8}" class="an-tick" text-anchor="middle">${role}</text>`).join('');
+        `<text x="${BC.l + ri * groupW + groupW / 2}" y="${BC.h - 8}" class="an-tick an-tick--cat" text-anchor="middle">${role}</text>`).join('');
 
     return `
     <svg viewBox="0 0 ${BC.w} ${BC.h}" class="an-svg" data-chart="bars">

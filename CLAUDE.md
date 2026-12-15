@@ -1171,6 +1171,25 @@ escono (`tabsDi`).
    gli altri `<title>` degli SVG di Analysis vengono assorbiti da soli e
    mostrati nella stessa card: non serve toccare i grafici vecchi.
 
+### Analysis · League — prima la stagione raccontata, poi i dettagli
+
+In cima alla vista League c'e' `js/ui/analysis-story.js` (montato da
+`render()` in `#an-story`): ogni blocco e' una DOMANDA (titolo piccolo), una
+RISPOSTA calcolata dai dati (la frase grande, coi nomi nel colore della
+squadra) e il grafico che la dimostra — tabellone squadre x giornate, bump
+della classifica, punti fatti/subiti a quadranti, vittorie attese contro vere,
+ridgeline dei punteggi, mekko per ruolo, forma recente, panchina giornata per
+giornata, tabellone del draft col senno di poi. Sotto, dal titolo "The
+details", restano tutti i grafici di prima (deciso con l'utente: tenerli).
+
+1. **I grafici si misurano sulla larghezza vera** del contenitore e si rifanno
+   al ridimensionamento: a viewBox fisso sul telefono le scritte venivano da
+   cinque pixel.
+2. **`KEYS` viene da `TEAM_PALETTE`, non da `TEAMS`**: team.js arriva in un
+   giro di import circolare e al caricamento del modulo non e' pronto
+   ("Cannot access 'TEAMS' before initialization").
+3. Il banco e' `preview-analysis.html`, locale e nel .gitignore.
+
 ### Depth Charts (#depth, sotto Players) — titolari, quote, infortuni
 
 `js/data/depth-usage.js` (conti puri) + `js/sections/depth-charts.js`. Una card
