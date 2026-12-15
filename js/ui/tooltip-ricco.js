@@ -10,7 +10,8 @@
  *    browser;
  *  - chi vuole di piu' mette `data-tt` (vedi `ttAttr`) con una struttura:
  *    occhiello, titolo, giocatori con la foto, un numero grande, righe
- *    etichetta/valore. `tono` ('good' | 'bad') colora un valore.
+ *    etichetta/valore, `linee` di testo semplice. `tono` ('good' | 'bad')
+ *    colora un valore.
  *
  * Un solo elemento per pagina, appeso al body e in `position: fixed`, cosi'
  * nessun `overflow: hidden` dei contenitori lo taglia. Delegato: si aggancia
@@ -91,6 +92,7 @@ function contenuto(el, immagine) {
     ${d.grande ? `<div class="tt-big${d.grande.tono ? ` tt-${d.grande.tono}` : ''}">${esc(d.grande.valore)}<small>${esc(d.grande.etichetta || '')}</small></div>` : ''}
     ${d.giocatori?.length ? `<div class="tt-pls">${d.giocatori.map(p => giocatore(p, immagine)).join('')}</div>` : ''}
     ${d.righe?.length ? `<div class="tt-rows">${d.righe.map(riga).join('')}</div>` : ''}
+    ${d.linee?.length ? `<div class="tt-lines">${d.linee.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
     ${d.piede ? `<div class="tt-foot">${esc(d.piede)}</div>` : ''}`;
 }
 

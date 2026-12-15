@@ -1181,6 +1181,17 @@ della classifica, punti fatti/subiti a quadranti, vittorie attese contro vere,
 ridgeline dei punteggi, mekko per ruolo, forma recente, panchina giornata per
 giornata, tabellone del draft col senno di poi. Sotto, dal titolo "The
 details", restano tutti i grafici di prima (deciso con l'utente: tenerli).
+Ordine chiesto dall'utente (2026-12-15): i numeri di stagione e i grafici di
+sempre fino a "Margin" stanno SOPRA la storia; sotto la storia, "The details"
+riparte da "How the season is going".
+
+**Il riquadro al passaggio e' uno solo per tutto Analysis**
+(`js/ui/tooltip-ricco.js`, `data-tt` in JSON). La storia scrive i suoi testi
+in mini-HTML e `tt()` li traduce in quella struttura (occhiello, titolo,
+`linee`, pallino della squadra). Non va reintrodotto un riquadro a parte che
+legga `data-tt`: i due si contendevano l'attributo, e sopra il testo
+compariva una card scura vuota. Anche `.an-chart-tooltip` (le curve) ha la
+stessa pelle.
 
 1. **I grafici si misurano sulla larghezza vera** del contenitore e si rifanno
    al ridimensionamento: a viewBox fisso sul telefono le scritte venivano da
@@ -1189,6 +1200,31 @@ details", restano tutti i grafici di prima (deciso con l'utente: tenerli).
    giro di import circolare e al caricamento del modulo non e' pronto
    ("Cannot access 'TEAMS' before initialization").
 3. Il banco e' `preview-analysis.html`, locale e nel .gitignore.
+4. **La vista squadra ha la stessa voce** (`montaStoriaSquadra`, in cima alla
+   tab Trends): ogni giornata come scarto finale, posto in classifica (bump con
+   le altre tre spente), contro ogni rivale, treemap dei titolari, chi ha tenuto
+   un posto (giocatori x giornate, oltre i primi 16 dietro "Show more"), draft o
+   mercato giornata per giornata. Sotto, dal titolo "The details", i blocchi di
+   sempre con la loro risposta (`risposteSquadra` in analysis.js, agganciata da
+   `aggiungiRisposte` come in League). Il contenitore `.an-tv` porta lo stile
+   dei titoli e delle note di `.an-league` su tutte le tab della squadra.
+
+### All-Time Stats · Trends — la stessa voce di Analysis
+
+I grafici di `#stats` (`renderCharts` in `stats.js`) stanno in `#charts-block`
+con la classe `.an-tv`: titolo piccolo, risposta calcolata in grande
+(`titoloRisposta`), note dritte. Tre cose:
+
+1. **La stagione in corso si dichiara** (`stagioneAperta`: meno giornate del
+   Super Bowl della sua configurazione). Nei grafici per stagione il suo tratto
+   e' tratteggiato e il punto vuoto, l'anno porta "so far" ("*" sul telefono):
+   senza, ogni linea crollava nell'ultimo anno. I record nelle risposte
+   (`piccoSerie`) guardano solo le stagioni chiuse, tranne la panchina, che
+   lo dice.
+2. **Sul telefono la tela e' piu' stretta** (`STRETTO`, 460 invece di 800):
+   scalati da 800 a 360px le scritte venivano da cinque pixel. Si decide al
+   caricamento del modulo, e i nomi lunghi si accorciano (`nomeCorto`).
+3. Le curve sono `curvaMonotona`, esportata da analysis.js: una copia sola.
 
 ### Depth Charts (#depth, sotto Players) — titolari, quote, infortuni
 

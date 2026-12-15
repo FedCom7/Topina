@@ -36261,21 +36261,12 @@ html.natale .tl-hat { display: inline; }
 .ls-db-c small { font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; display: flex; gap: 6px; }
 .ls-db-c small .pos { font-weight: 700; }
 .ls-db-c small .v { margin-left: auto; font-weight: 700; color: var(--text-primary); }
-/* ---------- Tooltip ---------- */
-    .ls-tt {
-        position: fixed; pointer-events: none; z-index: 50; padding: 8px 11px; border-radius: 10px;
-        background: color-mix(in srgb, var(--bg-primary) 92%, var(--text-primary)); border: 1px solid var(--border-card);
-        font-size: 12.5px; line-height: 1.45; color: var(--text-primary); max-width: 260px;
-        box-shadow: 0 10px 30px rgba(0,0,0,.35); opacity: 0; transition: opacity .12s;
-    }
-.ls-tt.on { opacity: 1; }
-.ls-tt b { font-weight: 700; }
 .ls-hit { cursor: default; }
 :root[data-theme="light"] .ls-sg-team { background: var(--bg-primary); }
 
 /* I blocchi di League sotto la storia parlano con la stessa voce: titoli in
    chiaro e senza maiuscolo, niente etichette rosse. */
-.an-league .an-sub-title {
+:is(.an-league, .an-tv) .an-sub-title {
     font: 700 clamp(19px, 2.2vw, 24px)/1.25 var(--font-display);
     text-transform: none;
     letter-spacing: -0.015em;
@@ -36310,19 +36301,206 @@ html.natale .tl-hat { display: inline; }
     padding-top: 40px;
     border-top: 1px solid var(--border-subtle);
 }
-.an-league .an-season-title {
+:is(.an-league, .an-tv) .an-season-title {
     font: 700 clamp(19px, 2.2vw, 24px)/1.25 var(--font-display);
     letter-spacing: -0.015em;
 }
-.an-league .an-kpi .summary-stat-value {
+:is(.an-league, .an-tv) .an-kpi .summary-stat-value {
     font-family: 'Archivo Black', var(--font-display);
     font-weight: 400;
     letter-spacing: -0.01em;
 }
-.an-league .an-chart-legend { justify-content: flex-start; }
-.an-league .an-season-sub {
+:is(.an-league, .an-tv) .an-chart-legend { justify-content: flex-start; }
+:is(.an-league, .an-tv) .an-season-sub {
     text-transform: none;
     letter-spacing: -0.01em;
     font: 700 16px/1.3 var(--font-display);
     color: var(--text-primary);
+}
+
+/* ── Analysis · League, "The details" nella voce della storia ─────────
+   Il titolo di sempre scende a etichetta e sotto, in grande, la risposta
+   calcolata (aggiungiRisposte in analysis.js). Note sotto i grafici in
+   chiaro e non in corsivo, carte senza riquadro, etichette senza maiuscolo. */
+:is(.an-league, .an-tv) .an-sub-title.an-sub-title--q {
+    font: 600 14px/1.3 var(--font-body);
+    letter-spacing: 0;
+    color: var(--text-muted);
+    margin: 72px 0 6px;
+}
+:is(.an-league, .an-tv) .an-lead {
+    font: 700 clamp(19px, 2.2vw, 24px)/1.25 var(--font-display);
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+    margin: 0 0 22px;
+    max-width: 34ch;
+    text-wrap: balance;
+}
+.an-lead-tm { color: var(--tm); }
+:is(.an-league, .an-tv) .an-footnote,
+:is(.an-league, .an-tv) .an-season-note {
+    font-style: normal;
+    font-size: 12.5px;
+    line-height: 1.55;
+    max-width: 68ch;
+}
+:is(.an-league, .an-tv) .an-rankings .st-leader-panel,
+:is(.an-league, .an-tv) .an-leader-grid .st-leader-panel {
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--border-card);
+    border-radius: 0;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+}
+:is(.an-league, .an-tv) .st-leader-panel-title {
+    text-transform: none;
+    letter-spacing: -0.01em;
+    font: 700 16px/1.3 var(--font-display);
+    color: var(--text-primary);
+}
+:is(.an-league, .an-tv) .an-season-block { border-top: 0; }
+
+/* Storia di League: scontri diretti, partite tirate, treemap, sankey */
+.ls-h2h { display: grid; gap: 4px; align-items: center; }
+.ls-h2h-col { display: grid; place-items: center; padding-bottom: 4px; }
+.ls-h2h-col img, .ls-h2h-row img { width: 24px; height: 24px; object-fit: contain; }
+.ls-h2h-row { display: flex; align-items: center; gap: 8px; font: 700 13px var(--font-display); padding-right: 6px; min-width: 0; }
+.ls-h2h-c {
+    border-radius: 10px; min-height: 58px; display: grid; place-content: center; text-align: center;
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent); font-variant-numeric: tabular-nums;
+}
+.ls-h2h-c b { font: 400 17px 'Archivo Black', var(--font-display); }
+.ls-h2h-c small { font-size: 11px; color: var(--text-secondary); }
+.ls-h2h-c--self { background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--text-primary) 6%, transparent) 6px 7px); }
+.ls-tirata { fill: color-mix(in srgb, var(--accent-amber) 10%, transparent); }
+.ls-tm { display: grid; gap: 28px 24px; }
+.ls-flow { fill-opacity: .38; transition: fill-opacity .15s; }
+.ls-flow:hover { fill-opacity: .75; }
+
+/* ── Analysis · vista squadra nella voce della storia (2026-12-15) ─────
+   La tab Trends apre con la stagione della squadra raccontata
+   (montaStoriaSquadra in js/ui/analysis-story.js). */
+.an-tv #an-tstory { margin-top: 36px; }
+.an-tv .ls-hero .ls-hero-t { font-size: clamp(28px, 4.4vw, 50px); max-width: 20ch; }
+/* chi ha tenuto la rosa: righe giocatori x giornate */
+.ls-rt { display: grid; gap: 3px; min-width: 760px; align-items: center; grid-template-columns: minmax(150px, 1.6fr) repeat(var(--n, 14), minmax(26px, 1fr)) 56px; }
+.ls-rt-n { display: flex; flex-direction: column; min-width: 0; padding-right: 10px; position: sticky; left: 0; background: var(--bg-primary); z-index: 1; }
+.ls-rt-n b { font: 600 12.5px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-rt-n small { font-size: 10.5px; color: var(--text-muted); display: flex; gap: 6px; }
+.ls-rt-n small span { font-weight: 700; }
+.ls-rt-c { height: 26px; border-radius: 6px; display: grid; place-items: center; font: 600 11px var(--font-body); font-variant-numeric: tabular-nums; }
+.ls-rt-c--s { background: color-mix(in srgb, var(--c) var(--a), transparent); color: var(--ink, var(--text-primary)); }
+.ls-rt-c--b i { width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text-primary) 35%, transparent); }
+.ls-rt-v { font: 400 14px 'Archivo Black', var(--font-display); text-align: right; font-variant-numeric: tabular-nums; }
+.ls-rt-tot { text-align: right; }
+.ls-rt-row { display: contents; }
+.ls-rt-wrap:not(.ls-rt--tutti) .ls-rt-x { display: none; }
+.ls-more {
+    margin-top: 12px; position: sticky; left: 0;
+    font: 600 13px var(--font-body); color: var(--text-primary);
+    background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+    border: 1px solid var(--border-card); border-radius: 999px; padding: 7px 16px; cursor: pointer;
+}
+.ls-more:hover { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+.ls-more:focus-visible { outline: 2px solid var(--team-bright, var(--accent-red)); outline-offset: 2px; }
+@media (max-width: 600px) {
+    .ls-rt { min-width: 640px; grid-template-columns: 118px repeat(var(--n, 14), minmax(22px, 1fr)) 44px; }
+    .ls-rt-n b { font-size: 11.5px; }
+    .ls-rt-c { height: 22px; font-size: 10px; }
+}
+/* contro ogni rivale */
+.ls-rv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .ls-rv { grid-template-columns: 1fr; } }
+.ls-rv-c { padding: 18px 18px 16px; border-radius: 14px; background: color-mix(in srgb, var(--c) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent); display: flex; flex-direction: column; gap: 10px; }
+.ls-rv-t { display: flex; align-items: center; gap: 10px; font: 700 14px var(--font-display); }
+.ls-rv-t img { width: 28px; height: 28px; object-fit: contain; }
+.ls-rv-rec { font: 400 40px/1 'Archivo Black', var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ls-rv-g { display: flex; flex-wrap: wrap; gap: 6px; }
+.ls-rv-g span { font: 700 12px var(--font-body); font-variant-numeric: tabular-nums; padding: 3px 8px; border-radius: 999px; }
+.ls-rv-g span.w { background: color-mix(in srgb, #22c55e 22%, transparent); color: var(--text-primary); }
+.ls-rv-g span.l { background: color-mix(in srgb, #ef4444 18%, transparent); color: var(--text-primary); }
+.ls-rv-g em { font-size: 12px; color: var(--text-muted); font-style: normal; }
+.ls-rv-c small { font-size: 12px; color: var(--text-muted); }
+/* il primo titolo di una tab non ha bisogno dello stacco fra un blocco e l'altro */
+.an-tv .an-view > .an-sub-title:first-child,
+.an-tv .an-view > :first-child > .an-sub-title:first-child { margin-top: 28px; }
+/* la storia di League sotto i grafici di sempre: uno stacco come fra due parti */
+.an-league .an-story-sotto { margin-top: 72px; padding-top: 48px; border-top: 1px solid var(--border-subtle); }
+
+/* ── Riquadro al passaggio, uguale per tutto Analysis (2026-12-15) ─────
+   Una card sola (js/ui/tooltip-ricco.js) per la storia e i grafici di
+   sempre; il riquadro delle curve (.an-chart-tooltip) ha la stessa pelle.
+   Occhiello in chiaro col pallino della squadra, titolo in grande, righe
+   di dettaglio. Niente maiuscolo. */
+.tt-card,
+#analysis .an-chart-tooltip {
+    background: color-mix(in srgb, var(--surface-card) 92%, transparent);
+    border: 1px solid color-mix(in srgb, var(--text-primary) 12%, transparent);
+    border-radius: 14px;
+    padding: 12px 14px 11px;
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--text-primary) 6%, transparent) inset,
+                0 18px 44px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.25);
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+:root[data-theme="light"] .tt-card,
+:root[data-theme="light"] #analysis .an-chart-tooltip {
+    background: color-mix(in srgb, var(--surface-card) 96%, transparent);
+    box-shadow: 0 18px 40px rgba(20, 18, 14, 0.16), 0 3px 10px rgba(20, 18, 14, 0.08);
+}
+.tt-card { min-width: 170px; max-width: 280px; }
+.tt-card .tt-eyebrow,
+#analysis .an-tt-title {
+    font: 600 11.5px/1.3 var(--font-body);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-muted);
+    margin-bottom: 3px;
+}
+.tt-card .tt-eyebrow i {
+    width: 9px; height: 9px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
+.tt-card .tt-title {
+    font: 700 15px/1.25 var(--font-display);
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+}
+.tt-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 7px; font-variant-numeric: tabular-nums; }
+.tt-lines > div:first-child { color: var(--text-primary); font-weight: 600; font-size: 13px; }
+.tt-card .tt-foot { font-size: 12px; }
+#analysis .an-tt-row b { font-weight: 700; }
+
+/* ── All-Time Stats · Trends nella voce di Analysis (2026-12-15) ───────
+   `#charts-block` porta `.an-tv`: titoli in chiaro con la risposta sotto,
+   note dritte. Le tre parti (Team / Player / Draft Trends) come le parti
+   di Analysis; "so far" accanto alla stagione ancora in corso. */
+.st-part {
+    font: 800 clamp(24px, 3vw, 34px)/1.05 var(--font-display);
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+    margin: 64px 0 8px;
+    padding-top: 36px;
+    border-top: 1px solid var(--border-subtle);
+}
+#charts-block .st-part--prima { border-top: 0; padding-top: 0; margin-top: 12px; }
+#charts-block .st-part + .st-block-desc { margin-top: 10px; }
+#charts-block .st-block-desc { color: var(--text-secondary); max-width: 62ch; }
+.an-tick-sub { fill: var(--text-muted); font-size: 10px; font-style: normal; }
+#stats .an-endlabel { font-weight: 700; }
+
+/* All-Time Stats sul telefono: l'intestazione del riquadro squadra va a capo
+   per intero. Prima il nome si spezzava parola per parola ("Capi / dei /
+   Pianeti") e il distintivo COTY usciva dallo schermo (19px di sbordo). */
+@media (max-width: 560px) {
+    .team-alltime-header { flex-wrap: wrap; row-gap: 8px; }
+    .team-alltime-header .team-alltime-name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .team-alltime-header .team-alltime-titles,
+    .team-alltime-header .team-alltime-coty { margin-left: 0; }
+    .team-alltime-header .team-alltime-titles { margin-left: 56px; }
 }

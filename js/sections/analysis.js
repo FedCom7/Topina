@@ -8,7 +8,7 @@
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=597';
-import { TEAMS } from './team.js?v=883';
+import { TEAMS } from './team.js?v=894';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
@@ -18,8 +18,8 @@ import { getSeasonProjections, matchProjection, getSeasonStats, normName } from 
 import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=675';
 import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=3';
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
-import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=2';
-import { montaStoria } from '../ui/analysis-story.js?v=6';
+import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
+import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=17';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
@@ -767,6 +767,7 @@ async function render(model) {
     if (currentTeam === 'all') {
         wrap.innerHTML = renderLeagueView(model);
         montaStoria(wrap.querySelector('#an-story'), model);
+        aggiungiRisposte(wrap.querySelector('.an-league'), model);
         bindCharts(wrap);
         bindLeaderControls(wrap, model);
         bindRoleDistControls(wrap, model);
@@ -826,7 +827,9 @@ async function render(model) {
             </details>
         </div>`;
 
-    wrap.innerHTML = renderKpi(kpi) + tabsHtml + controlsHtml + `<div class="an-view" id="an-view"><div class="loading-state"><div class="spinner"></div><p>Loading...</p></div></div>`;
+    // `.an-tv`: la vista squadra parla con la voce della storia di League
+    // (titoli in chiaro, note non in corsivo, numeri in Archivo Black).
+    wrap.innerHTML = `<div class="an-tv">${renderKpi(kpi) + tabsHtml + controlsHtml}<div class="an-view" id="an-view"><div class="loading-state"><div class="spinner"></div><p>Loading...</p></div></div></div>`;
     // sul telefono le tab stanno su una ghiera (js/ui/ghiera.js)
     montaGhiera(wrap.querySelector('.an-tabs'), { voce: '.an-tab' });
 
@@ -859,6 +862,8 @@ async function render(model) {
         bindCharts(viewEl); // crosshair e tooltip anche sulle curve della squadra
         bindRoleDistControls(viewEl, model, currentTeam);
         if (currentTab === 'trend') {
+            montaStoriaSquadra(viewEl.querySelector('#an-tstory'), model, currentTeam);
+            aggiungiRisposte(viewEl, model, risposteSquadra(model, currentTeam));
             loadTeamInjuryReport(viewEl, model, currentTeam); // async
             loadUpgrades(viewEl, model, currentTeam);         // async
         }
@@ -927,7 +932,10 @@ function renderTrendTab(model) {
     // L'infortunio non dipende dalle giornate giocate, solo dal draft: si carica
     // a parte (async) solo se c'è già una rosa da controllare.
     const conDraft = !!rawFromTeamKey(model.draft?.teams, currentTeam);
-    return blocchi + (conDraft ? `<div id="an-injury-team-wrap" class="an-rule"></div>` : '');
+    // In cima la stagione della squadra raccontata (js/ui/analysis-story.js,
+    // montaStoriaSquadra); sotto, dal titolo "The details", i blocchi di sempre.
+    return `<div id="an-tstory" class="ls"></div><h2 class="an-league-part">The details</h2>`
+        + blocchi + (conDraft ? `<div id="an-injury-team-wrap" class="an-rule"></div>` : '');
 }
 
 function renderSeasonTab(model) {
@@ -2229,7 +2237,7 @@ export function sottoTitolo(id, testo, extra = '') {
     const info = INFO_GRAFICI[id]
         ? `<button class="an-info" type="button" data-info="${id}" aria-label="What am I looking at?">i</button>`
         : '';
-    return `<h3 class="an-sub-title an-sub-title--info ${extra}">${testo}${info}</h3>`;
+    return `<h3 class="an-sub-title an-sub-title--info ${extra}" data-blocco="${id}">${testo}${info}</h3>`;
 }
 
 
@@ -3326,6 +3334,9 @@ function bindRoleDistControls(wrap, model, teamKey) {
         if (modeBtn) roleDistMode = modeBtn.dataset.roledistMode;
         else roleDistTeam = teamBtn.dataset.roledistTeam;
         box.innerHTML = blockRoleDist(model, teamKey);
+        // la risposta segue il ridisegno
+        if (teamKey) aggiungiRisposte(box.closest('.an-tv'), model, risposteSquadra(model, teamKey));
+        else aggiungiRisposte(box.closest('.an-league'), model);
         bindCharts(box);
     });
 }
@@ -3962,10 +3973,10 @@ function renderLeagueView(model) {
     // In cima la stagione raccontata (js/ui/analysis-story.js), poi i grafici
     // di sempre. La storia la monta render() appena il contenitore e' nel
     // documento: i suoi grafici si misurano sulla larghezza vera.
+    // I numeri di stagione e i grafici di sempre fino al margine stanno IN
+    // CIMA, prima della storia (chiesto dall'utente); il resto resta sotto
+    // "The details".
     return `<div class="an-league">
-    <div id="an-story" class="ls"></div>
-
-    <h2 class="an-league-part">The details</h2>
     <div class="stats-summary an-kpi">
         <div class="summary-stat">
             <div class="summary-stat-value">${fmt(totalPts)}</div>
@@ -4019,6 +4030,9 @@ function renderLeagueView(model) {
 
     ${blockMargin(model)}
 
+    <div id="an-story" class="ls an-story-sotto"></div>
+
+    <h2 class="an-league-part">The details</h2>
     ${seasonTrendHTML(model)}
 
     ${sottoTitolo('valore-pick', `Draft: Value per Pick`)}
@@ -4727,7 +4741,8 @@ const LC = { w: 800, h: 300, l: 44, r: 120, t: 16, b: 30 };
  * piatta. Una spezzata con gli angoli si legge peggio a colpo d'occhio, una
  * curva qualsiasi inventerebbe picchi che non ci sono.
  */
-function curvaMonotona(pts) {
+/** Curva monotona (Fritsch–Carlson): la usano anche i grafici di All-Time Stats. */
+export function curvaMonotona(pts) {
     const n = pts.length;
     if (n < 2) return n ? `M${pts[0][0]},${pts[0][1]}` : '';
     const dx = [], m = [], t = [];
@@ -4837,6 +4852,192 @@ function buildLineChart(series, opts = {}) {
         <line class="an-crosshair" x1="0" y1="${LC.t}" x2="0" y2="${LC.t + plotH}" visibility="hidden"/>
         <rect class="an-hit" x="${LC.l}" y="${LC.t}" width="${plotW}" height="${plotH}" fill="transparent"/>
     </svg>`;
+}
+
+/* ---------- Risposte dei blocchi di League ----------
+ * Come nella storia in cima (js/ui/analysis-story.js): sotto il titolo di
+ * ogni blocco, in grande, quello che il grafico dice. Il titolo resta quello
+ * di sempre e scende a etichetta. Si aggancia dopo il disegno, per id del
+ * blocco (`data-blocco` di sottoTitolo), cosi' i blocchi non cambiano firma.
+ */
+const squadraTinta = (key, nome) => `<span class="an-lead-tm" style="--tm:${CHART_COLORS[key] || 'inherit'}">${escAttr(nome)}</span>`;
+const nomeTm = (name) => {
+    const t = Object.values(TEAMS).find(x => x.name === name);
+    return t ? squadraTinta(t.key, t.name) : escAttr(name || '');
+};
+
+function risposteDettagli(model) {
+    const R = {};
+    const prova = (id, fn) => { try { const v = fn(); if (v) R[id] = v; } catch (e) { /* un blocco senza dati non ha risposta */ } };
+    const tm = (k) => squadraTinta(k, TEAMS[k]?.name || k);
+    const maxBy = (arr, f) => arr.reduce((a, b) => (f(b) > f(a) ? b : a));
+    const minBy = (arr, f) => arr.reduce((a, b) => (f(b) < f(a) ? b : a));
+
+    prova('distacco', () => {
+        const ss = weeklyScores(model).filter(x => x.values.length);
+        const ult = (x) => x.values[x.values.length - 1].score;
+        const a = maxBy(ss, ult), b = minBy(ss, ult);
+        return `${tm(a.key)} are ${fmt(ult(a))} points above the league average; ${tm(b.key)} are ${fmt(Math.abs(ult(b)))} below.`;
+    });
+    prova('per-ruolo', () => {
+        const rb = roleBreakdown(model);
+        let best = null;
+        for (const r of ['QB', 'RB', 'WR', 'TE']) {
+            const ord = [...rb].sort((a, b) => (b.byRole[r] || 0) - (a.byRole[r] || 0));
+            const gap = (ord[0].byRole[r] || 0) - (ord[1].byRole[r] || 0);
+            if (!best || gap > best.gap) best = { r, t: ord[0], gap };
+        }
+        return `The widest lead at any position: ${tm(best.t.key)} at ${best.r}, ${fmt(best.gap)} points clear of the next team.`;
+    });
+    prova('standings', () => {
+        const ap = allPlayRecords(model).teams;
+        const pf = (t) => t.weeks.reduce((s, g) => s + g.pts, 0);
+        const pa = (t) => t.weeks.reduce((s, g) => s + (g.opp ? (model.teamWeeks[g.opp]?.[g.wk]?.score || 0) : 0), 0);
+        const a = maxBy(ap, t => pf(t) - pa(t));
+        return `${tm(a.key)} have the best balance: ${fmt(pf(a))} scored, ${fmt(pa(a))} conceded.`;
+    });
+    prova('classifiche', () => {
+        const rk = leagueRankings(model);
+        const d = rk.draft[0], m = rk.pickups[0], b = rk.bench[0];
+        return `${tm(d.key)} drafted best, ${tm(m.key)} worked the market best, ${tm(b.key)} left the most on the bench.`;
+    });
+    prova('draft-vs-mercato', () => {
+        const dati = Object.values(TEAMS).map(t => {
+            const presi = marketView(model, t.key).additions.reduce((a, x) => a + x.agg.ptsStarted, 0);
+            const draftati = (draftView(model, t.key) || []).filter(x => x.rec && x.agg).reduce((a, x) => a + x.agg.ptsStarted, 0);
+            return { key: t.key, q: draftati / ((draftati + presi) || 1) };
+        });
+        const a = maxBy(dati, d => d.q), b = minBy(dati, d => d.q);
+        return `${tm(a.key)} live off the draft (${Math.round(a.q * 100)}%); ${tm(b.key)} get the most from the market (${Math.round((1 - b.q) * 100)}%).`;
+    });
+    prova('costanza', () => {
+        const dist = scoreDistribution(model);
+        const sd = (k) => meanStd(dist[k] || []).std;
+        const ks = Object.keys(dist).filter(k => (dist[k] || []).length > 1);
+        const a = minBy(ks, sd), b = maxBy(ks, sd);
+        return `${tm(a)} are the steadiest (±${fmt1n(sd(a))}); ${tm(b)} swing the most (±${fmt1n(sd(b))}).`;
+    });
+    prova('margine', () => {
+        const st = teamMarginStatsForYear(model);
+        const ks = Object.keys(st).filter(k => st[k].wins.length);
+        const a = maxBy(ks, k => meanStd(st[k].wins).mean);
+        return `When ${tm(a)} win, they win big: by ${fmt1n(meanStd(st[a].wins).mean)} on average.`;
+    });
+    prova('corsa', () => {
+        const ap = allPlayRecords(model).teams;
+        const a = maxBy(ap, t => t.w + t.apW / 100);
+        return `${tm(a.key)} lead the race at ${a.w}–${a.l}.`;
+    });
+    prova('fortuna', () => {
+        const ap = allPlayRecords(model).teams;
+        const a = maxBy(ap, t => t.luck), b = minBy(ap, t => t.luck);
+        if (a.luck <= 0 && b.luck >= 0) return 'Every result so far has been earned.';
+        const pz = [];
+        if (a.luck > 0) pz.push(`${tm(a.key)} stole ${a.luck === 1 ? 'one game' : a.luck + ' games'}`);
+        if (b.luck < 0) pz.push(`${tm(b.key)} were robbed of ${b.luck === -1 ? 'one' : -b.luck}`);
+        return pz.join('; ') + '.';
+    });
+    prova('caldo', () => {
+        const f = teamForm(model).filter(t => t.media > 0);
+        const a = maxBy(f, t => t.recente / t.media), b = minBy(f, t => t.recente / t.media);
+        return `${tm(a.key)} are the hottest (${fmt1n(a.recente)} a week lately); ${tm(b.key)} the coldest (${fmt1n(b.recente)}).`;
+    });
+    prova('scontro', () => {
+        const pe = positionEdge(model);
+        let best = null;
+        for (const t of Object.values(pe.perTeam)) for (const r of ROLES) {
+            const d = t.medie[r] - pe.lega[r];
+            if (!best || d > best.d) best = { t, r, d };
+        }
+        return `The biggest edge in the league: ${tm(best.t.key)} at ${best.r}, +${fmt1n(best.d)} a week over the average.`;
+    });
+    prova('panchina-cumulata', () => {
+        const le = lineupEfficiency(model);
+        const a = maxBy(le, t => t.persi), b = minBy(le, t => t.persi);
+        return `${tm(a.key)} have left ${fmt(a.persi)} points on the bench; ${tm(b.key)} only ${fmt(b.persi)}.`;
+    });
+    prova('valore-pick', () => {
+        const pts = draftValueScatter(model).filter(p => p.pick > 24);
+        const a = maxBy(pts, p => p.pts);
+        return `The best late pick: ${escAttr(a.name)} at #${a.pick}, ${fmt(a.pts)} points for ${squadraTinta(a.teamKey, a.teamName)}.`;
+    });
+    prova('top-ruolo', () => {
+        const byPos = leaguePositionLeaders(model);
+        const tutti = Object.values(byPos).flat();
+        const a = maxBy(tutti, r => r.pts);
+        return `${escAttr(a.rec.name)} is the league's top scorer with ${fmt(a.pts)} points.`;
+    });
+    prova('per-ruolo-settimana', () => {
+        const tf = topFlopPerformances(model, 1).top[0];
+        return tf ? `The best single week: ${escAttr(tf.name)}, ${fmt1n(tf.pts)} in week ${tf.wk}.` : '';
+    });
+    prova('confronto-draftate', () => {
+        const d = leagueRankings(model).draft;
+        return `${tm(d[0].key)}'s draft class has scored the most: ${fmt(d[0].draftedAll)} points; ${tm(d[d.length - 1].key)}'s the least.`;
+    });
+    prova('confronto-pickup', () => {
+        const m = leagueRankings(model).pickups;
+        return `${tm(m[0].key)}'s pickups have started for ${fmt(m[0].pickupStarted)} points, the most in the league.`;
+    });
+    return R;
+}
+
+/** Le risposte dei blocchi di sempre della vista squadra (tab Trends). */
+function risposteSquadra(model, key) {
+    const R = {};
+    const prova = (id, fn) => { try { const v = fn(); if (v) R[id] = v; } catch (e) { /* blocco senza dati */ } };
+    const tm = squadraTinta(key, TEAMS[key]?.name || key);
+    const PAR = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+    const parola = (n) => (n >= 0 && n <= 10 ? PAR[n] : String(n));
+
+    prova('record-vero', () => {
+        const t = allPlayRecords(model).teams.find(x => x.key === key);
+        if (!t || !t.weeks.length) return '';
+        if (!t.fortunate && !t.sfortunate) return `Every result has been earned: no win stolen, none robbed.`;
+        const pz = `${parola(t.fortunate)} ${t.fortunate === 1 ? 'win' : 'wins'} stolen, ${parola(t.sfortunate).toLowerCase()} robbed`;
+        return t.luck === 0 ? `${pz}: luck has evened out.`
+            : `${pz}: luck is worth ${t.luck > 0 ? '+' : '−'}${Math.abs(t.luck)} to the record.`;
+    });
+    prova('forma', () => {
+        const t = teamForm(model).find(x => x.key === key);
+        if (!t || t.punti.length < 4) return '';
+        const d = (t.recente - t.media) / t.media * 100;
+        if (d > 3) return `${tm} are running hot: ${fmt1n(t.recente)} a week lately, ${fmt1n(d)}% over their season.`;
+        if (d < -3) return `${tm} have cooled off: ${fmt1n(t.recente)} a week lately, ${fmt1n(-d)}% under their season.`;
+        return `${tm} are right on their level: ${fmt1n(t.recente)} a week lately against ${fmt1n(t.media)}.`;
+    });
+    prova('scontro', () => {
+        const { perTeam, lega } = positionEdge(model);
+        const t = perTeam[key];
+        const ord = ROLES.map(r => ({ r, d: t.medie[r] - lega[r] })).sort((a, b) => b.d - a.d);
+        const a = ord[0], b = ord[ord.length - 1];
+        return `Strongest at ${a.r}, ${a.d >= 0 ? '+' : '−'}${fmt1n(Math.abs(a.d))} a week over the league; weakest at ${b.r}, ${b.d >= 0 ? '+' : '−'}${fmt1n(Math.abs(b.d))}.`;
+    });
+    prova('per-ruolo-settimana', () => {
+        let best = null;
+        for (const rec of model.players.values()) for (const [wk, w] of Object.entries(rec.weeks)) {
+            if (w.teamKey === key && w.started && (!best || w.pts > best.pts)) best = { name: rec.name, pts: w.pts, wk };
+        }
+        return best ? `The best single week: ${escAttr(best.name)}, ${fmt1n(best.pts)} in week ${best.wk}.` : '';
+    });
+    prova('schierata-vs-ottima', () => {
+        const t = lineupEfficiency(model).find(x => x.key === key);
+        if (!t || !t.giornate.length) return '';
+        const p = [...t.giornate].sort((a, b) => (b.ottimale - b.schierati) - (a.ottimale - a.schierati))[0];
+        return `${tm} have started ${fmt1n(t.effMedia)}% of their best lineup; the worst call cost ${fmt1n(p.ottimale - p.schierati)} in week ${p.wk}.`;
+    });
+    return R;
+}
+
+function aggiungiRisposte(root, model, R = null) {
+    if (!root) return;
+    R ||= risposteDettagli(model);
+    for (const h of root.querySelectorAll('.an-sub-title[data-blocco]')) {
+        const testo = R[h.dataset.blocco];
+        if (!testo || h.nextElementSibling?.classList.contains('an-lead')) continue;
+        h.classList.add('an-sub-title--q');
+        h.insertAdjacentHTML('afterend', `<p class="an-lead">${testo}</p>`);
+    }
 }
 
 /* ---------- Grouped bar chart (SVG) ---------- */
@@ -4981,6 +5182,7 @@ function bindLeaderControls(wrap, model) {
         if (modeBtn) {
             leaderMode = modeBtn.dataset.leaderMode;
             box.innerHTML = renderPositionLeaders(model);
+            aggiungiRisposte(box.closest('.an-league'), model);   // la risposta segue il ridisegno
             hydrateImages();
             return;
         }

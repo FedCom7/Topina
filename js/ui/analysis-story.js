@@ -14,9 +14,10 @@
  * scritte da cinque pixel.
  */
 
-import { TEAMS } from '../sections/team.js?v=883';
+import { TEAMS } from '../sections/team.js?v=894';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { getSeasonConfig, displayName } from '../data.js?v=597';
+import { ttAttr } from './tooltip-ricco.js?v=3';
 
 const ROLES = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 const ROLE_COL = { QB: '#f87171', RB: '#93bbff', WR: '#4ade80', TE: '#fbbf24', K: '#c084fc', DEF: '#94a3b8' };
@@ -31,7 +32,28 @@ const f0 = n => Math.round(n).toLocaleString('en-US');
 const f1 = n => (Math.round(n * 10) / 10).toFixed(1);
 const sgn = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + f1(Math.abs(n));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const tt = html => `data-tt="${esc(html)}"`;
+// Il riquadro al passaggio e' quello di tutta Analysis (js/ui/tooltip-ricco.js),
+// che legge `data-tt` come JSON. Qui i testi si scrivono comodi in mini-HTML
+// ("<b>testa</b><br>riga<br>riga") e si traducono nella sua struttura: la
+// testa "A · B" diventa occhiello + titolo, il pallino prende il colore della
+// squadra nominata. Prima la storia aveva un riquadro suo, e il modulo di
+// Analysis provava a leggere lo stesso attributo: sopra il testo compariva
+// una card scura vuota.
+const pulito = t => String(t).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').trim();
+const tt = html => {
+    const [testa, ...resto] = String(html).split('<br>');
+    const m = testa.match(/^<b>(.*?)<\/b>\s*(.*)$/);
+    const forte = pulito(m ? m[1] : testa), dopo = m ? pulito(m[2]).replace(/^·\s*/, '') : '';
+    const d = {};
+    const i = forte.indexOf(' · ');
+    if (i > 0) { d.occhiello = forte.slice(0, i); d.titolo = forte.slice(i + 3); } else d.titolo = forte;
+    if (dopo) d.occhiello = d.occhiello ? `${d.occhiello} · ${dopo}` : dopo;
+    const k = KEYS.find(k => d.occhiello === nome(k) || forte.startsWith(nome(k))) || KEYS.find(k => forte.includes(nome(k)));
+    if (k) d.colore = col(k);
+    const linee = resto.map(pulito).filter(Boolean);
+    if (linee.length) d.linee = linee;
+    return ttAttr(d).trim();
+};
 
 /* ============================== conti ============================== */
 
@@ -144,7 +166,7 @@ function seasonGrid(c) {
 
 /* ============================== 2. bump chart ============================== */
 
-function bumpChart(c, W) {
+function bumpChart(c, W, focus = null) {
     const n = c.bump.length;
     if (n < 2) return '';
     const L = 8, R = W < 600 ? 120 : 190, T0 = 26, H = 250, B = 26;
@@ -155,8 +177,23 @@ function bumpChart(c, W) {
     c.bump.forEach((b, i) => {
         if (W >= 600 || i % 3 === 0 || (i === n - 1 && i % 3 >= 2)) s += `<text x="${x(i)}" y="${H}" text-anchor="middle" font-size="11" class="t-muted">W${b.wk}</text>`;
     });
-    for (const k of c.ordine) {
+    // con una squadra a fuoco le altre restano come traccia sottile, e lei si
+    // disegna per ultima, sopra a tutte
+    const giro = focus ? [...c.ordine.filter(k => k !== focus), focus] : c.ordine;
+    for (const k of giro) {
         const pts = c.bump.map((b, i) => [x(i), y(b.rank[k])]);
+        if (focus && k !== focus) {
+            let d0 = `M${pts[0][0]},${pts[0][1]}`;
+            for (let i = 1; i < pts.length; i++) {
+                const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], m = (x0 + x1) / 2;
+                d0 += ` C${m},${y0} ${m},${y1} ${x1},${y1}`;
+            }
+            const [xe, ye] = pts[pts.length - 1];
+            s += `<path d="${d0}" fill="none" stroke="${col(k)}" stroke-width="2.5" stroke-linecap="round" opacity=".28"/>
+                  <image href="${logo(k)}" x="${xe + 16}" y="${ye - 10}" width="20" height="20" opacity=".55"/>
+                  <text x="${xe + 44}" y="${ye + 4}" font-size="12" class="t-muted">${W < 600 ? nome(k).split(' ')[0] : nome(k)}</text>`;
+            continue;
+        }
         let d = `M${pts[0][0]},${pts[0][1]}`;
         for (let i = 1; i < pts.length; i++) {
             const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], m = (x0 + x1) / 2;
@@ -392,6 +429,213 @@ function slope(c, W) {
     return `<svg class="ls-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s}</svg>`;
 }
 
+/* ============================== 10. scontri diretti ============================== */
+
+function h2h(c) {
+    const ord = c.ordine;
+    const M = {};
+    for (const a of ord) for (const b of ord) M[a + b] = { w: 0, l: 0, diff: 0 };
+    for (const a of ord) for (const w of c.reg) {
+        const g = c.T[a].giornate[w];
+        if (!g?.opp || g.oppScore == null) continue;
+        const m = M[a + g.opp]; if (!m) continue;
+        if (g.esito === 'W') m.w++; else if (g.esito === 'L') m.l++;
+        m.diff += g.score - g.oppScore;
+    }
+    let h = `<div class="ls-h2h" style="grid-template-columns:minmax(0,1.3fr) repeat(${ord.length}, minmax(0,1fr))"><div></div>`;
+    for (const b of ord) h += `<div class="ls-h2h-col"><img src="${logo(b)}" alt="" title="${nome(b)}"></div>`;
+    for (const a of ord) {
+        h += `<div class="ls-h2h-row"><img src="${logo(a)}" alt="">${W_STRETTO ? '' : nome(a)}</div>`;
+        for (const b of ord) {
+            if (a === b) { h += '<div class="ls-h2h-c ls-h2h-c--self"></div>'; continue; }
+            const m = M[a + b], n = m.w + m.l;
+            if (!n) { h += '<div class="ls-h2h-c">–</div>'; continue; }
+            const net = (m.w - m.l) / n;
+            const bg = net > 0 ? `color-mix(in srgb, #22c55e ${Math.round(18 + net * 40)}%, transparent)`
+                : net < 0 ? `color-mix(in srgb, #ef4444 ${Math.round(14 + -net * 36)}%, transparent)` : 'color-mix(in srgb, var(--text-primary) 6%, transparent)';
+            h += `<div class="ls-h2h-c" style="background:${bg}" ${tt(`<b>${nome(a)} vs ${nome(b)}</b><br>${m.w}–${m.l}, ${m.diff >= 0 ? '+' : '−'}${f1(Math.abs(m.diff / n))} a game`)}>
+                <b>${m.w}–${m.l}</b><small>${m.diff >= 0 ? '+' : '−'}${f0(Math.abs(m.diff / n))}</small></div>`;
+        }
+    }
+    h += '</div>';
+    // la serie piu' a senso unico
+    let top = null;
+    for (const a of ord) for (const b of ord) {
+        const m = M[a + b];
+        if (a !== b && m.w + m.l >= 2 && (!top || m.w - m.l > top.d || (m.w - m.l === top.d && m.diff > top.m.diff))) top = { a, b, m, d: m.w - m.l };
+    }
+    return { html: h, top };
+}
+
+/* ============================== 11. partite tirate ============================== */
+
+const TIRATA = 10;   // sotto i dieci punti una partita e' un testa o croce
+
+function closeGames(c, W) {
+    const ord = c.ordine;
+    const row = 46, P = { l: W < 600 ? 90 : 150, r: W < 600 ? 70 : 100 }, H = ord.length * row + 44;
+    const tutti = ord.flatMap(k => c.reg.map(w => c.T[k].giornate[w]).filter(g => g?.oppScore != null).map(g => g.score - g.oppScore));
+    const lim = Math.max(20, Math.ceil(Math.max(...tutti.map(Math.abs)) / 20) * 20);
+    const x = v => P.l + ((v + lim) / (2 * lim)) * (W - P.l - P.r);
+    let s = `<rect x="${x(-TIRATA)}" y="4" width="${x(TIRATA) - x(-TIRATA)}" height="${H - 30}" rx="8" class="ls-tirata"/>
+             <text x="${x(0)}" y="${H - 4}" text-anchor="middle" font-size="11" class="t-muted">±${TIRATA}</text>`;
+    for (let v = -lim; v <= lim; v += lim / 2) if (v) s += `<text x="${x(v)}" y="${H - 4}" text-anchor="middle" font-size="11" class="t-muted">${v > 0 ? '+' : ''}${v}</text>`;
+    s += `<line x1="${x(0)}" x2="${x(0)}" y1="4" y2="${H - 26}" class="ls-axis-l"/>`;
+    const rec = {};
+    ord.forEach((k, i) => {
+        const cy = 14 + i * row + row / 2;
+        let w = 0, l = 0;
+        s += `<image href="${logo(k)}" x="4" y="${cy - 11}" width="22" height="22"/>
+              <text x="32" y="${cy + 4}" font-size="13" class="t-strong">${W < 600 ? nome(k).split(' ')[0] : nome(k)}</text>`;
+        for (const wk of c.reg) {
+            const g = c.T[k].giornate[wk];
+            if (g?.oppScore == null) continue;
+            const d = g.score - g.oppScore, vicino = Math.abs(d) < TIRATA;
+            if (vicino) { if (d > 0) w++; else if (d < 0) l++; }
+            s += `<circle cx="${x(d)}" cy="${cy}" r="${vicino ? 7 : 5}" fill="${d > 0 ? col(k) : 'var(--bg-primary)'}" stroke="${col(k)}" stroke-width="2" opacity="${vicino ? 1 : 0.55}" class="ls-hit"
+                  ${tt(`<b>${nome(k)} · Week ${wk}</b><br>${f1(g.score)} – ${f1(g.oppScore)} vs ${nome(g.opp)}<br>${d > 0 ? 'Won' : 'Lost'} by ${f1(Math.abs(d))}`)}/>`;
+        }
+        rec[k] = { w, l };
+        s += `<text x="${W - P.r + 12}" y="${cy + 5}" font-size="15" font-weight="800" class="t-strong">${w}–${l}</text>`;
+    });
+    // l'intestazione della colonna sta in alto: in basso si toccava con "+100"
+    s = s.replace('<rect x=', `<text x="${W - P.r + 12}" y="10" font-size="10.5" class="t-muted">close</text><rect x=`);
+    return { svg: `<svg class="ls-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s}</svg>`, rec };
+}
+
+/* ============================== 12. chi porta la squadra (treemap) ============================== */
+
+function squarify(items, x, y, w, h) {
+    const out = [];
+    const tot = items.reduce((a, b) => a + b.v, 0) || 1;
+    let rest = items.map(it => ({ ...it, a: (it.v / tot) * w * h }));
+    const peggiore = (r, lato) => {
+        const sum = r.reduce((a, b) => a + b.a, 0), mx = Math.max(...r.map(z => z.a)), mn = Math.min(...r.map(z => z.a));
+        return Math.max((lato * lato * mx) / (sum * sum), (sum * sum) / (lato * lato * mn));
+    };
+    const posa = (r) => {
+        const sum = r.reduce((a, b) => a + b.a, 0);
+        if (w >= h) {
+            const rw = sum / h; let yy = y;
+            for (const z of r) { const zh = z.a / rw; out.push({ ...z, x, y: yy, w: rw, h: zh }); yy += zh; }
+            x += rw; w -= rw;
+        } else {
+            const rh = sum / w; let xx = x;
+            for (const z of r) { const zw = z.a / rh; out.push({ ...z, x: xx, y, w: zw, h: rh }); xx += zw; }
+            y += rh; h -= rh;
+        }
+    };
+    let riga = [];
+    while (rest.length) {
+        const lato = Math.min(w, h), it = rest[0];
+        if (!riga.length || peggiore([...riga, it], lato) <= peggiore(riga, lato)) { riga.push(it); rest.shift(); }
+        else { posa(riga); riga = []; }
+    }
+    if (riga.length) posa(riga);
+    return out;
+}
+
+/** Il treemap di una squadra: titolari per punti fatti da titolare. */
+function treemapUno(model, c, k, tw, th, quanti = 11) {
+    const per = new Map();
+    for (const wk of c.reg) {
+        const tw0 = model.teamWeeks[k]?.[wk];
+        for (const n of tw0?.starters || []) {
+            const p = model.players.get(n)?.weeks[wk]?.pts || 0;
+            if (p > 0) per.set(n, (per.get(n) || 0) + p);
+        }
+    }
+    const tot = [...per.values()].reduce((a, b) => a + b, 0);
+    const ord = [...per.entries()].sort((a, b) => b[1] - a[1]);
+    const testa = ord.slice(0, quanti).map(([n, v]) => ({ n, v, pos: model.players.get(n)?.position }));
+    const resto = ord.slice(quanti).reduce((a, [, v]) => a + v, 0);
+    if (resto > 0) testa.push({ n: `${ord.length - quanti} others`, v: resto, altri: true });
+    const rects = squarify(testa, 0, 22, tw, th - 22);
+    let s = `<image href="${logo(k)}" x="0" y="0" width="18" height="18"/>
+             <text x="24" y="14" font-size="13" class="t-strong">${nome(k)}</text>
+             <text x="${tw}" y="14" text-anchor="end" font-size="11" class="t-muted">${f0(tot)} starter pts</text>`;
+    rects.forEach((r, i) => {
+        const q = r.v / tot, op = r.altri ? 0.18 : Math.max(0.28, 1 - i * (0.75 / quanti));
+        const cognome = r.altri ? r.n : (r.pos === 'DEF' ? r.n.split(' ').pop() : r.n.split(' ').slice(1).join(' ') || r.n);
+        const ink = op > 0.6 && k === 'lasers' ? '#111' : '#fff';
+        s += `<rect x="${r.x + 1.5}" y="${r.y + 1.5}" width="${Math.max(0, r.w - 3)}" height="${Math.max(0, r.h - 3)}" rx="6"
+                fill="${r.altri ? 'var(--text-primary)' : col(k)}" fill-opacity="${op}" class="ls-hit"
+                ${tt(`<b>${esc(r.n)}</b>${r.pos ? ' · ' + r.pos : ''}<br>${f0(r.v)} pts as a starter · ${f1(q * 100)}% of the team`)}/>`;
+        if (r.w > 54 && r.h > 30) s += `<text x="${r.x + 9}" y="${r.y + 19}" font-size="${r.w > 110 && r.h > 50 ? 13 : 11}" font-weight="700" style="fill:${ink};pointer-events:none">${esc(cognome)}</text>
+            <text x="${r.x + 9}" y="${r.y + 34}" font-size="11" style="fill:${ink};opacity:.8;pointer-events:none">${Math.round(q * 100)}%</text>`;
+    });
+    return { svg: `<svg class="ls-svg" viewBox="0 0 ${tw} ${th}" width="${tw}" height="${th}">${s}</svg>`, tot, ord };
+}
+
+function treemaps(model, c, W) {
+    const cols = W >= 860 ? 2 : 1, gap = 24;
+    const tw = (W - gap * (cols - 1)) / cols, th = W >= 860 ? 260 : 220;
+    let best = null;
+    const blocchi = c.ordine.map(k => {
+        const u = treemapUno(model, c, k, tw, th);
+        if (u.ord.length && (!best || u.ord[0][1] / u.tot > best.q)) best = { k, n: u.ord[0][0], q: u.ord[0][1] / u.tot };
+        return u.svg;
+    });
+    return { html: `<div class="ls-tm" style="grid-template-columns:repeat(${cols}, 1fr)">${blocchi.join('')}</div>`, best };
+}
+
+/* ============================== 13. da dove arrivano i punti (sankey) ============================== */
+
+function sankey(model, c, W) {
+    const flussi = new Map(), perNfl = new Map();
+    for (const k of KEYS) for (const wk of c.reg) {
+        for (const n of model.teamWeeks[k]?.[wk]?.starters || []) {
+            const rec = model.players.get(n), p = rec?.weeks[wk]?.pts || 0;
+            if (!(p > 0) || !rec.nflTeam) continue;
+            const nfl = rec.nflTeam;
+            flussi.set(nfl + '|' + k, (flussi.get(nfl + '|' + k) || 0) + p);
+            perNfl.set(nfl, (perNfl.get(nfl) || 0) + p);
+        }
+    }
+    const N = W < 600 ? 8 : 12;
+    const top = [...perNfl.entries()].sort((a, b) => b[1] - a[1]).slice(0, N).map(([t]) => t);
+    const sx = [...top, 'Other'];
+    const val = (nfl, k) => nfl === 'Other'
+        ? [...flussi.entries()].filter(([key]) => !top.includes(key.split('|')[0]) && key.endsWith('|' + k)).reduce((a, [, v]) => a + v, 0)
+        : flussi.get(nfl + '|' + k) || 0;
+    const totS = Object.fromEntries(sx.map(t => [t, KEYS.reduce((a, k) => a + val(t, k), 0)]));
+    const ordK = c.ordine;
+    const totD = Object.fromEntries(ordK.map(k => [k, sx.reduce((a, t) => a + val(t, k), 0)]));
+    const somma = Object.values(totS).reduce((a, b) => a + b, 0) || 1;
+    const H = W < 600 ? 420 : 460, gapS = 6, gapD = 16, xl = W < 600 ? 44 : 70, xr = W - (W < 600 ? 104 : 170), nw = 10;
+    const scalaS = (H - gapS * (sx.length - 1)) / somma, scalaD = (H - gapD * (ordK.length - 1)) / somma;
+    const yS = {}, yD = {};
+    let yy = 0; for (const t of sx) { yS[t] = yy; yy += totS[t] * scalaS + gapS; }
+    yy = 0; for (const k of ordK) { yD[k] = yy; yy += totD[k] * scalaD + gapD; }
+    const offS = Object.fromEntries(sx.map(t => [t, 0])), offD = Object.fromEntries(ordK.map(k => [k, 0]));
+    let s = '';
+    for (const t of sx) for (const k of ordK) {
+        const v = val(t, k); if (!(v > 0)) continue;
+        const a0 = yS[t] + offS[t], a1 = a0 + v * scalaS; offS[t] += v * scalaS;
+        const b0 = yD[k] + offD[k], b1 = b0 + v * scalaD; offD[k] += v * scalaD;
+        const x0 = xl + nw, x1 = xr, m = (x0 + x1) / 2;
+        s += `<path d="M${x0},${a0} C${m},${a0} ${m},${b0} ${x1},${b0} L${x1},${b1} C${m},${b1} ${m},${a1} ${x0},${a1} Z" fill="${col(k)}" class="ls-flow ls-hit"
+              ${tt(`<b>${t === 'Other' ? 'Other NFL teams' : t} → ${nome(k)}</b><br>${f0(v)} starter points`)}/>`;
+    }
+    for (const t of sx) {
+        const h = totS[t] * scalaS;
+        s += `<rect x="${xl}" y="${yS[t]}" width="${nw}" height="${Math.max(1, h)}" rx="3" fill="var(--text-secondary)"/>`;
+        if (t !== 'Other') s += `<image href="https://a.espncdn.com/i/teamlogos/nfl/500/${t.toLowerCase()}.png" x="${xl - 26}" y="${yS[t] + h / 2 - 10}" width="20" height="20"/>`;
+        s += `<text x="${xl - (t === 'Other' ? 6 : 30)}" y="${yS[t] + h / 2 + 4}" text-anchor="end" font-size="11" class="t-muted">${W < 600 && t !== 'Other' ? '' : t}</text>`;
+    }
+    for (const k of ordK) {
+        const h = totD[k] * scalaD;
+        s += `<rect x="${xr}" y="${yD[k]}" width="${nw}" height="${h}" rx="3" fill="${col(k)}"/>
+              <image href="${logo(k)}" x="${xr + 18}" y="${yD[k] + h / 2 - 20}" width="22" height="22"/>
+              <text x="${xr + 46}" y="${yD[k] + h / 2 - 4}" font-size="13" class="t-strong">${W < 600 ? nome(k).split(' ')[0] : nome(k)}</text>
+              <text x="${xr + 46}" y="${yD[k] + h / 2 + 11}" font-size="11" class="t-muted">${f0(totD[k])} pts</text>`;
+    }
+    // la squadra NFL che ha dato di piu' a una sola squadra di lega
+    let best = null;
+    for (const t of top) for (const k of KEYS) { const v = val(t, k); if (!best || v > best.v) best = { t, k, v }; }
+    return { svg: `<svg class="ls-svg" viewBox="0 -4 ${W} ${H + 8}" width="${W}" height="${H + 8}">${s}</svg>`, best, top: top[0], topV: perNfl.get(top[0]) };
+}
+
 /* ============================== 9. draft board ============================== */
 
 function draftBoard(model, c) {
@@ -503,34 +747,266 @@ function risposte(c) {
     return R;
 }
 
-/* ============================== tooltip ============================== */
+/* ============================== VISTA SQUADRA ==============================
+ * La stessa voce della storia di League, girata su una squadra sola: in cima
+ * alla tab Trends della vista squadra. Stessi conti (`conti`), stessi colori.
+ */
 
-let ttEl = null;
-function tooltip() {
-    if (ttEl) return;
-    ttEl = document.createElement('div');
-    ttEl.className = 'ls-tt';
-    document.body.appendChild(ttEl);
-    document.addEventListener('pointermove', e => {
-        const el = e.target.closest?.('.ls [data-tt]');
-        if (!el) { ttEl.classList.remove('on'); return; }
-        ttEl.innerHTML = el.getAttribute('data-tt');
-        const r = ttEl.getBoundingClientRect();
-        let x = e.clientX + 14, y = e.clientY + 14;
-        if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 14;
-        if (y + r.height > innerHeight - 8) y = e.clientY - r.height - 14;
-        ttEl.style.left = x + 'px'; ttEl.style.top = y + 'px';
-        ttEl.classList.add('on');
+const ordinale = n => n + ((n % 100 > 10 && n % 100 < 14) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+const poss = k => `${tm(k)}${nome(k).endsWith('s') ? '\'' : '\'s'}`;
+const Cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Le scelte del draft di questa squadra: nome -> giro. */
+function giriDraft(model, k) {
+    const raw = Object.keys(model.draft?.teams || {}).find(r => displayName(r) === nome(k));
+    const out = new Map();
+    if (!raw) return out;
+    [...model.draft.teams[raw]].sort((a, b) => a.pick - b.pick).forEach((p, i) => out.set(p.name, i + 1));
+    return out;
+}
+
+/* ---------- 1. ogni giornata: lo scarto finale ---------- */
+
+function scartiSettimana(c, k, W) {
+    const gs = [...c.reg, ...c.extra].map(w => ({ w, g: c.T[k].giornate[w] })).filter(x => x.g?.oppScore != null);
+    if (!gs.length) return null;
+    const n = gs.length, stretto = W < 600;
+    const P = { l: 34, r: 6, t: 24, b: 48 }, H = stretto ? 270 : 310;
+    const max = Math.max(...gs.map(x => Math.abs(x.g.score - x.g.oppScore)));
+    const lim = Math.max(20, Math.ceil(max / 20) * 20);
+    const ih = H - P.t - P.b;
+    const y = v => P.t + ((lim - v) / (2 * lim)) * ih;
+    const step = (W - P.l - P.r) / n, bw = Math.min(36, step * 0.64), lg = Math.min(20, step - 4);
+    let s = `<rect x="${P.l}" y="${y(TIRATA)}" width="${W - P.l - P.r}" height="${y(-TIRATA) - y(TIRATA)}" rx="4" class="ls-tirata"/>`;
+    for (const v of [-lim, -lim / 2, lim / 2, lim]) {
+        s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" class="ls-grid-l" stroke-dasharray="2 4"/>
+              <text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" class="t-muted">${v > 0 ? '+' : '−'}${Math.abs(v)}</text>`;
+    }
+    s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(0)}" y2="${y(0)}" class="ls-axis-l"/>`;
+    // le etichette dei valori: tutte se c'e' posto, se no solo i due estremi
+    const dd = gs.map(x => x.g.score - x.g.oppScore);
+    const iMax = dd.indexOf(Math.max(...dd)), iMin = dd.indexOf(Math.min(...dd));
+    gs.forEach(({ w, g }, i) => {
+        const d = g.score - g.oppScore, cx = P.l + step * (i + 0.5), x0 = cx - bw / 2;
+        const top = y(Math.max(d, 0)), h = Math.max(2, Math.abs(y(d) - y(0)));
+        const vinta = d > 0;
+        const lab = w === c.cfg.superBowlWeek ? 'SB' : g.po ? 'PO' : (stretto ? w : 'W' + w);
+        s += `<rect x="${x0}" y="${top}" width="${bw}" height="${h}" rx="${Math.min(5, bw / 3)}"
+                fill="${vinta ? col(k) : 'var(--bg-primary)'}" stroke="${g.po ? 'var(--accent-amber)' : col(k)}" stroke-width="${vinta && !g.po ? 0 : 2}" class="ls-hit"
+                ${tt(`<b>${g.po ? (w === c.cfg.superBowlWeek ? 'Super Bowl' : 'Playoffs') : 'Week ' + w} · vs ${nome(g.opp)}</b><br>${f1(g.score)} – ${f1(g.oppScore)}<br>${vinta ? 'Won' : 'Lost'} by ${f1(Math.abs(d))}`)}/>`;
+        if (!stretto || i === iMax || i === iMin) {
+            s += `<text x="${cx}" y="${vinta ? top - 6 : top + h + 14}" text-anchor="middle" font-size="11" font-weight="700" class="t-strong">${vinta ? '+' : '−'}${f0(Math.abs(d))}</text>`;
+        }
+        if (g.opp) s += `<image href="${logo(g.opp)}" x="${cx - lg / 2}" y="${H - P.b + 10}" width="${lg}" height="${lg}" opacity=".9"/>`;
+        if (!stretto || i % 2 === 0 || g.po) s += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" class="${g.po ? '' : 't-muted'}" ${g.po ? 'style="fill:var(--accent-amber)"' : ''}>${lab}</text>`;
+    });
+    const regs = gs.filter(x => !x.g.po).map(x => ({ ...x, d: x.g.score - x.g.oppScore }));
+    const vit = regs.filter(x => x.d > 0).sort((a, b) => b.d - a.d)[0];
+    const sco = regs.filter(x => x.d < 0).sort((a, b) => a.d - b.d)[0];
+    return { svg: `<svg class="ls-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s}</svg>`, vit, sco };
+}
+
+/* ---------- 2. chi ha tenuto la rosa ---------- */
+
+function rosaNelTempo(model, c, k) {
+    const giri = giriDraft(model, k);
+    const righe = [];
+    let soloPanchina = 0;
+    for (const rec of model.players.values()) {
+        const sett = c.reg.filter(w => rec.weeks[w]?.teamKey === k);
+        if (!sett.length) continue;
+        const tit = sett.filter(w => rec.weeks[w].started);
+        if (!tit.length) { soloPanchina++; continue; }
+        righe.push({ rec, sett: new Set(sett), tit: tit.length, pts: tit.reduce((a, w) => a + rec.weeks[w].pts, 0) });
+    }
+    righe.sort((a, b) => b.pts - a.pts);
+    let h = `<div class="ls-rt" style="--n:${c.reg.length}"><div></div>`;
+    for (const w of c.reg) h += `<div class="ls-sg-h">${w}</div>`;
+    h += '<div class="ls-sg-h ls-rt-tot">pts</div>';
+    const VISIBILI = 16;
+    righe.forEach((r, i) => {
+        const { rec } = r, pos = rec.position;
+        const g = giri.get(rec.name);
+        h += `<div class="ls-rt-row${i >= VISIBILI ? ' ls-rt-x' : ''}"><div class="ls-rt-n"><b>${esc(rec.name)}</b><small><span style="color:${ROLE_COL[pos] || 'inherit'}">${pos || ''}</span>${g ? `round ${g}` : 'added'}</small></div>`;
+        for (const w of c.reg) {
+            const x = rec.weeks[w];
+            if (!r.sett.has(w)) { h += '<div class="ls-rt-c"></div>'; continue; }
+            if (!x.started) { h += `<div class="ls-rt-c ls-rt-c--b" ${tt(`<b>Week ${w} · ${esc(rec.name)}</b><br>On the bench · ${f1(x.pts)} pts`)}><i></i></div>`; continue; }
+            const a = Math.round(16 + Math.min(1, Math.max(0, x.pts) / 30) * 74);
+            h += `<div class="ls-rt-c ls-rt-c--s" style="--c:${col(k)};--a:${a}%;${a > 60 && k === 'lasers' ? '--ink:#111' : ''}" ${tt(`<b>Week ${w} · ${esc(rec.name)}</b><br>Started · ${f1(x.pts)} pts${x.opponent ? ' vs ' + esc(x.opponent) : ''}`)}>${Math.round(x.pts)}</div>`;
+        }
+        h += `<div class="ls-rt-v">${f0(r.pts)}</div></div>`;
+    });
+    h += '</div>';
+    const altre = righe.length - VISIBILI;
+    if (altre > 0) h += `<button type="button" class="ls-more" data-n="${altre}">Show ${altre} more</button>`;
+    const sempre = righe.filter(r => r.tit === c.reg.length).map(r => r.rec.name);
+    return { html: `<div class="ls-sg-wrap ls-rt-wrap">${h}</div>`, n: righe.length, sempre, soloPanchina };
+}
+
+/* ---------- 3. contro ogni rivale ---------- */
+
+function rivali(c, k) {
+    const altri = c.ordine.filter(o => o !== k);
+    const dati = altri.map(o => {
+        const gare = c.reg.map(w => ({ w, g: c.T[k].giornate[w] })).filter(x => x.g?.opp === o && x.g.oppScore != null)
+            .map(x => ({ w: x.w, d: x.g.score - x.g.oppScore, s: x.g.score, os: x.g.oppScore }));
+        const w = gare.filter(x => x.d > 0).length, l = gare.filter(x => x.d < 0).length;
+        const media = gare.length ? gare.reduce((a, x) => a + x.d, 0) / gare.length : 0;
+        return { o, gare, w, l, media };
+    });
+    const html = `<div class="ls-rv">${dati.map(r => `
+        <div class="ls-rv-c" style="--c:${col(r.o)}">
+            <div class="ls-rv-t"><img src="${logo(r.o)}" alt=""><span>vs ${nome(r.o)}</span></div>
+            <div class="ls-rv-rec">${r.gare.length ? `${r.w}–${r.l}` : '–'}</div>
+            <div class="ls-rv-g">${r.gare.map(x => `<span class="${x.d > 0 ? 'w' : 'l'}" ${tt(`<b>Week ${x.w}</b><br>${f1(x.s)} – ${f1(x.os)}`)}>${x.d > 0 ? '+' : '−'}${f0(Math.abs(x.d))}</span>`).join('') || '<em>Not met yet</em>'}</div>
+            ${r.gare.length ? `<small>${r.media >= 0 ? '+' : '−'}${f1(Math.abs(r.media))} a game</small>` : ''}
+        </div>`).join('')}</div>`;
+    const giocati = dati.filter(r => r.gare.length);
+    if (!giocati.length) return { html, frase: 'No rival met yet.' };
+    const net = r => r.w - r.l + r.media / 1000;
+    const a = giocati.reduce((p, r) => (net(r) > net(p) ? r : p));
+    const b = giocati.reduce((p, r) => (net(r) < net(p) ? r : p));
+    const vinti = giocati.filter(r => r.w > r.l).length, persi = giocati.filter(r => r.w < r.l).length;
+    let frase;
+    if (vinti && persi) frase = `${tm(k)} own ${tm(a.o)} at ${a.w}–${a.l}; ${tm(b.o)} have their number at ${b.w}–${b.l}.`;
+    else if (vinti === giocati.length) frase = `${tm(k)} have a winning record against every rival, ${a.w}–${a.l} against ${tm(a.o)}.`;
+    else if (vinti) frase = `Nobody has a winning record against ${tm(k)}; ${tm(a.o)} have suffered most, ${a.w}–${a.l}.`;
+    else if (persi === giocati.length) frase = `${tm(k)} have a losing record against every rival; ${tm(b.o)} lead their series ${b.l}–${b.w}.`;
+    else if (persi) frase = `${tm(b.o)} have their number at ${b.w}–${b.l}; ${tm(k)} lead no series.`;
+    else frase = 'Every series is level so far.';
+    return { html, frase };
+}
+
+/* ---------- 4. draft o mercato, giornata per giornata ---------- */
+
+function draftOMercato(model, c, k, W) {
+    const giri = giriDraft(model, k);
+    const sett = c.reg.map(w => {
+        let dr = 0, me = 0;
+        for (const n of model.teamWeeks[k]?.[w]?.starters || []) {
+            const p = Math.max(0, model.players.get(n)?.weeks[w]?.pts || 0);
+            if (giri.has(n)) dr += p; else me += p;
+        }
+        return { w, dr, me };
+    });
+    const stretto = W < 600, P = { l: 34, r: 6, t: 18, b: 22 }, H = stretto ? 220 : 250, n = sett.length;
+    const max = Math.max(...sett.map(x => x.dr + x.me), 1);
+    const top = Math.ceil(max / 50) * 50;
+    const y = v => P.t + (1 - v / top) * (H - P.t - P.b);
+    const step = (W - P.l - P.r) / n, bw = Math.min(34, step * 0.64);
+    let s = '';
+    for (let v = 0; v <= top; v += top / 2) s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" class="${v ? 'ls-grid-l' : 'ls-axis-l'}" ${v ? 'stroke-dasharray="2 4"' : ''}/>
+        <text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" class="t-muted">${v}</text>`;
+    sett.forEach((x, i) => {
+        const cx = P.l + step * (i + 0.5), x0 = cx - bw / 2;
+        const hd = y(0) - y(x.dr), hm = y(0) - y(x.me);
+        const tip = tt(`<b>Week ${x.w}</b><br>Drafted ${f1(x.dr)} · Added ${f1(x.me)}<br>${Math.round((x.me / ((x.dr + x.me) || 1)) * 100)}% from players added in season`);
+        if (hd > 0) s += `<rect x="${x0}" y="${y(x.dr)}" width="${bw}" height="${hd}" rx="3" fill="${col(k)}" class="ls-hit" ${tip}/>`;
+        if (hm > 2) s += `<rect x="${x0}" y="${y(x.dr + x.me)}" width="${bw}" height="${hm - 2}" rx="3" fill="${col(k)}" fill-opacity=".38" class="ls-hit" ${tip}/>`;
+        if (!stretto || i % 2 === 0) s += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" class="t-muted">${stretto ? x.w : 'W' + x.w}</text>`;
+    });
+    const tDr = sett.reduce((a, x) => a + x.dr, 0), tMe = sett.reduce((a, x) => a + x.me, 0);
+    // il migliore fra gli aggiunti
+    const per = new Map();
+    for (const w of c.reg) for (const n of model.teamWeeks[k]?.[w]?.starters || []) {
+        if (giri.has(n)) continue;
+        per.set(n, (per.get(n) || 0) + Math.max(0, model.players.get(n)?.weeks[w]?.pts || 0));
+    }
+    const best = [...per.entries()].sort((a, b) => b[1] - a[1])[0];
+    const chiave = `<div class="ls-mk-key"><span><em style="background:${col(k)}"></em>Drafted</span><span><em style="background:${col(k)};opacity:.38"></em>Added in season</span></div>`;
+    return { svg: chiave + `<svg class="ls-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s}</svg>`, q: tMe / ((tDr + tMe) || 1), best, conDraft: giri.size > 0 };
+}
+
+function disegnaSquadra(el, model, cc, k) {
+    const W = Math.min(el.clientWidth || 1000, 1140);
+    W_STRETTO = W < 600;
+    const T = cc.T[k], o = cc.ordine, n = cc.reg.length;
+    const rank = o.indexOf(k) + 1, capo = o[0], sec = o[1];
+    const media = T.pf / (n || 1);
+    const rankPF = [...KEYS].sort((a, b) => cc.T[b].pf - cc.T[a].pf).indexOf(k) + 1;
+    let hero;
+    if (rank === 1) {
+        const gap = T.w - cc.T[sec].w;
+        hero = gap > 0 ? `${tm(k)} lead the league at ${T.w}–${T.l}, ${plur(gap, 'game', 'games')} clear.`
+            : `${tm(k)} lead the league at ${T.w}–${T.l}, level on wins with ${tm(sec)}.`;
+    } else {
+        const dietro = cc.T[capo].w - T.w;
+        hero = dietro > 0 ? `${tm(k)} are ${ordinale(rank)} at ${T.w}–${T.l}, ${plur(dietro, 'game', 'games')} behind ${tm(capo)}.`
+            : `${tm(k)} are ${ordinale(rank)} at ${T.w}–${T.l}, level on wins with ${tm(capo)}.`;
+    }
+    const sb = cc.T[k].giornate[cc.cfg.superBowlWeek];
+    const heroSub = `${f1(media)} points a week, the ${rankPF === 1 ? 'best' : ordinale(rankPF) + ' best'} in the league; ` +
+        `${f0(T.persi)} left on the bench.` + (sb?.esito === 'W' ? ' Super Bowl champions.' : sb?.esito === 'L' ? ' Lost the Super Bowl.' : '');
+
+    const SC = scartiSettimana(cc, k, W);
+    const RT = rosaNelTempo(model, cc, k);
+    const RV = rivali(cc, k);
+    const DM = draftOMercato(model, cc, k, W);
+    const TMu = treemapUno(model, cc, k, W, W < 600 ? 320 : 380, W < 600 ? 10 : 14);
+
+    // risposte
+    let aSc = '';
+    // con una vittoria sola (o una sconfitta sola) "la piu' larga" non ha senso
+    const vinte = T.w, perse = T.l;
+    if (SC?.vit && SC?.sco) aSc = `${vinte === 1 ? 'Their only win' : 'Biggest win'}: week ${SC.vit.w}, by ${f0(SC.vit.d)} over ${tm(SC.vit.g.opp)}. ` +
+        `${perse === 1 ? 'Their only loss' : 'Worst loss'}: week ${SC.sco.w}, by ${f0(-SC.sco.d)} to ${tm(SC.sco.g.opp)}.`;
+    else if (SC?.vit) aSc = `Unbeaten: the biggest win was week ${SC.vit.w}, by ${f0(SC.vit.d)} over ${tm(SC.vit.g.opp)}.`;
+    else if (SC?.sco) aSc = `Still looking for a win; the closest was week ${SC.sco.w}.`;
+    let da = cc.bump[cc.bump.length - 1]?.wk;
+    for (let i = cc.bump.length - 1; i >= 0 && cc.bump[i].rank[k] === rank; i--) da = cc.bump[i].wk;
+    const prime = cc.bump.filter(b => b.rank[k] === 1).length;
+    const aBump = (da === cc.bump[0]?.wk ? `${tm(k)} have been ${ordinale(rank)} all season` : `${tm(k)} have been ${ordinale(rank)} since week ${da}`) +
+        (rank !== 1 && prime ? `, after ${plur(prime, 'week', 'weeks')} on top.` : '.');
+    const q1 = TMu.ord.length ? TMu.ord[0][1] / TMu.tot : 0;
+    const q3 = TMu.ord.slice(0, 3).reduce((a, [, v]) => a + v, 0) / (TMu.tot || 1);
+    const aTm = TMu.ord.length ? `${esc(TMu.ord[0][0])} has scored ${Math.round(q1 * 100)}% of the starter points; the top three, ${Math.round(q3 * 100)}%.` : '';
+    const aRt = `${Cap(plur(RT.n, 'player has', 'players have'))} started for ${tm(k)}` +
+        (RT.sempre.length === 0 ? '; nobody has started every week.'
+            : RT.sempre.length <= 3 ? `; only ${RT.sempre.map(esc).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${RT.sempre.length === 1 ? 'has' : 'have'} started every week.`
+            : `; ${parola(RT.sempre.length)} have started every week.`);
+    const aDm = DM.conDraft
+        ? (DM.best ? `${Math.round(DM.q * 100)}% of the starter points come from players added in season; the best of them, ${esc(DM.best[0])}, ${f0(DM.best[1])}.`
+            : `Every starter point has come from the draft.`)
+        : '';
+
+    el.innerHTML = `
+        <header class="ls-hero">
+            <h2 class="ls-hero-t">${hero}</h2>
+            <p>${heroSub}</p>
+        </header>
+        ${SC ? blocco({ q: 'How did each week go?', a: aSc, body: SC.svg, how: `One bar per game, the final margin: filled for a win, hollow for a loss, under it the opponent. Inside the amber band the game was decided by fewer than ${TIRATA} points. Playoff games have an amber outline.` }) : ''}
+        ${cc.bump.length > 1 ? blocco({ q: 'Where have they stood?', a: aBump, body: bumpChart(cc, W, k), how: 'Rank after every week, by wins and then points. The number in each dot is the wins so far; the faint lines are the other three teams.' }) : ''}
+        ${blocco({ q: 'How do they do against each rival?', a: RV.frase, body: RV.html, how: 'Every regular-season meeting with its final margin, and the average margin underneath.' })}
+        ${blocco({ q: 'Who is carrying the team?', a: aTm, body: TMu.svg, how: 'Every player who started, sized by the points he scored as a starter for this team. A team built on one tile is one injury away from trouble.' })}
+        ${blocco({ q: 'Who has held a spot?', a: aRt, body: RT.html, how: `A row for every player who started at least once: a filled square is a start, brighter the more he scored; a dot is a week on the bench; empty means he was not on the roster.${RT.soloPanchina ? ` ${Cap(plur(RT.soloPanchina, 'more player', 'more players'))} sat on the bench without ever starting.` : ''}` })}
+        ${DM.conDraft ? blocco({ q: 'Draft or market?', a: aDm, body: DM.svg, how: 'Starter points week by week, split between the players this team drafted and the ones it added during the season, trades included.' }) : ''}
+    `;
+    el.querySelector('.ls-more')?.addEventListener('click', (e) => {
+        const b = e.currentTarget, wrap = b.closest('.ls-rt-wrap');
+        const aperta = wrap.classList.toggle('ls-rt--tutti');
+        b.textContent = aperta ? 'Show fewer' : `Show ${b.dataset.n} more`;
     });
 }
 
 /* ============================== montaggio ============================== */
 
+let W_STRETTO = false;
+
 function disegna(el, model, cc) {
     const W = Math.min(el.clientWidth || 1000, 1140);
+    W_STRETTO = W < 600;
     const W2 = W > 860 ? (W - 40) / 2 : W;
     const R = risposte(cc);
     const draft = draftBoard(model, cc);
+    const H2 = h2h(cc), CG = closeGames(cc, W2), TM = treemaps(model, cc, W), SK = sankey(model, cc, W);
+    const frase = (rec) => {
+        const ks = Object.keys(rec).filter(k => rec[k].w + rec[k].l);
+        if (!ks.length) return 'No game has been decided by fewer than ten points.';
+        const a = ks.reduce((p, k) => (rec[k].w - rec[k].l > rec[p].w - rec[p].l ? k : p));
+        const b = ks.reduce((p, k) => (rec[k].w - rec[k].l < rec[p].w - rec[p].l ? k : p));
+        return `${tm(a)} are ${rec[a].w}–${rec[a].l} in close games` + (a !== b ? `; ${tm(b)} are ${rec[b].w}–${rec[b].l}.` : '.');
+    };
     el.innerHTML = `
         <header class="ls-hero">
             <h2 class="ls-hero-t">${R.hero}</h2>
@@ -542,6 +1018,12 @@ function disegna(el, model, cc) {
             ${blocco({ q: 'Who is actually good?', a: R.quad, body: quadrant(cc, W2), how: 'Right is more points scored, up is fewer conceded. Above the dashed line a team scores more than it concedes.' })}
             ${blocco({ q: 'Did the schedule help?', a: R.luck, body: luckArrows(cc, W2), how: 'The ring is the wins a team\'s scores were worth against the whole league; the arrow ends on the wins it actually has.' })}
         </div>
+        <div class="ls-two">
+            ${blocco({ q: 'Who owns whom?', a: H2.top ? `${tm(H2.top.a)} own ${tm(H2.top.b)}: ${H2.top.m.w}–${H2.top.m.l} this season.` : 'No series has a clear owner yet.', body: H2.html, how: 'Read across: each row is a team\'s record against the team in that column, with the average margin underneath.' })}
+            ${blocco({ q: 'Who wins the close ones?', a: frase(CG.rec), body: CG.svg, how: `Every game is a dot at its final margin: filled for a win, hollow for a loss. Inside the band the game was decided by fewer than ${TIRATA} points, which is close to a coin flip.` })}
+        </div>
+        ${blocco({ q: 'Who is carrying each team?', a: TM.best ? `${esc(TM.best.n)} has scored ${Math.round(TM.best.q * 100)}% of ${tm(TM.best.k)}${nome(TM.best.k).endsWith('s') ? '\'' : '\'s'} starter points.` : '', body: TM.html, how: 'Every player who started, sized by the points he scored as a starter for that team. A team built on one tile is a team one injury away from trouble.' })}
+        ${blocco({ q: 'Which NFL teams feed the league?', a: SK.best ? `${SK.top} has fed the league the most, ${f0(SK.topV)} points; the biggest single pipe is ${SK.best.t} to ${tm(SK.best.k)}, ${f0(SK.best.v)}.` : '', body: SK.svg, how: 'Starter points by the NFL team the player plays for today, flowing into the league team that started him.' })}
         ${blocco({ q: 'Who can you count on?', a: R.ridge, body: ridgeline(cc, W), how: 'The shape of every team\'s weekly scores. A tall narrow peak is a team you can count on, a wide flat one swings week to week. Each tick is one week.' })}
         <div class="ls-two">
             ${blocco({ q: 'Where do the points come from?', a: R.mekko, body: mekko(cc, W2), how: 'Column width is the team\'s starter points, the slices are each position\'s share. The small number is the gap from the league\'s share.' })}
@@ -557,7 +1039,9 @@ let rt = null;
 if (typeof window !== 'undefined') addEventListener('resize', () => {
     clearTimeout(rt);
     rt = setTimeout(() => {
-        if (corrente?.el.isConnected) disegna(corrente.el, corrente.model, corrente.cc);
+        if (!corrente?.el.isConnected) return;
+        if (corrente.key) disegnaSquadra(corrente.el, corrente.model, corrente.cc, corrente.key);
+        else disegna(corrente.el, corrente.model, corrente.cc);
     }, 150);
 });
 
@@ -569,8 +1053,20 @@ export function montaStoria(el, model) {
     if (!el || !model) return false;
     const cc = conti(model);
     if (!cc.reg.length) { el.innerHTML = ''; return false; }
-    tooltip();
     corrente = { el, model, cc };
     disegna(el, model, cc);
+    return true;
+}
+
+/**
+ * La storia di una squadra sola, in cima alla tab Trends della vista squadra.
+ * Falso se non c'e' ancora una giornata giocata.
+ */
+export function montaStoriaSquadra(el, model, key) {
+    if (!el || !model || !KEYS.includes(key)) return false;
+    const cc = conti(model);
+    if (!cc.reg.length || !cc.T[key]) { el.innerHTML = ''; return false; }
+    corrente = { el, model, cc, key };
+    disegnaSquadra(el, model, cc, key);
     return true;
 }
