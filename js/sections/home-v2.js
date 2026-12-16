@@ -1,29 +1,33 @@
 /**
- * Home v2 — la struttura proposta per la nuova home, dentro il Home card lab
- * (preview-home-lab.html, interruttore "New home").
+ * La home del sito (#home). Non sostituisce home.js: chiama il vero
+ * `initHome()` e poi RIMANEGGIA il mosaico che ne esce. Così hero,
+ * classifica, numeri, franchigie e albo d'oro restano quelli di home.js (con
+ * le sue fasi, MOSAIC), e cambia solo quello che si è deciso di cambiare:
  *
- * STRUMENTO DI SVILUPPO, non fa parte del sito. Non tocca home.js: chiama il
- * vero `initHome()` e poi RIMANEGGIA il mosaico che ne esce. Così hero,
- * classifica, numeri, franchigie e albo d'oro sono esattamente quelli del
- * sito, e cambia solo quello che si è deciso di cambiare:
- *
- *   - "This week's matchups" + "Latest results" → il TABELLONE a rotazione
- *     (widget grande): punteggi + linea della giornata, una sfida per pagina
- *     ruolo contro ruolo (lo X-ray), il giocatore della settimana;
+ *   - "This week's matchups" + "Latest results" → il Game Center: un blocco
+ *     per sfida, punteggi che contano, linea della giornata;
  *   - i due rail orizzontali (Top performances, MVP race) → due classifiche
  *     verticali affiancate, le barre si riempiono con lo scroll;
  *   - Waiver wire rifatto: una riga per mossa, chi entra e chi esce accanto;
- *   - le card del lab scelte (forma, heatmap, ruoli, rivalità a rotazione,
+ *   - le card di home-cards.js (forma, heatmap, ruoli, rivalità a rotazione,
  *     partite punto a punto, volti della franchigia, dinastia) e il widget
- *     piccolo a rotazione ("Stat break").
+ *     piccolo a rotazione ("Stat break");
+ *   - una scaletta per fase (SCALETTA), sulla stessa domanda di MOSAIC.
+ *
+ * Il mosaico di home.js resta NASCOSTO finché non è rimaneggiato (`hv2-wait`,
+ * con un caricamento al suo posto): se no si vedrebbe prima la home vecchia e
+ * poi il cambio. Se le card nuove non si caricano, resta quella di home.js.
  *
  * Il movimento legato allo scroll è UN motore solo (`scrollFX`): scrive su
  * ogni `[data-sfx]` due variabili, `--sp` (quanto l'elemento ha attraversato
  * lo schermo, 0→1) e `--in` (quanto è entrato, 0→1 con un'ease), e il CSS ci
  * costruisce sopra. Si scorre indietro e l'animazione torna indietro.
+ *
+ * Il banco di prova resta preview-home-lab.html (fasi e temi).
  */
 
-import { initHome } from '../sections/home.js?v=1127';
+// stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
+import { initHome } from './home.js?v=1144';
 import { revealOnScroll } from '../utils/motion.js?v=1';
 import { accorpa } from '../data/waiver-moves.js?v=29';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=586';
@@ -32,7 +36,7 @@ import {
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-lab.js?v=3';
+} from './home-cards.js?v=1';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -557,18 +561,48 @@ function pairHalves(mosaic) {
 
 // ═══ MONTAGGIO ═══════════════════════════════════════════════════
 
-export async function initHomeV2(root, status) {
-    root.innerHTML = `
-    <section class="page-section active hv2" id="home" style="padding-top:12px">
-        <div id="home-showcase"><div class="loading-state"><div class="spinner"></div><p>Loading...</p></div></div>
-    </section>`;
+let avviata = false;
+
+/**
+ * `root` e `status` servono al banco di prova, che non ha la pagina del sito
+ * intorno: lì si costruisce la sezione da zero. Sul sito si usa #home di
+ * index.html.
+ */
+export async function initHomeV2(root = null, status = null) {
+    if (avviata) return null;
+    avviata = true;
+    if (root) {
+        root.innerHTML = `
+        <section class="page-section active hv2" id="home" style="padding-top:12px">
+            <div id="home-showcase"><div class="loading-state"><div class="spinner"></div><p>Loading...</p></div></div>
+        </section>`;
+    }
+    const section = root ? root.querySelector('#home') : document.getElementById('home');
+    if (!section) return null;
+    section.classList.add('hv2', 'hv2-wait');
+    // il caricamento resta a schermo (e tiene il sipario) finché il mosaico
+    // non è rimaneggiato: quello di home.js intanto è nascosto
+    section.insertAdjacentHTML('afterbegin', '<div class="loading-state hv2-loading"><div class="spinner"></div><p>Loading...</p></div>');
+    const fine = () => { section.classList.remove('hv2-wait'); section.querySelector('.hv2-loading')?.remove(); };
+    try {
+        return await monta(section, status);
+    } catch (e) {
+        // senza le card nuove resta la home di home.js, che è completa
+        console.error('Home v2:', e);
+        return null;
+    } finally {
+        fine();
+    }
+}
+
+async function monta(root, status) {
     const [, D] = await Promise.all([initHome(), loadAll()]);
     status && (status.textContent = `New home · season ${D.year} · last closed week ${D.lastWeek} · live: ${D.live ? `ESPN week ${D.live.week}` : 'not available'}`);
 
     const mosaic = root.querySelector('#home-showcase .mosaic');
     if (!mosaic) return;
     const phase = phaseOf(mosaic);
-    root.querySelector('.hv2')?.setAttribute('data-phase', phase);
+    root.setAttribute('data-phase', phase);
     // una card di home.js si riconosce dal titolo o dall'occhiello (alcuni
     // titoli cambiano con la stagione: "Semifinals: win or go home")
     const find = (re) => [...mosaic.children].find(el =>

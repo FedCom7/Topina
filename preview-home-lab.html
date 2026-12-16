@@ -9,10 +9,11 @@
     <!--
         STRUMENTO DI SVILUPPO, non fa parte del sito.
 
-        Il laboratorio delle card della home: card nuove e rifatte, nello stesso
-        stile del mosaico (main.css) e sui dati VERI. Il codice sta in
-        js/lab/home-lab.js e css/home-lab.css (prefisso `hl-`), così una card
-        che piace si sposta in home.js / main.css senza riscriverla.
+        Il laboratorio della home, sui dati VERI. "New home" è la home del sito
+        (js/sections/home-v2.js) con le fasi forzabili da `?phase=`; "All cards"
+        è la galleria di js/sections/home-cards.js, comprese le card che il
+        sito non usa. I temi speciali (js/lab/home-themes.js) vivono ancora
+        solo qui.
 
         Due ruoli, come preview-night-recap.html: senza parametri è la pagina
         intera con la barra; con `?embed=1` è la stessa pagina dentro la
@@ -40,9 +41,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1474">
-    <link rel="stylesheet" href="css/home-lab.css?v=2">
-    <link rel="stylesheet" href="css/home-v2.css?v=7">
+    <link rel="stylesheet" href="css/main.css?v=1508">
     <link rel="stylesheet" href="css/home-themes.css?v=12">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=1">
     <style>
@@ -318,12 +317,12 @@
     </div>
 
     <script type="module">
-        import { initHomeLab } from './js/lab/home-lab.js?v=3';
-        import { initHomeV2 } from './js/lab/home-v2.js?v=9';
-        import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=13';
+        import { initHomeLab } from './js/sections/home-cards.js?v=1';
+        import { initHomeV2 } from './js/sections/home-v2.js?v=1';
+        import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=14';
 
         // Due viste: "New home" (la struttura proposta: la home vera
-        // rimaneggiata, js/lab/home-v2.js) e "All cards" (la galleria del lab).
+        // rimaneggiata, js/sections/home-v2.js) e "All cards" (la galleria del lab).
         const q = new URLSearchParams(location.search);
         const view = q.get('view') === 'cards' ? 'cards' : 'home';
         document.documentElement.dataset.labview = view;

@@ -1,7 +1,8 @@
 /**
  * Topina League — SPA Router & Init
  */
-import { initHome } from './sections/home.js?v=1144';
+// la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
+import { initHomeV2 } from './sections/home-v2.js?v=1';
 import { initGameCenter } from './sections/game-center.js?v=895';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=822';
@@ -45,7 +46,7 @@ import { controllaApertura, siGiocaOra } from './utils/apertura-live.js?v=3';
 import { sectionIdFor, activateSection } from './utils/route.js?v=3';
 
 const SECTIONS = {
-    'home': initHome,
+    'home': initHomeV2,
     'game-center': initGameCenter,
     'standings': initStandings,
     'playoffs': initPlayoffs,

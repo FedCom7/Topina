@@ -251,6 +251,32 @@ Firebase resta l'archivio: settimane chiuse e stagioni 2019-2025.
 ### Team Name Mapping
 Firebase stores team names differently from display names (e.g., `riccardo97com` → `Oscurus`, `FedCom` → `Sommo`). Mapping lives in `data.js:TEAM_DISPLAY_NAMES`. Team keys, logos, and stadium images are in `js/data/team-config.js`.
 
+### Home — home.js costruisce, home-v2.js rimaneggia
+
+Il router chiama `initHomeV2()` (`js/sections/home-v2.js`), non `initHome()`.
+home-v2 chiama il vero `initHome()` di home.js — che resta la fonte di fase
+(MOSAIC, `?phase=` compreso), hero, classifica, numeri, franchigie e albo
+d'oro — e poi RIORDINA il mosaico con una scaletta per fase (`SCALETTA`),
+toglie le card sostituite e aggiunge quelle di `js/sections/home-cards.js`
+(Game Center per sfida, classifiche verticali, waiver, forma, heatmap,
+rivalità, dinastia…). Il CSS è in fondo a main.css, prefissi `hl-` e `hv2-`.
+
+1. **Le card di home.js si trovano per TITOLO o occhiello** (`find` in
+   `monta`). Cambiando un titolo in home.js la card non si aggancia più: non
+   sparisce, finisce subito dopo il blocco della fase, fuori posto.
+2. **Il mosaico di home.js resta nascosto finché non è rimaneggiato**
+   (`.hv2-wait`, con un `.loading-state` al suo posto che tiene anche il
+   sipario). Se le card nuove falliscono resta la home di home.js, completa.
+3. **home-v2 importa home.js con una `?v=` sola**: app.js non lo importa più.
+   Una seconda `?v=` caricherebbe il modulo due volte, con due `initialized`.
+4. Le card compaiono entrando a schermo: una foto a pagina intera in headless
+   le mostra vuote. Per verificarla si scorre davvero (rotella).
+
+Il banco di prova è `preview-home-lab.html`: la stessa home con le fasi a
+pulsante, la galleria di tutte le card ("All cards") e i **temi speciali**
+(Thanksgiving, Salute to Service, Crucial Catch, Playoffs, Super Bowl:
+`js/lab/home-themes.js`, `css/home-themes*.css`), che per ora vivono SOLO lì.
+
 ### Night Recap — il replay della notte, e il sipario che lo protegge
 
 Le partite del turno primetime finiscono alle cinque del mattino ora italiana:

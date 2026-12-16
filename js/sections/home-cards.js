@@ -1,18 +1,15 @@
 /**
- * Home Lab — banco di prova per le card della home (preview-home-lab.html).
+ * Le card della home nuova (js/sections/home-v2.js) e la galleria del Home
+ * card lab (preview-home-lab.html, vista "All cards").
  *
- * STRUMENTO DI SVILUPPO, non fa parte del sito. Qui si provano card nuove e
- * rifatte con lo stesso stile del mosaico (`.mosaic`, `.mosaic-card` di
- * main.css), sui dati VERI: Firebase per l'archivio, l'API della lega ESPN per
- * la giornata in corso. Quando ESPN non risponde (o la lega non gioca) l'hero
- * e le card "live" ripiegano sull'ultima giornata archiviata, e la pagina lo
- * dichiara nell'etichetta della card.
+ * Card nuove e rifatte con lo stesso stile del mosaico (`.mosaic`,
+ * `.mosaic-card` di main.css), sui dati VERI: Firebase per l'archivio,
+ * l'API della lega ESPN per la giornata in corso. Quando ESPN non risponde (o
+ * la lega non gioca) le card "live" ripiegano sull'ultima giornata archiviata.
  *
- * Le simulazioni (hero "Live", probabilità dei seed) sono dichiarate come tali:
- * servono a vedere le animazioni, non a dire niente di vero.
- *
- * Una card che piace si porta in js/sections/home.js; il CSS vive in
- * css/home-lab.css con il prefisso `hl-` proprio per poterlo spostare a pezzi.
+ * Nella galleria ci sono anche card che il sito non usa e le simulazioni
+ * (hero "Live", probabilità dei seed): servono a vedere le animazioni, e sono
+ * dichiarate come tali. Il CSS sta in main.css col prefisso `hl-`.
  */
 
 import { displayName, teamNameHTML, fetchFantasyData, getSeasonConfig, CURRENT_SEASON } from '../data.js?v=597';
