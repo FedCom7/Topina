@@ -28,7 +28,7 @@
  */
 
 import { LEAGUE_SCORING } from './scoring.js?v=592';
-import { tassiLega, titolariDiLega, costanza } from './player-signals.js?v=4';
+import { tassiLega, titolariDiLega, costanza } from './player-signals.js?v=7';
 
 const S = LEAGUE_SCORING;
 const n = (v) => (v == null || Number.isNaN(Number(v)) ? 0 : Number(v));
@@ -234,6 +234,9 @@ function soglie(giocatori, quanti = 2) {
     return out;
 }
 
+/** La linea da titolare di ogni ruolo: la stessa nel dettaglio di un trend e in Consistency. */
+export const lineeTitolari = (giocatori) => soglie(giocatori, 1);
+
 /**
  * Quanto balla il punteggio: lo scarto tipo delle partite attorno al LIVELLO
  * del giocatore, misurato dentro ciascuna delle due meta' (prima / ultime N) e
@@ -302,7 +305,7 @@ export function costruisciTrend({ settimane, calendario, prossimaSettimana = nul
     const tassi = tassiLega(settimane.map(([, m]) => m));
     const fattore = concessioni(giocatori);
     const soglia = soglie(giocatori);
-    const lineaTit = soglie(giocatori, 1);
+    const lineaTit = lineeTitolari(giocatori);
     const out = [];
     for (const p of giocatori.values()) {
         const t = tassi[p.pos];

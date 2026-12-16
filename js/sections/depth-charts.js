@@ -1,5 +1,5 @@
 /**
- * Depth Charts (#depth, sotto Players) — le 32 squadre NFL in una griglia:
+ * Depth charts (la prima vista di NFL Teams, #depth) — le 32 squadre NFL in una griglia:
  * per ognuna QB, due RB, tre WR e il TE titolari del depth chart, con la quota
  * di palloni che ricevono, chi e' infortunato e chi ne prende il posto.
  * Cliccando una card si apre la scheda della squadra: titolari e riserve,
@@ -8,8 +8,8 @@
  *
  * I conti stanno in `js/data/depth-usage.js`. Qui la pagina e le fonti:
  *  - depth chart: `data/nfl/depth/{Y}_{TEAM}.json` (foto pre-kickoff ESPN via
- *    nflverse, giro giornaliero). Esiste dal 2025: per questo la pagina offre
- *    solo le stagioni da li' in poi;
+ *    nflverse, giro giornaliero). Esiste dal 2025: prima i titolari sono i piu'
+ *    usati a ogni ruolo, e la pagina lo dice;
  *  - quote: tabellini Sleeper (`getWeekStats`), SOLO giornate chiuse come in
  *    Trends — una partita a meta' sporcherebbe le ultime tre;
  *  - infortuni: `data/nfl/injuries_{Y}.json` (report ESPN di oggi nel campo
@@ -17,53 +17,39 @@
  *  - calendario: Sleeper, per prossima avversaria e bye.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
+import { CURRENT_SEASON } from '../data.js?v=598';
 import { TEAMS } from './team.js?v=910';
+import { targhettaRosa, pallinoRosa as pallino } from '../ui/filtri-giocatori.js?v=2';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { sistemaTendine } from '../ui/viste.js?v=4';
 import { getWeekStats } from '../data/projections.js?v=637';
 import { fmt, headshotImg, posBadge, hydrateImages } from './analysis.js?v=960';
-import { roseDellaLega } from './leaders.js?v=199';
-import { finestraStagione } from './player-trends.js?v=55';
-import { partite, calendarioPerSquadra } from '../data/player-trends.js?v=7';
+import { roseDellaLega } from './leaders.js?v=201';
+import { finestraStagione } from './player-trends.js?v=59';
+import { partite, calendarioPerSquadra } from '../data/player-trends.js?v=10';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { canonAbbr } from '../data/nfl-schedule.js?v=558';
 import { teamLogoUrl, esc } from '../data/player-search-core.js?v=625';
-import { costruisciSquadra, indiceInfortuni, quotePerGiornata, SLOT_CARD } from '../data/depth-usage.js?v=1';
+import { costruisciSquadra, indiceInfortuni, quotePerGiornata, SLOT_CARD } from '../data/depth-usage.js?v=2';
 
-const PRIMO_ANNO = 2025;   // prima del 2025 non ci sono le foto del depth chart
+const PRIMO_ANNO = 2025;   // prima del 2025 non ci sono le foto del depth chart: valgono i piu' usati
 const DIVISIONI = ['AFC East', 'AFC North', 'AFC South', 'AFC West', 'NFC East', 'NFC North', 'NFC South', 'NFC West'];
 
 let initialized = false;
 let anno = String(CURRENT_SEASON);
 let mostra = 'all';        // 'all' | 'inj' (solo squadre con un titolare fuori)
 let coloraRose = false;    // righe dei giocatori in una rosa di lega tinte nel colore della squadra
-let stato = null;          // { anno, squadre: Map, rose, chiuseFino, prossima, inCorso }
+let stato = null;          // da caricaSquadreNfl(): { anno, squadre, rose, chiuseFino, prossima, inCorso, conDepth }
+let inArrivo = null;       // l'anno che si sta scaricando
 
-export function initDepthCharts() {
-    if (initialized) return;
-    initialized = true;
-    renderPickRow();
-    bindContent();
+/** La scheda "Depth charts" di NFL Teams: la apre players-hub.js, con l'anno della pagina. */
+export function mostraDepth(y) {
+    if (!initialized) { initialized = true; bindContent(); }
+    if (stato?.anno === y && anno === y) { render(); return; }
+    if (inArrivo === y) return;
+    anno = y;
     load();
-}
-
-function anni() {
-    return SEASONS_DESC.filter(y => Number(y) >= PRIMO_ANNO);
-}
-
-function renderPickRow() {
-    const box = document.getElementById('du-pick-row');
-    if (!box) return;
-    const lista = anni();
-    if (!lista.includes(anno)) anno = lista[0];
-    box.innerHTML = pickDropdownHTML('year', lista.map(y => ({ value: y, label: y })), lista.indexOf(anno));
-    bindPickDropdown(box, (id, value) => {
-        if (id !== 'year') return;
-        anno = String(value);
-        renderPickRow();
-        load();
-    });
 }
 
 /* ============================================================
@@ -72,23 +58,38 @@ function renderPickRow() {
 
 const fetchJson = (url) => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
 
-async function load() {
-    const wrap = document.getElementById('depth-content');
-    if (!wrap) return;
-    wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading depth charts...</p></div>`;
-    const y = anno;
+/**
+ * Le 32 squadre di una stagione: titolari, quote, infortuni, calendario. La
+ * fonte UNICA di "chi e' il numero uno" e "quanto prende" in tutta la pagina
+ * NFL Teams — le altre schede (player-stats.js) la chiedono qui. Prima ognuna
+ * rifaceva il conto a modo suo, e la stessa squadra aveva due WR1 diversi.
+ *
+ * Si tiene la promessa, come in data.js: la stagione in corso scade dopo
+ * cinque minuti, quelle chiuse mai.
+ */
+const tenute = new Map();   // anno → { t, p }
+export function caricaSquadreNfl(y) {
+    const gia = tenute.get(y);
+    if (gia && (y !== String(CURRENT_SEASON) || Date.now() - gia.t < 5 * 60e3)) return gia.p;
+    const p = scaricaSquadre(y);
+    tenute.set(y, { t: Date.now(), p });
+    p.catch(() => tenute.delete(y));
+    return p;
+}
+
+async function scaricaSquadre(y) {
     const inCorso = y === String(CURRENT_SEASON);
     const { fino, prossima } = await finestraStagione(y);
     const sett = Array.from({ length: fino }, (_, i) => i + 1);
     const sigle = Object.keys(NFL_TEAMS);
+    const ora = Math.floor(Date.now() / 36e5);
     const [mappe, schedule, rose, injJson, depth] = await Promise.all([
         Promise.all(sett.map(w => getWeekStats(y, w))),
         fetchJson(`https://api.sleeper.com/schedule/nfl/regular/${y}`),
         roseDellaLega(y).catch(() => () => null),
-        inCorso ? fetchJson(`data/nfl/injuries_${y}.json?v=${Math.floor(Date.now() / 36e5)}`) : null,
-        Promise.all(sigle.map(t => fetchJson(`data/nfl/depth/${y}_${t}.json?v=${Math.floor(Date.now() / 36e5)}`))),
+        inCorso ? fetchJson(`data/nfl/injuries_${y}.json?v=${ora}`) : null,
+        Number(y) >= PRIMO_ANNO ? Promise.all(sigle.map(t => fetchJson(`data/nfl/depth/${y}_${t}.json?v=${ora}`))) : [],
     ]);
-    if (anno !== y) return;   // l'utente ha gia' cambiato anno
 
     // Sleeper e i file nflverse usano quasi sempre le stesse sigle; dove no
     // (LA/LAR, WSH/WAS) si porta tutto alla forma canonica di nfl-teams.js.
@@ -107,8 +108,21 @@ async function load() {
             infortuni: infortuni.get(t) || new Map(), cal: calendario.get(t) || null,
         }));
     });
-    stato = { anno: y, squadre, rose, inCorso, prossima, chiuseFino: settimane.at(-1)?.[0] || 0 };
-    render();
+    return { anno: y, squadre, rose, calendario, inCorso, prossima, chiuseFino: settimane.at(-1)?.[0] || 0, conDepth: Number(y) >= PRIMO_ANNO };
+}
+
+async function load() {
+    const wrap = document.getElementById('depth-content');
+    if (!wrap) return;
+    wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading depth charts...</p></div>`;
+    const y = anno;
+    inArrivo = y;
+    try {
+        const dati = await caricaSquadreNfl(y);
+        if (anno !== y) return;   // l'utente ha gia' cambiato anno
+        stato = dati;
+        render();
+    } finally { if (inArrivo === y) inArrivo = null; }
 }
 
 /* ============================================================
@@ -128,7 +142,7 @@ const data = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short'
 
 const NOMI_STATO = { IR: 'Injured reserve', OUT: 'Out', D: 'Doubtful', Q: 'Questionable', SUS: 'Suspended', PUP: 'PUP list' };
 
-function chipStato(inf) {
+export function chipStato(inf) {
     if (!inf) return '';
     const t = `${NOMI_STATO[inf.sigla] || inf.sigla}${inf.cosa ? ` — ${inf.cosa}` : ''}${inf.rientro ? ` · est. return ${data(inf.rientro)}` : ''}`;
     return `<span class="du-inj du-inj--${inf.sigla.toLowerCase()}" title="${esc(t)}">${inf.sigla}</span>`;
@@ -148,17 +162,8 @@ function attrRosa(nome) {
 }
 
 /** Il pallino della squadra di lega che ha il giocatore in rosa. */
-function pallinoRosa(nome) {
-    const info = stato.rose(nome);
-    const sq = info?.finale ? TEAMS[info.finale] : null;
-    return sq ? `<i class="du-own" style="--c:${sq.color}" title="On ${esc(sq.name)}'s roster"></i>` : '';
-}
-
-function badgeRosa(nome) {
-    const info = stato.rose(nome);
-    const sq = info?.finale ? TEAMS[info.finale] : null;
-    return sq ? ` <span class="an-badge ld-team-badge" style="--team-color:${sq.color}">${esc(sq.name)}</span>` : '';
-}
+const pallinoRosa = (nome) => pallino(stato.rose(nome));
+const badgeRosa = (nome) => targhettaRosa(stato.rose(nome));
 
 /** Freccia del trend: quota delle ultime 3 contro quella di stagione. */
 function freccia(s, campo) {
@@ -251,7 +256,8 @@ function render() {
     wrap.classList.toggle('du-show-own', coloraRose);
     wrap.innerHTML = `
     <div class="tr-bar">
-        <p class="du-lede">Starters from each team's latest pregame depth chart${dt ? ` (as of ${data(dt)})` : ''}.
+        <p class="du-lede">${stato.conDepth ? `Starters from each team's latest pregame depth chart${dt ? ` (as of ${data(dt)})` : ''}.`
+            : 'Pregame depth charts start in 2025: for this season, the busiest players at each position.'}
            Shares are of the team's targets and carries in the games each player played${stato.chiuseFino ? `, weeks 1–${stato.chiuseFino}` : ''}.
            ${stato.inCorso ? 'Injury tags are today\'s ESPN report; when a starter is out, the next healthy player on the chart is shown under him.' : ''}
            Click a team for the full picture.</p>
@@ -268,11 +274,15 @@ function render() {
     bindPickDropdown(wrap, (id, value) => {
         if (id === 'show') { mostra = value; render(); }
     });
+    // agganciato al bottone e non al riquadro: sul telefono sta nella barra
+    wrap.querySelector('[data-du-own]')?.addEventListener('click', () => impostaRose(!coloraRose));
+    sistemaTendine(wrap);
 }
 
 function notaMetodo() {
     return `
-    <p class="an-footnote">How to read it. RB: carry share, with target share after the dot. WR and TE: target share.
+    <p class="an-footnote">How to read it. The three receivers are the chart's starters, in order of target share: the chart
+       lists three spots on the field, not a ranking. RB: carry share, with target share after the dot. WR and TE: target share.
        QB: passing yards and attempts per game. Bars fill at 35% of the team's targets and 75% of its carries — past that a
        player is already among the league's busiest. ▲ ▼: the share over his last 3 games is at least 5 points above or below
        his season share. A coloured dot means the player is on a Topina League roster.
@@ -318,6 +328,13 @@ function chiudi() {
     document.body.classList.remove('du-lock');
 }
 
+/** Il popup di una squadra. Le altre schede della pagina lo aprono coi loro stessi dati. */
+export function apriSquadraNfl(team, dati) {
+    stato = dati;
+    anno = dati.anno;
+    apriSquadra(team);
+}
+
 function apriSquadra(team) {
     const sq = stato?.squadre.get(team);
     if (!sq) return;
@@ -343,15 +360,15 @@ function apriSquadra(team) {
 }
 
 function bloccoTitolari(sq) {
-    const oggi = sq.oggi ? `Depth chart before the ${data(sq.oggi.dt)} game` : 'No depth chart available';
-    const slot = sq.titolari.map(({ slot, p, sost, lista }) => {
+    const oggi = sq.oggi ? `Depth chart before the ${data(sq.oggi.dt)} game` : 'Busiest player at each spot — no depth chart on file';
+    const slot = sq.titolari.map(({ slot, p, sost, dietro: riserve }) => {
         if (!p) return '';
         const s = p.stat;
         const rb = slot.pos === 'RB', qb = slot.pos === 'QB';
         const numeri = !s ? '<span class="du-st-none">No snaps for this team yet</span>' : qb
             ? `${fmt(s.pa / s.g, 1)} att · ${fmt(s.passYd / s.g, 0)} yd · ${s.passTd} TD · ${s.int} INT · ${fmt(s.ppg, 1)} pts/g`
             : `${rb ? `${pct(s.carShare)} carries · ` : ''}${pct(s.tgtShare)} targets · ${pct(s.snapShare)} snaps · ${s.recTd + s.rushTd} TD · ${fmt(s.ppg, 1)} pts/g`;
-        const dietro = lista.slice(slot.idx + 1, slot.idx + 4).filter(x => x.espnId !== sost?.espnId)
+        const dietro = riserve
             .map(x => `<span class="du-behind${x.fuori ? ' is-out' : ''}">${esc(corto(x.nome))}${chipStato(x.inf)}</span>`).join('');
         return `
         <div class="du-st${p.fuori ? ' du-st--out' : ''}${attrRosa(p.nome).cls}"${attrRosa(p.nome).style}>
@@ -476,7 +493,8 @@ function bloccoStoria(sq) {
             prima = nome;
             return `<td class="${cambio ? 'is-new' : ''}" title="${esc(nome || '—')}">${esc(cognome(nome)) || '—'}</td>`;
         }).join('');
-        return `<tr><th scope="row">${s.id}</th>${celle}</tr>`;
+        // i tre WR sono posti in campo, non una graduatoria (vedi ordinaWR)
+        return `<tr><th scope="row">${s.pos === 'WR' ? 'WR' : s.id}</th>${celle}</tr>`;
     }).join('');
     return `
     <section class="du-blk">
@@ -514,7 +532,7 @@ function impostaRose(on) {
     coloraRose = on;
     const wrap = document.getElementById('depth-content');
     wrap?.classList.toggle('du-show-own', on);
-    const btn = wrap?.querySelector('[data-du-own]');
+    const btn = document.querySelector('#depth [data-du-own]');
     btn?.classList.toggle('is-on', on);
     btn?.setAttribute('aria-pressed', String(on));
     const leg = wrap?.querySelector('.du-own-legend');
@@ -526,8 +544,6 @@ function bindContent() {
     const wrap = document.getElementById('depth-content');
     if (!wrap) return;
     wrap.addEventListener('click', (e) => {
-        const own = e.target.closest('[data-du-own]');
-        if (own) { impostaRose(!coloraRose); return; }
         const c = e.target.closest('[data-du-team]');
         if (c) apriSquadra(c.dataset.duTeam);
     });

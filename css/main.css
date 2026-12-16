@@ -39534,3 +39534,112 @@ a.hv2-lb-row:hover { background: rgba(255, 255, 255, 0.05); }
     .dv-cella { grid-template-columns: 92px 1fr 46px; }
     .dv-cella small { display: block; font-size: 12px; color: var(--text-muted); }
 }
+
+/* ================================
+   PAGINE CON PIU' VISTE (js/ui/viste.js) — Players, Trends, NFL Teams
+   ================================ */
+
+/* Le schede a sinistra, l'anno all'estremo destro come nelle altre pagine.
+   Da telefono l'anno sale sopra e le schede diventano una ghiera. */
+.vs-barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    margin-bottom: 26px;
+    min-height: 38px;
+}
+
+.vs-schede { min-width: 0; }
+.vs-tendine { display: contents; }
+
+.vs-anno {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+}
+
+@media (max-width: 700px) {
+    .vs-barra { margin-bottom: 18px; }
+    .vs-schede { width: 100%; }
+
+    /* le tendine della vista accanto all'anno, tutte su una riga */
+    .vs-anno {
+        order: -1;
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px 6px;
+    }
+
+    .vs-anno .year-pill {
+        padding: 7px 10px;
+        font-size: 0.76rem;
+        white-space: nowrap;
+        gap: 5px;
+    }
+
+    .vs-anno .pick-dd-btn .vs-lungo { display: none; }
+    .vs-anno .pick-dd-btn { text-transform: none; }
+
+    /* Ranking ha due tendine in piu' e Compare: a capo, sotto le comuni */
+    .vs-anno:has([data-pick-id="games"])::after { content: ''; flex-basis: 100%; order: 2; }
+    .vs-anno:has([data-pick-id="games"]) [data-pick-id="year"] { order: 1; }
+    .vs-anno [data-pick-id="games"],
+    .vs-anno:has([data-pick-id="games"]) [data-pick-id="sort"] { order: 3; }
+    .vs-anno:has([data-pick-id="games"]) [data-vista-extra] { order: 4; }
+}
+
+@media (max-width: 385px) {
+    .vs-anno { gap: 8px 4px; }
+    .vs-anno .year-pill { padding: 7px; font-size: 0.73rem; }
+}
+
+/* La sigla di una squadra che apre la sua scheda del depth chart: resta quella
+   di prima, e al passaggio dice che si apre. */
+.ps-squadra {
+    appearance: none;
+    border: 0;
+    padding: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.ps-squadra b {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    margin-right: 6px;
+}
+
+.ps-squadra:hover b { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.ps-squadra:focus-visible { outline: 2px solid var(--text-muted); outline-offset: 3px; border-radius: 4px; }
+
+/* di chi e' il giocatore, anche nelle righe strette di questi blocchi */
+.ps-rate-who .ld-team-badge { flex: none; align-self: center; }
+.ps-rate-team { white-space: nowrap; flex: none; }
+.ps-rate-who .du-own { display: none; }
+.ps-depth-who .du-inj { margin-left: 6px; }
+
+/* sul telefono la targhetta si mangiava il nome: resta il pallino */
+@media (max-width: 560px) {
+    .ps-rate-who .ld-team-badge { display: none; }
+    .ps-rate-who .du-own { display: block; align-self: center; }
+}
+
+/* il testo in testa a una vista si stringe prima di mandare a capo le tendine */
+.tr-bar > .du-lede { flex: 1 1 340px; }
+.tr-bar > .tr-controls { margin-left: auto; }
+@media (max-width: 700px) {
+    .tr-bar > .du-lede { flex-basis: 100%; }
+    .tr-bar > .tr-controls { margin-left: 0; }
+}
+.ps-td-name .du-own,
+.ps-sos-team .du-own { display: inline-block; margin-left: 6px; vertical-align: middle; }

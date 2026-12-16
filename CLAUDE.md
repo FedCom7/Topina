@@ -1116,6 +1116,43 @@ partita NFL in corso della nostra stagione, l'apertura finisce su `#live`.
 4. Contano le partite di tutta la NFL, non solo quelle dei nostri: restano
    fuori preseason, playoff NFL e le settimane oltre il Super Bowl della lega.
 
+### Menu Players — quattro pagine, ognuna con le sue viste
+
+Players (#leaders), Trends (#trends), NFL Teams (#depth), Waivers. Le prime tre
+raccolgono quelle che fino al 2026-12-16 erano sei voci: "Player Stats" non
+esiste più come pagina, i suoi blocchi sono divisi per argomento.
+
+- `js/sections/players-hub.js` dichiara le viste, `js/ui/viste.js` fa schede,
+  anno e indirizzi (`#depth/offenses`, `#trends/signals`…), i moduli di prima
+  restano uno per argomento ed espongono un `mostraXxx(anno, filtri)`.
+- **Players**: Ranking (con Compare) e All stats (frequenze + Big Board).
+  **Trends**: Heating up, Cooling off, Signals, Consistency. **NFL Teams**:
+  Depth charts, Starters & schedule, Who gets the ball, Offenses.
+- I vecchi indirizzi `#playerstats` e `#offenses` funzionano ancora: stanno in
+  `data-route` di index.html (più prefissi separati da spazi) e in `alias`.
+- **Filtri in un posto solo** (`js/ui/filtri-giocatori.js`): ruolo e
+  "Available" sono di pagina e passano da una vista all'altra. Anche la
+  targhetta e il pallino della squadra di lega stanno lì. Numeri: sempre `fmt`.
+- **Chi è il "1" di una squadra e quanto prende lo dice solo
+  `caricaSquadreNfl()`** (depth-charts.js). Prima la classifica dei titolari
+  usava il volume di stagione e dava un altro WR1 a nove squadre su 32, con
+  quote diverse fino a 13 punti. Il WR1 è il più cercato dei tre ricevitori
+  titolari (`ordinaWR`): nel depth chart ESPN wr1/wr2/wr3 sono posti in campo,
+  non una graduatoria. Se il più usato non è il titolare di oggi la riga lo
+  scrive ("most used so far"). Negli alberi il numero è la quota nelle partite
+  giocate, la larghezza è la parte di stagione.
+- **Sul telefono le tendine stanno accanto all'anno** (`sistemaTendine` in
+  viste.js, chiesto dall'utente): il modulo disegna le sue `.an-controls` come
+  su desktop e poi i nodi si spostano nella barra. Va chiamata DOPO
+  `bindPickDropdown`, e chi cerca un comando lo cerca nella sezione, non nel
+  suo riquadro. Le parole in `.vs-lungo` spariscono dal bottone sul telefono.
+- Prima del 2025 il depth chart non c'è: i titolari sono i più usati, e la
+  pagina lo dichiara.
+- Consistency conta le stesse partite di Heating up (tabellini Sleeper chiusi):
+  pavimento, tetto e linea da titolare devono combaciare fra le due viste.
+- **"Schedule ahead" legge il calendario di Sleeper**, non lo `schedule` di
+  team_stats, che porta solo le partite giocate: ne uscivano 4 squadre su 32.
+
 ### Trends (#trends, sotto Players) — chi sale, chi cala, perché
 
 `js/data/player-trends.js` (conti puri) + `js/sections/player-trends.js`.
@@ -1298,7 +1335,7 @@ con la classe `.an-tv`: titolo piccolo, risposta calcolata in grande
    fasce, unita' e nota): un ruolo alla volta dal selettore, solo titolari, flex
    compresi, con la scala di quel ruolo.
 
-### Depth Charts (#depth, sotto Players) — titolari, quote, infortuni
+### Depth charts (#depth, in NFL Teams) — titolari, quote, infortuni
 
 `js/data/depth-usage.js` (conti puri) + `js/sections/depth-charts.js`. Una card
 per squadra NFL (per division): QB, RB1-2, WR1-3, TE dal depth chart, con la
@@ -1309,8 +1346,8 @@ partita, la tabella di chi ha toccato palla (col tabellino di ogni giornata) e
 la storia dei titolari.
 
 1. **Fonti**: depth chart = l'ultima foto pre-kickoff di
-   `data/nfl/depth/{Y}_{TEAM}.json` (esiste dal 2025, quindi la pagina parte
-   da li'); quote = tabellini Sleeper via `partite()` di player-trends.js,
+   `data/nfl/depth/{Y}_{TEAM}.json` (esiste dal 2025; prima valgono i piu'
+   usati); quote = tabellini Sleeper via `partite()` di player-trends.js,
    SOLO giornate chiuse e SOLO partite con quella maglia; infortuni =
    `injuries_{Y}.json`, campo `espn` (report di oggi), solo stagione in corso.
 2. **Depth (id ESPN) e tabellini (nome Sleeper) si agganciano per nome**
@@ -1321,7 +1358,7 @@ la storia dei titolari.
    dark/light) + "Other" grigio; l'ordine e' quello di stagione, cosi' il
    colore segue il giocatore e non il rango della giornata.
 
-### Offenses (#offenses, sotto Players) — gli attacchi NFL e chi li ha
+### Offenses (#depth/offenses, in NFL Teams) — gli attacchi NFL e chi li ha
 
 `js/data/attacchi-nfl.js` (conti puri) + `js/sections/offenses.js`. Quanti punti
 di lega fa ogni attacco NFL a partita, per ruolo (QB/RB/WR/TE/K; le difese no),

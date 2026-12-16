@@ -21,6 +21,8 @@ import { TEAM_KEYS } from '../data/team-config.js?v=538';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=180';
 import { TEAMS } from './team.js?v=910';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { sistemaTendine } from '../ui/viste.js?v=4';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=2';
 import { getSeasonStats, getWeekStats, sommaGiornate, normName } from '../data/projections.js?v=637';
 import {
     buildSeasonModel, fmt, headshotImg, posBadge,
@@ -34,11 +36,7 @@ import { niceTicks } from '../ui/charts.js?v=13';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
-// I ruoli accesi. Multi-scelta: si guarda "RB e WR" molto più spesso di un
-// ruolo solo, e con un radio si sarebbe dovuto scegliere.
-let attivi = new Set(['QB', 'RB', 'WR', 'TE', 'K']);
 let ordine = 'total';      // 'total' | 'perGame'
-let soloLiberi = false;    // filtro "Available": solo chi non e' in nessuna rosa
 // "Last N games": 0 = tutta la stagione, altrimenti punti e statistiche delle
 // sole ultime N partite GIOCATE da ciascuno (le bye e le assenze non contano:
 // chi e' stato fuori tre settimane ha come "ultime 2" le due prima dello stop).
@@ -54,34 +52,26 @@ let confronto = { attivo: false, a: null, b: null, scegli: null, cerca: '' };
 const RUOLI = ['QB', 'RB', 'WR', 'TE', 'K'];
 const VISIBILI = 25;
 
-export function initLeaders() {
-    if (initialized) return;
-    initialized = true;
-    renderPickRow();
-    bindContent();
+// I filtri della pagina Players (ruolo e "Available"): li condivide con la
+// scheda "All stats". L'anno e le schede li tiene ui/viste.js.
+let filtri = nuoviFiltri();
+let ridisegnaBarra = () => {};
+
+/** La scheda "Ranking" di Players: la chiama players-hub.js a ogni apertura. */
+export function mostraClassifica(anno, filtriPagina, barra) {
+    filtri = filtriPagina;
+    ridisegnaBarra = barra;
+    if (!initialized) { initialized = true; bindContent(); }
+    if (stato?.anno === anno && currentYear === anno) { render(); return; }
+    currentYear = anno;
+    if (confronto.attivo) caricaContesto();
     load();
 }
 
-function renderPickRow() {
-    const box = document.getElementById('ld-pick-row');
-    if (!box) return;
-    const items = SEASONS_DESC.map(y => ({ value: y, label: y }));
-    // Compare sta accanto all'anno: e' un modo di guardare la pagina, come
-    // l'anno, non un filtro della lista. Lo stesso bottone ci riporta.
-    // a sinistra dell'anno, che resta all'estremo destro come nelle altre pagine
-    box.innerHTML = `<button type="button" class="year-pill ld-cmp-btn${confronto.attivo ? ' is-on' : ''}" data-ld-cmp-toggle>${
-            confronto.attivo ? '← Back to the list' : 'Compare'}</button>
-        ${pickDropdownHTML('year', items, SEASONS_DESC.indexOf(String(currentYear)))}`;
-    box.querySelector('[data-ld-cmp-toggle]')?.addEventListener('click', () =>
-        azioneConfronto(confronto.attivo ? 'chiudi' : 'apri'));
-    bindPickDropdown(box, (id, value) => {
-        if (id !== 'year') return;
-        currentYear = value;
-        renderPickRow();
-        if (confronto.attivo) caricaContesto();
-        load();
-    });
-}
+/** Compare sta accanto all'anno: un modo di guardare la pagina, non un filtro. */
+export const bottoneConfronto = () => `<button type="button" class="year-pill ld-cmp-btn${confronto.attivo ? ' is-on' : ''}" data-vista-extra>${
+    confronto.attivo ? '← Back to the list' : 'Compare'}</button>`;
+export const alternaConfronto = () => { if (stato) azioneConfronto(confronto.attivo ? 'chiudi' : 'apri'); };
 
 /* ============================================================
    SEASON LEADERS
@@ -236,23 +226,12 @@ export async function roseDellaLega(anno) {
     return (nome) => idx.get(chiave(nome)) || null;
 }
 
-/**
- * La targhetta dice CHI CE L'HA ADESSO, e solo quello.
- *
- * Chi e' stato tagliato non ne ha una: "Dropped by" rispondeva a una domanda
- * diversa da quella della lista ("di chi e'?") e in coda a cento righe si
- * leggeva come un possesso. Dove e' passato durante l'anno lo dice il
- * dettaglio, riga per riga, accanto a Starter/Bench — che e' il posto dove
- * quella storia ha una data.
+/*
+ * La targhetta (`targhettaRosa` in ui/filtri-giocatori.js) dice CHI CE L'HA
+ * ADESSO, e solo quello. Chi e' stato tagliato non ne ha una: "Dropped by"
+ * rispondeva a un'altra domanda, e in coda a cento righe si leggeva come un
+ * possesso. Dove e' passato durante l'anno lo dice il dettaglio, riga per riga.
  */
-function targhettaRosa(info) {
-    if (!info?.finale) return '';
-    // Nel colore della squadra, non nel verde/ambra generici di "titolare" e
-    // "tagliato": in una lista di cento righe la squadra si riconosce dal
-    // colore prima che dal nome.
-    const colore = TEAMS[info.finale]?.color ? ` style="--team-color:${TEAMS[info.finale].color}"` : '';
-    return ` <span class="an-badge ld-team-badge"${colore}>${TEAMS[info.finale]?.name || info.finale}</span>`;
-}
 
 /**
  * La riga di statistiche. NON riusa `keyStatLine` di Analysis: quella legge i
@@ -329,28 +308,17 @@ function rigaLeader(e, i, info) {
  * points", non "Total" — visto che non c'e' piu' un "Sort:" a dare contesto.
  */
 function pillsRuolo() {
-    // Anche il ruolo e' una tendina: una scelta sola. Prima erano pastiglie a
-    // scelta multipla ("RB e WR"), ma sei pastiglie accanto a due tendine non
-    // stavano su una riga.
-    // RB / WR insieme: sono i due ruoli che si contendono il flex, e al
-    // momento di scegliere chi schierare li' e' la domanda — uno contro l'altro
-    // nella stessa classifica. Sta subito dopo i due ruoli che unisce.
-    const ruoli = [{ value: 'all', label: 'All positions' },
-        ...RUOLI.flatMap(r => r === 'WR'
-            ? [{ value: r, label: r }, { value: 'RB/WR', label: 'RB / WR' }]
-            : [{ value: r, label: r }])];
-    const ruolo = attivi.size === 1 ? [...attivi][0]
-        : (attivi.size === 2 && attivi.has('RB') && attivi.has('WR')) ? 'RB/WR' : 'all';
-    const mostra = [{ value: 'all', label: 'All players' }, { value: 'available', label: 'Available' }];
-    const ordina = [{ value: 'total', label: 'Total points' }, { value: 'perGame', label: 'Points per game' }];
+    // Ruolo e "Available" sono le tendine di ui/filtri-giocatori.js, uguali in
+    // tutte le pagine dei giocatori.
+    const ordina = [{ value: 'total', label: 'Total<span class="vs-lungo"> points</span>' }, { value: 'perGame', label: '<span class="vs-lungo">Points </span>per game' }];
     const finestra = [{ value: '0', label: 'All games' },
         ...ULTIME.map(n => ({ value: String(n), label: n === 1 ? 'Last game' : `Last ${n} games` }))];
     return `
     <div class="an-controls ld-controls">
         ${pickDropdownHTML('games', finestra, ultime ? ULTIME.indexOf(ultime) + 1 : 0)}
         ${pickDropdownHTML('sort', ordina, ordine === 'perGame' ? 1 : 0)}
-        ${pickDropdownHTML('show', mostra, soloLiberi ? 1 : 0)}
-        ${pickDropdownHTML('pos', ruoli, ruoli.findIndex(r => r.value === ruolo))}
+        ${tendinaMostra(filtri)}
+        ${tendinaRuolo(filtri, RUOLI)}
     </div>`;
 }
 
@@ -361,12 +329,13 @@ const MASSIMO = 100;
 /** Ordina e taglia: la lista intera sono migliaia di righe, e nessuno le legge. */
 function classifica(stats, roseIdx) {
     const fuori = [];
+    const ruolo = ruoloValido(filtri, RUOLI);
     for (const e of stats.values()) {
-        if (!attivi.has(e.pos)) continue;
+        if (!RUOLI.includes(e.pos) || !nelRuolo(ruolo, e.pos)) continue;
         if (e.ptsLeague == null) continue;
         // Libero = nessuna squadra lo ha nell'ultima giornata archiviata. Chi
         // e' stato tagliato resta dentro, con la targhetta "Dropped by".
-        if (soloLiberi && roseIdx.get(chiave(e.name))?.finale) continue;
+        if (filtri.soloLiberi && roseIdx.get(chiave(e.name))?.finale) continue;
         const gp = e.gp || 0;
         // Punti totali diviso partite giocate, per TUTTI quelli che ne hanno
         // giocata almeno una: chi non ha partite non ha una media.
@@ -421,7 +390,7 @@ function finestraUltime(n) {
 
 function listaHTML(lista, roseIdx) {
     if (!lista.length) {
-        return `<p class="an-footnote">${soloLiberi
+        return `<p class="an-footnote">${filtri.soloLiberi
             ? 'Every player matching these filters is already on a roster.'
             : 'No player matches the selected positions.'}</p>`;
     }
@@ -460,7 +429,7 @@ async function load() {
     }
     const giornate = await giornateNonArchiviate(anno, model, vive);
     if (String(currentYear) !== String(anno)) return;
-    stato = { stats, model, vive, giornate, roseIdx: indiceRose(model, vive) };
+    stato = { anno, stats, model, vive, giornate, roseIdx: indiceRose(model, vive) };
     render();
 }
 
@@ -486,7 +455,7 @@ function render() {
        "Points per game" is total points divided by games played, for everyone with at least one game.
        "Last N games" counts each player's own last N games played — bye weeks and games missed don't count,
        so the window can reach further back for someone who was out.
-       Defenses are missing: the source doesn't publish the points/yards-allowed brackets our scoring needs.</p>
+       Defenses are under All stats: their points come from a separate calculation that only works on season totals.</p>
     <p class="an-footnote ld-legend">In the week-by-week detail, <sup>*</sup> marks weeks no team in the league
        had him: those points are calculated from real NFL stats with our scoring, not a league number.
        <sup class="an-live-mark">●</sup> marks a week still being played or not yet on file: the points are live
@@ -494,12 +463,12 @@ function render() {
     // La pagina si riscrive tutta a ogni filtro: le tendine sono nodi nuovi e
     // vanno riagganciate ogni volta.
     bindPickDropdown(wrap, (id, value) => {
-        if (id === 'pos') attivi = value === 'all' ? new Set(RUOLI) : new Set(value.split('/'));
-        else if (id === 'show') soloLiberi = value === 'available';
+        if (scegliFiltro(filtri, id, value)) { /* ruolo e Available: di pagina */ }
         else if (id === 'sort') ordine = value;
         else if (id === 'games') ultime = Number(value) || 0;
         render();
     });
+    sistemaTendine(wrap);
     hydrateImages(wrap);
     if (inAttesa) {
         const s = stato, anno = currentYear;
@@ -674,7 +643,7 @@ function azioneConfronto(azione, chiaveGiocatore) {
     } else if (azione === 'scambia') {
         [confronto.a, confronto.b] = [confronto.b, confronto.a];
     }
-    if (azione === 'apri' || azione === 'chiudi') renderPickRow();
+    if (azione === 'apri' || azione === 'chiudi') ridisegnaBarra();
     render();
 }
 

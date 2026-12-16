@@ -158,14 +158,20 @@ export function costruisciSquadra({ team, depthJson, giocatori, infortuni, cal, 
         };
     };
 
+    // ---- tutti i giocatori che hanno toccato palla qui, per la tabella
+    const roster = [...perNome.values()]
+        .map(v => ({ ...v, stat: cifre(v), inf: infortuni?.get(chiaveNome(v.name)) || null }))
+        .filter(v => v.stat.tgt + v.stat.car + v.stat.pa > 0)
+        .sort((a, b) => (b.stat.tgt + b.stat.car + b.stat.pa / 3) - (a.stat.tgt + a.stat.car + a.stat.pa / 3));
+
     // ---- titolari di oggi, con chi prende il posto di chi e' fuori
     const off = oggi?.offense || {};
     const usati = new Set();
     for (const s of SLOT_CARD) { const id = (off[s.fonte] || [])[s.idx]; if (id) usati.add(id); }
-    const titolari = SLOT_CARD.map(s => {
+    const titolari = ordinaWR(!oggi ? senzaDepth(roster) : SLOT_CARD.map(s => {
         const lista = off[s.fonte] || [];
         const id = lista[s.idx];
-        if (!id) return { slot: s, p: null, sost: null, lista: [] };
+        if (!id) return { slot: s, p: null, sost: null, dietro: [] };
         const p = voceDa(id);
         let sost = null;
         if (p.fuori) {
@@ -180,8 +186,9 @@ export function costruisciSquadra({ team, depthJson, giocatori, infortuni, cal, 
                 sost = v; usati.add(c); break;
             }
         }
-        return { slot: s, p, sost, lista: lista.map(voceDa) };
-    });
+        // dietro di lui, gia' senza chi e' diventato il suo sostituto
+        return { slot: s, p, sost, dietro: lista.slice(s.idx + 1).filter(x => x !== sost?.espnId).slice(0, 3).map(voceDa) };
+    }));
 
     // ---- la storia dei titolari: una colonna per foto di regular season,
     //      col numero di giornata preso dal calendario (le partite giocate in
@@ -195,12 +202,6 @@ export function costruisciSquadra({ team, depthJson, giocatori, infortuni, cal, 
         }));
         return { w, dt: f.dt, slot };
     });
-
-    // ---- tutti i giocatori che hanno toccato palla qui, per la tabella
-    const roster = [...perNome.values()]
-        .map(v => ({ ...v, stat: cifre(v), inf: infortuni?.get(chiaveNome(v.name)) || null }))
-        .filter(v => v.stat.tgt + v.stat.car + v.stat.pa > 0)
-        .sort((a, b) => (b.stat.tgt + b.stat.car + b.stat.pa / 3) - (a.stat.tgt + a.stat.car + a.stat.pa / 3));
 
     // ---- prossima partita e bye
     let prossima = null;
@@ -221,6 +222,37 @@ export function costruisciSquadra({ team, depthJson, giocatori, infortuni, cal, 
         titolari, storia, roster, giornate, prossima, bye: byeW,
         giocateN: giocateW.size || giornate.length,
     };
+}
+
+/**
+ * WR1, WR2 e WR3 in ordine di quota di target. Nel depth chart ESPN `wr1`,
+ * `wr2` e `wr3` sono tre POSTI in campo, non una graduatoria: il WR1 dei Rams
+ * risultava Mumpfield con Nacua accanto, e la stessa pagina ne dava un altro
+ * nella classifica per squadra. I tre titolari restano quelli del depth chart,
+ * l'ordine lo fa il numero che la card mostra. Chi non ha ancora giocato va in
+ * coda. I RB no: RB1 e RB2 nel depth chart sono davvero primo e secondo.
+ */
+function ordinaWR(titolari) {
+    const wr = titolari.filter(t => t.slot.pos === 'WR')
+        .sort((a, b) => (b.p?.stat?.tgtShare ?? -1) - (a.p?.stat?.tgtShare ?? -1));
+    let i = 0;
+    return titolari.map(t => (t.slot.pos === 'WR' ? { ...wr[i++], slot: t.slot } : t));
+}
+
+/**
+ * I titolari dove il depth chart non c'e' (prima del 2025): i piu' usati a ogni
+ * ruolo. Chi disegna lo dice (`oggi` e' null).
+ */
+function senzaDepth(roster) {
+    const volume = { QB: (s) => s.pa, RB: (s) => s.car + s.tgt, WR: (s) => s.tgt, TE: (s) => s.tgt };
+    const per = {};
+    for (const pos of Object.keys(volume)) {
+        per[pos] = roster.filter(v => v.pos === pos && !v.partito)
+            .sort((a, b) => volume[pos](b.stat) - volume[pos](a.stat))
+            .map(v => ({ espnId: null, nome: v.name, nomeDepth: v.name, pos, stat: v.stat, inf: null, fuori: false }));
+    }
+    const presi = { QB: 0, RB: 0, WR: 0, TE: 0 };
+    return SLOT_CARD.map(s => ({ slot: s, p: per[s.pos][presi[s.pos]++] || null, sost: null, dietro: [] }));
 }
 
 /**
@@ -246,6 +278,7 @@ function riepilogo(v, giornate) {
         rz: sum(g => g.rzTgt + g.rzCar), air: sum(g => g.air),
         tgtShare: quota(v.games, g => g.tgt, g => g.teamTgt),
         carShare: quota(v.games, g => g.car, g => g.teamCar),
+        tocShare: quota(v.games, g => g.tgt + g.car, g => g.teamTgt + g.teamCar),
         airShare: quota(v.games, g => Math.max(0, g.air), g => Math.max(0, g.teamAir)),
         snapShare: snapQ(v.games),
         recent: ult.length >= 2 && G > ult.length ? {

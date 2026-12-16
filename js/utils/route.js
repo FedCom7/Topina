@@ -17,13 +17,16 @@
    ogni `<section>` con `data-route`, e la legge anche lo script immediato in
    index.html. Scritta in due posti divergerebbe al primo indirizzo nuovo, e il
    sintomo sarebbe proprio il doppio caricamento che si voleva togliere.
+   Una section puo' dichiararne piu' d'uno, separati da spazi: e' cosi' che i
+   vecchi indirizzi delle pagine unite (#offenses, #playerstats) accendono la
+   pagina in cui sono finiti.
    `team-` prende `#team-capi` ma NON `#teams`, che e' un'altra cosa. */
 
 /** L'id della `<section>` da accendere per un hash. Ripiega su `home`. */
 export function sectionIdFor(hash) {
     const h = String(hash || '').replace(/^#/, '') || 'home';
     for (const s of document.querySelectorAll('.page-section[data-route]')) {
-        if (h.startsWith(s.dataset.route)) return s.id;
+        if (s.dataset.route.split(' ').some(r => h.startsWith(r))) return s.id;
     }
     const el = document.getElementById(h);
     return el && el.classList.contains('page-section') ? h : 'home';

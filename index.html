@@ -69,7 +69,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1520">
+    <link rel="stylesheet" href="css/main.css?v=1524">
 </head>
 
 <body>
@@ -204,11 +204,9 @@
         <div class="nav-dropdown-panel" data-panel="leaders">
             <a href="#leaders" class="nav-dp-item nav-dp-header" data-section="leaders">Players</a>
             <div class="nav-dp-sep"></div>
-            <a href="#waivers" class="nav-dp-item" data-section="waivers">Waivers</a>
-            <a href="#playerstats" class="nav-dp-item" data-section="playerstats">Player Stats</a>
             <a href="#trends" class="nav-dp-item" data-section="trends">Trends</a>
-            <a href="#depth" class="nav-dp-item" data-section="depth">Depth Charts</a>
-            <a href="#offenses" class="nav-dp-item" data-section="offenses">Offenses</a>
+            <a href="#depth" class="nav-dp-item" data-section="depth">NFL Teams</a>
+            <a href="#waivers" class="nav-dp-item" data-section="waivers">Waivers</a>
         </div>
         <div class="nav-dropdown-panel" data-panel="draft">
             <a href="#draft" class="nav-dp-item nav-dp-header" data-section="draft">Draft Recap</a>
@@ -545,19 +543,20 @@
     </section>
 
     <!-- ====== PLAYERS (voce Players del menu) — classifica punti, filtro Available ====== -->
-    <section class="page-section" id="leaders">
+    <section class="page-section" id="leaders" data-route="leaders playerstats">
         <div class="section-inner">
             <div class="section-header">
                 <h1 class="section-title">Players</h1>
-                <p class="section-subtitle">Who is scoring this season, and who is still out there</p>
+                <p class="section-subtitle">Who is scoring this season, how, and who is still out there</p>
             </div>
-            <div class="pick-row" id="ld-pick-row"></div>
+            <div class="vs-barra" data-viste></div>
             <div id="leaders-content">
                 <div class="loading-state">
                     <div class="spinner"></div>
                     <p>Loading players...</p>
                 </div>
             </div>
+            <div id="leaders-stats" hidden></div>
         </div>
     </section>
 
@@ -579,80 +578,45 @@
     </section>
 
     <!-- ====== TRENDS (sotto Players) ======
-         Chi sta salendo e chi sta calando, perche' (volume, efficienza,
-         calendario) e cosa aspettarsi: js/sections/player-trends.js. -->
-    <section class="page-section" id="trends">
+         Chi sale e chi cala, perche', e se dura: js/sections/player-trends.js
+         e le schede Signals e Consistency di player-stats.js. Le schede le
+         dichiara js/sections/players-hub.js. -->
+    <section class="page-section" id="trends" data-route="trends">
         <div class="section-inner">
             <div class="section-header">
                 <h1 class="section-title">Trends</h1>
-                <p class="section-subtitle">Who's heating up, who's cooling off — and why</p>
+                <p class="section-subtitle">Who's heating up, who's cooling off — and whether it will last</p>
             </div>
-            <div class="pick-row" id="tr-pick-row"></div>
+            <div class="vs-barra" data-viste></div>
             <div id="trends-content">
                 <div class="loading-state">
                     <div class="spinner"></div>
                     <p>Loading game logs...</p>
                 </div>
             </div>
+            <div id="trends-stats" hidden></div>
         </div>
     </section>
 
-    <!-- ====== DEPTH CHARTS (sotto Players) ======
-         Le 32 squadre NFL: titolari del depth chart, quote di target e
-         portate, infortunati e chi ne prende il posto. La scheda di ogni
-         squadra si apre in un popup: js/sections/depth-charts.js. -->
-    <section class="page-section" id="depth">
+    <!-- ====== NFL TEAMS (sotto Players) ======
+         Le 32 squadre: depth chart e infortuni, i titolari in classifica col
+         calendario, chi prende i palloni, e quanti punti di lega fa ogni
+         attacco. Schede in js/sections/players-hub.js. -->
+    <section class="page-section" id="depth" data-route="depth offenses">
         <div class="section-inner">
             <div class="section-header">
-                <h1 class="section-title">Depth Charts</h1>
-                <p class="section-subtitle">Every NFL team's starters — who gets the ball, who's hurt, who's next up</p>
+                <h1 class="section-title">NFL Teams</h1>
+                <p class="section-subtitle">Who starts, who gets the ball, and which offenses feed this league</p>
             </div>
-            <div class="pick-row" id="du-pick-row"></div>
+            <div class="vs-barra" data-viste></div>
             <div id="depth-content">
                 <div class="loading-state">
                     <div class="spinner"></div>
                     <p>Loading depth charts...</p>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <!-- ====== OFFENSES (sotto Players) ======
-         Quali attacchi NFL portano punti nella lega, da quali ruoli, e chi
-         ne ha i giocatori in rosa: js/sections/offenses.js. -->
-    <section class="page-section" id="offenses">
-        <div class="section-inner">
-            <div class="section-header">
-                <h1 class="section-title">Offenses</h1>
-                <p class="section-subtitle">Which NFL offenses feed this league — and who owns them</p>
-            </div>
-            <div class="pick-row" id="of-pick-row"></div>
-            <div id="offenses-content">
-                <div class="loading-state">
-                    <div class="spinner"></div>
-                    <p>Loading box scores...</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ====== PLAYER STATS ======
-         Il deep dive sui numeri: frequenze, tabella completa, il "1" di ogni
-         squadra. La chiave e' `playerstats` perche' `stats` e' gia' All-Time
-         Stats, sotto History. -->
-    <section class="page-section" id="playerstats">
-        <div class="section-inner">
-            <div class="section-header">
-                <h1 class="section-title">Player Stats</h1>
-                <p class="section-subtitle">Every number, sortable — and what it means</p>
-            </div>
-            <div class="pick-row" id="ps-pick-row"></div>
-            <div id="playerstats-content">
-                <div class="loading-state">
-                    <div class="spinner"></div>
-                    <p>Loading stats...</p>
-                </div>
-            </div>
+            <div id="depth-stats" hidden></div>
+            <div id="offenses-content" hidden></div>
         </div>
     </section>
 
@@ -695,7 +659,7 @@
             var scelta = null;
             for (var i = 0; i < sez.length; i++) {
                 var pref = sez[i].getAttribute('data-route');
-                if (pref && h.indexOf(pref) === 0) { scelta = sez[i]; break; }
+                if (pref && pref.split(' ').some(function (p) { return h.indexOf(p) === 0; })) { scelta = sez[i]; break; }
             }
             if (!scelta) scelta = document.getElementById(h) || document.getElementById('home');
             if (scelta && scelta.classList.contains('page-section')) scelta.classList.add('active');
@@ -703,7 +667,7 @@
     </script>
     <script type="module">
         import { startLoadingArt } from './js/ui/spinner.js?v=13';
-        import { sectionIdFor, activateSection } from './js/utils/route.js?v=3';
+        import { sectionIdFor, activateSection } from './js/utils/route.js?v=4';
         // Si accende SUBITO la sezione giusta. Senza, resta acceso #home —
         // che qui nasce `active` — e per mezzo secondo si vede il "Loading..."
         // della home anche aprendo tutt'altro: era il primo dei due
@@ -718,7 +682,7 @@
         // qui solo prima.
         startLoadingArt();
     </script>
-    <script type="module" src="js/app.js?v=1636"></script>
+    <script type="module" src="js/app.js?v=1643"></script>
 
 </body>
 

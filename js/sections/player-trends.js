@@ -17,43 +17,37 @@
  */
 
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
-import { TEAMS } from './team.js?v=910';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { sistemaTendine } from '../ui/viste.js?v=4';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=2';
+
 import { getWeekStats } from '../data/projections.js?v=637';
 import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=960';
-import { roseDellaLega } from './leaders.js?v=199';
-import { montaGhiera } from '../ui/ghiera.js?v=1';
-import { costruisciTrend, calendarioPerSquadra, RUOLI_TREND } from '../data/player-trends.js?v=7';
+import { roseDellaLega } from './leaders.js?v=201';
+import { costruisciTrend, calendarioPerSquadra, RUOLI_TREND } from '../data/player-trends.js?v=10';
 
 let initialized = false;
 let anno = CURRENT_SEASON;
-let ruolo = 'all';          // 'all' | QB | RB | WR | TE
-let soloLiberi = false;
+let filtri = nuoviFiltri();  // ruolo e "Available", della pagina
+let inArrivo = null;         // l'anno che si sta scaricando
 let recenti = 4;            // quante partite fanno "adesso"
 let vista = 'up';           // 'up' (in salita) | 'down' (in calo)
 let stato = null;           // { anno, settimane, calendario, prossima, chiuseFino, rose }
 
 const VISIBILI = 20;
 
-export function initPlayerTrends() {
-    if (initialized) return;
-    initialized = true;
-    renderPickRow();
-    bindContent();
+/**
+ * Le schede "Heating up" e "Cooling off" di Trends: players-hub.js le apre, e
+ * tiene anno e filtri (gli stessi di Signals e Consistency, accanto).
+ */
+export function mostraTrend(y, verso, filtriPagina) {
+    filtri = filtriPagina;
+    vista = verso;
+    if (!initialized) { initialized = true; bindContent(); }
+    if (String(stato?.anno) === y && String(anno) === y) { render(); return; }
+    if (inArrivo === y) return;
+    anno = y;
     load();
-}
-
-function renderPickRow() {
-    const box = document.getElementById('tr-pick-row');
-    if (!box) return;
-    const items = SEASONS_DESC.map(y => ({ value: y, label: y }));
-    box.innerHTML = pickDropdownHTML('year', items, SEASONS_DESC.indexOf(String(anno)));
-    bindPickDropdown(box, (id, value) => {
-        if (id !== 'year') return;
-        anno = value;
-        renderPickRow();
-        load();
-    });
 }
 
 /* ============================================================
@@ -84,6 +78,7 @@ async function load() {
     if (!wrap) return;
     wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading game logs...</p></div>`;
     const y = anno;
+    inArrivo = y;
     const { fino, prossima } = await finestraStagione(y);
     const sett = Array.from({ length: fino }, (_, i) => i + 1);
     const [mappe, calendario, rose] = await Promise.all([
@@ -93,6 +88,7 @@ async function load() {
         roseDellaLega(y).catch(() => () => null),
     ]);
     if (String(anno) !== String(y)) return;   // l'utente ha gia' cambiato anno
+    inArrivo = null;
     const settimane = sett.map((w, i) => [w, mappe[i]]).filter(([, m]) => m.size);
     stato = { anno: y, settimane, calendario, prossima, rose, chiuseFino: settimane.at(-1)?.[0] || 0, cache: new Map() };
     render();
@@ -139,26 +135,23 @@ const FASCE = {
    PAGINA
    ============================================================ */
 
-function controlli() {
-    const ruoli = [{ value: 'all', label: 'All positions' }, ...RUOLI_TREND.map(r => ({ value: r, label: r }))];
-    const mostra = [{ value: 'all', label: 'All players' }, { value: 'available', label: 'Available' }];
-    const fin = [3, 4, 5].map(nn => ({ value: String(nn), label: `Last ${nn} vs before` }));
-    const tab = (id, label) => `<button class="an-avg-pill${vista === id ? ' active' : ''}" type="button" data-tr-vista="${id}">${label}</button>`;
+function controlli(lede) {
+    const fin = [3, 4, 5].map(nn => ({ value: String(nn), label: `Last ${nn}<span class="vs-lungo"> vs before</span>` }));
     return `
     <div class="tr-bar">
-        <div class="ghiera"><div class="an-avg-toggle ghiera-riga tr-tabs">${tab('up', 'Heating up')}${tab('down', 'Cooling off')}</div></div>
+        <p class="du-lede">${lede}</p>
         <div class="an-controls tr-controls">
             ${pickDropdownHTML('win', fin, [3, 4, 5].indexOf(recenti))}
-            ${pickDropdownHTML('show', mostra, soloLiberi ? 1 : 0)}
-            ${pickDropdownHTML('pos', ruoli, ruoli.findIndex(r => r.value === ruolo))}
+            ${tendinaMostra(filtri)}
+            ${tendinaRuolo(filtri, RUOLI_TREND)}
         </div>
     </div>`;
 }
 
 function filtra(giocatori) {
-    return giocatori.filter(p => p.rilevante
-        && (ruolo === 'all' || p.pos === ruolo)
-        && (!soloLiberi || !stato.rose(p.name)?.finale)
+    const ruolo = ruoloValido(filtri, RUOLI_TREND);
+    return giocatori.filter(p => p.rilevante && nelRuolo(ruolo, p.pos)
+        && (!filtri.soloLiberi || !stato.rose(p.name)?.finale)
         && (vista === 'up' ? p.delta > 0 : p.delta < 0))
         .sort((a, b) => (vista === 'up' ? b.delta - a.delta : a.delta - b.delta));
 }
@@ -175,23 +168,21 @@ function render() {
     stato.lista = lista;
     const corrente = stato.prossima != null;
     wrap.innerHTML = `
-    ${controlli()}
-    <p class="tr-lede">${vista === 'up'
+    ${controlli(`${vista === 'up'
         ? `Players scoring more over their last ${recenti} games than before — and whether it's the kind of change that lasts.`
         : `Players scoring less over their last ${recenti} games than before — and whether it's the kind of change that lasts.`}
-        ${corrente ? `Weeks 1–${stato.chiuseFino} counted; week ${stato.prossima} is added once it's complete.` : ''}</p>
+        ${corrente ? `Weeks 1–${stato.chiuseFino} counted; week ${stato.prossima} is added once it's complete.` : ''}`)}
     <div class="tr-list">${lista.length
         ? limitedRows(lista.map((p, i) => riga(p, i)), VISIBILI, 'trends')
         : `<p class="an-footnote">No player matches these filters.</p>`}</div>
     ${notaMetodo()}`;
 
     bindPickDropdown(wrap, (id, value) => {
-        if (id === 'pos') ruolo = value;
-        else if (id === 'show') soloLiberi = value === 'available';
+        if (scegliFiltro(filtri, id, value)) { /* di pagina */ }
         else if (id === 'win') recenti = Number(value) || 4;
         render();
     });
-    montaGhiera(wrap.querySelector('.tr-tabs'));
+    sistemaTendine(wrap);
     hydrateImages(wrap);
 }
 
@@ -247,8 +238,7 @@ function chipCalendario(x) {
 
 function riga(p, i) {
     const info = stato.rose(p.name);
-    const sq = info?.finale ? TEAMS[info.finale] : null;
-    const badge = sq ? ` <span class="an-badge ld-team-badge" style="--team-color:${sq.color}">${sq.name}</span>` : '';
+    const badge = targhettaRosa(info);
     const m = motore(p);
     const o = p.outlook;
     const su = p.delta > 0;
@@ -429,7 +419,7 @@ function notaMetodo() {
     <p class="an-footnote">Swing is how far a typical game lands from his level (the standard deviation), measured inside the
        two halves separately — a player who moved up or down a level isn't swingy for it. Steady, normal and swingy split the
        rostered players at each position into thirds by swing relative to their season average. Floor and ceiling are the 25th
-       and 75th percentile of his games, as in Player Stats; the starter line is the average of the last player the league starts
+       and 75th percentile of his games, the same numbers as in Consistency; the starter line is the average of the last player the league starts
        at that position. It describes his season, it doesn't predict the rest of it: measured on
        2022–2025, how steady a player is in half of his games says almost nothing about the other half (a correlation near zero
        for QBs, WRs and TEs, about 0.4 for RBs). Its real use is the line in the detail: whether the change is bigger than his
@@ -449,11 +439,6 @@ function bindContent() {
             toggleExtraRows(more);
             const box = more.previousElementSibling;
             if (box && !box.hidden) hydrateImages(box);
-            return;
-        }
-        const tab = e.target.closest('[data-tr-vista]');
-        if (tab) {
-            if (vista !== tab.dataset.trVista) { vista = tab.dataset.trVista; render(); }
             return;
         }
         if (e.target.closest('.tr-detail a')) return;

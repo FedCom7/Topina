@@ -1,17 +1,16 @@
 /**
- * Player Stats — il deep dive sui numeri dei giocatori NFL.
+ * I numeri dei giocatori NFL, oltre al totale. Non e' una pagina: sono le
+ * schede che `players-hub.js` monta in tre pagine (`mostraStatistiche`):
  *
- * Tre blocchi, dal piu' leggibile al piu' fitto:
- *
- *  1. **Rate board** — le frequenze: ogni quanto segna, quante yard fa per
- *     snap, quanti punti farebbe in una partita intera in campo, quanto lo
- *     cercano quando c'e'. Sono le domande che un totale non sa fare: 900 yard
- *     in 1000 snap e 900 yard in 500 snap sono due giocatori diversi.
- *  2. **Big Board** — la tabella completa, ordinabile, con le colonne del
- *     ruolo. Un QB con le colonne dei ricevitori e' rumore, quindi ogni ruolo
- *     ha le sue.
- *  3. **Every team's…** — il QB1, RB1, WR1 e TE1 di tutte le 32 squadre, in
- *     fila: chi ha il miglior WR1 della lega, e quanto la squadra dipende da lui.
+ *  - `overview` in Players ("All stats"): le carte delle frequenze — ogni
+ *    quanto segna, quante yard per snap, quanto lo cercano quando c'e' — e la
+ *    Big Board, la tabella completa con le colonne del ruolo;
+ *  - `signals` e `consistency` in Trends: fortuna sui TD, uso contro
+ *    produzione, oltre l'atteso; e come si spargono le partite di ognuno;
+ *  - `starters` e `shares` in NFL Teams: il "1" di ogni squadra in classifica
+ *    col calendario, e come si dividono i palloni. Chi e' il "1" e quanto
+ *    prende lo dice `caricaSquadreNfl()` di depth-charts.js, non un conto
+ *    fatto qui: prima i due conti davano due WR1 diversi a nove squadre.
  *
  * Due fonti, agganciate per id Sleeper:
  *
@@ -33,19 +32,26 @@
  * sempre il numero esatto, gli snap per TD, e la "i" spiega il conto.
  */
 
-import { montaGhiera } from '../ui/ghiera.js?v=1';
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
-import { getSeasonStats } from '../data/projections.js?v=637';
+import { getSeasonStats, getWeekStats } from '../data/projections.js?v=637';
 import { getAdvancedPlayers } from '../data/context-score.js?v=686';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
 import { teamLogoUrl } from '../data/player-search-core.js?v=625';
 import { canonAbbr } from '../data/nfl-schedule.js?v=558';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
-import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages } from './analysis.js?v=960';
+import { bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { sistemaTendine } from '../ui/viste.js?v=4';
+import {
+    nuoviFiltri, ruoloValido, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa, pallinoRosa,
+} from '../ui/filtri-giocatori.js?v=2';
+import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=960';
+import { roseDellaLega } from './leaders.js?v=201';
+import { finestraStagione } from './player-trends.js?v=59';
+import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=49';
+import { partite, lineeTitolari } from '../data/player-trends.js?v=10';
 import { LEAGUE_SCORING, scoreProjectedStats } from '../data/scoring.js?v=593';
 import {
-    tassiLega, tdAttesi, puntiAttesi, costanza, lineaTitolare, calendario, alberi, MISURE_ALBERO,
-} from '../data/player-signals.js?v=4';
+    tassiLega, tdAttesi, puntiAttesi, costanza, calendario, alberi, MISURE_ALBERO,
+} from '../data/player-signals.js?v=7';
 
 const RUOLI = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 
@@ -68,12 +74,12 @@ const COMBO = 'RB/WR';
  * (corse e ricezioni) per tutti, QB compresi; i punti fantasy invece restano
  * interi, perche' sono la moneta comune della lega.
  */
-const TUTTI = 'ALL';
-// RB/WR subito dopo i due ruoli che unisce, come nella tendina di Players
-const FILTRI = [TUTTI, 'QB', 'RB', 'WR', COMBO, 'TE', 'K', 'DEF'];
+const TUTTI = 'all';   // gli stessi valori di ui/filtri-giocatori.js
 const posDi = (f) => (f === TUTTI ? RUOLI : f === COMBO ? ['RB', 'WR'] : [f]);
 const misto = (f) => f === TUTTI || f === COMBO;
-const etichettaFiltro = (f) => (f === TUTTI ? 'All' : f);
+const etichettaFiltro = (f) => (f === TUTTI ? 'All positions' : f);
+/** I ruoli delle schede senza difese ne' kicker. */
+const RUOLI_ATTACCO = ['QB', 'RB', 'WR', 'TE'];
 
 /** Righe della Big Board prima del "Show all": una schermata abbondante. */
 const RIGHE_VISIBILI = 40;
@@ -91,18 +97,19 @@ const SNAP_PER_PARTITA_DEFAULT = 63;
 
 let initialized = false;
 let anno = CURRENT_SEASON;
-let ruolo = TUTTI;   // si apre su tutti i ruoli insieme
+let ruolo = TUTTI;   // il filtro della pagina, riletto a ogni disegno
 let ordine = { key: 'fp', dir: -1 };
 let tutte = false;
 let soloQualificati = true;
-// Il blocco delle squadre vuole un ruolo solo (un "All1" di squadra non
-// esiste): parte dal WR finche' in cima non se ne sceglie uno.
-let ruoloSquadre = 'WR';
-let stato = null;   // { righe, secPerSnap, snapsPg, maxGp, tassi, team, teamPrec }
+let stato = null;   // { anno, righe, secPerSnap, snapsPg, maxGp, tassi, team, teamPrec, rose }
 
-// La pagina e' a schede: con sei analisi in piu' una colonna sola non si
-// finiva piu' di scorrere. Il filtro del ruolo vale per tutte.
-let vista = 'overview';        // 'overview' | 'signals' | 'consistency' | 'teams'
+// Dove si sta disegnando: lo decide players-hub.js a ogni apertura.
+let filtri = nuoviFiltri();   // ruolo e "Available", della pagina
+let boxId = null;             // l'id del riquadro
+let vista = 'overview';       // 'overview' | 'signals' | 'consistency' | 'starters' | 'shares'
+let squadre = null;           // da caricaSquadreNfl(): solo per 'starters' e 'shares'
+let giornate = null;          // { anno, giocatori, linee, fino }: solo per 'consistency'
+let richiesta = 0;            // l'ultima apertura vince su quelle ancora in arrivo
 let ordineCostanza = 'media';  // 'media' | 'floor' | 'ceiling' | 'starts'
 let finestra = 'rest';         // calendario: 'rest' | 'next4'
 
@@ -174,20 +181,62 @@ registraInfo({
     },
     'ps-depth': {
         cosa: 'The number one at a position on every NFL team, lined up against each other.',
-        base: 'The "1" is the role, not the result: the QB with the most pass attempts, the RB with the most carries plus targets, the WR and TE with the most targets, the kicker with the most kicks. The defense is one per team.',
-        regola: 'Ranked by fantasy points per game. The share next to the name is how much of the team’s volume he takes — targets for WRs and TEs, carries for RBs: a high share means the offense leans on him, for better or worse. The thin line on each bar is the average of the 32.',
+        base: 'The "1" is the starter on the team’s latest depth chart, the same one as in Depth charts; the WR1 is the most targeted of the three starting receivers. Before 2025 there is no depth chart on file, so it is the busiest player. Kickers: whoever kicked the most. Numbers are from the games he played for this team, completed weeks only (kickers and defenses: season totals).',
+        regola: 'Ranked by fantasy points per game. The share next to the name is how much of the team’s volume he takes — targets for WRs and TEs, carries for RBs, in the games he played: a high share means the offense leans on him, for better or worse. The thin line on each bar is the average of the 32.',
     },
 });
 
-export function initPlayerStats() {
-    if (initialized) return;
-    initialized = true;
-    renderPickRow();
-    bindContent();
-    load();
-    // I due grafici SVG si disegnano in due misure (vedi `stretto`): girando
-    // il telefono si passa dall'una all'altra, e vanno ridisegnati.
-    STRETTO.addEventListener?.('change', () => { if (stato) render(); });
+const ascoltati = new WeakSet();
+
+/**
+ * Monta una scheda in un riquadro. Ogni scheda scarica solo quello che le
+ * serve: le giornate per Consistency, le 32 squadre per Starters e Shares.
+ */
+export async function mostraStatistiche(id, scheda, y, filtriPagina) {
+    const wrap = document.getElementById(id);
+    if (!wrap) return;
+    boxId = id; vista = scheda; filtri = filtriPagina; anno = y;
+    if (!ascoltati.has(wrap)) { ascoltati.add(wrap); bindContent(wrap); }
+    if (!initialized) {
+        initialized = true;
+        // I due grafici SVG si disegnano in due misure (vedi `stretto`): girando
+        // il telefono si passa dall'una all'altra, e vanno ridisegnati.
+        STRETTO.addEventListener?.('change', () => { if (stato?.anno === anno) render(); });
+    }
+    const mia = ++richiesta;
+    const perSquadre = scheda === 'starters' || scheda === 'shares';
+    const pronto = stato?.anno === y && (scheda !== 'consistency' || giornate?.anno === y)
+        && (!perSquadre || squadre?.anno === y);
+    if (!pronto) wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading ${y} stats…</p></div>`;
+    const [dati, sq, gg] = await Promise.all([
+        stato?.anno === y ? stato : carica(y),
+        perSquadre ? caricaSquadreNfl(y).catch(() => null) : null,
+        scheda === 'consistency' ? (giornate?.anno === y ? giornate : caricaGiornate(y)) : null,
+    ]);
+    if (mia !== richiesta) return;   // nel frattempo si e' aperto altro
+    if (!dati || !dati.righe.length || (perSquadre && !sq)) {
+        wrap.innerHTML = `<div class="empty-state"><p class="empty-state-text">No player stats for ${y}</p></div>`;
+        return;
+    }
+    stato = dati;
+    if (sq) squadre = sq;
+    if (gg) giornate = gg;
+    render();
+}
+
+/**
+ * Le partite di ognuno, giornate chiuse soltanto: la stessa fonte e lo stesso
+ * conto di Heating up / Cooling off, nella scheda accanto. Prima venivano da
+ * nflverse, che si aggiorna il martedi', e pavimento, tetto e linea da
+ * titolare potevano non combaciare fra le due.
+ */
+async function caricaGiornate(y) {
+    const { fino } = await finestraStagione(y);
+    const sett = Array.from({ length: fino }, (_, i) => i + 1);
+    const mappe = await Promise.all(sett.map(w => getWeekStats(y, w)));
+    const settimane = sett.map((w, i) => [w, mappe[i]]).filter(([, m]) => m.size);
+    const giocatori = partite(settimane);
+    return { anno: y, giocatori, linee: lineeTitolari(giocatori), fino: settimane.at(-1)?.[0] || 0 };
 }
 
 /*
@@ -331,10 +380,9 @@ function riga(e, adv, togli = null) {
         aggr: num(adv?.aggressiveness), pressPct: num(adv?.qbPressuredPct),
         tgtShare: num(adv?.targetShare), ayShare: num(adv?.airYardsShare), wopr: num(adv?.wopr),
         sep: num(adv?.sep), rushShare: num(adv?.rushShare),
-        // oltre l'atteso (NextGen, via nflverse) e i punti partita per partita
+        // oltre l'atteso (NextGen, via nflverse)
         yacOE: num(adv?.yacOE), ryoe: num(adv?.ryoePerAtt),
         rushBrokenTk: num(adv?.rushBrokenTk),
-        settimane: Array.isArray(adv?.weekly) ? adv.weekly : null,
         brokenTk: num(pos === 'RB' ? adv?.rushBrokenTk : adv?.recBrokenTk),
         // derivate delle frequenze
         td, yds,
@@ -415,13 +463,14 @@ async function carica(y) {
     // che con due partite giocate dicono ancora poco.
     const prec = String(Number(y) - 1);
     const cePrec = SEASONS_DESC.map(String).includes(prec);
-    const [stats, adv, team, statsPrec, teamPrec, senzaSnap] = await Promise.all([
+    const [stats, adv, team, statsPrec, teamPrec, senzaSnap, rose] = await Promise.all([
         getSeasonStats(y).catch(() => null),
         getAdvancedPlayers(y).catch(() => []),
         getTeamStats(y).catch(() => null),
         cePrec ? getSeasonStats(prec).catch(() => null) : null,
         cePrec ? getTeamStats(prec).catch(() => null) : null,
         partiteSenzaSnap(y).catch(() => new Map()),
+        roseDellaLega(y).catch(() => () => null),
     ]);
     if (!stats) return null;
 
@@ -446,11 +495,11 @@ async function carica(y) {
         r.tdR = tdAttesi(r, tassi);                // col ruolo: il QB con i passaggi
         r.tdScrim = tdAttesi(r, tassi, false);     // per All: solo corse e ricezioni
         r.xfp = puntiAttesi(r, tassi);
-        r.c = costanza(r.settimane);
+        r.rosa = rose(r.name);                     // chi ce l'ha, come in tutte le pagine
     }
 
     return {
-        righe,
+        anno: y, righe, rose,
         snapsPg: media,
         secPerSnap: 1800 / media,
         maxGp: Math.max(0, ...righe.map(r => r.gp)),
@@ -485,9 +534,14 @@ function qualificati(filtro) {
 
 const escAttr = (v) => String(v ?? '').replace(/[&<>"]/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const intero = (v) => (v == null ? '' : Math.round(v).toLocaleString('en-US'));
-const uno = (v) => (v == null ? '' : v.toFixed(1));
-const due = (v) => (v == null ? '' : v.toFixed(2));
+// lo stesso `fmt` del resto del sito: 29,4 e non 29.4 accanto a un 29,4
+const intero = (v) => (v == null ? '' : fmt(v));
+const uno = (v) => (v == null ? '' : fmt(v, 1));
+const due = (v) => (v == null ? '' : fmt(v, 2));
+/** Passa il filtro "Available"? Si guarda DOPO le soglie: chi e' qualificato non cambia. */
+const visibile = (r) => !filtri.soloLiberi || !r.rosa?.finale;
+/** I ruoli di questa scheda: in Trends non ci sono kicker ne' difese. */
+const ruoliScheda = () => (vista === 'overview' ? RUOLI : RUOLI_ATTACCO);
 const perc = (v) => (v == null ? '' : `${Math.round(v * 100)}%`);
 
 const linkGiocatore = (r) =>
@@ -504,7 +558,7 @@ const logo = (abbr) => (abbr
 const minuti = (snaps) => (snaps == null ? null : (snaps * stato.secPerSnap) / 60);
 
 function carteFrequenze() {
-    const q = qualificati(ruolo);
+    const q = qualificati(ruolo).filter(visibile);
     if (ruolo === 'K') return carteKicker(q);
     if (ruolo === 'DEF') return carteDifesa(q);
     const top = (lista, chiave, verso = -1) => [...lista]
@@ -614,7 +668,7 @@ function carta(id, titolo, righe, chiave, valore, vuoto = 'No qualified players 
                 <span class="ps-rate-n">${i + 1}</span>
                 <span class="ps-rate-who">
                     <a href="${linkGiocatore(r)}">${escAttr(r.name)}</a>
-                    <span class="ps-rate-team">${logo(r.team)}${escAttr(r.team)}${misto(ruolo) ? ` · ${r.pos}` : ''}</span>
+                    <span class="ps-rate-team">${logo(r.team)}${escAttr(r.team)}${misto(ruolo) ? ` · ${r.pos}` : ''}</span>${targhettaRosa(r.rosa)}${pallinoRosa(r.rosa)}
                 </span>
                 <span class="ps-rate-val">${valore(r)}</span>
                 <span class="ps-rate-bar" aria-hidden="true"><i style="width:${lung(misura(r)).toFixed(1)}%"></i></span>
@@ -732,7 +786,7 @@ COLONNE.DEF = [
 
 function bigBoard() {
     const colonne = COLONNE[ruolo];
-    const base = soloQualificati ? qualificati(ruolo) : stato.righe.filter(r => posDi(ruolo).includes(r.pos));
+    const base = (soloQualificati ? qualificati(ruolo) : stato.righe.filter(r => posDi(ruolo).includes(r.pos))).filter(visibile);
 
     // Il valore nullo va sempre in fondo, in qualunque verso si ordini: chi non
     // ha tentato un passaggio non e' "il peggiore in Y/A", semplicemente non c'e'.
@@ -769,7 +823,7 @@ function bigBoard() {
     const corpo = visibili.map(r => `
         <tr>
             <td class="ps-td-name"><a href="${linkGiocatore(r)}">${escAttr(r.name)}</a>
-                <span class="ps-td-team">${escAttr(r.team)}${misto(ruolo) ? ` · ${r.pos}` : ''}</span></td>
+                <span class="ps-td-team">${escAttr(r.team)}${misto(ruolo) ? ` · ${r.pos}` : ''}</span>${pallinoRosa(r.rosa)}</td>
             ${colonne.map(c => {
                 const v = r[c.key];
                 const oro = migliore[c.key] != null && v != null && v === migliore[c.key] && righe.length > 1;
@@ -802,46 +856,62 @@ function bigBoard() {
    3. EVERY TEAM'S…
    ============================================================ */
 
-/** Il "1" di un ruolo e' il ruolo, non il risultato: chi ha il volume, non chi ha segnato. */
+/** Kicker e difese non stanno nel depth chart d'attacco: il kicker e' chi ha
+ *  calciato di piu' (un sostituto per infortunio resta dietro), la difesa una. */
 const VOLUME = {
-    QB: (r) => r.passAtt || 0,
-    RB: (r) => (r.rushAtt || 0) + (r.tgt || 0),
-    WR: (r) => r.tgt || 0,
-    TE: (r) => r.tgt || 0,
-    // il kicker e' chi ha calciato di piu' (un sostituto per infortunio resta
-    // dietro); la difesa e' una sola per squadra
     K: (r) => (r.fga || 0) + (r.xpa || 0),
     DEF: (r) => r.gp || 0,
 };
 
 /** Come si chiama il "1" di un ruolo a parole: "WR1", ma "kicker" e "defense". */
 const nomeUno = (pos) => (pos === 'K' ? 'kicker' : pos === 'DEF' ? 'defense' : `${pos}1`);
-const pillolaUno = (pos) => (SENZA_SNAP.has(pos) ? pos : `${pos}1`);
 
-/** Il "1" di un ruolo in ogni squadra: squadra → riga. */
+/** I palloni passati da un giocatore, secondo il ruolo: lanci, tocchi, target. */
+const usoDi = (pos, s) => (pos === 'QB' ? s.pa : pos === 'RB' ? s.car + s.tgt : s.tgt);
+
+/**
+ * Il "1" di un ruolo in ogni squadra: squadra → riga. QB, RB, WR e TE sono i
+ * titolari della scheda "Depth charts" (stessa fonte, stesse quote), coi
+ * numeri delle partite giocate con questa maglia. Il WR1 e' il piu' cercato
+ * dei tre ricevitori titolari (vedi `ordinaWR` in depth-usage.js).
+ */
 function primiDiSquadra(pos) {
-    const perSquadra = new Map();
-    for (const r of stato.righe) {
-        if (!r.team || r.pos !== pos) continue;
-        const gia = perSquadra.get(r.team);
-        if (!gia || VOLUME[pos](r) > VOLUME[pos](gia)) perSquadra.set(r.team, r);
+    const out = new Map();
+    if (VOLUME[pos]) {
+        for (const r of stato.righe) {
+            if (!r.team || r.pos !== pos) continue;
+            const gia = out.get(r.team);
+            if (!gia || VOLUME[pos](r) > VOLUME[pos](gia)) out.set(r.team, r);
+        }
+        return out;
     }
-    return perSquadra;
+    for (const [team, sq] of squadre.squadre) {
+        const t = sq.titolari.find(x => x.slot.pos === pos);
+        if (!t?.p) continue;
+        const s = t.p.stat;
+        // Chi ha avuto piu' palloni finora, quando non e' il titolare di oggi
+        // (infortunato, scavalcato, ceduto): Nacua nei Rams. Senza, qui si
+        // leggeva Mumpfield al 10% e negli alberi Nacua al 36%, senza un perche'.
+        const usato = sq.roster.filter(v => v.pos === pos).sort((a, b) => usoDi(pos, b.stat) - usoDi(pos, a.stat))[0];
+        out.set(team, {
+            piuUsato: usato && usato.name !== t.p.nome && (!s || usoDi(pos, usato.stat) > usoDi(pos, s)) ? usato : null,
+            name: t.p.nome, pos, team, inf: t.p.inf, sost: t.sost, rosa: squadre.rose(t.p.nome),
+            gp: s?.g || 0, fpg: s ? s.ppg : null,
+            quota: !s || pos === 'QB' ? null : pos === 'RB' ? s.carShare : s.tgtShare,
+            passYd: s?.passYd, passTd: s?.passTd, passInt: s?.int, ypa: s?.pa ? s.passYd / s.pa : null,
+            rushAtt: s?.car, rushYd: s?.rushYd, rushTd: s?.rushTd, tgt: s?.tgt, rec: s?.rec, recYd: s?.recYd, recTd: s?.recTd,
+        });
+    }
+    return out;
 }
 
 function ogniSquadra() {
-    const pos = ruoloSquadre;
-    const perSquadra = primiDiSquadra(pos);
-    const totTgt = new Map(), totRush = new Map();
-    for (const r of stato.righe) {
-        if (!r.team) continue;
-        totTgt.set(r.team, (totTgt.get(r.team) || 0) + (r.tgt || 0));
-        totRush.set(r.team, (totRush.get(r.team) || 0) + (r.rushAtt || 0));
-    }
-
-    const lista = [...perSquadra.values()]
-        .filter(r => VOLUME[pos](r) > 0 && r.fpg != null)
-        .sort((a, b) => b.fpg - a.fpg);
+    const pos = ruoloUno();
+    const tutti = [...primiDiSquadra(pos).values()];
+    const lista = tutti.filter(r => r.fpg != null).sort((a, b) => b.fpg - a.fpg);
+    // titolare oggi ma mai in campo con questa maglia: si dice, invece di
+    // mettere al suo posto un altro nome che la scheda accanto non ha
+    const senza = tutti.filter(r => r.fpg == null);
     if (!lista.length) return `${sottoTitolo('ps-depth', `Every team's ${nomeUno(pos)}`)}<p class="an-footnote">No data yet.</p>`;
 
     // Una difesa puo' avere punti negativi: la barra parte da zero e si
@@ -853,8 +923,6 @@ function ogniSquadra() {
     // Quanto del volume della squadra prende lui: e' la domanda che il ranking
     // per punti non dice — un WR1 con il 30% dei target e uno col 18% sono due
     // attacchi diversi.
-    const quota = (r) => (pos === 'WR' || pos === 'TE') ? div(r.tgt, totTgt.get(r.team))
-        : pos === 'RB' ? div(r.rushAtt, totRush.get(r.team)) : null;
     const riassunto = (r) => pos === 'K'
         ? `${r.fgm}/${r.fga} FG · ${r.fg50} from 50+ · ${r.xpm}/${r.xpa} XP`
         : pos === 'DEF'
@@ -868,18 +936,19 @@ function ogniSquadra() {
     return `
     ${sottoTitolo('ps-depth', `Every team's ${nomeUno(pos)}`)}
     <p class="an-footnote">${lista.length} teams, ranked by fantasy points per game. League average for a ${nomeUno(pos)}:
-       <b>${uno(media)}</b> per game.</p>
+       <b>${uno(media)}</b> per game.${senza.length ? ` Not ranked, no games yet: ${senza.map(r => `${escAttr(r.name)} (${r.team})`).join(', ')}.` : ''}</p>
     <ol class="ps-depth" style="--ps-media:${larg(media).toFixed(1)}%">
         ${lista.map((r, i) => {
-            const q = quota(r);
+            const q = r.quota;
             return `
         <li class="ps-depth-row${r.fpg >= media ? ' is-up' : ''}">
             <span class="ps-depth-n">${i + 1}</span>
-            <span class="ps-depth-team">${logo(r.team)}<b>${escAttr(r.team)}</b></span>
+            ${bottoneSquadra(r.team, 'ps-depth-team')}
             ${headshotImg({ name: r.name, position: r.pos, nflTeam: r.team }, 'an-headshot ps-depth-photo')}
             <span class="ps-depth-who">
-                <a href="${linkGiocatore(r)}">${escAttr(r.name)}</a>
-                <small>${riassunto(r)}${q != null ? ` · <b>${perc(q)}</b> of team ${pos === 'RB' ? 'carries' : 'targets'}` : ''}</small>
+                <a href="${linkGiocatore(r)}">${escAttr(r.name)}</a>${r.inf ? chipStato(r.inf) : ''}${targhettaRosa(r.rosa)}
+                <small>${r.gp ? `${r.gp} G · ` : ''}${riassunto(r)}${q != null ? ` · <b>${perc(q)}</b> of team ${pos === 'RB' ? 'carries' : 'targets'}` : ''}${r.sost ? ` · next up: <b>${escAttr(r.sost.nome)}</b>` : ''}${r.piuUsato
+                    ? ` · most used so far: <b>${escAttr(r.piuUsato.name)}</b>${r.piuUsato.partito ? ', now elsewhere' : ''}${r.piuUsato.inf ? chipStato(r.piuUsato.inf) : ''}` : ''}</small>
             </span>
             <span class="ps-depth-bar" aria-hidden="true"><i style="width:${larg(r.fpg).toFixed(1)}%"></i></span>
             <span class="ps-depth-val">${uno(r.fpg)}</span>
@@ -892,18 +961,12 @@ function ogniSquadra() {
    SCHEDE
    ============================================================ */
 
-const SCHEDE = [
-    { id: 'overview', label: 'Overview' },
-    { id: 'signals', label: 'Signals' },
-    { id: 'consistency', label: 'Consistency' },
-    { id: 'teams', label: 'Teams' },
-];
+/** Il ruolo della scheda Starters: uno solo, il WR finche' non se ne sceglie un altro. */
+const ruoloUno = () => ruoloValido(filtri, RUOLI, 'WR');
 
-/** Le pillole della scheda Teams: un ruolo per il "1" di squadra e per il calendario. */
-function pilloleSquadre() {
-    const pill = (p) => `<button class="an-avg-pill${ruoloSquadre === p ? ' active' : ''}" data-ps-depth="${p}">${pillolaUno(p)}</button>`;
-    return `<div class="ghiera"><div class="an-avg-toggle ps-pos-bar ghiera-riga">${RUOLI.map(pill).join('')}</div></div>`;
-}
+/** La sigla di una squadra, che apre la sua scheda del depth chart. */
+const bottoneSquadra = (team, classe) => `<button type="button" class="${classe} ps-squadra" data-ps-squadra="${escAttr(team)}"
+    title="${escAttr(team)} depth chart and shares">${logo(team)}<b>${escAttr(team)}</b></button>`;
 
 /** Il segnale non esiste per kicker e difese: meglio dirlo che mostrare una scheda vuota. */
 function nonPer(cosa, perche) {
@@ -958,7 +1021,7 @@ registraInfo({
     },
     'ps-cost': {
         cosa: 'How a player’s weeks spread out — the same average can hide a rock and a lottery ticket.',
-        base: 'League points game by game, from nflverse (updated every Tuesday). Players who played at least half the games of the most present.',
+        base: 'League points game by game, completed weeks only — the same games as Heating up and Cooling off. Players who played at least half the games of the most present.',
         regola: 'Each dot is one game. The band runs from the floor to the ceiling — the 25th and 75th percentile, so one game cut short by an injury does not decide the floor — and the tick inside is the median. The dashed tick is the starter line: the average of the last player a league of four would start at that position (the 4th QB, the 10th RB and WR once the flex is split, the 4th TE). "Starts" is the share of his games above that line.',
     },
     'ps-sos': {
@@ -968,17 +1031,17 @@ registraInfo({
     },
     'ps-alberi-corse': {
         cosa: 'How each offense splits its carries.',
-        base: 'Rushing attempts from Sleeper, live — quarterbacks included: a QB run is a carry the running back does not get.',
+        base: 'Rushing attempts from Sleeper, completed weeks — quarterbacks included: a QB run is a carry the running back does not get.',
         regola: 'Sorted by how much one player carries the load. A back with 70% of the carries is a workhorse; two at 40% each is a committee, and neither is a safe start. Anyone under 6% is grouped in "others".',
     },
     'ps-alberi-tocchi': {
         cosa: 'Targets and carries together: every chance a player gets to touch the ball.',
-        base: 'Targets plus rushing attempts from Sleeper, live.',
+        base: 'Targets plus rushing attempts from Sleeper, completed weeks.',
         regola: 'The measure that puts backs and receivers on the same scale. Read it next to the other two trees: a back who owns the carry tree but disappears in the target one is a one-dimensional player, and loses snaps whenever his team falls behind.',
     },
     'ps-alberi': {
         cosa: 'How each offense splits its targets among its receivers, backs and tight ends.',
-        base: 'Targets from Sleeper, live. Players are counted on their current team: a traded player brings his targets with him.',
+        base: 'Targets from Sleeper, completed weeks. A traded player counts for each team with the targets he got there.',
         regola: 'Teams are sorted by how much they lean on one player. At the top, one receiver takes the lion’s share — reliable volume, and a big hole if he misses a game. At the bottom the ball is spread around. Anyone under 6% is grouped in "others".',
     },
 });
@@ -994,7 +1057,7 @@ function bloccoTd() {
     // con All tutti si confrontano sullo scrimmage: coi passaggi dentro i
     // primi sarebbero tutti quarterback
     const chiave = ruolo === TUTTI ? 'tdScrim' : 'tdR';
-    const q = qualificati(ruolo).filter(r => !SENZA_SNAP.has(r.pos) && r[chiave]);
+    const q = qualificati(ruolo).filter(r => !SENZA_SNAP.has(r.pos) && r[chiave] && visibile(r));
     const sopra = [...q].filter(r => r[chiave].scarto > 0.05)
         .sort((a, b) => b[chiave].scarto - a[chiave].scarto).slice(0, 8);
     const sotto = [...q].filter(r => r[chiave].scarto < -0.05)
@@ -1024,7 +1087,7 @@ function bloccoUso() {
         return nonPer('Usage vs production', 'A kicker’s or a defense’s points do not come from touches, so there is no usage to weigh them against.');
     }
     const punti = qualificati(ruolo)
-        .filter(r => !SENZA_SNAP.has(r.pos) && r.xfp && r.gp)
+        .filter(r => !SENZA_SNAP.has(r.pos) && r.xfp && r.gp && visibile(r))
         .map(r => ({ r, x: r.xfp.attesi / r.gp, y: r.xfp.veri / r.gp, d: r.xfp.scarto / r.gp }));
     if (punti.length < 5) return `${sottoTitolo('ps-uso', 'Usage vs production')}<p class="an-footnote">Not enough qualified players yet.</p>`;
 
@@ -1107,7 +1170,7 @@ function bloccoOltre() {
     if (!soloAttacco(ruolo)) {
         return nonPer('Over expected', 'The Next Gen models behind these numbers measure passers, runners and receivers only.');
     }
-    const q = qualificati(ruolo).filter(r => !SENZA_SNAP.has(r.pos));
+    const q = qualificati(ruolo).filter(r => !SENZA_SNAP.has(r.pos) && visibile(r));
     const conMisura = (pos) => q.filter(r => r.pos === pos && r[OLTRE[pos].chiave] != null);
     const valore = (m) => (r) => `<b>${m.fmt(r[m.chiave])}</b><small>${m.sotto}</small>`;
 
@@ -1161,10 +1224,13 @@ const ORDINI_COSTANZA = [
 
 function bloccoCostanza() {
     if (!soloAttacco(ruolo)) {
-        return nonPer('Consistency', 'The game-by-game points come from nflverse, which tracks passers, runners and receivers only.');
+        return nonPer('Consistency', 'It tracks passers, runners and receivers only.');
     }
     const pos = posDi(ruolo).filter(p => !SENZA_SNAP.has(p));
-    const conSerie = stato.righe.filter(r => pos.includes(r.pos) && r.c);
+    const conSerie = [...giornate.giocatori.values()].filter(p => pos.includes(p.pos)).map(p => {
+        const settimane = p.games.map(g => g.pts);
+        return { name: p.name, pos: p.pos, team: p.team, settimane, c: costanza(settimane), rosa: stato.rose(p.name) };
+    });
     if (!conSerie.length) return `${sottoTitolo('ps-cost', 'Consistency')}<p class="an-footnote">No game-by-game data for ${anno} yet.</p>`;
 
     // Chi ha giocato almeno meta' delle partite del piu' presente: una media su
@@ -1172,15 +1238,17 @@ function bloccoCostanza() {
     const maxN = Math.max(...conSerie.map(r => r.c.n));
     const minN = Math.max(2, Math.ceil(maxN * 0.5));
     const validi = conSerie.filter(r => r.c.n >= minN);
-    const linea = Object.fromEntries(pos.map(p => [p, lineaTitolare(validi, p)]));
+    const linea = giornate.linee;
     for (const r of validi) {
         const l = linea[r.pos];
         r.starts = l == null ? null : r.settimane.filter(v => v >= l).length / r.settimane.length;
     }
 
     const ord = ORDINI_COSTANZA.find(o => o.id === ordineCostanza) || ORDINI_COSTANZA[0];
-    const lista = [...validi].filter(r => ord.chiave(r) != null)
+    const lista = validi.filter(r => ord.chiave(r) != null && visibile(r))
         .sort((a, b) => ord.chiave(b) - ord.chiave(a) || b.c.media - a.c.media).slice(0, 20);
+
+    if (!lista.length) return `${sottoTitolo('ps-cost', 'Consistency')}<p class="an-footnote">No player matches these filters.</p>`;
 
     // Una corsia per giocatore: i punti partita per partita, la banda fra
     // pavimento e tetto, la mediana, e la tacca tratteggiata della linea da
@@ -1242,8 +1310,8 @@ function bloccoCostanza() {
    ============================================================ */
 
 function bloccoCalendario() {
-    const pos = ruoloSquadre;
-    const dati = calendario(stato.team, stato.teamPrec, pos, finestra);
+    const pos = ruoloUno();
+    const dati = calendario(stato.team, stato.teamPrec, pos, finestra, squadre.calendario);
     if (!dati || !dati.righe.length) {
         return `${sottoTitolo('ps-sos', 'Schedule')}<p class="an-footnote">No schedule data for ${anno}.</p>`;
     }
@@ -1256,7 +1324,7 @@ function bloccoCalendario() {
     return `
     ${sottoTitolo('ps-sos', titolo)}
     ${dati.chiusa ? '' : `<div class="an-avg-toggle ps-board-bar">${pill('rest', 'Rest of season')}${pill('next4', 'Next 4 games')}</div>`}
-    <p class="an-footnote">Fantasy points the opponents allow to a ${nomeUno(pos)} per game, against the league average of
+    <p class="an-footnote">Fantasy points the opponents allow to the whole position per game (${pos}), against the league average of
        <b>${uno(dati.media)}</b>. Right of the line: a friendlier road.</p>
     <ol class="ps-sos">
         ${dati.righe.map((r, i) => {
@@ -1267,8 +1335,8 @@ function bloccoCalendario() {
             return `
         <li class="ps-sos-row">
             <span class="ps-depth-n">${i + 1}</span>
-            <span class="ps-sos-team">${logo(r.team)}<b>${escAttr(r.team)}</b>${chi && pos !== 'DEF'
-                ? `<small><a href="${linkGiocatore(chi)}">${escAttr(chi.name)}</a></small>` : ''}</span>
+            <span class="ps-sos-team">${bottoneSquadra(r.team, 'ps-sos-sq')}${chi && pos !== 'DEF'
+                ? `<small><a href="${linkGiocatore(chi)}">${escAttr(chi.name)}</a>${pallinoRosa(chi.rosa)}</small>` : ''}</span>
             <span class="ps-sos-bar" aria-hidden="true"><i class="${r.indice >= 0 ? 'is-easy' : 'is-hard'}"
                 style="${r.indice >= 0 ? 'left:50%' : `left:${(50 - larg).toFixed(1)}%`};width:${larg.toFixed(1)}%"></i></span>
             <span class="ps-sos-val ${r.indice >= 0 ? 'is-easy' : 'is-hard'}">${segno(r.indice, uno)}</span>
@@ -1292,6 +1360,20 @@ const ALBERI = {
 };
 
 /**
+ * Chi ha toccato palla in ogni squadra, coi palloni avuti con QUESTA maglia.
+ * `quote` e' la stessa quota di Depth charts — sulle partite giocate — ed e'
+ * il numero scritto; la larghezza dello spicchio e' la parte di stagione. Chi
+ * ha saltato partite ha uno spicchio piu' stretto del suo numero (DeVonta Smith
+ * 2026: 34% quando c'e', 21% della stagione): prima si leggeva 21 qui e 34 la'.
+ */
+function righeSquadre() {
+    return [...squadre.squadre].flatMap(([team, sq]) => sq.roster.map(v => ({
+        name: v.name, pos: v.pos, team, gp: v.stat.g, tgt: v.stat.tgt, rushAtt: v.stat.car,
+        quote: { target: v.stat.tgtShare || 0, corse: v.stat.carShare || 0, tocchi: v.stat.tocShare || 0 },
+    })));
+}
+
+/**
  * Un albero: una riga per squadra, uno spicchio per giocatore largo quanto la
  * sua quota. Tre alberi con lo stesso disegno — target, portate, tocchi — cosi'
  * si confrontano a colpo d'occhio: un RB che domina l'albero delle corse ma
@@ -1299,7 +1381,8 @@ const ALBERI = {
  */
 function bloccoAlberi(misura = 'target') {
     const a = ALBERI[misura];
-    const lista = alberi(stato.righe, misura);
+    const lista = alberi(righeSquadre(), misura).map(x => ({ ...x, primo: x.fette[0]?.r.quote[misura] || 0 }))
+        .sort((x, y) => y.primo - x.primo);
     if (!lista.length) return `${sottoTitolo(a.id, a.titolo)}<p class="an-footnote">No ${a.unita} yet.</p>`;
     const cognome = (nome) => nome.split(' ').slice(1).join(' ') || nome;
     const ruoli = MISURE_ALBERO[misura].ruoli.filter(p => lista.some(x => x.fette.some(f => f.pos === p)));
@@ -1309,11 +1392,11 @@ function bloccoAlberi(misura = 'target') {
     <ol class="ps-trees">
         ${lista.map(x => `
         <li class="ps-tree-row">
-            <span class="ps-sos-team">${logo(x.team)}<b>${escAttr(x.team)}</b></span>
+            ${bottoneSquadra(x.team, 'ps-sos-sq')}
             <span class="ps-tree-bar">
                 ${x.fette.map(f => `<a class="ps-tree-seg pos-${f.pos.toLowerCase()}" href="${linkGiocatore(f.r)}"
-                    style="flex:${f.quota.toFixed(4)}" title="${escAttr(f.name)} · ${f.pos} · ${perc(f.quota)} of ${a.unita} (${f.valore})">
-                    ${f.quota >= 0.14 ? `<em>${escAttr(cognome(f.name))} ${perc(f.quota)}</em>` : ''}</a>`).join('')}
+                    style="flex:${f.quota.toFixed(4)}" title="${escAttr(f.name)} · ${f.pos} · ${perc(f.r.quote[misura])} of ${a.unita} in his ${f.r.gp} games · ${f.valore} in all, ${perc(f.quota)} of the season">
+                    ${f.quota >= 0.14 ? `<em>${escAttr(cognome(f.name))} ${perc(f.r.quote[misura])}</em>` : ''}</a>`).join('')}
                 ${x.altri.valore ? `<span class="ps-tree-seg ps-tree-altri" style="flex:${x.altri.quota.toFixed(4)}"
                     title="${x.altri.n} others · ${perc(x.altri.quota)} of ${a.unita}"></span>` : ''}
             </span>
@@ -1321,113 +1404,73 @@ function bloccoAlberi(misura = 'target') {
         </li>`).join('')}
     </ol>
     <p class="an-footnote">Sorted by the share of the ${a.primo}: at the top, offenses that lean on one player.
-       Players under 6% are grouped in grey.</p>`;
+       Players under 6% of the season are grouped in grey.</p>`;
 }
 
 /* ============================================================
-   PAGINA
+   DISEGNO
    ============================================================ */
 
-function renderPickRow() {
-    const box = document.getElementById('ps-pick-row');
-    if (!box) return;
-    const anni = SEASONS_DESC.map(y => ({ value: y, label: y }));
-    // Anno e pagina nella stessa riga, come le altre tendine del sito: la pagina
-    // subito a destra dell'anno. Erano quattro pillole sotto i ruoli, e due
-    // file di pillole una sopra l'altra si confondevano.
-    const pagine = SCHEDE.map(t => ({ value: t.id, label: t.label }));
-    box.innerHTML = pickDropdownHTML('year', anni, SEASONS_DESC.indexOf(String(anno)))
-        + pickDropdownHTML('vista', pagine, Math.max(0, pagine.findIndex(p => p.value === vista)));
-    bindPickDropdown(box, (id, value) => {
-        if (id === 'vista') {
-            vista = value;
-            renderPickRow();
-            render();
-            return;
-        }
-        if (id !== 'year') return;
-        anno = value;
-        renderPickRow();
-        load();
-    });
-}
-
-async function load() {
-    const wrap = document.getElementById('playerstats-content');
-    if (!wrap) return;
-    wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading ${anno} stats…</p></div>`;
-    const richiesto = anno;
-    const dati = await carica(richiesto);
-    if (String(richiesto) !== String(anno)) return;   // anno cambiato nel frattempo
-    if (!dati || !dati.righe.length) {
-        wrap.innerHTML = `<div class="empty-state"><p class="empty-state-text">No player stats for ${anno}</p></div>`;
-        return;
-    }
-    stato = dati;
-    render();
+/** La riga in testa alla scheda: cosa si sta guardando, e le tendine a destra. */
+function testa() {
+    const w = (n) => (n ? `, weeks 1–${n}` : '');
+    const lede = {
+        overview: 'Every number behind the points: how much each player does with his time on the field, then the full table, sortable by any column.',
+        signals: 'Will it last? Touchdowns and points measured against the chances that produced them, on season totals.',
+        consistency: `How each player's games spread out${w(giornate?.fino)}: the same average can hide a rock and a lottery ticket.`,
+        starters: `Every team's number one at a position, ranked, and the schedule in front of him. Starters and shares are the ones in Depth charts${w(squadre?.chiuseFino)}. Click a team for its full picture.`,
+        shares: `How each offense splits the ball${w(squadre?.chiuseFino)}. The number is a player's share in the games he played, the same as in Depth charts. The width is his part of the whole season: a block narrower than its number means missed games.`,
+    }[vista];
+    const tendine = vista === 'shares' ? ''
+        : vista === 'starters' ? tendinaRuolo(filtri, RUOLI, 'WR')
+            : `${tendinaMostra(filtri)}${tendinaRuolo(filtri, ruoliScheda())}`;
+    return `
+    <div class="tr-bar">
+        <p class="du-lede">${lede}</p>
+        ${tendine ? `<div class="an-controls tr-controls">${tendine}</div>` : ''}
+    </div>`;
 }
 
 function render() {
-    const wrap = document.getElementById('playerstats-content');
+    const wrap = document.getElementById(boxId);
     if (!wrap || !stato) return;
+    ruolo = ruoloValido(filtri, ruoliScheda());
 
     // Stagione appena cominciata: ogni rapporto e' fatto su una o due partite,
     // e la pagina lo dice invece di nasconderlo (come `sampleTag` nella scheda
     // giocatore).
     const poche = stato.maxGp > 0 && stato.maxGp < 4;
-    const pill = (p) => `<button class="an-avg-pill${ruolo === p ? ' active' : ''}" data-ps-pos="${p}">${etichettaFiltro(p)}</button>`;
+    const blocchi = {
+        overview: [carteFrequenze, bigBoard],
+        signals: [bloccoTd, bloccoUso, bloccoOltre],
+        consistency: [bloccoCostanza],
+        starters: [ogniSquadra, bloccoCalendario],
+        shares: [() => bloccoAlberi('target'), () => bloccoAlberi('corse'), () => bloccoAlberi('tocchi')],
+    }[vista];
 
-    const corpo = vista === 'signals' ? `
-        <section class="ps-block">${bloccoTd()}</section>
-        <section class="ps-block">${bloccoUso()}</section>
-        <section class="ps-block">${bloccoOltre()}</section>`
-        : vista === 'consistency' ? `
-        <section class="ps-block">${bloccoCostanza()}</section>`
-            : vista === 'teams' ? `
-        <section class="ps-block" id="ps-depth-wrap">${ogniSquadra()}</section>
-        <section class="ps-block">${bloccoCalendario()}</section>
-        <section class="ps-block">${bloccoAlberi('target')}</section>
-        <section class="ps-block">${bloccoAlberi('corse')}</section>
-        <section class="ps-block">${bloccoAlberi('tocchi')}</section>`
-                : `
-        <section class="ps-block">${carteFrequenze()}</section>
-        <section class="ps-block">${bigBoard()}</section>`;
-
-    // In Teams i filtri del ruolo lasciano il posto alle pillole delle squadre:
-    // li' conta un ruolo solo (un "All1" o un "RB/WR1" di squadra non esistono),
-    // e due file di ruoli una sopra l'altra non si capiva quale comandasse.
     wrap.innerHTML = `
-    ${vista === 'teams' ? pilloleSquadre() : `<div class="ghiera"><div class="an-avg-toggle ps-pos-bar ghiera-riga">${FILTRI.map(pill).join('')}</div></div>`}
+    ${testa()}
     ${poche ? `<p class="an-footnote ps-sample">${anno} · ${stato.maxGp} game${stato.maxGp === 1 ? '' : 's'} played so far:
         every rate on this page is built on a small sample, and will move a lot week to week.</p>` : ''}
-    ${stato.snapInRitardo ? `<p class="an-footnote ps-sample">Snap counts come out the day after a game, the stats right away:
+    ${vista === 'overview' && stato.snapInRitardo ? `<p class="an-footnote ps-sample">Snap counts come out the day after a game, the stats right away:
         for ${stato.snapInRitardo} player${stato.snapInRitardo === 1 ? '' : 's'} the latest game has no snaps yet, so every
         per-snap rate leaves that game out until they arrive. Totals in the tables include it.</p>` : ''}
-    ${corpo}`;
-    // sul telefono i ruoli stanno su una ghiera, come le tab di Analysis
-    montaGhiera(wrap.querySelector('.ps-pos-bar'));
+    ${blocchi.map(b => `<section class="ps-block">${b()}</section>`).join('')}`;
+    bindPickDropdown(wrap, (id, value) => {
+        if (!scegliFiltro(filtri, id, value)) return;
+        ordine = { key: 'fp', dir: -1 };
+        tutte = false;
+        render();
+    });
+    sistemaTendine(wrap);
     hydrateImages(wrap);
 }
 
-function bindContent() {
-    const wrap = document.getElementById('playerstats-content');
-    if (!wrap) return;
+function bindContent(wrap) {
     wrap.addEventListener('click', (e) => {
         const info = e.target.closest('.an-info');
         if (info) { apriInfo(info); return; }
 
-        const pos = e.target.closest('[data-ps-pos]');
-        if (pos) {
-            ruolo = pos.dataset.psPos;
-            // anche il blocco delle 32 squadre segue il ruolo scelto: chi guarda
-            // i QB vuole i QB1. Le sue pillole restano, per cambiarlo da solo.
-            // Col filtro misto resta dov'era: un "RB/WR1" di squadra non esiste.
-            if (RUOLI.includes(ruolo)) ruoloSquadre = ruolo;
-            ordine = { key: 'fp', dir: -1 };
-            tutte = false;
-            render();
-            return;
-        }
         const sort = e.target.closest('[data-ps-sort]');
         if (sort) {
             const k = sort.dataset.psSort;
@@ -1442,11 +1485,8 @@ function bindContent() {
         if (e.target.closest('[data-ps-all]')) { tutte = !tutte; render(); return; }
         const qual = e.target.closest('[data-ps-qual]');
         if (qual) { soloQualificati = qual.dataset.psQual === '1'; render(); return; }
-
-        // le pillole della scheda Teams comandano il "1" di squadra E il calendario
-        const dep = e.target.closest('[data-ps-depth]');
-        if (dep) { ruoloSquadre = dep.dataset.psDepth; render(); return; }
-
+        const sq = e.target.closest('[data-ps-squadra]');
+        if (sq) { if (squadre) apriSquadraNfl(sq.dataset.psSquadra, squadre); return; }
         const cost = e.target.closest('[data-ps-cost]');
         if (cost) { ordineCostanza = cost.dataset.psCost; render(); return; }
         const fin = e.target.closest('[data-ps-fin]');

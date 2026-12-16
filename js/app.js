@@ -27,12 +27,9 @@ import { initTeam } from './sections/team.js?v=910';
 import { initTeams } from './sections/teams.js?v=804';
 import { initGame } from './sections/game.js?v=892';
 import { initAnalysis } from './sections/analysis.js?v=960';
-import { initLeaders } from './sections/leaders.js?v=199';
 import { initWaivers } from './sections/waivers.js?v=192';
-import { initPlayerStats } from './sections/player-stats.js?v=81';
-import { initPlayerTrends } from './sections/player-trends.js?v=55';
-import { initDepthCharts } from './sections/depth-charts.js?v=44';
-import { initOffenses } from './sections/offenses.js?v=40';
+// Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
+import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=8';
 
 import { initMagazine } from './sections/magazine.js?v=856';
 import { initLive } from './sections/live.js?v=1224';
@@ -43,7 +40,7 @@ import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
 import { tieni as tieniSipario, rilasciaQuandoPronta } from './ui/sipario.js?v=1';
 import { controllaApertura, siGiocaOra } from './utils/apertura-live.js?v=4';
-import { sectionIdFor, activateSection } from './utils/route.js?v=3';
+import { sectionIdFor, activateSection } from './utils/route.js?v=4';
 
 const SECTIONS = {
     'home': initHomeV2,
@@ -52,12 +49,13 @@ const SECTIONS = {
     'playoffs': initPlayoffs,
     'teams': initTeams,
     'analysis': initAnalysis,
-    'leaders': initLeaders,
+    'leaders': initPlayers,
     'waivers': initWaivers,
-    'playerstats': initPlayerStats,
-    'trends': initPlayerTrends,
-    'depth': initDepthCharts,
-    'offenses': initOffenses,
+    'trends': initTrends,
+    'depth': initNflTeams,
+    // i vecchi indirizzi: la pagina unita apre la vista giusta da sola
+    'playerstats': initPlayers,
+    'offenses': initNflTeams,
     'draft': initDraft,
     'draftgrades': initDraftGrades,
     'projections': initProjections,
@@ -90,6 +88,10 @@ const NAV_PARENT = {
     'stats': 'history',
 };
 
+// Le pagine con piu' viste: #depth/offenses e' la pagina `depth`, e la vista la
+// legge lei dall'indirizzo.
+const CON_VISTE = new Set(['leaders', 'trends', 'depth']);
+
 const TEAM_KEYS_NAV = new Set(['team-capi', 'team-lasers', 'team-oscurus', 'team-sommo']);
 
 function getSection() {
@@ -103,6 +105,8 @@ function getSection() {
     if (hash === 'nfl-games' || hash.startsWith('nfl-games/')) return hash; // #nfl-games/{anno}/{tipo}/{week}/{ev?}
     if (hash === 'nfl-tactics' || hash.startsWith('nfl-tactics/')) return hash; // #nfl-tactics/{sigla}/{anno}
     if (hash === 'nfl-honors' || hash.startsWith('nfl-honors/')) return hash; // #nfl-honors/{sigla?}
+    const radice = hash.split('/')[0];
+    if (CON_VISTE.has(radice)) return radice; // #leaders/stats, #trends/signals, #depth/offenses
     return SECTIONS[hash] ? hash : 'home';
 }
 

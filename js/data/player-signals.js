@@ -175,22 +175,6 @@ export function titolariDiLega(pos) {
     return Math.round(posti);
 }
 
-/**
- * La "linea da titolare" di un ruolo: la media a partita dell'ultimo titolare
- * della lega — il 10° WR se la lega ne schiera 10. Una partita sopra quella
- * linea e' una partita in cui avresti voluto averlo in formazione.
- *
- * E' una linea di STAGIONE, non di settimana: i punti partita per partita di
- * nflverse non dicono in che giornata NFL sono stati fatti (le bye li
- * sfasano), quindi il rango settimana per settimana non si ricostruisce.
- */
-export function lineaTitolare(serie, pos) {
-    const quanti = titolariDiLega(pos);
-    const del = serie.filter(x => x.pos === pos && x.c).sort((a, b) => b.c.media - a.c.media);
-    if (!quanti || !del.length) return null;
-    return del[Math.min(quanti, del.length) - 1].c.media;
-}
-
 /* ============================================================
    5. CALENDARIO — quanto concedono le prossime avversarie
    ============================================================ */
@@ -211,8 +195,13 @@ const PARTITE_PRIOR = 4;
  * mancare). `finestra`: 'rest' tutte le partite che restano, 'next4' le
  * prossime quattro. A stagione chiusa non ne resta nessuna: si misura il
  * calendario AFFRONTATO, e `chiusa` lo dice a chi disegna.
+ *
+ * `partiteDi`: Map(squadra → Map(settimana → { opp, home, giocata })) di
+ * Sleeper (`calendarioPerSquadra`). NON lo `schedule` di team_stats: da quando
+ * la fonte del calendario ufficiale non risponde piu' porta solo le partite
+ * giocate, e a dicembre 2026 "Schedule ahead" mostrava quattro squadre su 32.
  */
-export function calendario(cur, prec, pos, finestra = 'rest') {
+export function calendario(cur, prec, pos, finestra = 'rest', partiteDi = new Map()) {
     const squadre = cur?.teams || {};
     const stima = {};
     for (const [abbr, t] of Object.entries(squadre)) {
@@ -228,10 +217,12 @@ export function calendario(cur, prec, pos, finestra = 'rest') {
     if (!valori.length) return null;
     const media = valori.reduce((a, b) => a + b, 0) / valori.length;
 
-    const future = Object.values(squadre).some(t => (t.schedule || []).some(x => x.result == null));
+    const agenda = (abbr) => [...(partiteDi.get(abbr) || new Map())].sort((a, b) => a[0] - b[0])
+        .map(([week, x]) => ({ week, ...x }));
+    const future = Object.keys(squadre).some(abbr => agenda(abbr).some(x => !x.giocata));
     const righe = [];
-    for (const [abbr, t] of Object.entries(squadre)) {
-        let partite = (t.schedule || []).filter(x => x.opp && (future ? x.result == null : true));
+    for (const abbr of Object.keys(squadre)) {
+        let partite = agenda(abbr).filter(x => !future || !x.giocata);
         if (finestra === 'next4' && future) partite = partite.slice(0, 4);
         const avv = partite.map(x => ({ ...x, stima: stima[x.opp] ?? media }));
         if (!avv.length) continue;
@@ -266,9 +257,9 @@ export const MISURE_ALBERO = {
  * Per ogni squadra, come si dividono i palloni fra i suoi giocatori.
  *
  * Chi ha meno del 6% finisce in "altri": una squadra NFL fa girare la palla fra
- * una decina di giocatori, e dieci spicchi da due pixel non si leggono. La
- * squadra e' quella ATTUALE del giocatore: chi e' stato scambiato porta i suoi
- * palloni nella squadra nuova.
+ * una decina di giocatori, e dieci spicchi da due pixel non si leggono. Le
+ * righe arrivano gia' divise per squadra (depth-usage.js): chi e' stato
+ * scambiato sta in tutte e due, coi palloni avuti in ciascuna.
  */
 export function alberi(righe, misura = 'target', soglia = 0.06) {
     const m = MISURE_ALBERO[misura] || MISURE_ALBERO.target;

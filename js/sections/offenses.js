@@ -1,5 +1,5 @@
 /**
- * Offenses (#offenses, sotto Players) — quali attacchi NFL portano punti nella
+ * Offenses (vista di NFL Teams, #depth/offenses) — quali attacchi NFL portano punti nella
  * nostra lega, da quali ruoli, e chi ne ha i giocatori in rosa.
  *
  * I conti stanno in `js/data/attacchi-nfl.js`; qui la pagina. Fonti:
@@ -18,10 +18,12 @@
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
 import { TEAMS } from './team.js?v=910';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { sistemaTendine } from '../ui/viste.js?v=4';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, scegliFiltro } from '../ui/filtri-giocatori.js?v=2';
 import { getWeekStats } from '../data/projections.js?v=637';
 import { fmt, posBadge } from './analysis.js?v=960';
-import { roseDellaLega } from './leaders.js?v=199';
-import { finestraStagione } from './player-trends.js?v=55';
+import { roseDellaLega } from './leaders.js?v=201';
+import { finestraStagione } from './player-trends.js?v=59';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { canonAbbr } from '../data/nfl-schedule.js?v=558';
 import { teamLogoUrl, esc } from '../data/player-search-core.js?v=625';
@@ -29,7 +31,8 @@ import { attacchiNfl, RUOLI_ATTACCO } from '../data/attacchi-nfl.js?v=1';
 
 let initialized = false;
 let anno = String(CURRENT_SEASON);
-let ruolo = 'all';         // 'all' | QB | RB | WR | TE | K
+let filtri = nuoviFiltri(); // della pagina; qui conta solo il ruolo
+let inArrivo = null;       // l'anno che si sta scaricando
 let ordine = 'ppg';        // 'ppg' | 'free' (punti liberi a partita)
 let stato = null;          // { anno, dati, inCorso, chiuseFino }
 const aperti = new Set();  // attacchi col dettaglio aperto
@@ -37,26 +40,15 @@ const aperti = new Set();  // attacchi col dettaglio aperto
 const NOMI_RUOLO = { QB: 'Quarterbacks', RB: 'Running backs', WR: 'Wide receivers', TE: 'Tight ends', K: 'Kickers' };
 const ROSE_VISIBILI = 6;
 
-export function initOffenses() {
-    if (initialized) return;
-    initialized = true;
-    renderPickRow();
-    bindContent();
+/** La scheda "Offenses" di NFL Teams: la apre players-hub.js, con anno e filtri della pagina. */
+export function mostraAttacchi(y, filtriPagina) {
+    filtri = filtriPagina;
+    if (!initialized) { initialized = true; bindContent(); }
+    if (stato?.anno === y && anno === y) { render(); return; }
+    if (inArrivo === y) return;
+    anno = y;
+    aperti.clear();
     load();
-}
-
-function renderPickRow() {
-    const box = document.getElementById('of-pick-row');
-    if (!box) return;
-    if (!SEASONS_DESC.includes(anno)) anno = SEASONS_DESC[0];
-    box.innerHTML = pickDropdownHTML('year', SEASONS_DESC.map(y => ({ value: y, label: y })), SEASONS_DESC.indexOf(anno));
-    bindPickDropdown(box, (id, value) => {
-        if (id !== 'year') return;
-        anno = String(value);
-        aperti.clear();
-        renderPickRow();
-        load();
-    });
 }
 
 /* ============================================================
@@ -68,6 +60,7 @@ async function load() {
     if (!wrap) return;
     wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading box scores...</p></div>`;
     const y = anno;
+    inArrivo = y;
     const { fino } = await finestraStagione(y);
     const sett = Array.from({ length: fino }, (_, i) => i + 1);
     const [mappe, rose] = await Promise.all([
@@ -75,6 +68,7 @@ async function load() {
         roseDellaLega(y).catch(() => () => null),
     ]);
     if (anno !== y) return;   // l'utente ha gia' cambiato anno
+    inArrivo = null;
     // stesse sigle di nfl-teams.js (LA/LAR, WSH/WAS), o una squadra si spezza in due
     const settimane = sett.map((w, i) => [w, mappe[i]]).filter(([, m]) => m.size)
         .map(([w, m]) => [w, new Map([...m].map(([k, v]) => [k, { ...v, team: v.team ? canonAbbr(v.team) : v.team }]))]);
@@ -103,10 +97,13 @@ const cognome = (nome) => {
 };
 const quandoRose = () => (stato.inCorso ? 'today' : `at the end of ${stato.anno}`);
 
+/** I ruoli che si stanno guardando: tutti, uno, o RB e WR insieme. */
+const ruoli = () => RUOLI_ATTACCO.filter(r => nelRuolo(ruoloValido(filtri, RUOLI_ATTACCO), r));
+
 /** Il valore che ordina e allunga la barra, secondo i due filtri. */
 function valore(s) {
     if (ordine === 'free') return s.liberiPpg;
-    return ruolo === 'all' ? s.ppg : s.ruoli[ruolo];
+    return ruoli().reduce((a, r) => a + s.ruoli[r], 0);
 }
 
 function logoLega(key, cls = 'of-lg') {
@@ -119,15 +116,14 @@ function logoLega(key, cls = 'of-lg') {
    ============================================================ */
 
 function barra(s, max) {
-    const ruoli = ruolo === 'all' ? RUOLI_ATTACCO : [ruolo];
     if (ordine === 'free') {
         const w = max > 0 ? s.liberiPpg / max * 100 : 0;
         return `<span class="of-stack" style="width:${w}%"><i class="of-seg of-seg--free" style="flex-grow:1"
             title="${fmt(s.liberiPpg, 1)} points a game from players on no roster"></i></span>`;
     }
-    const tot = ruoli.reduce((a, r) => a + s.ruoli[r], 0);
+    const tot = ruoli().reduce((a, r) => a + s.ruoli[r], 0);
     const w = max > 0 ? tot / max * 100 : 0;
-    const seg = ruoli.filter(r => s.ruoli[r] > 0).map(r => {
+    const seg = ruoli().filter(r => s.ruoli[r] > 0).map(r => {
         const i = RUOLI_ATTACCO.indexOf(r) + 1;
         return `<i class="of-seg du-c${i}" style="flex-grow:${s.ruoli[r].toFixed(3)}"
             title="${NOMI_RUOLO[r]}: ${fmt(s.ruoli[r], 1)} points a game (${pct(s.tot > 0 ? s.ruoli[r] * s.partite / s.tot : 0)})"></i>`;
@@ -189,7 +185,7 @@ function classificaHTML() {
     const max = Math.max(...lista.map(valore), 0);
     const legenda = ordine === 'free'
         ? `<span class="du-leg"><i class="du-sw of-seg--free"></i>Points from players on no roster</span>`
-        : (ruolo === 'all' ? RUOLI_ATTACCO : [ruolo]).map(r =>
+        : ruoli().map(r =>
             `<span class="du-leg"><i class="du-sw du-c${RUOLI_ATTACCO.indexOf(r) + 1}"></i>${NOMI_RUOLO[r]}</span>`).join('');
     return `
     <section class="of-blk">
@@ -258,7 +254,6 @@ function roseHTML() {
 function render() {
     const wrap = document.getElementById('offenses-content');
     if (!wrap || !stato) return;
-    const ruoli = [{ value: 'all', label: 'All positions' }, ...RUOLI_ATTACCO.map(r => ({ value: r, label: r }))];
     const ordini = [{ value: 'ppg', label: 'Points per game' }, { value: 'free', label: 'Free points per game' }];
     wrap.innerHTML = `
     <div class="tr-bar">
@@ -266,7 +261,7 @@ function render() {
            Defenses are left out: they score on what they stop, not on what an offense does.</p>
         <div class="an-controls tr-controls">
             ${pickDropdownHTML('sort', ordini, ordini.findIndex(o => o.value === ordine))}
-            ${ordine === 'free' ? '' : pickDropdownHTML('pos', ruoli, ruoli.findIndex(o => o.value === ruolo))}
+            ${ordine === 'free' ? '' : tendinaRuolo(filtri, RUOLI_ATTACCO)}
         </div>
     </div>
     ${classificaHTML()}
@@ -278,10 +273,10 @@ function render() {
        actually put in its lineup is in Analysis.</p>`;
     bindPickDropdown(wrap, (id, value) => {
         if (id === 'sort') ordine = value;
-        else if (id === 'pos') ruolo = value;
-        else return;
+        else if (!scegliFiltro(filtri, id, value)) return;
         render();
     });
+    sistemaTendine(wrap);
 }
 
 function bindContent() {
