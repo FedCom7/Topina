@@ -1225,6 +1225,27 @@ function sbTeamRow(t, { showScore, dim }) {
         </div>`;
 }
 
+/**
+ * Colore di squadra leggibile sul fondo scuro, per il contorno al passaggio.
+ * Navy e viola (BAL, CHI, DAL, NE…) su nero spariscono: se il primo colore è
+ * troppo cupo si prova il secondo, e se anche quello lo è si schiarisce.
+ */
+function sbGlow(abbr) {
+    const t = NFL_TEAMS[canonAbbr(abbr || '')];
+    if (!t) return null;
+    const lum = (hex) => {
+        const n = parseInt(String(hex).replace('#', ''), 16);
+        if (Number.isNaN(n)) return 0;
+        const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    };
+    const ok = (hex) => hex && lum(hex) >= 0.08;
+    if (ok(t.color)) return t.color;
+    // il secondo colore solo se ha una tinta vera (non bianco/grigio chiarissimo)
+    if (ok(t.color2) && lum(t.color2) < 0.7) return t.color2;
+    return `color-mix(in srgb, ${t.color} 55%, #ffffff)`;
+}
+
 function sbGameCard(g, year) {
     const started = g.state !== 'pre';
     // A partita finita il perdente resta in secondo piano (come su nfl.com).
@@ -1239,7 +1260,11 @@ function sbGameCard(g, year) {
     // Solo le gare cominciate o concluse hanno qualcosa da aprire.
     if (!started || !g.eventId) return `<div class="ps-sb-game is-pre">${body}</div>`;
     const cls = g.state === 'in' ? ' ps-sb-game--live' : '';
-    return `<a class="ps-sb-game${cls}" href="#nfl-team/${esc(g.home.abbr)}/${year}/game/${esc(g.eventId)}"
+    // Contorno al passaggio: dalla squadra in trasferta (sinistra) a quella di
+    // casa (destra). A Natale lo sostituisce il rosso del tema, dal CSS.
+    const ca = sbGlow(g.away.abbr), ch = sbGlow(g.home.abbr);
+    const glow = ca && ch ? ` style="--sb-c1:${ca};--sb-c2:${ch}"` : '';
+    return `<a class="ps-sb-game${cls}"${glow} href="#nfl-team/${esc(g.home.abbr)}/${year}/game/${esc(g.eventId)}"
         title="${esc(g.away.name)} at ${esc(g.home.name)} — open ${esc(g.home.name)} · Schedule">${body}</a>`;
 }
 
@@ -1409,7 +1434,7 @@ const _winPct = (e) => {
 };
 
 /**
- * Probabilità di andare ai playoff accanto al record. Viene dalle simulazioni
+ * Probabilità di andare ai playoff, a sinistra del record. Viene dalle simulazioni
  * FPI di ESPN sul calendario RIMANENTE (tiebreaker ufficiali compresi); i
  * verdetti già scritti (clinch / eliminazione) comandano sulla stima, così una
  * squadra qualificata non legge mai "99%". Agli estremi non ancora decisi si
@@ -1450,8 +1475,8 @@ function divisionRow(e, odds) {
                 <a href="#nfl-team/${esc(e.abbr)}"><img src="${teamLogoUrl(e.abbr)}" alt="" onerror="this.style.display='none'"><b>${esc(e.abbr)}</b></a>
                 ${clinch}${bye ? '<span class="ps-div-bye" title="First-round bye">BYE</span>' : ''}
             </td>
-            <td class="ps-div-rec">${e.wins ?? 0}-${e.losses ?? 0}${e.ties ? `-${e.ties}` : ''}</td>
             ${odds ? playoffOddsCell(e, odds) : ''}
+            <td class="ps-div-rec">${e.wins ?? 0}-${e.losses ?? 0}${e.ties ? `-${e.ties}` : ''}</td>
             <td class="ps-div-pct">${e.winPct != null ? String(e.winPct).replace(/^0/, '') : '—'}</td>
         </tr>`;
 }
@@ -1493,7 +1518,7 @@ function divisionsBlock({ year, value }, odds = null, classificaHtml = '') {
             <span><i class="ps-div-key ps-div-key--wc"></i>Wild card — best teams without a division (seeds 5-7)</span>
             <span><i class="ps-div-bye">BYE</i>Top seed: first-round bye</span>
         </div>
-        <p class="pm-note">Seeding as it stands today (ESPN, official tiebreakers). Clinch codes as on NFL.com: <b>x</b> clinched playoff · <b>y</b> clinched wild card · <b>z</b> clinched division · <b>*</b> clinched division and homefield advantage · <b>e</b> eliminated.${odds ? ' The % next to the record is the chance of making the playoffs: ESPN FPI simulates the rest of the schedule 10,000 times, weighting every remaining game by team strength and applying the official tiebreakers. <b>IN</b> / <b>OUT</b> = already decided.' : ''}</p>
+        <p class="pm-note">Seeding as it stands today (ESPN, official tiebreakers). Clinch codes as on NFL.com: <b>x</b> clinched playoff · <b>y</b> clinched wild card · <b>z</b> clinched division · <b>*</b> clinched division and homefield advantage · <b>e</b> eliminated.${odds ? ' The % left of the record is the chance of making the playoffs: ESPN FPI simulates the rest of the schedule 10,000 times, weighting every remaining game by team strength and applying the official tiebreakers. <b>IN</b> / <b>OUT</b> = already decided.' : ''}</p>
         ${classificaHtml}
     </section>`;
 }

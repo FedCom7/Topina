@@ -18013,7 +18013,10 @@ a.pp-id:hover { color: var(--text-primary); border-color: var(--border-card); }
     grid-auto-columns: minmax(0, 1fr);
     gap: 8px;
     overflow-x: auto;
-    padding-bottom: 6px;
+    /* overflow-x taglia anche in verticale: la riga in alto, che al passaggio
+       sale di 2px, perdeva il bordo superiore. 4px di margine dentro. */
+    padding: 4px 0 6px;
+    margin-top: -4px;
     scrollbar-width: thin;
 }
 .ps-sb-game {
@@ -18028,8 +18031,29 @@ a.pp-id:hover { color: var(--text-primary); border-color: var(--border-card); }
     color: var(--text-primary);
     text-decoration: none;
 }
-a.ps-sb-game { transition: border-color 0.15s ease, transform 0.15s ease; }
-a.ps-sb-game:hover { border-color: var(--accent-blue, #4f9dff); transform: translateY(-2px); }
+a.ps-sb-game { position: relative; transition: border-color 0.15s ease, transform 0.15s ease; }
+/* Al passaggio il contorno prende i colori delle due squadre, dalla trasferta
+   (sinistra) alla casa (destra), con un alone leggero. È un ::before con la
+   maschera perché un bordo sfumato con gli angoli arrotondati non esiste:
+   border-image ignora il border-radius. */
+a.ps-sb-game::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border: 1.5px solid transparent;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--sb-c1, var(--accent-blue, #4f9dff)), var(--sb-c2, var(--accent-blue, #4f9dff))) border-box;
+    -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    pointer-events: none;
+}
+a.ps-sb-game:hover { border-color: transparent; transform: translateY(-2px); }
+a.ps-sb-game:hover::before { opacity: 1; }
+/* A Natale tutte le partite si accendono del rosso del tema */
+html.natale a.ps-sb-game::before { background: var(--accent-red) border-box; }
 .ps-sb-game.is-pre { cursor: default; }
 
 .ps-sb-status {
@@ -18522,7 +18546,7 @@ td.ps-div-seed {
 .ps-div-team a:hover { color: var(--accent); }
 .ps-div-team img { width: 17px; height: 17px; object-fit: contain; }
 .ps-div-rec { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ps-div-pct { text-align: right; font-size: 0.68rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+td.ps-div-pct { padding-left: 10px; text-align: right; font-size: 0.68rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 /* Chi passerebbe: vincitrice di division (barra piena col colore conference),
    wild card (barra tratteggiata ambra). */
@@ -18541,7 +18565,7 @@ td.ps-div-seed {
 /* Probabilità playoff (FPI) accanto al record */
 td.ps-div-odds {
     width: 38px;
-    padding-left: 6px;
+    padding-right: 8px;
     text-align: right;
     font-size: 0.68rem;
     font-weight: 700;
