@@ -15,7 +15,7 @@
 
 import { getCareer, getPlayerAwards } from '../data/careers.js?v=645';
 import { getSeasonStats, getSeasonProjections, matchProjection, normName } from '../data/projections.js?v=637';
-import { TEAMS } from '../sections/team.js?v=898';
+import { TEAMS } from '../sections/team.js?v=910';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=676';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=857';

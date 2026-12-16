@@ -14,7 +14,7 @@
  * scritte da cinque pixel.
  */
 
-import { TEAMS, montaStagione } from '../sections/team.js?v=898';
+import { TEAMS, montaStagione } from '../sections/team.js?v=910';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { getSeasonConfig, displayName } from '../data.js?v=598';
 import { ttAttr } from './tooltip-ricco.js?v=3';
@@ -25,6 +25,14 @@ const SLOTS = [['QB'], ['RB'], ['RB'], ['WR'], ['WR'], ['TE'], ['RB', 'WR', 'TE'
 // Dalla palette e non da TEAMS: team.js arriva in un giro di import circolare
 // (team.js -> ... -> analysis.js -> qui) e a quest'ora non e' ancora pronto.
 const KEYS = Object.keys(TEAM_PALETTE);
+
+// Scorrendo, le caselle sfumano prima di passare sotto i nomi (--sf in
+// main.css): a riposo la sfumatura non c'e', o coprirebbe la prima giornata.
+// Lo scroll non risale: si ascolta in cattura, una volta per tutti i riquadri.
+document.addEventListener('scroll', (e) => {
+    const w = e.target;
+    if (w.classList?.contains('ls-sg-wrap')) w.style.setProperty('--sf', Math.min(1, w.scrollLeft / 28).toFixed(2));
+}, { capture: true, passive: true });
 const col = k => TEAM_PALETTE[k]?.bright || '#888';
 const nome = k => TEAMS[k]?.name || k;
 const logo = k => TEAMS[k]?.logo || '';
@@ -136,7 +144,7 @@ function conti(model) {
 function seasonGrid(c) {
     const cols = [...c.reg, ...c.extra];
     const tpl = `auto repeat(${cols.length}, minmax(38px, 1fr)) auto`;
-    let h = `<div class="sg" style="grid-template-columns:${tpl}"><div></div>`;
+    let h = `<div class="sg" style="grid-template-columns:${tpl}"><div class="ls-sg-angolo"></div>`;
     for (const w of cols) {
         const po = w > c.cfg.regularSeasonWeeks;
         const lab = w === c.cfg.superBowlWeek ? 'SB' : po ? 'PO' : 'W' + w;
@@ -822,7 +830,7 @@ function rosaNelTempo(model, c, k) {
         righe.push({ rec, sett: new Set(sett), tit: tit.length, pts: tit.reduce((a, w) => a + rec.weeks[w].pts, 0) });
     }
     righe.sort((a, b) => b.pts - a.pts);
-    let h = `<div class="ls-rt" style="--n:${c.reg.length}"><div></div>`;
+    let h = `<div class="ls-rt" style="--n:${c.reg.length}"><div class="ls-sg-angolo"></div>`;
     for (const w of c.reg) h += `<div class="ls-sg-h">${w}</div>`;
     h += '<div class="ls-sg-h ls-rt-tot">pts</div>';
     const VISIBILI = 16;

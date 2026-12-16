@@ -1,8 +1,8 @@
 import { fetchFantasyData, displayName, SEASONS, getSuperBowlMatchup, getSeasonConfig } from '../data.js?v=598';
 import { TEAM_LOGOS, TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=898';
+import { TEAMS } from './team.js?v=910';
 import { buildSeasonModel, pointsComparison, marketView,
-    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona } from './analysis.js?v=948';
+    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona } from './analysis.js?v=960';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=725';
 
 let loaded = false;
@@ -20,6 +20,11 @@ let chartMarkersCache = null;
 // stagione il suo tratto e' tratteggiato e il punto vuoto, o tutte le linee
 // sembravano crollare nell'ultimo anno. Null a stagione chiusa.
 let stagioneAperta = null;
+// Le giornate che ha giocato e quelle che avra' alla fine: il rapporto porta i
+// totali di oggi a fine stagione ("di questo passo"). Sulle stagioni chiuse,
+// alla giornata 14 i punti di squadra cosi' previsti sbagliano in media del 2%;
+// alla quarta del 7%.
+let passoAperta = null;         // { fatte, totali }
 // Weekly scores by position / by team. Il selettore e' SUO e non segue quello
 // di "Player Trends" qui sopra: li' la domanda e' quanti punti produce la lega,
 // qui com'e' fatta una settimana — e la panchina da sola ha senso solo nella
@@ -28,6 +33,10 @@ let stagioneAperta = null;
 let roleDistMode = 'starters';  // 'all' | 'starters' | 'bench'
 let byRoleCache = null;         // { base: { role: [pts, ...] } }
 let byTeamCache = null;         // { base: { teamKey: [pts, ...] } }
+// Punti dei titolari di un ruolo, anno per anno: un ruolo alla volta.
+let ruoloAnni = 'QB';
+let titolariAnniCache = null;   // { role: { stagione: [pts, ...] } }
+const NOMI_RUOLO = { QB: 'quarterbacks', RB: 'running backs', WR: 'wide receivers', TE: 'tight ends', K: 'kickers', DEF: 'defenses' };
 
 // Categorie di statistiche giocatore unificate su tre granularità (game/season/career)
 const STAT_CATS = [
@@ -286,7 +295,9 @@ function calculateStats(allSeasons) {
             const wNum = parseInt(weekNum);
             const weekData = data.weeks[weekNum];
             if (!weekData.matchups) return;
-            if (weekData.matchups.length > 0) playedWeeks++;
+            // Solo giornate giocate: dopo ogni martedi' su Firebase c'e' gia' il
+            // segnaposto della successiva, con i punteggi a zero.
+            if (weekData.matchups.some(m => parseFloat(m.team1?.score) > 0 || parseFloat(m.team2?.score) > 0)) playedWeeks++;
 
             // Track who played this week
             const teamsPlayed = new Set();
@@ -1271,6 +1282,15 @@ function piccoSerie(series, chiuse = true) {
     return best;
 }
 
+/** Come si legge il tratto della stagione in corso, per la nota del primo grafico. */
+function notaPasso() {
+    if (!stagioneAperta) return '';
+    const oggi = ` ${stagioneAperta} is still being played, so it has two ends: the dashed line stops at the points so far`;
+    if (!passoAperta) return ` ${stagioneAperta} is still being played: its stretch is dashed and its dot hollow.`;
+    const { fatte, totali } = passoAperta;
+    return `${oggi} (${fatte} of ${totali} weeks), the dotted one at the total each would reach at the same average per week.`;
+}
+
 function legendOf(series) {
     return `
     <div class="an-chart-legend">
@@ -1342,6 +1362,15 @@ function bindPlayerViewToggle() {
             return;
         }
 
+        // Il ruolo del grafico dei titolari anno per anno.
+        const ruoloBtn = e.target.closest('.st-ruolo-pill');
+        if (ruoloBtn) {
+            ruoloAnni = ruoloBtn.dataset.stRuolo;
+            renderRuoloAnni();
+            document.querySelector('.st-ruolo-pill.active')?.focus({ preventScroll: true });
+            return;
+        }
+
         const btn = e.target.closest('.st-player-mode-pill');
         if (!btn) return;
         playerViewMode = btn.dataset.playerMode;
@@ -1390,6 +1419,45 @@ function renderRoleDistChart() {
     `;
 }
 
+/**
+ * I titolari di un ruolo, una riga per stagione: lo stesso grafico di "Points
+ * per Game by Season", con i punti di un giocatore al posto di quelli di una
+ * squadra. Un ruolo alla volta, e la scala e' la sua: un kicker sulla scala di
+ * un running back starebbe tutto nel primo quarto.
+ */
+function renderRuoloAnni() {
+    const el = document.getElementById('charts-ruolo-anni');
+    if (!el || !titolariAnniCache) return;
+    const perAnno = titolariAnniCache[ruoloAnni] || {};
+    const anni = Object.keys(perAnno).sort();
+    if (!anni.length) { el.innerHTML = ''; return; }
+    const media = (a) => perAnno[a].reduce((x, y) => x + y, 0) / perAnno[a].length;
+    const top = anni.reduce((a, b) => (media(b) > media(a) ? b : a));
+    const ora = anni[anni.length - 1];
+    const nomi = NOMI_RUOLO[ruoloAnni];
+    const risposta = top === stagioneAperta
+        ? `${top} is the best year yet for starting ${nomi}: ${media(top).toFixed(1)} points a game so far.`
+        : `${top} was the best year for starting ${nomi}: ${media(top).toFixed(1)} points a game${
+        top === ora ? '' : `, against ${media(ora).toFixed(1)} in ${ora}${ora === stagioneAperta ? ' so far' : ''}`}.`;
+    el.innerHTML = `
+        ${titoloRisposta('st-ruolo-anni', 'Starter points by position, year by year', risposta)}
+        <div class="an-avg-toggle">
+            <span class="an-avg-label">Position:</span>
+            ${Object.keys(NOMI_RUOLO).filter(r => titolariAnniCache[r]).map(r =>
+                `<button class="an-avg-pill st-ruolo-pill${r === ruoloAnni ? ' active' : ''}" style="--ruolo:${ROLE_COLORS[r]}" data-st-ruolo="${r}" aria-pressed="${r === ruoloAnni}">${r}</button>`).join('')}
+        </div>
+        ${buildPpgRidge(anni, perAnno, {
+            bin: ruoloAnni === 'K' ? 1 : 2,
+            unita: ['start', 'starts'],
+            // la media in chiaro: rossa, sulle barre dei QB non si vedeva
+            colore: ROLE_COLORS[ruoloAnni],
+            coloreMedia: 'var(--text-primary)',
+            nota: (bin) => `One row per season, points along the bottom. Each stick is a ${bin}-point band and its height is how many
+                times one of the league's starting ${nomi} finished in it: all four teams, playoffs included. The vertical line is
+                that season's average.${ruoloAnni === 'RB' || ruoloAnni === 'WR' ? ' Players started in the flex spot count too.' : ''}`,
+        })}`;
+}
+
 function renderCharts(stats) {
     const el = document.getElementById('charts-block');
     if (!el || !stats.chartData) return;
@@ -1399,22 +1467,27 @@ function renderCharts(stats) {
     const seasons = Object.keys(teamPoints).sort();
     if (seasons.length < 2) { el.innerHTML = ''; return; }
 
-    // Marker verticali dove cambia il numero di giornate giocate (playoff inclusi)
+    const ultima = seasons[seasons.length - 1];
+    const fine = getSeasonConfig(ultima).superBowlWeek;
+    stagioneAperta = (giornate[ultima] || 0) < fine ? ultima : null;
+    passoAperta = stagioneAperta && giornate[ultima] ? { fatte: giornate[ultima], totali: fine } : null;
+
+    // Marker verticali dove cambia il numero di giornate giocate (playoff
+    // inclusi). Quella in corso conta per le giornate che avra', o il grafico
+    // annunciava "-3 weeks" solo perche' non e' finita.
     const markers = [];
     for (let i = 1; i < seasons.length; i++) {
         const prev = giornate[seasons[i - 1]] || 0;
-        const cur = giornate[seasons[i]] || 0;
+        const cur = seasons[i] === stagioneAperta ? fine : giornate[seasons[i]] || 0;
         const diff = cur - prev;
         if (diff !== 0) {
             markers.push({
                 x: seasons[i],
-                label: `${diff > 0 ? '+' : '−'}${Math.abs(diff)} week${Math.abs(diff) === 1 ? '' : 's'}`,
+                label: `${diff > 0 ? '+' : '−'}${Math.abs(diff)} ${STRETTO ? 'wk' : `week${Math.abs(diff) === 1 ? '' : 's'}`}`,
             });
         }
     }
     chartMarkersCache = markers;
-    const ultima = seasons[seasons.length - 1];
-    stagioneAperta = (giornate[ultima] || 0) < getSeasonConfig(ultima).superBowlWeek ? ultima : null;
 
     // 1) Punti totali per team nelle stagioni
     const teamNames = [...new Set(seasons.flatMap(s => Object.keys(teamPoints[s])))];
@@ -1437,7 +1510,7 @@ function renderCharts(stats) {
         })())}
         ${legendOf(teamSeries)}
         <div class="an-chart st-trend-chart">${buildSeasonLineChart(teamSeries, markers)}<div class="an-chart-tooltip" hidden></div></div>
-        <p class="an-footnote">Playoffs and Super Bowl included. Dashed lines mark seasons where the number of weeks changed${stagioneAperta ? `; ${stagioneAperta} is still being played, so its stretch is dashed and its dot hollow` : ''}.</p>
+        <p class="an-footnote">Playoffs and Super Bowl included. Dashed lines mark seasons where the number of weeks changed.${notaPasso()}</p>
 
         <div id="charts-team-rest">
             <div class="loading-state"><div class="spinner"></div><p>Loading...</p></div>
@@ -1455,6 +1528,8 @@ function renderCharts(stats) {
         <div id="charts-role-dist">
             <div class="loading-state"><div class="spinner"></div><p>Caricamento...</p></div>
         </div>
+
+        <div id="charts-ruolo-anni"></div>
 
         <div id="charts-draft-section">
             <div class="loading-state"><div class="spinner"></div><p>Caricamento...</p></div>
@@ -1569,12 +1644,14 @@ async function renderAdvancedCharts(markers) {
     const vuoto = () => ({ all: {}, starters: {}, bench: {} });
     const byRole = vuoto();
     const byTeam = vuoto();
+    const titolariAnni = {};
     for (const s of seasons) {
         for (const rec of models[s].players.values()) {
             const role = rec.position;
             if (!ROLE_COLORS[role]) continue;
             for (const w of Object.values(rec.weeks)) {
                 const base = w.started ? 'starters' : 'bench';
+                if (w.started) ((titolariAnni[role] ||= {})[s] ||= []).push(w.pts);
                 (byRole.all[role] ||= []).push(w.pts);
                 (byRole[base][role] ||= []).push(w.pts);
                 // La squadra e' quella che lo aveva QUELLA settimana: un
@@ -1587,6 +1664,7 @@ async function renderAdvancedCharts(markers) {
     }
     byRoleCache = byRole;
     byTeamCache = byTeam;
+    titolariAnniCache = titolariAnni;
 
     // 7) Margine di vittoria/sconfitta per team (media + varianza), da tutti i matchup
     const teamMarginStats = {}; // key -> { wins: [margini], losses: [margini] }
@@ -1662,6 +1740,7 @@ async function renderAdvancedCharts(markers) {
     }
 
     if (roleDist) renderRoleDistChart();
+    renderRuoloAnni();
 
     if (draftSection) {
         draftSection.innerHTML = `
@@ -1714,29 +1793,36 @@ const STRETTO = typeof matchMedia === 'function' && matchMedia('(max-width: 600p
 const nomeCorto = (n) => (STRETTO && n.length > 9 ? n.split(' ')[0] : n);
 const PPG = { w: STRETTO ? 460 : 800, l: 46, r: 14, t: 16, b: 30, lane: 58, bin: 10 };
 
-function buildPpgRidge(seasons, perStagione) {
+/** `opts`: colore delle aste e coloreMedia, bin = larghezza delle fasce, unita = [singolare, plurale] di cio' che si conta, nota(bin) = testo sotto. */
+function buildPpgRidge(seasons, perStagione, opts = {}) {
+    const bin = opts.bin || PPG.bin;
+    const [una, tante] = opts.unita || ['game', 'games'];
+    const colMedia = opts.coloreMedia || 'var(--accent-red, #e05a4f)';
     const anni = seasons.filter(s => (perStagione[s] || []).length);
     if (!anni.length) return '';
 
     const tutti = anni.flatMap(s => perStagione[s]);
+    // Sotto zero ci vanno solo le difese (e qualche QB): l'asse scende di una
+    // fascia intera, cosi' lo zero resta il bordo fra due aste.
     const xTicks = chartNiceTicks(0, Math.max(...tutti));
     const xMax = xTicks[xTicks.length - 1];
+    const xMin = Math.min(0, Math.floor(Math.min(...tutti) / bin) * bin);
 
     // Fasce da 10 punti: e' la grana con cui un punteggio si legge davvero
     // ("sui 130"). Punto per punto le aste sarebbero alte 1 e senza forma.
-    const nBin = Math.ceil(xMax / PPG.bin);
+    const nBin = Math.ceil((xMax - xMin) / bin);
     const conteggi = {};
     for (const a of anni) {
         const c = new Array(nBin).fill(0);
-        for (const v of perStagione[a]) c[Math.min(Math.floor(v / PPG.bin), nBin - 1)]++;
+        for (const v of perStagione[a]) c[Math.min(Math.floor((v - xMin) / bin), nBin - 1)]++;
         conteggi[a] = c;
     }
     const maxConta = Math.max(...anni.flatMap(a => conteggi[a]), 1);
 
     const plotW = PPG.w - PPG.l - PPG.r;
     const h = PPG.t + PPG.b + anni.length * PPG.lane;
-    const x = v => PPG.l + (v / xMax) * plotW;
-    const largaBin = (PPG.bin / xMax) * plotW;
+    const x = v => PPG.l + ((v - xMin) / (xMax - xMin)) * plotW;
+    const largaBin = (bin / (xMax - xMin)) * plotW;
 
     const griglia = xTicks.map(v => `
         <line x1="${x(v).toFixed(1)}" y1="${PPG.t}" x2="${x(v).toFixed(1)}" y2="${PPG.t + anni.length * PPG.lane}" class="an-gridline"/>
@@ -1754,18 +1840,18 @@ function buildPpgRidge(seasons, perStagione) {
         const aste = conteggi[anno].map((n, bi) => {
             if (!n) return '';
             const alt = (n / maxConta) * altMax;
-            return `<rect x="${(x(bi * PPG.bin) + 0.8).toFixed(1)}" y="${(base - alt).toFixed(1)}"
+            return `<rect x="${(x(xMin + bi * bin) + 0.8).toFixed(1)}" y="${(base - alt).toFixed(1)}"
                 width="${Math.max(largaBin - 1.6, 1).toFixed(1)}" height="${alt.toFixed(1)}" rx="1.5"
-                fill="var(--text-secondary)" opacity="0.5"><title>${anno}: ${n} game${n === 1 ? '' : 's'} between ${bi * PPG.bin} and ${(bi + 1) * PPG.bin} pt</title></rect>`;
+                fill="${opts.colore || 'var(--text-secondary)'}" opacity="${opts.colore ? 0.75 : 0.5}"><title>${anno}: ${n} ${n === 1 ? una : tante} between ${xMin + bi * bin} and ${xMin + (bi + 1) * bin} pt</title></rect>`;
         }).join('');
 
         // La media e' l'unica cosa rossa: passa DAVANTI alle aste e sborda sotto
         // la linea di base, cosi' si trova anche dove l'istogramma e' fitto.
         const linea = `<line x1="${x(media).toFixed(1)}" y1="${(base - altMax - 3).toFixed(1)}"
             x2="${x(media).toFixed(1)}" y2="${(base + 4).toFixed(1)}"
-            stroke="var(--accent-red, #e05a4f)" stroke-width="2.2"/>`;
+            stroke="${colMedia}" stroke-width="2.2"/>`;
         const valore = `<text x="${x(media).toFixed(1)}" y="${(base - altMax - 7).toFixed(1)}" class="an-tick"
-            text-anchor="middle" style="fill:var(--accent-red, #e05a4f);font-weight:700">${media.toFixed(1)}</text>`;
+            text-anchor="middle" style="fill:${colMedia};font-weight:700">${media.toFixed(1)}</text>`;
         const riga = `<line x1="${PPG.l}" y1="${base.toFixed(1)}" x2="${(PPG.w - PPG.r).toFixed(1)}" y2="${base.toFixed(1)}" class="an-gridline"/>`;
         const etichetta = `<text x="${PPG.l - 10}" y="${(base - 2).toFixed(1)}" class="st-role-label" text-anchor="end">${anno}</text>`
             + (anno === stagioneAperta ? `<text x="${PPG.l - 10}" y="${(base + 11).toFixed(1)}" class="an-tick-sub" text-anchor="end">so far</text>` : '');
@@ -1774,9 +1860,9 @@ function buildPpgRidge(seasons, perStagione) {
 
     return `
     <div class="an-chart"><svg viewBox="0 0 ${PPG.w} ${h}" class="an-svg">${griglia}${corsie}</svg></div>
-    <p class="an-footnote">One row per season, points along the bottom. Each stick is a 10-point band and its height
+    <p class="an-footnote">${opts.nota ? opts.nota(bin) : `One row per season, points along the bottom. Each stick is a 10-point band and its height
        is how many games ended in that band — all four teams together, playoffs included, weeks actually played only.
-       The red line is that season's average. The height scale is shared across rows, so a short season looks short.</p>`;
+       The red line is that season's average. The height scale is shared across rows, so a short season looks short.`}</p>`;
 }
 
 /* ---------- Line chart per stagioni (SVG, x categorico = anni) ---------- */
@@ -1799,7 +1885,17 @@ function chartNiceTicks(min, max, count = 4) {
 
 function buildSeasonLineChart(series, markers = []) {
     const xs = [...new Set(series.flatMap(s => s.values.map(v => v.x)))].sort();
-    const ys = series.flatMap(s => s.values.map(v => v.y));
+    const aperta = stagioneAperta && xs[xs.length - 1] === stagioneAperta ? stagioneAperta : null;
+    // `fine`: dove arriva il totale di oggi a fine stagione, di questo passo.
+    const proietta = !!(aperta && passoAperta && xs.length > 1);
+    if (proietta) {
+        const k = passoAperta.totali / passoAperta.fatte;
+        series = series.map(s => {
+            const oggi = s.values.find(v => v.x === aperta);
+            return oggi ? { ...s, fine: oggi.y * k } : s;
+        });
+    }
+    const ys = series.flatMap(s => [...s.values.map(v => v.y), ...(s.fine === undefined ? [] : [s.fine])]);
     const ticks = chartNiceTicks(Math.min(...ys), Math.max(...ys));
     const yMin = ticks[0], yMax = ticks[ticks.length - 1];
 
@@ -1812,10 +1908,8 @@ function buildSeasonLineChart(series, markers = []) {
         <line x1="${SLC.l}" y1="${y(v)}" x2="${SLC.l + plotW}" y2="${y(v)}" class="an-gridline"/>
         <text x="${SLC.l - 8}" y="${y(v) + 3}" class="an-tick" text-anchor="end">${parseInt(v).toLocaleString('en-US')}</text>`).join('');
 
-    const xTicks = xs.map(xv => xv === stagioneAperta
-        ? (STRETTO ? `<text x="${x(xv)}" y="${SLC.h - 8}" class="an-tick" text-anchor="middle">${xv}*</text>`
-            : `<text x="${x(xv)}" y="${SLC.h - 8}" class="an-tick" text-anchor="middle">${xv}<tspan class="an-tick-sub" dx="4">so far</tspan></text>`)
-        : `<text x="${x(xv)}" y="${SLC.h - 8}" class="an-tick" text-anchor="middle">${xv}</text>`).join('');
+    const xTicks = xs.map(xv =>
+        `<text x="${x(xv)}" y="${SLC.h - 8}" class="an-tick" text-anchor="middle">${xv}${xv === aperta ? '*' : ''}</text>`).join('');
 
     // Linee verticali tratteggiate dove cambia il numero di giornate
     const vRules = markers.filter(mk => xs.includes(mk.x)).map(mk => `
@@ -1825,28 +1919,44 @@ function buildSeasonLineChart(series, markers = []) {
     // Etichette di fine linea con anti-collisione verticale
     const ends = series.map(s => {
         const last = s.values[s.values.length - 1];
-        return { s, lx: x(last.x), ly: y(last.y), labelY: y(last.y) };
+        const ly = y(s.fine ?? last.y);
+        return { s, lx: x(last.x), ly, labelY: ly };
     }).sort((a, b) => a.ly - b.ly);
     const MIN_GAP = 14;
     for (let i = 1; i < ends.length; i++) {
         if (ends[i].labelY - ends[i - 1].labelY < MIN_GAP) ends[i].labelY = ends[i - 1].labelY + MIN_GAP;
     }
 
-    // Curve morbide come in Analysis; la stagione ancora in corso si stacca:
-    // tratto tratteggiato e punto vuoto, perche' ha meno giornate delle altre.
-    const aperta = stagioneAperta && xs[xs.length - 1] === stagioneAperta ? stagioneAperta : null;
+    // La stagione in corso ha due rami, e tutti e due partono dall'ultima
+    // chiusa: quello a puntini arriva al totale previsto ed e' la linea come
+    // sara' a fine anno, quello tratteggiato ai punti di oggi. La curva si
+    // calcola col totale previsto; il ramo di oggi ne prende la stessa
+    // tangente in partenza, o alla biforcazione farebbe uno spigolo.
     const velo = series.length <= 2;
     const gid = `stg${++idGrad}`;
+    const p1 = (n) => n.toFixed(1);
     const lines = series.map((s, si) => {
-        const chiusi = s.values.filter(v => v.x !== aperta);
-        const pts = chiusi.map(v => [x(v.x), y(v.y)]);
-        const d = curvaMonotona(pts);
-        const area = velo && pts.length > 1
-            ? `<path d="${d} L${pts[pts.length - 1][0].toFixed(1)},${(SLC.t + plotH).toFixed(1)} L${pts[0][0].toFixed(1)},${(SLC.t + plotH).toFixed(1)} Z" fill="url(#${gid}-${si})"/>` : '';
-        const vAp = aperta ? s.values.find(v => v.x === aperta) : null;
-        const coda = vAp && pts.length
-            ? `<line x1="${pts[pts.length - 1][0].toFixed(1)}" y1="${pts[pts.length - 1][1].toFixed(1)}" x2="${x(vAp.x).toFixed(1)}" y2="${y(vAp.y).toFixed(1)}" stroke="${s.color}" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round" opacity=".8"/>` : '';
-        return `${area}<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${coda}`;
+        const vOggi = aperta ? s.values.find(v => v.x === aperta) : null;
+        const chiusi = s.values.filter(v => v !== vOggi).map(v => [x(v.x), y(v.y)]);
+        const linea = (d, extra) => `<path d="${d}" fill="none" stroke="${s.color}" stroke-linejoin="round" stroke-linecap="round" ${extra}/>`;
+        let piena, ramoOggi = '', ramoFine = '';
+        if (vOggi && chiusi.length) {
+            const [x0, y0] = chiusi[chiusi.length - 1];
+            const x1 = x(aperta), yOggi = y(vOggi.y), h = (x1 - x0) / 3;
+            const pezzi = curvaMonotona([...chiusi, [x1, y(s.fine ?? vOggi.y)]]).split(' C');
+            const ultimo = pezzi.pop();
+            piena = pezzi.join(' C');
+            const c1 = ultimo.split(' ')[0];
+            ramoOggi = ` C${c1} ${p1(x1 - h)},${p1(yOggi)} ${p1(x1)},${p1(yOggi)}`;
+            if (s.fine !== undefined) ramoFine = linea(`M${p1(x0)},${p1(y0)} C${ultimo}`, 'stroke-width="2.4" stroke-dasharray="0.1 5" opacity=".5"');
+            ramoFine += linea(`M${p1(x0)},${p1(y0)}${ramoOggi}`, 'stroke-width="2" stroke-dasharray="5 5" opacity=".9"');
+        } else {
+            piena = curvaMonotona(chiusi);
+        }
+        const fin = ramoOggi ? x(aperta) : chiusi[chiusi.length - 1]?.[0];
+        const area = velo && chiusi.length > 1
+            ? `<path d="${piena}${ramoOggi} L${p1(fin)},${p1(SLC.t + plotH)} L${p1(chiusi[0][0])},${p1(SLC.t + plotH)} Z" fill="url(#${gid}-${si})"/>` : '';
+        return `${area}${piena ? linea(piena, 'stroke-width="2.4"') : ''}${ramoFine}`;
     }).join('');
     const sfumature = velo ? `<defs>${series.map((s, si) => `<linearGradient id="${gid}-${si}" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="${s.color}" stop-opacity=".22"/><stop offset="1" stop-color="${s.color}" stop-opacity="0"/></linearGradient>`).join('')}</defs>` : '';
@@ -1863,12 +1973,13 @@ function buildSeasonLineChart(series, markers = []) {
     const corto = (n) => (n.length > 12 ? n.split(' ')[0] : n);
     const endDots = ends.map(({ s, lx, ly, labelY }) => `
         ${Math.abs(labelY - ly) > 2 ? `<line x1="${lx + 5}" y1="${ly}" x2="${lx + 12}" y2="${labelY}" class="an-leader"/>` : ''}
-        <circle cx="${lx}" cy="${ly}" r="7" fill="${s.color}" opacity=".18"/>
-        ${aperta ? `<circle cx="${lx}" cy="${ly}" r="4.5" fill="var(--bg-primary)" stroke="${s.color}" stroke-width="2.2"/>`
+        <circle cx="${lx}" cy="${ly}" r="7" fill="${s.color}" opacity="${proietta ? '.1' : '.18'}"/>
+        ${aperta && !proietta ? `<circle cx="${lx}" cy="${ly}" r="4.5" fill="var(--bg-primary)" stroke="${s.color}" stroke-width="2.2"/>`
+            : proietta ? `<circle cx="${lx}" cy="${ly}" r="3.6" fill="var(--bg-primary)"/><circle cx="${lx}" cy="${ly}" r="3.6" fill="${s.color}" fill-opacity=".2" stroke="${s.color}" stroke-opacity=".6" stroke-width="1.4" stroke-dasharray="2 1.8"/>`
             : `<circle cx="${lx}" cy="${ly}" r="4.5" fill="${s.color}" stroke="var(--bg-primary)" stroke-width="2"/>`}
         ${series.length > 1 ? `<text x="${lx + 14}" y="${labelY + 3.5}" class="an-endlabel" style="fill:${s.color}">${corto(s.name)}</text>` : ''}`).join('');
 
-    const data = { xs, series: series.map(s => ({ name: s.name, color: s.color, values: s.values })) };
+    const data = { xs, aperta, series: series.map(s => ({ name: s.name, color: s.color, values: s.values, fine: s.fine })) };
     const dataAttr = JSON.stringify(data).replace(/'/g, '&#39;');
 
     return `
@@ -1876,7 +1987,11 @@ function buildSeasonLineChart(series, markers = []) {
         ${sfumature}${grid}${xTicks}${vRules}${lines}${pointDots}${endDots}
         <line class="an-crosshair" x1="0" y1="${SLC.t}" x2="0" y2="${SLC.t + plotH}" visibility="hidden"/>
         <rect class="an-hit" x="${SLC.l}" y="${SLC.t}" width="${plotW}" height="${plotH}" fill="transparent"/>
-    </svg>`;
+    </svg>
+    ${proietta ? `<div class="st-passo">
+        <span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M1 3H25" stroke-dasharray="5 5"/></svg>${aperta} so far, ${passoAperta.fatte} weeks</span>
+        <span><svg viewBox="0 0 26 6" aria-hidden="true"><path d="M2 3H25" stroke-dasharray="0.1 5" opacity=".6"/></svg>at this pace, week ${passoAperta.totali}</span>
+    </div>` : ''}`;
 }
 
 function bindSeasonChart(container) {
@@ -1906,7 +2021,8 @@ function bindSeasonChart(container) {
         tooltip.replaceChildren();
         const title = document.createElement('div');
         title.className = 'an-tt-title';
-        title.textContent = `Season ${nearest}`;
+        const inCorso = nearest === data.aperta && passoAperta;
+        title.textContent = inCorso ? `${nearest}: so far → at this pace` : `Season ${nearest}`;
         tooltip.appendChild(title);
         const rows = data.series
             .map(s => ({ s, v: s.values.find(v => v.x === nearest) }))
@@ -1919,7 +2035,7 @@ function bindSeasonChart(container) {
             key.className = 'an-tt-key';
             key.style.background = s.color;
             const val = document.createElement('b');
-            val.textContent = Math.round(v.y).toLocaleString('en-US');
+            val.textContent = fmtN(Math.round(v.y)) + (inCorso && s.fine !== undefined ? ` → ${fmtN(Math.round(s.fine))}` : '');
             const name = document.createElement('span');
             name.className = 'an-tt-name';
             name.textContent = s.name;

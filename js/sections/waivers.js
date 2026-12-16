@@ -22,10 +22,10 @@
  */
 
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
-import { TEAMS } from './team.js?v=898';
+import { TEAMS } from './team.js?v=910';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
-import { getWaiverMoves, ordina, accorpa } from '../data/waiver-moves.js?v=59';
-import { posBadge, headshotImg, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=948';
+import { getWaiverMoves, ordina, accorpa } from '../data/waiver-moves.js?v=71';
+import { posBadge, headshotImg, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=960';
 
 
 /** I nomi arrivano da ESPN: si scrivono nel markup, quindi si ripuliscono. */
@@ -99,7 +99,7 @@ function dataBreve(iso) {
  * testo, un link lo porterebbe a una scheda vuota.
  */
 function nomeLink(m) {
-    const testo = `<span class="wv-n-full">${m.nome}</span><span class="wv-n-corto">${nomeCorto(m.nome)}</span>`;
+    const testo = `<span class="wv-n-full">${m.nome}</span><span class="wv-n-corto">${nomeCorto(m.nome, m.pos)}</span>`;
     if (!m.pos || String(m.nome).startsWith('#')) return testo;
     const href = `#player/${currentYear}/${encodeURIComponent(m.pos)}/${encodeURIComponent(m.nome)}`;
     return `<a class="wv-player-link" href="${href}">${testo}</a>`;
@@ -110,11 +110,13 @@ function nomeLink(m) {
  *
  * Li' la colonna del nome e' larga meno della meta', e un nome intero andava a
  * capo su due righe — con lo scambio, le due meta' della transazione non erano
- * piu' incolonnate. Chi ha un nome solo (le difese) resta com'e', e il suffisso
- * se lo tiene: "Travis Etienne Jr." diventa "T. Etienne Jr.".
+ * piu' incolonnate. Il suffisso resta: "Travis Etienne Jr." diventa
+ * "T. Etienne Jr.". Una difesa non ha nome e cognome: "Chicago Bears" diventa
+ * "Bears".
  */
-function nomeCorto(nome) {
+function nomeCorto(nome, pos) {
     const parti = String(nome ?? '').trim().split(/\s+/);
+    if (pos === 'DEF') return parti[parti.length - 1] || nome;
     if (parti.length < 2 || !parti[0]) return nome;
     return `${parti[0][0]}. ${parti.slice(1).join(' ')}`;
 }

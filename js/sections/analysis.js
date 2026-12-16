@@ -8,7 +8,7 @@
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
-import { TEAMS } from './team.js?v=898';
+import { TEAMS } from './team.js?v=910';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
@@ -19,7 +19,8 @@ import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=676
 import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=3';
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
-import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=21';
+import { montaDraftValue } from '../ui/draft-value.js?v=10';
+import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=33';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
@@ -767,6 +768,7 @@ async function render(model) {
     if (currentTeam === 'all') {
         wrap.innerHTML = renderLeagueView(model);
         montaStoria(wrap.querySelector('#an-story'), model);
+        montaValoreDraft(wrap.querySelector('#an-draft-value'), model);
         aggiungiRisposte(wrap.querySelector('.an-league'), model);
         bindCharts(wrap);
         bindLeaderControls(wrap, model);
@@ -2111,9 +2113,9 @@ const INFO_GRAFICI = {
         regola: 'Each tick is one week, the curve is where those scores pile up. The dashed line is the average, ± is one standard deviation: the narrower the peak, the more predictable the team. Two teams with the same average can be opposites here. All-Time Stats does the same over every season.',
     },
     'valore-pick': {
-        cosa: 'What each draft pick returned compared with where it was taken.',
-        base: 'That team\'s draft picks only.',
-        regola: 'Points count wherever the player scored them, even after being dropped: the pick is judged on the player, not on how long he stayed.',
+        cosa: 'What each draft pick returned against what that pick usually returns, and which ones won games.',
+        base: 'All the points scored on the roster of the team that drafted him, starting or on the bench, playoffs included.',
+        regola: 'The line is the average of our past drafts, scaled to the weeks played. Early picks have to hold it; late picks above it are extra. The highlighted ones made the difference: most points as a starter in the weeks their team won. An early pick who plays badly and ends up on the bench shows up as a miss, with the reason next to his name; one who scores from the bench was a good pick left out of the lineup.',
     },
     'confronto-rose': {
         cosa: 'Rosters side by side, player against player in the same slot.',
@@ -2366,22 +2368,72 @@ function scoreDistribution(model) {
     return out;
 }
 
-export function draftValueScatter(model) {
-    const points = [];
+/**
+ * Ogni scelta del draft con quello che ha reso a chi l'ha presa: i punti da
+ * titolare a parte da quelli rimasti in panchina, e quanto c'e' rimasta.
+ */
+function scelteDraft(model) {
+    const out = [];
     for (const t of Object.values(TEAMS)) {
         const raw = rawFromTeamKey(model.draft?.teams, t.key);
         if (!raw) continue;
         for (const pick of model.draft.teams[raw] || []) {
             const rec = model.players.get(pick.name);
             const agg = rec ? aggregateOnTeam(rec, t.key) : null;
-            points.push({
-                pick: pick.pick, name: pick.name, position: pick.position,
+            // Quanto ha inciso: i punti da titolare nelle giornate vinte, e
+            // quante di quelle si sono chiuse con meno punti di quelli che ha fatto.
+            let vinte = 0, puntiVinte = 0, strette = 0;
+            for (const w of agg?.weeks || []) {
+                const g = rec.weeks[w], tw = model.teamWeeks[t.key]?.[w];
+                const loro = tw && model.teamWeeks[tw.opp]?.[w]?.score;
+                if (!g.started || loro === undefined || !(tw.score > loro)) continue;
+                vinte++;
+                puntiVinte += g.pts;
+                if (g.pts > tw.score - loro) strette++;
+            }
+            out.push({
+                vinte, puntiVinte, strette,
+                pick: Number(pick.pick), name: pick.name, position: pick.position, nflTeam: rec?.nflTeam || '',
                 teamKey: t.key, teamName: t.name, color: CHART_COLORS[t.key] || '#888',
-                pts: agg ? agg.pts : 0,
+                schierati: agg?.ptsStarted || 0,
+                panchina: agg ? agg.pts - agg.ptsStarted : 0,
+                titolare: agg?.gamesStarted || 0,
+                settimane: agg?.games || 0,
+                vuote: agg ? agg.weeks.filter(w => !rec.weeks[w].pts).length : 0,
+                ultima: agg?.lastWeekOn || 0,
             });
         }
     }
-    return points.sort((a, b) => a.pick - b.pick);
+    return out.sort((a, b) => a.pick - b.pick);
+}
+
+/** Vittorie e sconfitte di regular season, dai punteggi delle giornate giocate. */
+function recordStagione(model, key) {
+    let v = 0, p = 0;
+    for (const [wk, tw] of Object.entries(model.teamWeeks[key] || {})) {
+        const loro = model.teamWeeks[tw.opp]?.[wk]?.score;
+        if (Number(wk) > getSeasonConfig(model.year).regularSeasonWeeks || loro === undefined || !(tw.score + loro > 0)) continue;
+        if (tw.score > loro) v++; else if (tw.score < loro) p++;
+    }
+    return { v, p };
+}
+
+function montaValoreDraft(el, model) {
+    const scelte = scelteDraft(model);
+    const giornate = model.playedWeeks.size;
+    if (!el) return;
+    if (!scelte.length || !giornate) {
+        el.innerHTML = emptyState(scelte.length ? 'The season has not started yet' : `Draft data not available for ${model.year}`);
+        return;
+    }
+    const squadre = Object.values(TEAMS)
+        .map(t => ({ key: t.key, name: t.name, color: CHART_COLORS[t.key] || '#888', ...recordStagione(model, t.key) }))
+        .sort((a, b) => b.v - a.v || a.p - b.p)
+        .map(t => ({ ...t, record: `${t.v}–${t.p}` }));
+    montaDraftValue(el, { scelte, giornate, squadre }, {
+        foto: (p) => headshotImg(p, 'dv-foto'),
+        idrata: hydrateImages,
+    }).catch(e => console.error('Draft value error:', e));
 }
 
 function topFlopPerformances(model, limit = 10) {
@@ -4026,10 +4078,8 @@ function renderLeagueView(model) {
     <h2 class="an-league-part">The details</h2>
     ${seasonTrendHTML(model)}
 
-    ${sottoTitolo('valore-pick', `Draft: Value per Pick`)}
-    ${legend}
-    ${buildDraftScatterSection(draftValueScatter(model))}
-    <p class="an-footnote">Each dot is a pick from that year's draft, positioned by pick number and the points its player scored for the team that took him.</p>
+    ${sottoTitolo('valore-pick', `Draft: Value per Pick`, 'an-sub-title--q')}
+    <div id="an-draft-value"></div>
 
     <div id="an-leaders-wrap">${renderPositionLeaders(model)}</div>
 
@@ -4634,11 +4684,6 @@ function buildPickupsCompareTable(model) {
     </div>`;
 }
 
-function buildDraftScatterSection(points) {
-    if (!points.length) return emptyState(`Draft data not available for ${currentYear}`);
-    return `<div class="an-chart" id="an-scatter-chart">${buildDraftScatter(points)}<div class="an-chart-tooltip" hidden></div></div>`;
-}
-
 /**
  * Classifica a pannello, nello stesso stile dei "Career Fantasy Stats by
  * Position" di Stats: niente barra colorata, solo posizione, immagine, nome e
@@ -4947,11 +4992,6 @@ function risposteDettagli(model) {
         const a = maxBy(le, t => t.persi), b = minBy(le, t => t.persi);
         return `${tm(a.key)} have left ${fmt(a.persi)} points on the bench; ${tm(b.key)} only ${fmt(b.persi)}.`;
     });
-    prova('valore-pick', () => {
-        const pts = draftValueScatter(model).filter(p => p.pick > 24);
-        const a = maxBy(pts, p => p.pts);
-        return `The best late pick: ${escAttr(a.name)} at #${a.pick}, ${fmt(a.pts)} points for ${squadraTinta(a.teamKey, a.teamName)}.`;
-    });
     prova('top-ruolo', () => {
         const byPos = leaguePositionLeaders(model);
         const tutti = Object.values(byPos).flat();
@@ -5085,82 +5125,6 @@ function buildRoleChart(teams) {
     </svg>`;
 }
 
-/* ---------- Scatter chart (SVG) ---------- */
-
-const SC = { w: 800, h: 320, l: 48, r: 12, t: 16, b: 34 };
-
-function buildDraftScatter(points) {
-    const maxPick = Math.max(...points.map(p => p.pick), 1);
-    const maxPts = Math.max(...points.map(p => p.pts), 1);
-    const yTicks = niceTicks(0, maxPts);
-    const yMax = yTicks[yTicks.length - 1];
-
-    const plotW = SC.w - SC.l - SC.r;
-    const plotH = SC.h - SC.t - SC.b;
-    const x = pick => SC.l + ((pick - 1) / Math.max(maxPick - 1, 1)) * plotW;
-    const y = pts => SC.t + (1 - pts / yMax) * plotH;
-
-    const grid = yTicks.map(v => `
-        <line x1="${SC.l}" y1="${y(v)}" x2="${SC.l + plotW}" y2="${y(v)}" class="an-gridline"/>
-        <text x="${SC.l - 8}" y="${y(v) + 3}" class="an-tick" text-anchor="end">${fmt(v)}</text>`).join('');
-
-    const xTickStep = maxPick > 20 ? 4 : 2;
-    const xTicks = [];
-    for (let p = 1; p <= maxPick; p += xTickStep) {
-        xTicks.push(`<text x="${x(p)}" y="${SC.h - 10}" class="an-tick" text-anchor="middle">${p}</text>`);
-    }
-
-    // Outlier di rilievo: miglior affare (pick tardiva, punti alti) e peggior bust (pick precoce, punti bassi)
-    const lateHalf = points.filter(p => p.pick > maxPick / 2);
-    const earlyHalf = points.filter(p => p.pick <= maxPick / 2);
-    const bestSteal = lateHalf.length ? lateHalf.reduce((a, b) => (b.pts > a.pts ? b : a)) : null;
-    const worstBust = earlyHalf.length ? earlyHalf.reduce((a, b) => (b.pts < a.pts ? b : a)) : null;
-    const labeled = new Set([bestSteal, worstBust].filter(Boolean).map(p => p.pick));
-
-    const dots = points.map(p => {
-        const cx = x(p.pick), cy = y(p.pts);
-        const label = labeled.has(p.pick) ? `<text x="${cx}" y="${cy - 10}" class="an-endlabel" text-anchor="middle">${p.name}</text>` : '';
-        return `${label}<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="${p.color}" stroke="#000" stroke-width="2"
-            class="an-dot" data-name="${p.name}" data-pick="${p.pick}" data-team="${p.teamName}" data-pos="${p.position || ''}" data-pts="${p.pts.toFixed(1)}"/>`;
-    }).join('');
-
-    return `
-    <svg viewBox="0 0 ${SC.w} ${SC.h}" class="an-svg">
-        ${grid}${xTicks.join('')}${dots}
-        <text x="${SC.l + plotW / 2}" y="${SC.h - 2}" class="an-tick" text-anchor="middle" opacity="0">Pick</text>
-    </svg>`;
-}
-
-function bindDraftScatter(container) {
-    const svg = container.querySelector('svg');
-    const tooltip = container.querySelector('.an-chart-tooltip');
-
-    svg.addEventListener('pointermove', (e) => {
-        const dot = e.target.closest('.an-dot');
-        if (!dot) { tooltip.hidden = true; return; }
-        tooltip.replaceChildren();
-        const title = document.createElement('div');
-        title.className = 'an-tt-title';
-        title.textContent = `Pick #${dot.dataset.pick}`;
-        const row = document.createElement('div');
-        row.className = 'an-tt-row';
-        const key = document.createElement('span');
-        key.className = 'an-tt-key';
-        key.style.background = dot.getAttribute('fill');
-        const val = document.createElement('b');
-        val.textContent = fmt(Number(dot.dataset.pts), 1);
-        const name = document.createElement('span');
-        name.className = 'an-tt-name';
-        name.textContent = `${dot.dataset.name} (${dot.dataset.pos}) — ${dot.dataset.team}`;
-        row.append(key, val, name);
-        tooltip.append(title, row);
-        tooltip.hidden = false;
-        positionTooltip(container, tooltip, e);
-    });
-
-    svg.addEventListener('pointerleave', () => { tooltip.hidden = true; });
-}
-
 /* ---------- Hover layer ---------- */
 
 // Cambiare modalità o aprire "show more" ridisegna solo questo blocco: il
@@ -5196,8 +5160,6 @@ function bindCharts(wrap) {
     });
     const roleChart = wrap.querySelector('#an-role-chart');
     if (roleChart) bindBarChart(roleChart);
-    const scatterChart = wrap.querySelector('#an-scatter-chart');
-    if (scatterChart) bindDraftScatter(scatterChart);
 }
 
 /** Grafico a linea col linguaggio del sito: colori squadra e dettaglio al passaggio. */

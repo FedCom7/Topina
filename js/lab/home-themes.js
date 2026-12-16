@@ -27,7 +27,7 @@
  * (i playoff della Topina cadono a fine dicembre).
  */
 
-import { T } from '../sections/home-cards.js?v=5';
+import { T } from '../sections/home-cards.js?v=17';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=587';
 import { superBowlLogoSVG } from '../ui/sb-logo-svg.js?v=14';
 

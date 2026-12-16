@@ -4,11 +4,11 @@
  */
 import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=898';
+import { TEAMS } from './team.js?v=910';
 import { playerImageService } from '../services/player-image-service.js?v=535';
-import { initPlayerModal, paniniCard, hydratePaniniBadges } from '../components/player-modal.js?v=834';
+import { initPlayerModal, paniniCard, hydratePaniniBadges } from '../components/player-modal.js?v=846';
 import { db } from '../firebase-config.js?v=16';
-import { fetchDraftStatus } from '../data/espn-fantasy.js?v=179';
+import { fetchDraftStatus } from '../data/espn-fantasy.js?v=180';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 
 let loaded = false;

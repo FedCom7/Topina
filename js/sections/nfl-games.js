@@ -20,7 +20,7 @@ import { getStarters } from '../data/nfl-flip-card.js?v=10';
 import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=580';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=156';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=12';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=13';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { CURRENT_SEASON } from '../data.js?v=598';
 

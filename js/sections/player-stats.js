@@ -41,7 +41,7 @@ import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
 import { teamLogoUrl } from '../data/player-search-core.js?v=625';
 import { canonAbbr } from '../data/nfl-schedule.js?v=558';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
-import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages } from './analysis.js?v=948';
+import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages } from './analysis.js?v=960';
 import { LEAGUE_SCORING, scoreProjectedStats } from '../data/scoring.js?v=593';
 import {
     tassiLega, tdAttesi, puntiAttesi, costanza, lineaTitolare, calendario, alberi, MISURE_ALBERO,

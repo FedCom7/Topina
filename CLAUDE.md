@@ -1246,6 +1246,29 @@ stessa pelle.
    rifa' al ridimensionamento.
 7. **Nella settimana del Super Bowl si gioca anche la finale per il 3° posto**:
    al Super Bowl c'e' solo chi ha `giornate[w].sb` (ha vinto il turno prima).
+8. **"Draft: Value per Pick"** (`js/ui/draft-value.js`, 2026-12-16): ogni
+   scelta contro la linea di quello che quella scelta rende di solito. Contano
+   TUTTI i punti fatti nella rosa di chi l'ha draftato, panchina compresa
+   (deciso con l'utente, dopo aver provato i soli punti da titolare), e la linea
+   si calcola allo stesso modo: cambiando uno va cambiato l'altro. Chi va male e
+   finisce in panchina deve restare segnato come negativo, col motivo accanto al
+   nome (Benched / Let go / Missing / Never played). "Let down" = primi 5 giri, sotto meta' della linea,
+   oppure almeno il 15% sotto e titolare al massimo meta' delle giornate (chi
+   segna dalla panchina era una scelta giusta); "made the
+   difference" = le 12 scelte sopra la linea, di qualunque giro, con piu' punti
+   DA TITOLARE nelle giornate vinte (chiesto dall'utente: coi punti totali era
+   evidenziato Kyren Williams, che segnava dalla panchina, e non Kenneth Walker). La linea viene da
+   `data/model/draft_expected.json` (`scripts/build-draft-expected.py`, solo
+   stagioni chiuse): si rilancia **a mano** a fine stagione. E' una sola per
+   tutti i ruoli, quindi un QB tardivo sembra un po' meglio di com'e': la nota
+   a schermo lo dice.
+
+9. **Nei tabelloni che scorrono (`.ls-sg-wrap`) le caselle sfumano prima di
+   passare sotto i nomi**: colonna fissa alta quanto la riga e sfumatura che
+   entra con lo scorrimento (`--sf`, scritta da analysis-story.js). Le barre di
+   scorrimento sono scure in tutto il sito: la regola `:where(body *)` in
+   main.css ha peso zero, chi vuole la barra nascosta mette
+   `scrollbar-width: none`.
 
 ### All-Time Stats · Trends — la stessa voce di Analysis
 
@@ -1255,14 +1278,25 @@ con la classe `.an-tv`: titolo piccolo, risposta calcolata in grande
 
 1. **La stagione in corso si dichiara** (`stagioneAperta`: meno giornate del
    Super Bowl della sua configurazione). Nei grafici per stagione il suo tratto
-   e' tratteggiato e il punto vuoto, l'anno porta "so far" ("*" sul telefono):
-   senza, ogni linea crollava nell'ultimo anno. I record nelle risposte
+   e' tratteggiato e il punto vuoto, l'anno porta "*": senza, ogni linea
+   crollava nell'ultimo anno. Accanto c'e' il ramo a puntini, il totale di
+   questo passo (oggi x giornate totali / giocate, `passoAperta`; contano solo
+   le giornate con punti, non il segnaposto della successiva). **Tutti e due i
+   rami partono dall'ultima stagione chiusa** e finiscono sulla stessa colonna:
+   farlo partire dal punto di oggi e' stato provato e scartato dall'utente,
+   perche' a fine anno la linea andra' dal 2025 al totale. La legenda
+   (`.st-passo`) sta sotto ogni grafico. Sulle stagioni chiuse i punti
+   di squadra previsti alla W14 sbagliano in media del 2%, alla W4 del 7%. I record nelle risposte
    (`piccoSerie`) guardano solo le stagioni chiuse, tranne la panchina, che
    lo dice.
 2. **Sul telefono la tela e' piu' stretta** (`STRETTO`, 460 invece di 800):
    scalati da 800 a 360px le scritte venivano da cinque pixel. Si decide al
    caricamento del modulo, e i nomi lunghi si accorciano (`nomeCorto`).
 3. Le curve sono `curvaMonotona`, esportata da analysis.js: una copia sola.
+4. "Starter points by position, year by year" (`renderRuoloAnni`) e' lo stesso
+   grafico di "Points per Game by Season" (`buildPpgRidge`, con `opts` per
+   fasce, unita' e nota): un ruolo alla volta dal selettore, solo titolari, flex
+   compresi, con la scala di quel ruolo.
 
 ### Depth Charts (#depth, sotto Players) — titolari, quote, infortuni
 

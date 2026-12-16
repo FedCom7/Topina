@@ -27,16 +27,16 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1148';
+import { initHome } from './home.js?v=1160';
 import { revealOnScroll } from '../utils/motion.js?v=1';
-import { accorpa } from '../data/waiver-moves.js?v=59';
+import { accorpa } from '../data/waiver-moves.js?v=71';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=587';
 import {
     loadAll, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=5';
+} from './home-cards.js?v=17';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -343,8 +343,8 @@ function waiverHTML(D) {
             <span class="hv2-wv-how">${how}</span>
         </div>`;
     const asP = (r) => ({ ...r, name: r.nome });
-    // le difese si chiamano "Bears D/ST": il cognome sarebbe "D/ST"
-    const shortName = (p) => /D\/ST|DEF/i.test(p.pos || '') || /D\/ST$/.test(p.nome) ? String(p.nome).replace(/\s*D\/ST$/, '') : lastName(p.nome);
+    // le difese sono "Kansas City Chiefs": si tiene solo "Chiefs"
+    const shortName = (p) => p.pos === 'DEF' ? String(p.nome).split(' ').pop() : lastName(p.nome);
 
     const corse = W.corse.filter(c => c.settimana === week);
     const claims = corse.flatMap(c => c.transazioni).map(t => rowHTML({

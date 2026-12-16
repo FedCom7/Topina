@@ -16,12 +16,12 @@
  */
 
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
-import { TEAMS } from './team.js?v=898';
+import { TEAMS } from './team.js?v=910';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { getWeekStats } from '../data/projections.js?v=637';
-import { fmt, posBadge } from './analysis.js?v=948';
-import { roseDellaLega } from './leaders.js?v=187';
-import { finestraStagione } from './player-trends.js?v=43';
+import { fmt, posBadge } from './analysis.js?v=960';
+import { roseDellaLega } from './leaders.js?v=199';
+import { finestraStagione } from './player-trends.js?v=55';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { canonAbbr } from '../data/nfl-schedule.js?v=558';
 import { teamLogoUrl, esc } from '../data/player-search-core.js?v=625';

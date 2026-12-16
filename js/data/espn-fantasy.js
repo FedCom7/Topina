@@ -443,9 +443,14 @@ export async function fetchPlayerNames(year) {
     for (const voce of data.players || []) {
         const p = voce.player || {};
         if (p.id == null) continue;
+        const pos = POSITION_ID_TO_LABEL[p.defaultPositionId] || '';
         out.set(String(p.id), {
-            name: p.fullName || '',
-            pos: POSITION_ID_TO_LABEL[p.defaultPositionId] || '',
+            // "Bears D/ST" → "Chicago Bears", come in normalizePlayer: col nome
+            // di ESPN saltavano logo, scheda e nome corto ("B. D/ST")
+            name: pos === 'DEF'
+                ? (PRO_TEAM_FULL_NAME[p.proTeamId] || String(p.fullName || '').replace(/\s*D\/ST$/, ''))
+                : p.fullName || '',
+            pos,
             nfl: PRO_TEAM_ABBREV[p.proTeamId] || '',
         });
     }
