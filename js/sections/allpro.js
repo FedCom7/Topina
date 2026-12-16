@@ -4,10 +4,10 @@
  * (QB, RB×2, WR×2, TE, FLEX, K, DEF), da js/data/honors.js.
  */
 
-import { CURRENT_SEASON } from '../data.js?v=597';
-import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=724';
-import { TEAMS } from './team.js?v=894';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=830';
+import { CURRENT_SEASON } from '../data.js?v=598';
+import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=725';
+import { TEAMS } from './team.js?v=898';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=834';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 

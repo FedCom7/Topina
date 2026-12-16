@@ -14,9 +14,9 @@
  * scritte da cinque pixel.
  */
 
-import { TEAMS } from '../sections/team.js?v=894';
+import { TEAMS, montaStagione } from '../sections/team.js?v=898';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { getSeasonConfig, displayName } from '../data.js?v=597';
+import { getSeasonConfig, displayName } from '../data.js?v=598';
 import { ttAttr } from './tooltip-ricco.js?v=3';
 
 const ROLES = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
@@ -107,6 +107,12 @@ function conti(model) {
         const opp = tw.opp ? model.teamWeeks[tw.opp]?.[w] : null;
         T[k].giornate[w] = { score: tw.score, opp: tw.opp, oppScore: opp?.score, esito: opp ? (tw.score > opp.score ? 'W' : 'L') : null, battuti: null, po: true };
     }
+    // Nella settimana del Super Bowl si gioca anche la finale per il 3° posto:
+    // al Super Bowl ci va chi ha vinto il turno prima, l'altra partita no.
+    for (const k of KEYS) {
+        const g = T[k].giornate[cfg.superBowlWeek];
+        if (g) g.sb = T[k].giornate[cfg.superBowlWeek - 1]?.esito === 'W';
+    }
     const ordine = [...KEYS].sort((a, b) => T[b].w - T[a].w || T[b].pf - T[a].pf);
 
     // classifica settimana per settimana (bump)
@@ -146,7 +152,7 @@ function seasonGrid(c) {
             const a = g.po ? 55 : 14 + (g.battuti / 3) * 76;
             const ink = a > 60 && ['lasers'].includes(k) ? '#111' : '';
             const vs = g.opp ? `vs ${nome(g.opp)} ${f1(g.oppScore)}` : '';
-            const tip = `<b>${nome(k)} · ${w === c.cfg.superBowlWeek ? 'Super Bowl' : g.po ? 'Playoffs' : 'Week ' + w}</b><br>${f1(g.score)} ${vs}<br>` +
+            const tip = `<b>${nome(k)} · ${w === c.cfg.superBowlWeek ? (g.sb ? 'Super Bowl' : '3rd-place game') : g.po ? 'Playoffs' : 'Week ' + w}</b><br>${f1(g.score)} ${vs}<br>` +
                 (g.battuti != null ? `Beat ${g.battuti} of 3 teams this week` : '') +
                 (g.persi ? `<br>${f1(g.persi)} left on the bench` : '');
             h += `<div class="ls-sg-c ${g.po ? 'ls-sg-c--po' : ''}" style="--c:${col(k)};--a:${a}%;${ink ? `--ink:${ink}` : ''}" ${tt(tip)}>${Math.round(g.score)}<i class="${g.esito === 'W' ? 'w' : 'l'}"></i></div>`;
@@ -723,10 +729,6 @@ function risposte(c) {
         ? `No record is a fluke this year: every team is within a win of its scores.`
         : dl(lk[0]) >= 0.75 ? `${tm(lk[0])} have ${vittorie(dl(lk[0])).replace(/ wins?$/, m => ' more' + m)} than their scores earned.`
         : `${tm(lk[lk.length - 1])} have ${vittorie(-dl(lk[lk.length - 1])).replace(/ wins?$/, m => ' fewer' + m)} than their scores earned.`;
-    // forma della distribuzione
-    const sd = k => { const v = c.reg.map(w => T[k].giornate[w]?.score).filter(z => z != null); const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length); };
-    const sds = [...KEYS].sort((a, b) => sd(a) - sd(b));
-    R.ridge = `${tm(sds[0])} are the steadiest, ${tm(sds[sds.length - 1])} swing the most.`;
     // ruoli
     const tot = k => ROLES.reduce((s, r) => s + (T[k].ruoli[r] || 0), 0);
     const somma = KEYS.reduce((s, k) => s + tot(k), 0);
@@ -793,7 +795,7 @@ function scartiSettimana(c, k, W) {
         const lab = w === c.cfg.superBowlWeek ? 'SB' : g.po ? 'PO' : (stretto ? w : 'W' + w);
         s += `<rect x="${x0}" y="${top}" width="${bw}" height="${h}" rx="${Math.min(5, bw / 3)}"
                 fill="${vinta ? col(k) : 'var(--bg-primary)'}" stroke="${g.po ? 'var(--accent-amber)' : col(k)}" stroke-width="${vinta && !g.po ? 0 : 2}" class="ls-hit"
-                ${tt(`<b>${g.po ? (w === c.cfg.superBowlWeek ? 'Super Bowl' : 'Playoffs') : 'Week ' + w} · vs ${nome(g.opp)}</b><br>${f1(g.score)} – ${f1(g.oppScore)}<br>${vinta ? 'Won' : 'Lost'} by ${f1(Math.abs(d))}`)}/>`;
+                ${tt(`<b>${g.po ? (w === c.cfg.superBowlWeek ? (g.sb ? 'Super Bowl' : '3rd-place game') : 'Playoffs') : 'Week ' + w} · vs ${nome(g.opp)}</b><br>${f1(g.score)} – ${f1(g.oppScore)}<br>${vinta ? 'Won' : 'Lost'} by ${f1(Math.abs(d))}`)}/>`;
         if (!stretto || i === iMax || i === iMin) {
             s += `<text x="${cx}" y="${vinta ? top - 6 : top + h + 14}" text-anchor="middle" font-size="11" font-weight="700" class="t-strong">${vinta ? '+' : '−'}${f0(Math.abs(d))}</text>`;
         }
@@ -844,41 +846,7 @@ function rosaNelTempo(model, c, k) {
     return { html: `<div class="ls-sg-wrap ls-rt-wrap">${h}</div>`, n: righe.length, sempre, soloPanchina };
 }
 
-/* ---------- 3. contro ogni rivale ---------- */
-
-function rivali(c, k) {
-    const altri = c.ordine.filter(o => o !== k);
-    const dati = altri.map(o => {
-        const gare = c.reg.map(w => ({ w, g: c.T[k].giornate[w] })).filter(x => x.g?.opp === o && x.g.oppScore != null)
-            .map(x => ({ w: x.w, d: x.g.score - x.g.oppScore, s: x.g.score, os: x.g.oppScore }));
-        const w = gare.filter(x => x.d > 0).length, l = gare.filter(x => x.d < 0).length;
-        const media = gare.length ? gare.reduce((a, x) => a + x.d, 0) / gare.length : 0;
-        return { o, gare, w, l, media };
-    });
-    const html = `<div class="ls-rv">${dati.map(r => `
-        <div class="ls-rv-c" style="--c:${col(r.o)}">
-            <div class="ls-rv-t"><img src="${logo(r.o)}" alt=""><span>vs ${nome(r.o)}</span></div>
-            <div class="ls-rv-rec">${r.gare.length ? `${r.w}–${r.l}` : '–'}</div>
-            <div class="ls-rv-g">${r.gare.map(x => `<span class="${x.d > 0 ? 'w' : 'l'}" ${tt(`<b>Week ${x.w}</b><br>${f1(x.s)} – ${f1(x.os)}`)}>${x.d > 0 ? '+' : '−'}${f0(Math.abs(x.d))}</span>`).join('') || '<em>Not met yet</em>'}</div>
-            ${r.gare.length ? `<small>${r.media >= 0 ? '+' : '−'}${f1(Math.abs(r.media))} a game</small>` : ''}
-        </div>`).join('')}</div>`;
-    const giocati = dati.filter(r => r.gare.length);
-    if (!giocati.length) return { html, frase: 'No rival met yet.' };
-    const net = r => r.w - r.l + r.media / 1000;
-    const a = giocati.reduce((p, r) => (net(r) > net(p) ? r : p));
-    const b = giocati.reduce((p, r) => (net(r) < net(p) ? r : p));
-    const vinti = giocati.filter(r => r.w > r.l).length, persi = giocati.filter(r => r.w < r.l).length;
-    let frase;
-    if (vinti && persi) frase = `${tm(k)} own ${tm(a.o)} at ${a.w}–${a.l}; ${tm(b.o)} have their number at ${b.w}–${b.l}.`;
-    else if (vinti === giocati.length) frase = `${tm(k)} have a winning record against every rival, ${a.w}–${a.l} against ${tm(a.o)}.`;
-    else if (vinti) frase = `Nobody has a winning record against ${tm(k)}; ${tm(a.o)} have suffered most, ${a.w}–${a.l}.`;
-    else if (persi === giocati.length) frase = `${tm(k)} have a losing record against every rival; ${tm(b.o)} lead their series ${b.l}–${b.w}.`;
-    else if (persi) frase = `${tm(b.o)} have their number at ${b.w}–${b.l}; ${tm(k)} lead no series.`;
-    else frase = 'Every series is level so far.';
-    return { html, frase };
-}
-
-/* ---------- 4. draft o mercato, giornata per giornata ---------- */
+/* ---------- 3. draft o mercato, giornata per giornata ---------- */
 
 function draftOMercato(model, c, k, W) {
     const giri = giriDraft(model, k);
@@ -935,13 +903,12 @@ function disegnaSquadra(el, model, cc, k) {
         hero = dietro > 0 ? `${tm(k)} are ${ordinale(rank)} at ${T.w}–${T.l}, ${plur(dietro, 'game', 'games')} behind ${tm(capo)}.`
             : `${tm(k)} are ${ordinale(rank)} at ${T.w}–${T.l}, level on wins with ${tm(capo)}.`;
     }
-    const sb = cc.T[k].giornate[cc.cfg.superBowlWeek];
+    const finale = cc.T[k].giornate[cc.cfg.superBowlWeek], sb = finale?.sb ? finale : null;
     const heroSub = `${f1(media)} points a week, the ${rankPF === 1 ? 'best' : ordinale(rankPF) + ' best'} in the league; ` +
         `${f0(T.persi)} left on the bench.` + (sb?.esito === 'W' ? ' Super Bowl champions.' : sb?.esito === 'L' ? ' Lost the Super Bowl.' : '');
 
     const SC = scartiSettimana(cc, k, W);
     const RT = rosaNelTempo(model, cc, k);
-    const RV = rivali(cc, k);
     const DM = draftOMercato(model, cc, k, W);
     const TMu = treemapUno(model, cc, k, W, W < 600 ? 320 : 380, W < 600 ? 10 : 14);
 
@@ -970,6 +937,20 @@ function disegnaSquadra(el, model, cc, k) {
             : `Every starter point has come from the draft.`)
         : '';
 
+    // la stagione nel riquadro della pagina squadra (js/sections/team.js)
+    const ultima = cc.reg[n - 1];
+    const chiusa = KEYS.some(x => cc.T[x].giornate[cc.cfg.superBowlWeek]?.esito);
+    const esiti = cc.reg.map(w => T.giornate[w]?.esito).filter(Boolean);
+    const inFila = esiti.length - 1 - esiti.findLastIndex(e => e !== esiti[esiti.length - 1]);
+    const cosa = { W: ['win', 'wins'], L: ['loss', 'losses'], T: ['tie', 'ties'] }[esiti[esiti.length - 1]];
+    const aSt = !chiusa ? (inFila > 1 && cosa ? `${Cap(plur(inFila, ...cosa))} in a row, through week ${ultima}.` : `Through week ${ultima}.`)
+        : sb?.esito === 'W' ? `${tm(k)} won the Super Bowl.`
+        : sb?.esito === 'L' ? `${tm(k)} went to the Super Bowl and lost it.`
+        : `${tm(k)} finished ${ordinale(rank)} in the regular season.`;
+    // al ridimensionamento il riquadro resta quello: si adatta col CSS
+    const id = `${k}-${model.year}`;
+    const gia = el.querySelector(`.ls-stagione[data-id="${id}"]`);
+
     el.innerHTML = `
         <header class="ls-hero">
             <h2 class="ls-hero-t">${hero}</h2>
@@ -977,11 +958,14 @@ function disegnaSquadra(el, model, cc, k) {
         </header>
         ${SC ? blocco({ q: 'How did each week go?', a: aSc, body: SC.svg, how: `One bar per game, the final margin: filled for a win, hollow for a loss, under it the opponent. Inside the amber band the game was decided by fewer than ${TIRATA} points. Playoff games have an amber outline.` }) : ''}
         ${cc.bump.length > 1 ? blocco({ q: 'Where have they stood?', a: aBump, body: bumpChart(cc, W, k), how: 'Rank after every week, by wins and then points. The number in each dot is the wins so far; the faint lines are the other three teams.' }) : ''}
-        ${blocco({ q: 'How do they do against each rival?', a: RV.frase, body: RV.html, how: 'Every regular-season meeting with its final margin, and the average margin underneath.' })}
+        ${blocco({ q: chiusa ? `The ${model.year} season` : 'This season', a: aSt, body: '<div class="ls-stagione"><div class="loading-state"><div class="spinner"></div></div></div>' })}
         ${blocco({ q: 'Who is carrying the team?', a: aTm, body: TMu.svg, how: 'Every player who started, sized by the points he scored as a starter for this team. A team built on one tile is one injury away from trouble.' })}
         ${blocco({ q: 'Who has held a spot?', a: aRt, body: RT.html, how: `A row for every player who started at least once: a filled square is a start, brighter the more he scored; a dot is a week on the bench; empty means he was not on the roster.${RT.soloPanchina ? ` ${Cap(plur(RT.soloPanchina, 'more player', 'more players'))} sat on the bench without ever starting.` : ''}` })}
         ${DM.conDraft ? blocco({ q: 'Draft or market?', a: aDm, body: DM.svg, how: 'Starter points week by week, split between the players this team drafted and the ones it added during the season, trades included.' }) : ''}
     `;
+    const posto = el.querySelector('.ls-stagione');
+    if (gia) posto.replaceWith(gia);
+    else { posto.dataset.id = id; montaStagione(posto, k, model.year); }
     el.querySelector('.ls-more')?.addEventListener('click', (e) => {
         const b = e.currentTarget, wrap = b.closest('.ls-rt-wrap');
         const aperta = wrap.classList.toggle('ls-rt--tutti');
@@ -994,6 +978,12 @@ function disegnaSquadra(el, model, cc, k) {
 let W_STRETTO = false;
 
 function disegna(el, model, cc) {
+    // "Scoring Consistency" sta fra i grafici in cima, fuori dalla storia
+    const cima = el.closest('.an-league')?.querySelector('#an-ridge');
+    if (cima) {
+        const w = Math.min(cima.clientWidth || 1000, 1140);
+        cima.innerHTML = ridgeline(cc, w);
+    }
     const W = Math.min(el.clientWidth || 1000, 1140);
     W_STRETTO = W < 600;
     const W2 = W > 860 ? (W - 40) / 2 : W;
@@ -1024,7 +1014,6 @@ function disegna(el, model, cc) {
         </div>
         ${blocco({ q: 'Who is carrying each team?', a: TM.best ? `${esc(TM.best.n)} has scored ${Math.round(TM.best.q * 100)}% of ${tm(TM.best.k)}${nome(TM.best.k).endsWith('s') ? '\'' : '\'s'} starter points.` : '', body: TM.html, how: 'Every player who started, sized by the points he scored as a starter for that team. A team built on one tile is a team one injury away from trouble.' })}
         ${blocco({ q: 'Which NFL teams feed the league?', a: SK.best ? `${SK.top} has fed the league the most, ${f0(SK.topV)} points; the biggest single pipe is ${SK.best.t} to ${tm(SK.best.k)}, ${f0(SK.best.v)}.` : '', body: SK.svg, how: 'Starter points by the NFL team the player plays for today, flowing into the league team that started him.' })}
-        ${blocco({ q: 'Who can you count on?', a: R.ridge, body: ridgeline(cc, W), how: 'The shape of every team\'s weekly scores. A tall narrow peak is a team you can count on, a wide flat one swings week to week. Each tick is one week.' })}
         <div class="ls-two">
             ${blocco({ q: 'Where do the points come from?', a: R.mekko, body: mekko(cc, W2), how: 'Column width is the team\'s starter points, the slices are each position\'s share. The small number is the gap from the league\'s share.' })}
             ${blocco({ q: 'Who is hot right now?', a: R.slope, body: slope(cc, W2), how: 'Season average on the left, the last three weeks on the right.' })}

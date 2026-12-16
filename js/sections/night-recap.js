@@ -37,7 +37,7 @@
  * partita, ognuno col suo tabellone e i suoi giocatori.
  */
 
-import { CURRENT_SEASON, displayName } from '../data.js?v=597';
+import { CURRENT_SEASON, displayName } from '../data.js?v=598';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import { getWeekSchedule, getCurrentNflWeek, canonAbbr } from '../data/nfl-schedule.js?v=558';

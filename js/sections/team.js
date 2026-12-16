@@ -13,16 +13,16 @@
  * scorrono.
  */
 
-import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=586';
-import { computeTeamBadges } from '../data/badges.js?v=559';
+import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=587';
+import { computeTeamBadges } from '../data/badges.js?v=560';
 import { stickerSVG, champStickerSVG, fitStickerTexts } from '../ui/badge-svg.js?v=521';
 import { superBowlLogoSVG, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=830';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=834';
 import { playerImageService } from '../services/player-image-service.js?v=535';
-import { apHalfFieldSvg, sbLineup } from '../ui/field-allpro.js?v=14';
+import { apHalfFieldSvg, sbLineup } from '../ui/field-allpro.js?v=15';
 import { hydrateFieldPhotos } from '../ui/field-formation.js?v=3';
-import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=597';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=55';
+import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=598';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=59';
 import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=538';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=13';
@@ -34,7 +34,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=179';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=871');
+const loadDraftGrades = () => import('./draftgrades.js?v=875');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -750,16 +750,40 @@ async function renderSeason(league, team) {
     // racconta l'ultima giocata, e lo si dice nel sottotitolo
     if (!s) s = [...league.seasons].reverse().find(x => x.perTeam[key]?.games.length);
     if (!s) { box.innerHTML = '<p class="team-empty">No games played yet.</p>'; return; }
-
-    const t = s.perTeam[key];
-    const cfg = getSeasonConfig(s.year);
-    const games = t.games;
-    const last = games[games.length - 1];
     if (sub) {
+        const games = s.perTeam[key].games;
+        const last = games[games.length - 1];
         sub.textContent = s.year === CURRENT_SEASON
             ? `${s.year} · through week ${last.week}${s.complete ? ' · final' : ''}`
             : `${s.year} · last season played`;
     }
+    await disegnaStagione(box, s, team, live);
+}
+
+/**
+ * Lo stesso riquadro "This Season", ma di una stagione qualunque, dentro
+ * Analysis (tab Trends della squadra). Porta con se' i colori della squadra e
+ * il suo fumetto, perche' fuori dalla pagina squadra non ci sono.
+ */
+export async function montaStagione(box, key, year) {
+    const team = TEAMS[key];
+    const s = await getLeagueSeason(year).catch(() => null);
+    if (!team || !box.isConnected) return;
+    if (!s?.perTeam[key]?.games.length) { box.innerHTML = '<p class="team-empty">No games played yet.</p>'; return; }
+    box.setAttribute('style', teamPaletteVars(key));
+    box.innerHTML = '<div class="bento-cell cell-season"><div></div></div>';
+    bindTips(box);
+    await disegnaStagione(box.querySelector('.cell-season > div'), s, team, !s.complete);
+}
+
+/** Il riquadro di una stagione. Tutto si cerca DENTRO `box` e non per id: la
+ *  pagina squadra e Analysis possono essere nel documento insieme. */
+async function disegnaStagione(box, s, team, live) {
+    const key = team.key;
+    const t = s.perTeam[key];
+    const cfg = getSeasonConfig(s.year);
+    const games = t.games;
+    const last = games[games.length - 1];
 
     // rank nei punti fatti fra le quattro
     const pfRank = 1 + TEAM_KEY_LIST.filter(k => k !== key && (s.perTeam[k]?.pf || 0) > t.pf).length;
@@ -796,7 +820,7 @@ async function renderSeason(league, team) {
                 ${kpi(fmtPts(t.pa), 'Points against', `${ordinal(paRank)} fewest`)}
                 ${kpi(t.highGame ? fmtScore(t.highGame.pts) : '—', 'Season high', t.highGame ? `week ${t.highGame.week}` : '')}
             </div>
-            <div class="ts-games" id="ts-games">${gameCard('Last game', last, cfg)}</div>
+            <div class="ts-games">${gameCard('Last game', last, cfg)}</div>
         </div>
         <div class="ts-chart">
             <div class="ts-chart-head">
@@ -814,14 +838,14 @@ async function renderSeason(league, team) {
         <span class="ts-chart-title">Head to head · ${s.year}</span>
         <span class="ts-h2h-note">Regular season only</span>
     </div>
-    <div class="ts-h2h" id="ts-h2h"></div>`;
+    <div class="ts-h2h"></div>`;
 
     // il calendario intero viene da ESPN: su Firebase le giornate future non ci sono
     const [data, espnSched] = await Promise.all([
         fetchFantasyData(s.year).catch(() => null),
         s.complete ? null : fetchSeasonSchedule(s.year).catch(() => null),
     ]);
-    renderSeasonH2H(s, key, data, cfg, espnSched);
+    renderSeasonH2H(box.querySelector('.ts-h2h'), s, key, data, cfg, espnSched);
     if (!live) return;
     // prima Firebase (c'è solo la giornata dopo, e non sempre), poi ESPN
     let next = nextMatchup(data, key, last.week);
@@ -832,7 +856,7 @@ async function renderSeason(league, team) {
         const opp = m && keyOf(keyOf(m.home) === key ? m.away : m.home);
         if (opp) next = { week: m.week, opp };
     }
-    const slot = document.getElementById('ts-games');
+    const slot = box.querySelector('.ts-games');
     if (next && slot) {
         const opp = TEAMS[next.opp];
         const o = s.perTeam[next.opp];
@@ -858,8 +882,7 @@ async function renderSeason(league, team) {
    Le partite giocate vengono dal registro della stagione (`games`), il
    calendario da Firebase, dove le giornate future ci sono già coi punteggi a
    zero. */
-function renderSeasonH2H(s, key, data, cfg, espnSched = null) {
-    const box = document.getElementById('ts-h2h');
+function renderSeasonH2H(box, s, key, data, cfg, espnSched = null) {
     if (!box) return;
     const games = s.perTeam[key]?.games || [];
     const played = new Map(games.map(g => [g.week, g]));

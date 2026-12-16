@@ -13,13 +13,13 @@
  * delegato su document; DOM del modal creato pigramente una volta sola.
  */
 
-import { getCareer, getPlayerAwards } from '../data/careers.js?v=644';
+import { getCareer, getPlayerAwards } from '../data/careers.js?v=645';
 import { getSeasonStats, getSeasonProjections, matchProjection, normName } from '../data/projections.js?v=637';
-import { TEAMS } from '../sections/team.js?v=894';
+import { TEAMS } from '../sections/team.js?v=898';
 import { playerImageService } from '../services/player-image-service.js?v=535';
-import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=675';
+import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=676';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
-import { getHallOfFameYear } from '../data/hall-of-fame.js?v=633';
+import { getHallOfFameYear } from '../data/hall-of-fame.js?v=634';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 
 const MAX_NFL_YEARS = 5;

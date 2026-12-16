@@ -6,7 +6,7 @@
 import {
     fetchFantasyData, fetchDraftData, processStandings, getSuperBowlMatchup,
     getSeasonConfig, flattenDraft, displayName, SEASONS
-} from '../data.js?v=594';
+} from '../data.js?v=598';
 import { TEAM_KEYS } from './team-config.js?v=538';
 
 export const TEAM_KEY_LIST = ['capi', 'lasers', 'oscurus', 'sommo'];
@@ -21,6 +21,14 @@ let _promise = null;
 export function getLeagueData() {
     if (!_promise) _promise = _build();
     return _promise;
+}
+
+/** Una stagione sola, nella stessa forma di `getLeagueData().seasons`: la usa
+ *  Analysis, che non ha bisogno delle altre. Le risposte sono gia' nella
+ *  cache di data.js, quindi non costa richieste. */
+export async function getLeagueSeason(year) {
+    const [data, draft] = await Promise.all([fetchFantasyData(year), fetchDraftData(year)]);
+    return data?.weeks ? _buildSeason(year, data, draft) : null;
 }
 
 async function _build() {

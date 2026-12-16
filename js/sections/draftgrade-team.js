@@ -13,21 +13,21 @@
  * Come game.js: nessun guard `initialized`, si ri-parsa l'hash a ogni chiamata.
  */
 
-import { fetchDraftData, flattenDraft, fetchFantasyData, getSeasonConfig, displayName } from '../data.js?v=597';
+import { fetchDraftData, flattenDraft, fetchFantasyData, getSeasonConfig, displayName } from '../data.js?v=598';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=894';
+import { TEAMS } from './team.js?v=898';
 import { decorateTerms } from '../ui/glossary.js?v=4';
-import { getHonorsBundle } from '../data/honors.js?v=724';
+import { getHonorsBundle } from '../data/honors.js?v=725';
 import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=637';
 import { getHistoryIndex, trendBadge, historyLine, peakNote } from '../data/player-history.js?v=596';
-import { initPlayerModal } from '../components/player-modal.js?v=830';
+import { initPlayerModal } from '../components/player-modal.js?v=834';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { pickSeeded } from '../data/magazine-voices.js?v=519';
 import {
     computeGrades, makeEvaluator, gradeBand, strategyLine,
     outcomeBadge, computeSeasonDelivery,
-} from './draftgrades.js?v=871';
-import { getContextScore, getDraftModel, FIXED_WEIGHTS } from '../data/context-score.js?v=685';
+} from './draftgrades.js?v=875';
+import { getContextScore, getDraftModel, FIXED_WEIGHTS } from '../data/context-score.js?v=686';
 import { evaluateLeague, TSI_WEIGHTS, TSI_LABELS, pickStarters, replacementLevels } from '../data/team-eval.js?v=597';
 import { computeDraftGrade, getAdpDispersion, getDraftGradeCalib, pickWhy } from '../data/draft-grade.js?v=67';
 

@@ -15,9 +15,9 @@
  * Non si inventano mai dati: se non c'è niente da mostrare si dice.
  */
 
-import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=597';
+import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=598';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=894';
+import { TEAMS } from './team.js?v=898';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=558';
 import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=576';
 import { fieldStripHTML, bindFieldStrip, sostituisciStriscia, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=156';
@@ -26,12 +26,12 @@ import { scorePlay, scoreWeeklyStats } from '../data/scoring.js?v=593';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=580';
 import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=179';
-import { applyDraftLineups } from '../data/draft-lineups.js?v=48';
+import { applyDraftLineups } from '../data/draft-lineups.js?v=49';
 import { fieldSVG } from '../ui/field-svg.js?v=30';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statoPartita, drivesDi } from '../data/campo-partita.js?v=12';
 import { slotPairs } from '../data/matchup-analysis.js?v=819';
-import { initPlayerModal } from '../components/player-modal.js?v=830';
+import { initPlayerModal } from '../components/player-modal.js?v=834';
 import { mountFx, effettoPer, sparaEffetto, fermaEffetti, montaLivello, festaAttorno } from '../ui/live-fx.js?v=38';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=19';

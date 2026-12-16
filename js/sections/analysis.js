@@ -7,19 +7,19 @@
  */
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=597';
-import { TEAMS } from './team.js?v=894';
+import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
+import { TEAMS } from './team.js?v=898';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
 import { dotPlot, dumbbell, donutSeg, waterfall, scatter, legend, inkFor } from '../ui/charts.js?v=13';
-import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1005';
+import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1006';
 import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=637';
-import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=675';
+import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=676';
 import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=3';
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
-import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=17';
+import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=21';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
@@ -2107,8 +2107,8 @@ const INFO_GRAFICI = {
     },
     'costanza': {
         cosa: 'How much the weekly scores swing, this season.',
-        base: 'Team scores — starters only, by definition. Weeks actually played.',
-        regola: 'Each dot is one week. The vertical line is the average, the band is ±1 standard deviation: the narrower it is, the more predictable the team. Two teams with the same average can be opposites here. All-Time Stats has the same chart over every season.',
+        base: 'Team scores — starters only, by definition. Regular-season weeks actually played.',
+        regola: 'Each tick is one week, the curve is where those scores pile up. The dashed line is the average, ± is one standard deviation: the narrower the peak, the more predictable the team. Two teams with the same average can be opposites here. All-Time Stats does the same over every season.',
     },
     'valore-pick': {
         cosa: 'What each draft pick returned compared with where it was taken.',
@@ -2352,13 +2352,15 @@ function leagueRankings(model) {
  *
  * Solo le giornate DAVVERO giocate: la stagione in corso si porta dietro le
  * settimane future a zero, e contarle schiacciava la nuvola contro lo zero
- * (col vecchio disegno il minimo era 0,0 per tutte e quattro).
+ * (col vecchio disegno il minimo era 0,0 per tutte e quattro). E solo regular
+ * season, come la curva che questi numeri commentano (ridgeline).
  */
 function scoreDistribution(model) {
     const out = {};
+    const fine = getSeasonConfig(model.year).regularSeasonWeeks;
     for (const t of Object.values(TEAMS)) {
-        for (const tw of Object.values(model.teamWeeks[t.key] || {})) {
-            if (tw.score > 0) (out[t.key] ||= []).push(tw.score);
+        for (const [wk, tw] of Object.entries(model.teamWeeks[t.key] || {})) {
+            if (+wk <= fine && tw.score > 0) (out[t.key] ||= []).push(tw.score);
         }
     }
     return out;
@@ -3214,17 +3216,6 @@ function buildRoleDistribution(byRole) {
 }
 
 /**
- * Per squadra: stesse corsie, ma i nomi per esteso non stanno in 44px — il
- * margine sinistro cresce, come nel dot plot dei margini che ha lo stesso
- * problema. I colori sono quelli gia' resi leggibili su fondo nero.
- */
-function buildTeamDistribution(byTeam) {
-    const chiavi = Object.values(TEAMS).map(t => t.key);
-    const colori = Object.fromEntries(chiavi.map(k => [k, CHART_COLORS[k] || '#888']));
-    return buildDotDistribution(byTeam, chiavi, colori, k => TEAMS[k].name, 132);
-}
-
-/**
  * Un punto per prestazione, una corsia per categoria: media, ±1 deviazione
  * standard e la nuvola vera sotto.
  *
@@ -4024,9 +4015,9 @@ function renderLeagueView(model) {
     ${blockDraftVsMercato(model)}
 
     ${sottoTitolo('costanza', `Scoring Consistency`)}
-    <div class="an-chart">${buildTeamDistribution(scoreDistribution(model))}</div>
-    <p class="an-footnote">Each dot is one week's score this season. The vertical line is the average, the band is
-       ±1 standard deviation: a narrow band is a team you can count on, a wide one swings.</p>
+    <div id="an-ridge"></div>
+    <p class="an-footnote">The shape of every team's weekly scores. A tall narrow peak is a team you can count on,
+       a wide flat one swings week to week. Each tick is one week, the dashed line is the average.</p>
 
     ${blockMargin(model)}
 

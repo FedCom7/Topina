@@ -11632,6 +11632,9 @@ td.tt-on { outline: 2px solid var(--text-primary); outline-offset: -2px; }
     text-transform: uppercase;
     color: var(--accent-amber);
 }
+/* sul telefono le due colonne sono piu' strette della scritta: sporga a
+   sinistra, o allarga la pagina */
+@media (max-width: 600px) { .an-luck-po-label { justify-self: end; white-space: nowrap; } }
 
 .an-luck-week {
     grid-row: 2;
@@ -36218,8 +36221,9 @@ html.natale .tl-hat { display: inline; }
 .ls-blk .ls-was { font-size: 11px; color: var(--text-muted); opacity: .55; margin-top: 6px; }
 .ls-hero { margin: 0 0 30px; }
 .ls-hero .ls-hero-t {
-        font: 800 clamp(30px, 5.2vw, 60px)/1.02 var(--font-display); letter-spacing: -0.035em;
-        margin: 0; max-width: 18ch; text-wrap: balance;
+        /* la stessa misura delle risposte dei blocchi (.ls-a) */
+        font: 700 clamp(19px, 2.2vw, 24px)/1.25 var(--font-display); letter-spacing: -0.015em;
+        margin: 0; max-width: 34ch; text-wrap: balance;
     }
 .ls-hero .ls-hero-t .tm { color: var(--tm); }
 .ls-hero p { color: var(--text-secondary); font-size: 15px; line-height: 1.55; max-width: 60ch; margin: 14px 0 0; }
@@ -36407,7 +36411,6 @@ html.natale .tl-hat { display: inline; }
    La tab Trends apre con la stagione della squadra raccontata
    (montaStoriaSquadra in js/ui/analysis-story.js). */
 .an-tv #an-tstory { margin-top: 36px; }
-.an-tv .ls-hero .ls-hero-t { font-size: clamp(28px, 4.4vw, 50px); max-width: 20ch; }
 /* chi ha tenuto la rosa: righe giocatori x giornate */
 .ls-rt { display: grid; gap: 3px; min-width: 760px; align-items: center; grid-template-columns: minmax(150px, 1.6fr) repeat(var(--n, 14), minmax(26px, 1fr)) 56px; }
 .ls-rt-n { display: flex; flex-direction: column; min-width: 0; padding-right: 10px; position: sticky; left: 0; background: var(--bg-primary); z-index: 1; }
@@ -36434,19 +36437,6 @@ html.natale .tl-hat { display: inline; }
     .ls-rt-n b { font-size: 11.5px; }
     .ls-rt-c { height: 22px; font-size: 10px; }
 }
-/* contro ogni rivale */
-.ls-rv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 760px) { .ls-rv { grid-template-columns: 1fr; } }
-.ls-rv-c { padding: 18px 18px 16px; border-radius: 14px; background: color-mix(in srgb, var(--c) 7%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent); display: flex; flex-direction: column; gap: 10px; }
-.ls-rv-t { display: flex; align-items: center; gap: 10px; font: 700 14px var(--font-display); }
-.ls-rv-t img { width: 28px; height: 28px; object-fit: contain; }
-.ls-rv-rec { font: 400 40px/1 'Archivo Black', var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.ls-rv-g { display: flex; flex-wrap: wrap; gap: 6px; }
-.ls-rv-g span { font: 700 12px var(--font-body); font-variant-numeric: tabular-nums; padding: 3px 8px; border-radius: 999px; }
-.ls-rv-g span.w { background: color-mix(in srgb, #22c55e 22%, transparent); color: var(--text-primary); }
-.ls-rv-g span.l { background: color-mix(in srgb, #ef4444 18%, transparent); color: var(--text-primary); }
-.ls-rv-g em { font-size: 12px; color: var(--text-muted); font-style: normal; }
-.ls-rv-c small { font-size: 12px; color: var(--text-muted); }
 /* il primo titolo di una tab non ha bisogno dello stacco fra un blocco e l'altro */
 .an-tv .an-view > .an-sub-title:first-child,
 .an-tv .an-view > :first-child > .an-sub-title:first-child { margin-top: 28px; }

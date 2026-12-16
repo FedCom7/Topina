@@ -1,9 +1,9 @@
-import { fetchFantasyData, displayName, SEASONS, getSuperBowlMatchup, getSeasonConfig } from '../data.js?v=597';
+import { fetchFantasyData, displayName, SEASONS, getSuperBowlMatchup, getSeasonConfig } from '../data.js?v=598';
 import { TEAM_LOGOS, TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=894';
+import { TEAMS } from './team.js?v=898';
 import { buildSeasonModel, pointsComparison, marketView,
-    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona } from './analysis.js?v=944';
-import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=724';
+    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona } from './analysis.js?v=948';
+import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=725';
 
 let loaded = false;
 

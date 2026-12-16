@@ -17,19 +17,19 @@
  * Come draft.js: `loaded` per non re-inizializzare, stato del ruolo in modulo.
  */
 
-import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=597';
+import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=894';
-import { initPlayerModal } from '../components/player-modal.js?v=830';
+import { TEAMS } from './team.js?v=898';
+import { initPlayerModal } from '../components/player-modal.js?v=834';
 import { getSeasonProjections, getSeasonStats, matchProjection, normName } from '../data/projections.js?v=637';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { decorateTerms } from '../ui/glossary.js?v=4';
 import { computeStrategy, simulateDraft, POSITION_COLORS, TAIL_COLORS, lastName, ordinal, roundOf } from '../data/draft-strategy.js?v=50';
 import { multiLine, dumbbell, donutPoint, donutSeg, donutLabel } from '../ui/charts.js?v=13';
-import { renderPreDraft, resetPreDraft } from './predraft.js?v=74';
+import { renderPreDraft, resetPreDraft } from './predraft.js?v=75';
 import { decomposeSeason, seasonVerdict, getPerfCauses, describeCauses } from '../data/perf-explain.js?v=588';
-import { perfWaterfall, injuryLabelForSeason, injuryHistoryDetails, fmt0 } from './player-page.js?v=1117';
-import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1005';
+import { perfWaterfall, injuryLabelForSeason, injuryHistoryDetails, fmt0 } from './player-page.js?v=1121';
+import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1006';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 const POS_NAME = { QB: 'Quarterback', RB: 'Running back', WR: 'Wide receiver', TE: 'Tight end' };

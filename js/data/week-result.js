@@ -8,7 +8,7 @@
  * cosa raccontare. La scena sta in `sections/week-result.js`.
  */
 
-import { getSeasonConfig } from '../data.js?v=595';
+import { getSeasonConfig } from '../data.js?v=598';
 import { TEAM_KEYS } from './team-config.js?v=538';
 
 const P = (v) => Number.parseFloat(v) || 0;

@@ -21,7 +21,7 @@
 
 import { cacheGet, cacheSet } from './storage.js?v=19';
 import { getPartiteOra } from '../data/nfl-schedule.js?v=558';
-import { CURRENT_SEASON, getSeasonConfig } from '../data.js?v=597';
+import { CURRENT_SEASON, getSeasonConfig } from '../data.js?v=598';
 
 const CHIAVE = 'topina_apertura_v1';
 const RIVEDI_ENTRO_MS = 12 * 60 * 60 * 1000;

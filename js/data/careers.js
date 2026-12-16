@@ -14,9 +14,9 @@
 import {
     fetchFantasyData, fetchDraftData, flattenDraft,
     SEASONS, getSeasonConfig, getSuperBowlMatchup, displayName,
-} from '../data.js?v=594';
+} from '../data.js?v=598';
 import { TEAM_KEYS } from './team-config.js?v=538';
-import { getHonorsBundle } from './honors.js?v=724';
+import { getHonorsBundle } from './honors.js?v=725';
 import { normName } from './projections.js?v=634';
 
 let careersCache = null;

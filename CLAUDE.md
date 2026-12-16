@@ -1204,7 +1204,7 @@ In cima alla vista League c'e' `js/ui/analysis-story.js` (montato da
 RISPOSTA calcolata dai dati (la frase grande, coi nomi nel colore della
 squadra) e il grafico che la dimostra — tabellone squadre x giornate, bump
 della classifica, punti fatti/subiti a quadranti, vittorie attese contro vere,
-ridgeline dei punteggi, mekko per ruolo, forma recente, panchina giornata per
+mekko per ruolo, forma recente, panchina giornata per
 giornata, tabellone del draft col senno di poi. Sotto, dal titolo "The
 details", restano tutti i grafici di prima (deciso con l'utente: tenerli).
 Ordine chiesto dall'utente (2026-12-15): i numeri di stagione e i grafici di
@@ -1228,12 +1228,24 @@ stessa pelle.
 3. Il banco e' `preview-analysis.html`, locale e nel .gitignore.
 4. **La vista squadra ha la stessa voce** (`montaStoriaSquadra`, in cima alla
    tab Trends): ogni giornata come scarto finale, posto in classifica (bump con
-   le altre tre spente), contro ogni rivale, treemap dei titolari, chi ha tenuto
+   le altre tre spente), la stagione nel riquadro di Teams, treemap dei titolari, chi ha tenuto
    un posto (giocatori x giornate, oltre i primi 16 dietro "Show more"), draft o
    mercato giornata per giornata. Sotto, dal titolo "The details", i blocchi di
    sempre con la loro risposta (`risposteSquadra` in analysis.js, agganciata da
    `aggiungiRisposte` come in League). Il contenitore `.an-tv` porta lo stile
    dei titoli e delle note di `.an-league` su tutte le tab della squadra.
+
+5. **Il riquadro "This season" e' UNO solo** e sta in `team.js`
+   (`disegnaStagione`): la pagina squadra ci mette la stagione in corso,
+   Analysis (`montaStagione`) quella scelta nel filtro. Dentro si cerca tutto
+   da `box`, mai per id: le due pagine possono essere nel documento insieme.
+   I dati di una stagione sola vengono da `getLeagueSeason` (league-data.js).
+6. **"Scoring Consistency" sta fra i grafici in cima** (`#an-ridge`) ed e' la
+   curva che nella storia si chiamava "Who can you count on?": nome vecchio,
+   grafico nuovo (deciso con l'utente). La disegna comunque la storia, che si
+   rifa' al ridimensionamento.
+7. **Nella settimana del Super Bowl si gioca anche la finale per il 3° posto**:
+   al Super Bowl c'e' solo chi ha `giornate[w].sb` (ha vinto il turno prima).
 
 ### All-Time Stats · Trends — la stessa voce di Analysis
 

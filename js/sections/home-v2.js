@@ -27,16 +27,16 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1144';
+import { initHome } from './home.js?v=1148';
 import { revealOnScroll } from '../utils/motion.js?v=1';
-import { accorpa } from '../data/waiver-moves.js?v=29';
-import { TEAM_KEY_LIST } from '../data/league-data.js?v=586';
+import { accorpa } from '../data/waiver-moves.js?v=59';
+import { TEAM_KEY_LIST } from '../data/league-data.js?v=587';
 import {
     loadAll, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=1';
+} from './home-cards.js?v=5';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 

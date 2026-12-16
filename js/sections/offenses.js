@@ -15,16 +15,16 @@
  * con due barre colorate affiancate si sarebbero letti come la stessa cosa.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=597';
-import { TEAMS } from './team.js?v=894';
+import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
+import { TEAMS } from './team.js?v=898';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { getWeekStats } from '../data/projections.js?v=637';
-import { fmt, posBadge } from './analysis.js?v=944';
-import { roseDellaLega } from './leaders.js?v=183';
-import { finestraStagione } from './player-trends.js?v=39';
+import { fmt, posBadge } from './analysis.js?v=948';
+import { roseDellaLega } from './leaders.js?v=187';
+import { finestraStagione } from './player-trends.js?v=43';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { canonAbbr } from '../data/nfl-schedule.js?v=558';
-import { teamLogoUrl, esc } from '../data/player-search-core.js?v=624';
+import { teamLogoUrl, esc } from '../data/player-search-core.js?v=625';
 import { attacchiNfl, RUOLI_ATTACCO } from '../data/attacchi-nfl.js?v=1';
 
 let initialized = false;

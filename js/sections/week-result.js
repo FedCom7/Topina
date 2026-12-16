@@ -21,12 +21,12 @@
 import { TEAM_PALETTE, TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=538';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { montaLivello, razziDaiLati, coriandoliAttorno, fermaEffetti } from '../ui/live-fx.js?v=38';
-import { CURRENT_SEASON, fetchFantasyData, displayName } from '../data.js?v=597';
+import { CURRENT_SEASON, fetchFantasyData, displayName } from '../data.js?v=598';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import {
     esitoSettimana, ultimaGiornataChiusa, segnalibroEsito, segnaEsitoVisto, segnaControllato,
     valeControllare, primaVoltaMostrabile, chiaveGiornata, piuNuova,
-} from '../data/week-result.js?v=2';
+} from '../data/week-result.js?v=3';
 import { tieni as tieniSipario, rilascia, rilasciato } from '../ui/sipario.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
