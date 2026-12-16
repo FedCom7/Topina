@@ -1,0 +1,156 @@
+/*
+ * GENERATO da scripts/lab/build-theme-reds.py — non modificare a mano.
+ * Le regole di main.css in cui --accent-red vuol dire "male" (in calo,
+ * sconfitta, infortunato, live): coi temi speciali l'accento cambia
+ * colore, queste restano rosse (--th-bad, in home-themes.css).
+ */
+
+html[class*="tema-"] .tw-out { color: var(--th-bad); }
+html[class*="tema-"] .tp-tip .tip-L { color: var(--th-bad); }
+html[class*="tema-"] .tc-res--L { fill: var(--th-bad); }
+html[class*="tema-"] .ts-res--L { color: var(--th-bad); background: color-mix(in srgb, var(--th-bad) 16%, transparent); }
+html[class*="tema-"] .h2s-card.is-down .h2s-status { color: var(--th-bad); }
+html[class*="tema-"] .h2s-chip--L { background: color-mix(in srgb, var(--th-bad) 18%, transparent); color: var(--th-bad); }
+html[class*="tema-"] .h2s-stats b.is-neg { color: var(--th-bad); }
+html[class*="tema-"] .rv-dot--L { background: var(--th-bad); }
+html[class*="tema-"] .st-leader-row--bad .st-leader-name,
+html[class*="tema-"] .st-leader-row--bad .st-leader-value { color: var(--th-bad); }
+html[class*="tema-"] .mc-wv-p--out .mc-wv-dir { color: var(--th-bad); background: color-mix(in srgb, var(--th-bad) 14%, transparent); }
+html[class*="tema-"] .mc-wv-tx-out { color: var(--th-bad); }
+html[class*="tema-"] .mc-wv-tx-fail { color: var(--th-bad); }
+html[class*="tema-"] .an-delta-down { color: var(--th-bad); }
+html[class*="tema-"] .an-live-mark { color: var(--th-bad); }
+html[class*="tema-"] .an-badge-injury--out { color: var(--th-bad); }
+html[class*="tema-"] .tt-bad { color: var(--th-bad) !important; }
+html[class*="tema-"] .an-pj-call.is-bad,
+html[class*="tema-"] .an-pj-game--l { border-left-color: var(--th-bad); }
+html[class*="tema-"] .an-pj-call.is-bad .an-pj-delta,
+html[class*="tema-"] .an-pj-call.is-empty .an-pj-delta { color: var(--th-bad); }
+html[class*="tema-"] .an-pj-sc--bad { fill: var(--th-bad); }
+html[class*="tema-"] .an-pj-sck--bad { background: var(--th-bad); }
+html[class*="tema-"] .an-pj-tbl-track i.is-bad { background: var(--th-bad); }
+html[class*="tema-"] .an-pj-tbl-d.is-bad { color: var(--th-bad); }
+html[class*="tema-"] .an-luck-bad b { color: var(--th-bad); }
+html[class*="tema-"] .an-luck-week--loss .an-luck-bar span { background: var(--th-bad); }
+html[class*="tema-"] .gb-out-inj--out { background: var(--th-bad); }
+html[class*="tema-"] .dg-row-delta.down { color: var(--th-bad); }
+html[class*="tema-"] .dg-badge--down { color: var(--th-bad); background: color-mix(in srgb, var(--th-bad) 16%, transparent); }
+html[class*="tema-"] .dgt-dumb--down .dgt-dumb-link { stroke: var(--th-bad); }
+html[class*="tema-"] .dgt-dumb--down .dgt-dumb-real { fill: var(--th-bad); }
+html[class*="tema-"] .dgt-dumb--down .dgt-dumb-delta { fill: var(--th-bad); }
+html[class*="tema-"] .dgt-legend-down { color: var(--th-bad); }
+html[class*="tema-"] .dg-tsidot--down .dg-tsidot-fill,
+html[class*="tema-"] .dg-tsidot--down .dg-tsidot-dot { background: var(--th-bad); }
+html[class*="tema-"] .pp-wf-step--down { fill: var(--th-bad); }
+html[class*="tema-"] .pp-wf-lbl--down { fill: var(--th-bad); }
+html[class*="tema-"] .pp-wf-lg-down { color: var(--th-bad); }
+html[class*="tema-"] .pp-form-annot--down { fill: var(--th-bad); }
+html[class*="tema-"] .pp-form-annotlbl--down { fill: var(--th-bad); }
+html[class*="tema-"] .pp-scat-quad--bad { fill: var(--th-bad); }
+html[class*="tema-"] .dgt-chip--down { color: var(--th-bad); border-color: color-mix(in srgb, var(--th-bad) 40%, transparent); }
+html[class*="tema-"] .dgt-injury { border-left: 3px solid color-mix(in srgb, var(--th-bad) 60%, transparent); }
+html[class*="tema-"] .dgt-sos-bar.down .dgt-sos-track > span { background: var(--th-bad); }
+html[class*="tema-"] .dg-trend--down { color: var(--th-bad); }
+html[class*="tema-"] .dg-tsibar--bad .dg-tsibar-track > span { background: var(--th-bad); }
+html[class*="tema-"] .dg-scat-quad--bad { fill: var(--th-bad); }
+html[class*="tema-"] .dgt-comp-fill.down { background: var(--th-bad); }
+html[class*="tema-"] .dgt-comp.down .dgt-comp-contrib { color: var(--th-bad); }
+html[class*="tema-"] .dgt-tsi-eq .down { color: var(--th-bad); }
+html[class*="tema-"] .pm-error { color: var(--th-bad); }
+html[class*="tema-"] .pm-game-score--live { color: var(--th-bad); }
+html[class*="tema-"] .pp-fact-chip--out { border-color: color-mix(in srgb, var(--th-bad) 50%, transparent); background: color-mix(in srgb, var(--th-bad) 12%, transparent); }
+html[class*="tema-"] .pp-fact-chip--out b { color: var(--th-bad); }
+html[class*="tema-"] .pp-pp-dot--down { fill: var(--th-bad); }
+html[class*="tema-"] .pp-slope-down .pp-slope-line { stroke: var(--th-bad); }
+html[class*="tema-"] .pp-slope-down .pp-slope-dot { fill: var(--th-bad); }
+html[class*="tema-"] .pp-injc--out { border-left-color: var(--th-bad); }
+html[class*="tema-"] .av-out { background: var(--th-bad); }
+html[class*="tema-"] .nfl-led-bad { background: var(--th-bad); }
+html[class*="tema-"] .lc-pr-bad { background: var(--th-bad); }
+html[class*="tema-"] .pp-trend--down .pp-trend-arrow,
+html[class*="tema-"] .pp-trend--down .pp-trend-word { color: var(--th-bad); }
+html[class*="tema-"] .pp-inj-status--out,
+html[class*="tema-"] .pp-inj-status--ir { color: var(--th-bad); border-color: color-mix(in srgb, var(--th-bad) 40%, transparent); }
+html[class*="tema-"] .pp-rank--bad { color: var(--th-bad); }
+html[class*="tema-"] .pp-perr-fill--down { background: var(--th-bad); }
+html[class*="tema-"] .pp-perr-val--down { color: var(--th-bad); }
+html[class*="tema-"] .pp-pe-fill--down { background: var(--th-bad); }
+html[class*="tema-"] .pp-pe-val--down { color: var(--th-bad); }
+html[class*="tema-"] .pp-us-delta--down { fill: var(--th-bad); }
+html[class*="tema-"] .ps-sb-game--live .ps-sb-status { color: var(--th-bad); }
+html[class*="tema-"] .pp-depth-inj.pp-depth-inj-out { color: var(--th-bad); background: color-mix(in srgb, var(--th-bad) 18%, transparent); }
+html[class*="tema-"] .ts-bad-t { color: var(--th-bad); }
+html[class*="tema-"] .ts-rankfill.ts-bad { background: var(--th-bad); }
+html[class*="tema-"] .ts-rdot--down .ts-rdot-fill,
+html[class*="tema-"] .ts-rdot--down .ts-rdot-pt { background: var(--th-bad); }
+html[class*="tema-"] .ts-down { color: var(--th-bad); }
+html[class*="tema-"] .pp-fd-rib.pp-fd-loss,
+html[class*="tema-"] .pp-fd-rib.pp-fd-to { fill: var(--th-bad); }
+html[class*="tema-"] .pp-fd-arrow.pp-fd-loss,
+html[class*="tema-"] .pp-fd-arrow.pp-fd-to { stroke: var(--th-bad); }
+html[class*="tema-"] .pp-fd-dot.pp-fd-loss,
+html[class*="tema-"] .pp-fd-dot.pp-fd-to { fill: var(--th-bad); }
+html[class*="tema-"] .pp-fd-mk.pp-fd-loss,
+html[class*="tema-"] .pp-fd-mk.pp-fd-to { fill: var(--th-bad); }
+html[class*="tema-"] .live-ritorno-kicker { color: var(--th-bad); }
+html[class*="tema-"] .live-ritorno-score b.is-down { color: var(--th-bad); }
+html[class*="tema-"] .live-field-solo .formation-slot.live-slot--redzone .slot-photo,
+html[class*="tema-"] .live-bench .formation-slot.live-slot--redzone .slot-photo,
+html[class*="tema-"] .nr-players .formation-slot.live-slot--redzone .slot-photo { border-color: var(--th-bad); box-shadow: 0 0 16px color-mix(in srgb, var(--th-bad) 65%, transparent); }
+html[class*="tema-"] .pbp-actor-pts.neg { color: var(--th-bad); }
+html[class*="tema-"] .pbp-card-total b.neg { color: var(--th-bad); }
+html[class*="tema-"] .live-fx-punti--giu { color: var(--th-bad); }
+html[class*="tema-"] .live-slot--rotto { box-shadow: 0 0 0 2px var(--th-bad), 0 0 30px 6px rgba(239, 68, 68, 0.45); }
+html[class*="tema-"] .live-pop.neg { color: var(--live-red, var(--th-bad)); box-shadow: 0 0 14px color-mix(in srgb, var(--th-bad) 55%, transparent); }
+html[class*="tema-"] .live-nodraft-note a { color: var(--th-bad); }
+html[class*="tema-"] .live-deep-dot.active { border-color: var(--tc-sel, var(--th-bad)); background: color-mix(in srgb, var(--tc-sel, var(--th-bad)) 22%, transparent); }
+html[class*="tema-"] .live-deep-sub b { color: var(--tc-sel, var(--th-bad)); }
+html[class*="tema-"] .live-uso-row--mio .live-uso-nome { color: var(--tc-sel, var(--th-bad)); }
+html[class*="tema-"] .live-uso-row--mio .live-uso-fill { background: color-mix(in srgb, var(--tc-sel, var(--th-bad)) 32%, transparent); }
+html[class*="tema-"] .live-uso-row--mio .live-uso-done { background: var(--tc-sel, var(--th-bad)); }
+html[class*="tema-"] .live-cmpteam-fill { background: color-mix(in srgb, var(--tc-sel, var(--th-bad)) 65%, transparent); }
+html[class*="tema-"] .db-move.down { color: var(--th-bad); }
+html[class*="tema-"] .db-delta.down { color: var(--th-bad); }
+html[class*="tema-"] .db-tag--down { color: var(--th-bad); background: color-mix(in srgb, var(--th-bad) 16%, transparent); }
+html[class*="tema-"] .pd-outlook--warn { border-color: color-mix(in srgb, var(--th-bad) 32%, transparent); }
+html[class*="tema-"] .pd-outlook--warn::before { background: var(--th-bad); }
+html[class*="tema-"] .pd-cell-vaa.down { color: var(--th-bad); }
+html[class*="tema-"] .pd-tier-drop--big { color: var(--th-bad); }
+html[class*="tema-"] .pd-val-head.down { color: var(--th-bad); }
+html[class*="tema-"] .pd-val-num.down { color: var(--th-bad); }
+html[class*="tema-"] .pd-round-meta .down { color: var(--th-bad); }
+html[class*="tema-"] .sb-status--live .sb-status-label { color: var(--th-bad); }
+html[class*="tema-"] .fst-linea.pp-fd-loss,
+html[class*="tema-"] .fst-linea.pp-fd-to { stroke: var(--th-bad); }
+html[class*="tema-"] .fst-punta.pp-fd-loss,
+html[class*="tema-"] .fst-base.pp-fd-loss,
+html[class*="tema-"] .fst-punta.pp-fd-to,
+html[class*="tema-"] .fst-base.pp-fd-to { fill: var(--th-bad); }
+html[class*="tema-"] .dgt-move.down i { color: var(--th-bad); }
+html[class*="tema-"] .dgt-md-num.down { color: var(--th-bad); }
+html[class*="tema-"] .wv-out { color: var(--th-bad); background: color-mix(in srgb, var(--th-bad) 14%, transparent); }
+html[class*="tema-"] .wv-fail { color: var(--th-bad); background: color-mix(in srgb, var(--th-bad) 14%, transparent); }
+html[class*="tema-"] .nu-alert.is-fix { border-left-color: var(--th-bad); }
+html[class*="tema-"] .nu-alert.is-fix .nu-alert-tag { background: var(--th-bad); }
+html[class*="tema-"] .nr-pop.neg { color: var(--th-bad); text-shadow: 0 0 18px color-mix(in srgb, var(--th-bad) 75%, transparent),
+        0 2px 10px rgba(0, 0, 0, 0.8); }
+html[class*="tema-"] .nr-game--righe .nr-players .formation-slot.live-slot--redzone { background: color-mix(in srgb, var(--th-bad) 38%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--th-bad) 60%, transparent); }
+html[class*="tema-"] .nr-players .formation-slot.live-slot--redzone .slot-photo { box-shadow:
+        0 0 20px color-mix(in srgb, var(--th-bad) 78%, transparent),
+        0 0 52px color-mix(in srgb, var(--th-bad) 34%, transparent); }
+html[class*="tema-"] .tx-rank.is-bad { background: color-mix(in srgb, var(--th-bad) 18%, transparent); }
+html[class*="tema-"][data-theme="light"] .tx-rank.is-bad,
+html[class*="tema-"][data-theme="light"] .tx-num.is-bad,
+html[class*="tema-"][data-theme="light"] .tx-mx-cell.is-bad small { color: var(--th-bad); }
+html[class*="tema-"][data-theme="light"] .fr-res--L,
+html[class*="tema-"][data-theme="light"] .fr-epa.is-bad,
+html[class*="tema-"][data-theme="light"] .fr-summary .is-bad,
+html[class*="tema-"][data-theme="light"] .fr-play.is-to .fr-desc { color: var(--th-bad); }
+html[class*="tema-"][data-theme="light"] .st-warn { color: var(--th-bad); }
+html[class*="tema-"] .tr-delta--down { color: var(--th-bad); }
+html[class*="tema-"] .du-tr--down { color: var(--th-bad); }
+html[class*="tema-"] .du-inj--out,
+html[class*="tema-"] .du-inj--ir,
+html[class*="tema-"] .du-inj--sus,
+html[class*="tema-"] .du-inj--pup { background: var(--th-bad); }
+html[class*="tema-"] .du-st--out { border-color: color-mix(in srgb, var(--th-bad) 45%, transparent); }

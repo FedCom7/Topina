@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Home card lab — Topina League</title>
+    <!--
+        STRUMENTO DI SVILUPPO, non fa parte del sito.
+
+        Il laboratorio delle card della home: card nuove e rifatte, nello stesso
+        stile del mosaico (main.css) e sui dati VERI. Il codice sta in
+        js/lab/home-lab.js e css/home-lab.css (prefisso `hl-`), così una card
+        che piace si sposta in home.js / main.css senza riscriverla.
+
+        Due ruoli, come preview-night-recap.html: senza parametri è la pagina
+        intera con la barra; con `?embed=1` è la stessa pagina dentro la
+        cornice "Phone" — un iframe largo 390px, perché le media query
+        guardano la FINESTRA e un div stretto mostrerebbe il layout desktop.
+    -->
+    <script>
+        try { if (localStorage.getItem('topina-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { }
+        if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('lab-embed');
+        // Il tema scelto a mano (`?theme=`) si accende subito, prima del primo
+        // disegno; "auto" aspetta di sapere la fase (js/lab/home-themes.js).
+        (function () {
+            // La home nuova nasce da quella vecchia (home-v2.js la ricompone
+            // quando arrivano i dati) e il tema "Auto" si decide solo dopo,
+            // quando si sa la fase: finché non è tutto pronto la pagina resta
+            // coperta, o si vedrebbe prima la home vecchia e poi il cambio.
+            document.documentElement.classList.add('lab-wait');
+            var t = new URLSearchParams(location.search).get('theme');
+            if (t === 'christmas') document.documentElement.classList.add('natale');
+            else if (t && t !== 'auto' && t !== 'none') document.documentElement.classList.add('tema-' + t);
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/main.css?v=1474">
+    <link rel="stylesheet" href="css/home-lab.css?v=2">
+    <link rel="stylesheet" href="css/home-v2.css?v=7">
+    <link rel="stylesheet" href="css/home-themes.css?v=12">
+    <link rel="stylesheet" href="css/home-themes-reds.css?v=1">
+    <style>
+        body {
+            padding-top: 0;
+        }
+
+        .lab-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 18px;
+            padding: 10px 18px;
+            background: rgba(10, 10, 11, 0.86);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 0.78rem;
+        }
+
+        .lab-bar h1 {
+            margin: 0;
+            font-family: var(--font-display);
+            font-size: 1rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+        }
+
+        .lab-bar h1 small {
+            display: block;
+            font-family: var(--font-body);
+            font-size: 0.62rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .lab-wait #lab-root > * {
+            visibility: hidden;
+        }
+
+        .lab-wait #lab-root::before {
+            content: 'Loading…';
+            position: absolute;
+            left: 0;
+            right: 0;
+            padding-top: 120px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .lab-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .lab-group > span {
+            margin-right: 4px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .lab-group button {
+            padding: 5px 11px;
+            border-radius: 100px;
+            border: 1px solid var(--border-subtle);
+            background: transparent;
+            color: var(--text-secondary);
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .lab-group button.is-on {
+            color: #fff;
+            background: rgba(184, 67, 58, 0.3);
+            border-color: rgba(184, 67, 58, 0.6);
+        }
+
+        /* la barra comune a tutti i banchi di prova, su una riga sua */
+        .labnav {
+            order: 10;
+            flex-basis: 100%;
+            margin: 0;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        .labnav a {
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .labnav a:hover {
+            color: var(--text-primary);
+        }
+
+        .labnav .current {
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .lab-embed .labnav {
+            display: none;
+        }
+
+        #lab-status {
+            color: var(--text-muted);
+            margin-left: auto;
+        }
+
+        .lab-index {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            padding: 8px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            scrollbar-width: none;
+        }
+
+        .lab-index a {
+            flex: none;
+            padding: 4px 10px;
+            border-radius: 100px;
+            background: rgba(255, 255, 255, 0.04);
+            color: var(--text-muted);
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .lab-index a:hover {
+            color: var(--text-primary);
+        }
+
+        /* cornice telefono */
+        .lab-phone {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.82);
+            backdrop-filter: blur(8px);
+        }
+
+        .lab-phone.is-on {
+            display: flex;
+        }
+
+        .lab-phone-frame {
+            width: 390px;
+            height: min(844px, calc(100vh - 40px));
+            border-radius: 44px;
+            border: 10px solid #1d1d1f;
+            box-shadow: 0 40px 90px rgba(0, 0, 0, 0.7);
+            overflow: hidden;
+            background: #000;
+        }
+
+        .lab-phone-frame iframe {
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        .lab-phone-close {
+            position: absolute;
+            top: 18px;
+            right: 22px;
+            padding: 8px 16px;
+            border-radius: 100px;
+            border: 1px solid var(--border-card);
+            background: #111;
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* dentro la cornice: niente barra né indice */
+        .lab-embed .lab-bar h1,
+        .lab-embed #lab-status,
+        .lab-embed [data-phone],
+        .lab-embed .lab-index,
+        .lab-embed [data-home-only],
+        .lab-embed [data-theme-group] {
+            display: none;
+        }
+
+        [data-labview="cards"] [data-home-only],
+        [data-labview="home"] [data-cards-only],
+        [data-labview="home"] .lab-index {
+            display: none;
+        }
+
+        .lab-embed .lab-bar {
+            padding: 8px 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <header class="lab-bar">
+        <h1>Home card lab <small>prototypes · real data · not part of the site</small></h1>
+        <p class="labnav">
+            <a href="preview.html">Preview hub</a> ·
+            <a href="preview-scorebug.html">Score-bug lab</a> ·
+            <a href="preview-player-card.html">Player card lab</a> ·
+            <a href="preview-field.html">Field lab</a> ·
+            <a href="preview-sb-logo.html">SB logo lab</a> ·
+            <a href="preview-stickers.html">Sticker lab</a> ·
+            <a href="preview-loaders.html">Loaders lab</a> ·
+            <a href="preview-night-recap.html">Night Recap lab</a> ·
+            <span class="current">Home card lab</span> ·
+            <a href="index.html">Real site</a>
+        </p>
+        <div class="lab-group">
+            <span>View</span>
+            <button type="button" data-view="home">New home</button>
+            <button type="button" data-view="cards">All cards</button>
+        </div>
+        <div class="lab-group" data-cards-only>
+            <span>Hero</span>
+            <button type="button" data-hero-mode="auto" class="is-on">Real</button>
+            <button type="button" data-hero-mode="pre">Pre-game</button>
+            <button type="button" data-hero-mode="live">Live (sim)</button>
+            <button type="button" data-hero-mode="final">Final</button>
+        </div>
+        <div class="lab-group">
+            <button type="button" data-phone>📱 Phone view</button>
+        </div>
+        <div class="lab-group" data-home-only>
+            <span>Phase</span>
+            <button type="button" data-phase="">Real</button>
+            <button type="button" data-phase="PRESEASON">Preseason</button>
+            <button type="button" data-phase="REGULAR_SEASON">Regular</button>
+            <button type="button" data-phase="PLAYOFFS">Playoffs</button>
+            <button type="button" data-phase="SB_WEEK">SB week</button>
+            <button type="button" data-phase="OFFSEASON">Offseason</button>
+        </div>
+        <div class="lab-group" data-theme-group>
+            <span>Theme</span>
+            <button type="button" data-theme-pick="auto" title="By date and phase, as the site will do">Auto</button>
+            <button type="button" data-theme-pick="none">None</button>
+            <button type="button" data-theme-pick="christmas">🎄 Christmas</button>
+            <button type="button" data-theme-pick="thanksgiving">🍂 Thanksgiving</button>
+            <button type="button" data-theme-pick="salute">★ Salute to Service</button>
+            <button type="button" data-theme-pick="crucial">🎗 Crucial Catch</button>
+            <button type="button" data-theme-pick="playoffs">Playoffs</button>
+            <button type="button" data-theme-pick="superbowl">Super Bowl</button>
+        </div>
+        <span id="lab-status">…</span>
+    </header>
+    <nav class="lab-index" id="lab-index"></nav>
+
+    <main id="lab-root">
+        <div class="empty-state">
+            <p class="empty-state-text">Loading…</p>
+        </div>
+    </main>
+
+    <div class="lab-phone" id="lab-phone">
+        <button type="button" class="lab-phone-close" data-phone-close>Close</button>
+        <div class="lab-phone-frame"><iframe title="Phone view" data-phone-frame></iframe></div>
+    </div>
+
+    <script type="module">
+        import { initHomeLab } from './js/lab/home-lab.js?v=3';
+        import { initHomeV2 } from './js/lab/home-v2.js?v=9';
+        import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=13';
+
+        // Due viste: "New home" (la struttura proposta: la home vera
+        // rimaneggiata, js/lab/home-v2.js) e "All cards" (la galleria del lab).
+        const q = new URLSearchParams(location.search);
+        const view = q.get('view') === 'cards' ? 'cards' : 'home';
+        document.documentElement.dataset.labview = view;
+        document.querySelectorAll("button[data-view]").forEach(b => {
+            b.classList.toggle('is-on', b.dataset.view === view);
+            b.addEventListener('click', () => {
+                const u = new URL(location.href);
+                u.searchParams.set('view', b.dataset.view);
+                location.href = u.toString();
+            });
+        });
+        // Fase e tema stanno nell'indirizzo (`?phase=`, `?theme=`): la fase la
+        // legge home.js (previewOverride), il tema js/lab/home-themes.js. I temi
+        // non si smontano (nemmeno il Natale), quindi ogni scelta ricarica.
+        const pick = (attr, param, cur) => document.querySelectorAll(`[${attr}]`).forEach(b => {
+            b.classList.toggle('is-on', b.getAttribute(attr) === cur);
+            b.addEventListener('click', () => {
+                const u = new URL(location.href);
+                const v = b.getAttribute(attr);
+                if (v) u.searchParams.set(param, v); else u.searchParams.delete(param);
+                location.href = u.toString();
+            });
+        });
+        const phaseQ = (q.get('phase') || '').toUpperCase();
+        const themeQ = TEMI[q.get('theme')] || q.get('theme') === 'auto' ? q.get('theme') : 'auto';
+        pick('data-phase', 'phase', phaseQ);
+        pick('data-theme-pick', 'theme', themeQ);
+
+        const status = document.getElementById('lab-status');
+        const accendi = (ctx = {}) => {
+            const tema = themeQ === 'auto' ? temaAuto(new Date(), ctx.phase) : themeQ;
+            if (themeQ === 'auto') status.textContent += ` · theme: ${TEMI[tema]?.label || tema}`;
+            return avviaTema(tema, ctx).catch(e => console.warn('[tema]', e.message));
+        };
+        // si scopre la pagina a struttura e tema pronti (tetto di 15 s: se
+        // qualcosa si blocca, meglio vedere com'è che una pagina vuota)
+        const scopri = () => document.documentElement.classList.remove('lab-wait');
+        setTimeout(scopri, 15000);
+
+        if (view === 'cards') { scopri(); initHomeLab(); accendi(); }
+        else initHomeV2(document.getElementById('lab-root'), status)
+            .then(accendi)
+            .catch(e => { console.error(e); status.textContent = `Error: ${e.message}`; })
+            .finally(scopri);
+
+        const phone = document.getElementById('lab-phone');
+        const frame = phone.querySelector('[data-phone-frame]');
+        document.querySelector('[data-phone]')?.addEventListener('click', () => {
+            if (!frame.src) { const u = new URL(location.href); u.searchParams.set('embed', '1'); u.searchParams.set('view', view); frame.src = u.pathname.split('/').pop() + u.search; }
+            phone.classList.add('is-on');
+        });
+        phone.querySelector('[data-phone-close]').addEventListener('click', () => phone.classList.remove('is-on'));
+    </script>
+</body>
+
+</html>

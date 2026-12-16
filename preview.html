@@ -248,6 +248,7 @@
             <a href="preview-stickers.html">Sticker lab</a> ·
             <a href="preview-loaders.html">Loaders lab</a> ·
             <a href="preview-night-recap.html">Night Recap lab</a> ·
+            <a href="preview-home-lab.html">Home card lab</a> ·
             <a href="index.html">Real site</a>
         </p>
 
@@ -261,6 +262,9 @@
         </div>
 
         <div class="row" id="homeControls">
+            <div class="group" id="homeVersion">
+                <label>Home</label>
+            </div>
             <div class="group" id="phases">
                 <label>Phase</label>
             </div>
@@ -275,6 +279,9 @@
             <div class="group" id="daysGroup">
                 <label>Days</label>
                 <input id="days" type="number" min="1" max="60" placeholder="auto">
+            </div>
+            <div class="group" id="themes">
+                <label>Theme</label>
             </div>
         </div>
 
@@ -321,12 +328,17 @@
             ['NFL team hub', 'nfl-team/KC'],
         ];
         const PHASES = ['PRESEASON', 'REGULAR_SEASON', 'PLAYOFFS', 'SB_WEEK', 'OFFSEASON'];
+        // La home nuova vive nel Home card lab (preview-home-lab.html) finché non
+        // è approvata: "New" apre lì la stessa fase, col tema scelto.
+        const VERSIONS = [['Current', 'old'], ['New', 'new']];
+        const THEMES = [['Auto', 'auto'], ['None', 'none'], ['Christmas', 'christmas'], ['Thanksgiving', 'thanksgiving'],
+            ['Salute to Service', 'salute'], ['Crucial Catch', 'crucial'], ['Playoffs', 'playoffs'], ['Super Bowl', 'superbowl']];
         const SIZES = [['Phone', 390], ['Tablet', 768], ['Laptop', 1280], ['Full', 0]];
         const FALLBACK_YEARS = ['2019', '2020', '2021', '2022', '2023', '2024', '2025'];
 
         // mode: 'section' (Screen pills, home compreso) oppure 'example'
         // (deep-link fisso). I due gruppi si escludono a vicenda.
-        const state = { mode: 'section', section: 'home', example: '', phase: 'PRESEASON', year: '', week: '', days: '', width: 0 };
+        const state = { mode: 'section', section: 'home', example: '', phase: 'PRESEASON', year: '', week: '', days: '', width: 0, home: 'old', theme: 'auto' };
         const $ = (id) => document.getElementById(id);
 
         function pills(host, items, onPick, label = (v) => v) {
@@ -344,6 +356,8 @@
         pills($('sections'), SECTIONS, (v) => { state.mode = 'section'; state.section = v; render(); }, v => v[0]);
         pills($('examples'), EXAMPLES, (v) => { state.mode = 'example'; state.example = v; render(); }, v => v[0]);
         pills($('phases'), PHASES, (v) => { state.phase = v; render(); }, v => v.replace('_', ' '));
+        pills($('homeVersion'), VERSIONS, (v) => { state.home = v; render(); }, v => v[0]);
+        pills($('themes'), THEMES, (v) => { state.theme = v; render(); }, v => v[0]);
         pills($('sizes'), SIZES, (v) => { state.width = v; render(); }, v => v[0]);
 
         ['week', 'days'].forEach(k => $(k).oninput = () => { state[k] = $(k).value; render(); });
@@ -358,6 +372,12 @@
                 b.setAttribute('aria-pressed', state.mode === 'example' && b.dataset.value === state.example));
             document.querySelectorAll('#phases button').forEach(b =>
                 b.setAttribute('aria-pressed', b.dataset.value === state.phase));
+            document.querySelectorAll('#homeVersion button').forEach(b =>
+                b.setAttribute('aria-pressed', b.dataset.value === state.home));
+            document.querySelectorAll('#themes button').forEach(b =>
+                b.setAttribute('aria-pressed', b.dataset.value === state.theme));
+            // i temi esistono solo nella home nuova (per ora)
+            $('themes').style.display = state.home === 'new' ? '' : 'none';
             document.querySelectorAll('#sizes button').forEach(b =>
                 b.setAttribute('aria-pressed', String(b.dataset.value) === String(state.width)));
 
@@ -375,7 +395,13 @@
                 if (state.year) q.set('year', state.year);
                 if (state.week && state.phase === 'REGULAR_SEASON') q.set('week', state.week);
                 if (state.days && state.phase === 'PRESEASON') q.set('days', state.days);
-                url = `index.html?${q}`;
+                if (state.home === 'new') {
+                    q.set('theme', state.theme);
+                    // la cornice dell'hub è già larga quanto scelto: il lab ci
+                    // entra come pagina incorporata, senza la sua barra
+                    q.set('embed', '1');
+                    url = `preview-home-lab.html?${q}`;
+                } else url = `index.html?${q}`;
             } else {
                 url = `index.html#${state.section}`;
             }

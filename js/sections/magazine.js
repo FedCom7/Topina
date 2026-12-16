@@ -52,7 +52,7 @@ import {
 } from '../data/magazine-voices.js?v=519';
 import { playerImageService } from '../services/player-image-service.js?v=535';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=15';
-import { superBowlLogoSVG, leagueShieldSVG, SB_LOGO_INK, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
+import { superBowlLogoSVG, leagueShieldSVG, markSVG, LEAGUE_MARK, SB_LOGO_INK, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
 // Edizione post-draft: il voto NON si ricalcola qui. Si importa lo stesso
 // motore di Draft Grades — un solo voto in tutto il sito — con la stessa
 // catena usata dalle card della home (vedi home.js:loadPostDraftGrades).
@@ -109,7 +109,10 @@ function heroFieldSVG(nameA, nameB, { finale = false, year = null } = {}) {
             edition: ed, embed: rect, crop: true, idPrefix: `mgsb${year}-${i}`,
         }),
         logoYards: 16, logoRatio: SB_LOGO_INK.ratio,
-        mid: (rect) => leagueShieldSVG({ embed: rect, idPrefix: `mgtl${year}` }),
+        // lo scudetto vero (Logos/nfl-shield.png), come nel Game Center;
+        // quello disegnato resta il ripiego se il file manca
+        mid: (rect) => markSVG({ href: LEAGUE_MARK, embed: rect, idPrefix: `mgtl${year}`,
+            fallback: leagueShieldSVG({ embed: rect, idPrefix: `mgtlfb${year}` }) }),
     });
 }
 

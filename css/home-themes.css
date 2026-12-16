@@ -1,0 +1,400 @@
+/*
+ * I temi speciali — Thanksgiving, Salute to Service, Crucial Catch, Playoffs,
+ * Super Bowl. STRUMENTO DI SVILUPPO (Home card lab, interruttore "Theme"),
+ * pensato per tutto il sito: quando è approvato si sposta in main.css accanto
+ * a html.natale. Il markup lo mette js/lab/home-themes.js.
+ *
+ * Il MODELLO È IL NATALE, punto per punto, e niente di più:
+ *   - i token d'accento e la barra in alto nel colore del tema (si
+ *     ridefiniscono i token, non le voci: menu e sottomenu cambiano insieme);
+ *   - un filo decorativo posato sotto la barra (la neve del Natale);
+ *   - la copertina della home scura in tutti e due i temi, col bordo
+ *     inferiore sagomato in due strati (il cumulo di neve);
+ *   - un segno nell'angolo di due card su tre (il cumulo sulle card).
+ * Niente toppe, fasce che scorrono, fari o coriandoli: provati e scartati.
+ *
+ * Playoffs e Super Bowl non decorano: cambiano il COLORE DEL SITO. L'accento
+ * diventa argento o oro ovunque, la barra è di metallo, le card hanno il
+ * bordo metallico. Il rosso che in main.css vuol dire "male" (in calo,
+ * sconfitta, live) resta rosso: lo rimette css/home-themes-reds.css,
+ * generato, che legge --th-bad.
+ */
+
+html[class*="tema-"] { --th-bad: #e5484d; }
+html[class*="tema-"][data-theme="light"] { --th-bad: #c8342b; }
+
+/* ═══ PEZZI COMUNI ════════════════════════════════════════════════ */
+
+/* la barra colorata: il marchio va su una targhetta bianca, come a Natale,
+   perché sul colore pieno i colori delle squadre si perdono */
+html:is(.tema-thanksgiving, .tema-salute, .tema-crucial) .brand-mark {
+    --bm-1: #800020;
+    --bm-4: #004C54;
+    padding: 3px 4px;
+    border-radius: 5px;
+    background: #fff;
+}
+
+/* il filo sotto la barra: stessa posizione della neve del Natale */
+html:is(.tema-thanksgiving, .tema-salute, .tema-crucial) body::before {
+    content: '';
+    position: fixed;
+    top: calc(var(--nav-height) - 1px);
+    left: 0;
+    right: 0;
+    z-index: 19;
+    height: 16px;
+    background: var(--th-strip) 0 0 / auto 100% repeat-x;
+    pointer-events: none;
+}
+
+/* La copertina: i token del tema scuro anche in quello chiaro, perché il
+   fondo è scuro sempre (come html.natale .mc-hero). */
+html[class*="tema-"] .mc-hero {
+    --text-primary: #fff8f0;
+    --text-muted: var(--th-hero-muted, rgba(255, 248, 240, 0.72));
+    --bg-glass: rgba(255, 255, 255, 0.1);
+    --border-card: rgba(255, 255, 255, 0.22);
+    color: var(--text-primary);
+    padding-bottom: 62px;
+    border-color: var(--th-hero-border, rgba(255, 255, 255, 0.2));
+    background: var(--th-hero-bg);
+}
+html[class*="tema-"] .mc-hero-grid { display: none; }
+/* il bordo inferiore sagomato, al posto del cumulo di neve */
+html[class*="tema-"] .mc-hero::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 46px;
+    background: var(--th-edge) center / 100% 100% no-repeat;
+    pointer-events: none;
+}
+
+/* il segno nell'angolo di una card (lo mette home-themes.js) */
+.th-mark {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+}
+.th-mark::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: 10px;
+    width: var(--th-mark-w, 64px);
+    height: var(--th-mark-h, 32px);
+    background: var(--th-mark) 0 0 / contain no-repeat;
+}
+.th-mark--dx::before { left: auto; right: 10px; transform: scaleX(-1); }
+
+/* le foglie che cadono: stessa maschera della neve */
+.th-fx {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0.3) 100%);
+    mask-image: linear-gradient(#000 0%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0.3) 100%);
+}
+.th-hero-fx {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* ═══ THANKSGIVING — arancio bruciato, ambra, foglie ══════════════ */
+
+html.tema-thanksgiving {
+    --accent-red: #e0662a;
+    --accent-gradient: linear-gradient(135deg, #d9531e 0%, #f2a43a 100%);
+    --th-strip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='16'%3E%3Cpath d='M12 1L13.9 6.2L17.8 4.1L17 9.1L22 8.8L19.1 12.2L21.6 15.3L15.4 14.4L13 18.8L12.9 23H11.1L11 18.8L8.6 14.4L2.4 15.3L4.9 12.2L2 8.8L7 9.1L6.2 4.1L10.1 6.2Z' fill='%23e8792b' fill-rule='evenodd' opacity='1' transform='translate(6 1) rotate(-20 6.6000000000000005 6.6000000000000005) scale(0.55)'/%3E%3Cpath d='M12 1L13.9 6.2L17.8 4.1L17 9.1L22 8.8L19.1 12.2L21.6 15.3L15.4 14.4L13 18.8L12.9 23H11.1L11 18.8L8.6 14.4L2.4 15.3L4.9 12.2L2 8.8L7 9.1L6.2 4.1L10.1 6.2Z' fill='%23c7401f' fill-rule='evenodd' opacity='1' transform='translate(38 3) rotate(25 5.4 5.4) scale(0.45)'/%3E%3Cpath d='M12 1L13.9 6.2L17.8 4.1L17 9.1L22 8.8L19.1 12.2L21.6 15.3L15.4 14.4L13 18.8L12.9 23H11.1L11 18.8L8.6 14.4L2.4 15.3L4.9 12.2L2 8.8L7 9.1L6.2 4.1L10.1 6.2Z' fill='%23f0a83a' fill-rule='evenodd' opacity='1' transform='translate(70 0) rotate(-5 6.6000000000000005 6.6000000000000005) scale(0.55)'/%3E%3Cpath d='M12 1L13.9 6.2L17.8 4.1L17 9.1L22 8.8L19.1 12.2L21.6 15.3L15.4 14.4L13 18.8L12.9 23H11.1L11 18.8L8.6 14.4L2.4 15.3L4.9 12.2L2 8.8L7 9.1L6.2 4.1L10.1 6.2Z' fill='%239b5a24' fill-rule='evenodd' opacity='1' transform='translate(100 3) rotate(30 5.4 5.4) scale(0.45)'/%3E%3C/svg%3E");
+    --th-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 40'%3E%3Cpath d='M12 1L13.9 6.2L17.8 4.1L17 9.1L22 8.8L19.1 12.2L21.6 15.3L15.4 14.4L13 18.8L12.9 23H11.1L11 18.8L8.6 14.4L2.4 15.3L4.9 12.2L2 8.8L7 9.1L6.2 4.1L10.1 6.2Z' fill='%23c7401f' fill-rule='evenodd' opacity='1' transform='translate(2 -4) rotate(-30 15.600000000000001 15.600000000000001) scale(1.3)'/%3E%3Cpath d='M12 1L13.9 6.2L17.8 4.1L17 9.1L22 8.8L19.1 12.2L21.6 15.3L15.4 14.4L13 18.8L12.9 23H11.1L11 18.8L8.6 14.4L2.4 15.3L4.9 12.2L2 8.8L7 9.1L6.2 4.1L10.1 6.2Z' fill='%23e8792b' fill-rule='evenodd' opacity='1' transform='translate(26 -8) rotate(15 13.799999999999999 13.799999999999999) scale(1.15)'/%3E%3Cpath d='M12 1L13.9 6.2L17.8 4.1L17 9.1L22 8.8L19.1 12.2L21.6 15.3L15.4 14.4L13 18.8L12.9 23H11.1L11 18.8L8.6 14.4L2.4 15.3L4.9 12.2L2 8.8L7 9.1L6.2 4.1L10.1 6.2Z' fill='%23f0a83a' fill-rule='evenodd' opacity='1' transform='translate(48 -6) rotate(-10 11.399999999999999 11.399999999999999) scale(0.95)'/%3E%3C/svg%3E");
+}
+html.tema-thanksgiving[data-theme="light"] {
+    --accent-red: #c2521a;
+    --accent-gradient: linear-gradient(135deg, #b8430f 0%, #e08a22 100%);
+}
+html.tema-thanksgiving .navbar {
+    --nav-bg: #9a3c12;
+    --nav-overlay-bg: #84330f;
+    --surface-card: #84330f;
+    --bg-primary: #84330f;
+    --bg-tertiary: #702a0c;
+    --bg-glass: rgba(255, 255, 255, 0.16);
+    --border-subtle: rgba(255, 255, 255, 0.2);
+    --border-card: rgba(255, 255, 255, 0.3);
+    --text-primary: #ffffff;
+    --text-secondary: #ffffff;
+    --text-muted: rgba(255, 255, 255, 0.78);
+    color: var(--text-primary);
+}
+html.tema-thanksgiving .mc-hero {
+    --outline-stroke: rgba(255, 228, 196, 0.85);
+    --accent-gradient: linear-gradient(135deg, #f0802e 0%, #ffc35a 100%);
+    --th-hero-muted: #f0c9a6;
+    --th-hero-border: rgba(255, 170, 90, 0.24);
+    --th-hero-bg: radial-gradient(110% 120% at 50% 0%, #7a2e10 0%, #461a08 45%, #1d0a03 100%);
+    --th-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60V34C140 8 300 6 470 26C620 43 720 46 860 26C980 9 1100 10 1200 30V60Z' fill='%23b8461c'/%3E%3Cpath d='M0 60V44C120 30 240 24 400 40C560 56 700 54 840 38C980 24 1090 28 1200 44V60Z' fill='%23f0a040'/%3E%3C/svg%3E");
+}
+
+/* ═══ SALUTE TO SERVICE — verde oliva e sabbia, stelle ════════════ */
+
+html.tema-salute {
+    --accent-red: #c2ab6a;
+    --accent-gradient: linear-gradient(135deg, #8f7d45 0%, #d8c48a 100%);
+    --th-strip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='14'%3E%3Crect width='44' height='2' fill='%23d8c79a'/%3E%3Cpath d='M12 1.5L14.6 8.9H22.4L16.1 13.5L18.5 21L12 16.4L5.5 21L7.9 13.5L1.6 8.9H9.4Z' fill='%23d8c79a' fill-rule='evenodd' opacity='1' transform='translate(16 3) rotate(0 5.4 5.4) scale(0.45)'/%3E%3C/svg%3E");
+    --th-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 24'%3E%3Cpath d='M12 1.5L14.6 8.9H22.4L16.1 13.5L18.5 21L12 16.4L5.5 21L7.9 13.5L1.6 8.9H9.4Z' fill='%23d8c79a' fill-rule='evenodd' opacity='1' transform='translate(6 4) rotate(0 8.399999999999999 8.399999999999999) scale(0.7)'/%3E%3Cpath d='M12 1.5L14.6 8.9H22.4L16.1 13.5L18.5 21L12 16.4L5.5 21L7.9 13.5L1.6 8.9H9.4Z' fill='%23d8c79a' fill-rule='evenodd' opacity='1' transform='translate(28 4) rotate(0 8.399999999999999 8.399999999999999) scale(0.7)'/%3E%3Cpath d='M12 1.5L14.6 8.9H22.4L16.1 13.5L18.5 21L12 16.4L5.5 21L7.9 13.5L1.6 8.9H9.4Z' fill='%23d8c79a' fill-rule='evenodd' opacity='1' transform='translate(50 4) rotate(0 8.399999999999999 8.399999999999999) scale(0.7)'/%3E%3C/svg%3E");
+    --th-mark-w: 60px;
+    --th-mark-h: 18px;
+}
+html.tema-salute[data-theme="light"] {
+    --accent-red: #6f7d3c;
+    --accent-gradient: linear-gradient(135deg, #55602c 0%, #8a9a4c 100%);
+}
+html.tema-salute .navbar {
+    --nav-bg: #3c4729;
+    --nav-overlay-bg: #323c22;
+    --surface-card: #323c22;
+    --bg-primary: #323c22;
+    --bg-tertiary: #29311b;
+    --bg-glass: rgba(255, 255, 255, 0.14);
+    --border-subtle: rgba(255, 255, 255, 0.18);
+    --border-card: rgba(255, 255, 255, 0.28);
+    --text-primary: #f6f0dc;
+    --text-secondary: #f6f0dc;
+    --text-muted: rgba(246, 240, 220, 0.76);
+    color: var(--text-primary);
+}
+html.tema-salute .mc-hero {
+    --outline-stroke: rgba(236, 224, 186, 0.88);
+    --accent-gradient: linear-gradient(135deg, #cdb67a 0%, #f3e6bd 100%);
+    --th-hero-muted: #cfc6a4;
+    --th-hero-border: rgba(220, 205, 150, 0.22);
+    --th-hero-bg: radial-gradient(110% 120% at 50% 0%, #46522e 0%, #262e18 45%, #10140a 100%);
+    --th-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60V34C140 8 300 6 470 26C620 43 720 46 860 26C980 9 1100 10 1200 30V60Z' fill='%235d6b3d'/%3E%3Cpath d='M0 60V44C120 30 240 24 400 40C560 56 700 54 840 38C980 24 1090 28 1200 44V60Z' fill='%23d8c79a'/%3E%3C/svg%3E");
+}
+
+/* ═══ CRUCIAL CATCH — il rosa, e un nastro per squadra ════════════ */
+
+html.tema-crucial {
+    --accent-red: #ff4f9a;
+    --accent-gradient: linear-gradient(135deg, #e8337f 0%, #ff7ab8 100%);
+    --th-strip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='112' height='16'%3E%3Crect width='112' height='2' fill='%23ff4f9a'/%3E%3Cpath d='M12 1.6C8.6 1.6 7.3 4.9 8.6 8.6L10.4 12.6L4.6 22.2L7.6 23.4L12 15.6L16.4 23.4L19.4 22.2L13.6 12.6L15.4 8.6C16.7 4.9 15.4 1.6 12 1.6ZM12 4.3C13.4 4.3 13.6 6 12.9 7.8L12 10L11.1 7.8C10.4 6 10.6 4.3 12 4.3Z' fill='%23ff7a1a' fill-rule='evenodd' opacity='1' transform='translate(6 2) rotate(0 6.6000000000000005 6.6000000000000005) scale(0.55)'/%3E%3Cpath d='M12 1.6C8.6 1.6 7.3 4.9 8.6 8.6L10.4 12.6L4.6 22.2L7.6 23.4L12 15.6L16.4 23.4L19.4 22.2L13.6 12.6L15.4 8.6C16.7 4.9 15.4 1.6 12 1.6ZM12 4.3C13.4 4.3 13.6 6 12.9 7.8L12 10L11.1 7.8C10.4 6 10.6 4.3 12 4.3Z' fill='%23f5b800' fill-rule='evenodd' opacity='1' transform='translate(34 2) rotate(0 6.6000000000000005 6.6000000000000005) scale(0.55)'/%3E%3Cpath d='M12 1.6C8.6 1.6 7.3 4.9 8.6 8.6L10.4 12.6L4.6 22.2L7.6 23.4L12 15.6L16.4 23.4L19.4 22.2L13.6 12.6L15.4 8.6C16.7 4.9 15.4 1.6 12 1.6ZM12 4.3C13.4 4.3 13.6 6 12.9 7.8L12 10L11.1 7.8C10.4 6 10.6 4.3 12 4.3Z' fill='%23c42a5c' fill-rule='evenodd' opacity='1' transform='translate(62 2) rotate(0 6.6000000000000005 6.6000000000000005) scale(0.55)'/%3E%3Cpath d='M12 1.6C8.6 1.6 7.3 4.9 8.6 8.6L10.4 12.6L4.6 22.2L7.6 23.4L12 15.6L16.4 23.4L19.4 22.2L13.6 12.6L15.4 8.6C16.7 4.9 15.4 1.6 12 1.6ZM12 4.3C13.4 4.3 13.6 6 12.9 7.8L12 10L11.1 7.8C10.4 6 10.6 4.3 12 4.3Z' fill='%231fb5a8' fill-rule='evenodd' opacity='1' transform='translate(90 2) rotate(0 6.6000000000000005 6.6000000000000005) scale(0.55)'/%3E%3C/svg%3E");
+    --th-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M12 1.6C8.6 1.6 7.3 4.9 8.6 8.6L10.4 12.6L4.6 22.2L7.6 23.4L12 15.6L16.4 23.4L19.4 22.2L13.6 12.6L15.4 8.6C16.7 4.9 15.4 1.6 12 1.6ZM12 4.3C13.4 4.3 13.6 6 12.9 7.8L12 10L11.1 7.8C10.4 6 10.6 4.3 12 4.3Z' fill='%23ff4f9a' fill-rule='evenodd' opacity='1' transform='translate(6 -2) rotate(-14 16.799999999999997 16.799999999999997) scale(1.4)'/%3E%3C/svg%3E");
+    --th-mark-w: 30px;
+    --th-mark-h: 34px;
+}
+html.tema-crucial[data-theme="light"] {
+    --accent-red: #d81f6f;
+    --accent-gradient: linear-gradient(135deg, #c2185b 0%, #ec407a 100%);
+}
+html.tema-crucial .navbar {
+    --nav-bg: #c41f68;
+    --nav-overlay-bg: #a8195a;
+    --surface-card: #a8195a;
+    --bg-primary: #a8195a;
+    --bg-tertiary: #91154d;
+    --bg-glass: rgba(255, 255, 255, 0.16);
+    --border-subtle: rgba(255, 255, 255, 0.2);
+    --border-card: rgba(255, 255, 255, 0.3);
+    --text-primary: #ffffff;
+    --text-secondary: #ffffff;
+    --text-muted: rgba(255, 255, 255, 0.8);
+    color: var(--text-primary);
+}
+html.tema-crucial .mc-hero {
+    --outline-stroke: rgba(255, 222, 238, 0.88);
+    --accent-gradient: linear-gradient(135deg, #ff4f9a 0%, #ffa6cc 100%);
+    --th-hero-muted: #f1b9d3;
+    --th-hero-border: rgba(255, 120, 180, 0.24);
+    --th-hero-bg: radial-gradient(110% 120% at 50% 0%, #6e1443 0%, #3b0a24 45%, #170510 100%);
+    --th-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60V34C140 8 300 6 470 26C620 43 720 46 860 26C980 9 1100 10 1200 30V60Z' fill='%23b0236a'/%3E%3Cpath d='M0 60V44C120 30 240 24 400 40C560 56 700 54 840 38C980 24 1090 28 1200 44V60Z' fill='%23ff6aa8'/%3E%3C/svg%3E");
+}
+
+/* chi gioca per cosa: la legenda sotto il motto */
+.th-legend {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 16px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+.th-legend li { display: inline-flex; align-items: center; gap: 5px; }
+.th-legend svg { width: 13px; height: 13px; color: var(--rc); }
+.th-legend b { color: var(--rc); font-weight: 800; }
+
+/* il nastro accanto al nome, nei blocchi partita */
+.th-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 3px;
+    font-size: 0.62rem;
+    font-style: normal;
+    font-weight: 700;
+    color: #fff;
+}
+.hv2-gc-team--b .th-pin { justify-content: flex-end; }
+.th-pin svg { width: 12px; height: 12px; color: var(--rc); filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.6)); }
+
+/* ═══ PLAYOFFS — ARGENTO su tutto il sito ═════════════════════════ */
+
+html.tema-playoffs {
+    --th-metal: #c9d2dd;
+    --accent-red: #c9d2dd;
+    /* scuro abbastanza da reggere il testo bianco delle pillole (la scritta
+       dell'hero ha il suo, brillante) */
+    --accent-gradient: linear-gradient(135deg, #4f5a68 0%, #8794a3 55%, #56616f 100%);
+}
+html.tema-playoffs[data-theme="light"] {
+    --th-metal: #6c7a8b;
+    --accent-red: #5b6878;
+    --accent-gradient: linear-gradient(135deg, #4c5866 0%, #8e9bab 55%, #5b6878 100%);
+}
+/* la barra di metallo spazzolato, scritte scure */
+html.tema-playoffs .navbar {
+    --nav-bg: linear-gradient(180deg, #f1f4f7 0%, #c3ccd6 100%);
+    --nav-overlay-bg: #dfe4ea;
+    --surface-card: #e6eaef;
+    --bg-primary: #e6eaef;
+    --bg-tertiary: #d3dae2;
+    --bg-glass: rgba(20, 28, 38, 0.08);
+    --border-subtle: rgba(20, 28, 38, 0.14);
+    --border-card: rgba(20, 28, 38, 0.22);
+    --text-primary: #10161e;
+    --text-secondary: #10161e;
+    --text-muted: rgba(16, 22, 30, 0.66);
+    --accent-red: #10161e;
+    color: var(--text-primary);
+    background: var(--nav-bg);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.6), 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+html.tema-playoffs .mc-hero {
+    --outline-stroke: rgba(226, 233, 241, 0.9);
+    --accent-gradient: linear-gradient(180deg, #ffffff 0%, #d6dee7 45%, #8794a3 100%);
+    --th-hero-muted: #b8c2ce;
+    --th-hero-border: rgba(207, 218, 230, 0.3);
+    --th-hero-bg: radial-gradient(110% 120% at 50% 0%, #3d4651 0%, #1c2129 45%, #090b0e 100%);
+    --th-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='m' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23aab5c2'/%3E%3Cstop offset='.5' stop-color='%23f4f7fa'/%3E%3Cstop offset='1' stop-color='%23aab5c2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 60V34C140 8 300 6 470 26C620 43 720 46 860 26C980 9 1100 10 1200 30V60Z' fill='%236f7b89'/%3E%3Cpath d='M0 60V44C120 30 240 24 400 40C560 56 700 54 840 38C980 24 1090 28 1200 44V60Z' fill='url(%23m)'/%3E%3C/svg%3E");
+}
+
+/* ═══ SUPER BOWL — ORO su tutto il sito ═══════════════════════════ */
+
+html.tema-superbowl {
+    --th-metal: #d4af37;
+    --accent-red: #d9b44a;
+    --accent-gradient: linear-gradient(135deg, #7d5810 0%, #b8892a 55%, #85600f 100%);
+}
+html.tema-superbowl[data-theme="light"] {
+    --th-metal: #a67c1a;
+    --accent-red: #9a7114;
+    --accent-gradient: linear-gradient(135deg, #85600f 0%, #c99a2e 55%, #9a7114 100%);
+}
+html.tema-superbowl .navbar {
+    --nav-bg: linear-gradient(180deg, #f8e4a6 0%, #d4af37 55%, #b8892a 100%);
+    --nav-overlay-bg: #e9cf7f;
+    --surface-card: #efd98f;
+    --bg-primary: #efd98f;
+    --bg-tertiary: #e2c66d;
+    --bg-glass: rgba(40, 28, 4, 0.1);
+    --border-subtle: rgba(40, 28, 4, 0.16);
+    --border-card: rgba(40, 28, 4, 0.24);
+    --text-primary: #1e1504;
+    --text-secondary: #1e1504;
+    --text-muted: rgba(30, 21, 4, 0.7);
+    --accent-red: #1e1504;
+    color: var(--text-primary);
+    background: var(--nav-bg);
+    box-shadow: inset 0 -1px 0 rgba(255, 244, 205, 0.7), 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+html.tema-superbowl .mc-hero {
+    --outline-stroke: rgba(246, 211, 122, 0.92);
+    --accent-gradient: linear-gradient(180deg, #fff3c4 0%, #f0c95c 45%, #a8791c 100%);
+    --th-hero-muted: #d9c38a;
+    --th-hero-border: rgba(246, 211, 122, 0.32);
+    --th-hero-bg: radial-gradient(110% 120% at 50% 0%, #4d3b10 0%, #241b07 45%, #0b0803 100%);
+    --th-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='m' x1='0' y1='0' x2='1' y2='0'%3E%3Cstop offset='0' stop-color='%23c8962c'/%3E%3Cstop offset='.5' stop-color='%23fff1c1'/%3E%3Cstop offset='1' stop-color='%23c8962c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 60V34C140 8 300 6 470 26C620 43 720 46 860 26C980 9 1100 10 1200 30V60Z' fill='%238a6218'/%3E%3Cpath d='M0 60V44C120 30 240 24 400 40C560 56 700 54 840 38C980 24 1090 28 1200 44V60Z' fill='url(%23m)'/%3E%3C/svg%3E");
+}
+
+/* Il metallo sulle card di tutto il sito, le stesse del cumulo di neve
+   (natale.js, CARD): il bordo d'argento o d'oro. Niente fondo: diverse card
+   hanno un gradiente loro, e lo si cancellerebbe.
+   Basta questo, insieme a barra e accento, a dire che weekend è. */
+html:is(.tema-playoffs, .tema-superbowl) :is(.mosaic .mosaic-card:not(.mc-hero), .teams-card, .st-rank-card,
+    .st-leader-panel, .bento-cell, .team-alltime-panel, .ng-xi .ng-team, .pm-block, .of-rosa,
+    .matchup-card, #draftgrades .mosaic-card) {
+    border-color: color-mix(in srgb, var(--th-metal) 45%, transparent);
+}
+
+/* ═══ SULLE LETTERE, FILIGRANE, IL CACCIA ═════════════════════════ */
+
+/* tacchino, berretto, nastro: come il cappello del Natale (.nt-hat), posati
+   da home-themes.js sulla cima della lettera */
+.th-orn {
+    position: absolute;
+    z-index: 4;
+    max-width: none;
+    height: auto;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
+}
+
+/* il logo dei playoff e del Topina Bowl in filigrana, dietro la scritta */
+.th-wm-box {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    pointer-events: none;
+}
+.th-wm {
+    /* a destra della card, un po' storto: dietro la scritta solo di striscio */
+    position: absolute;
+    right: 4%;
+    top: 50%;
+    translate: 0 -50%;
+    rotate: -12deg;
+    height: 112%;
+    width: auto;
+    max-width: none;
+}
+.th-wm-box--playoffs .th-wm { color: #dfe6ee; opacity: 0.1; }
+/* il PNG vero dei playoff: a colori come il logo, lo si porta all'argento
+   come fa l'oro col Topina Bowl */
+.th-wm-box--playoffs .th-wm--img { height: 78%; opacity: 0.1; filter: grayscale(1) brightness(1.7); }
+/* il logo del Topina Bowl è a colori: in filigrana diventa oro e basta */
+.th-wm-box--superbowl .th-wm {
+    height: 108%;
+    opacity: 0.09;
+    filter: grayscale(1) sepia(1) saturate(2.2) brightness(1.15);
+}
+@media (max-width: 760px) {
+    .th-wm { right: -8%; }
+}
+html[class*="tema-"] .mc-hero-content { z-index: 2; }
+
+/* la scia del caccia: tutta la copertina, dietro alla scritta */
+.th-jet {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}

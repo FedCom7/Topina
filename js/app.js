@@ -2,7 +2,7 @@
  * Topina League — SPA Router & Init
  */
 import { initHome } from './sections/home.js?v=1144';
-import { initGameCenter } from './sections/game-center.js?v=894';
+import { initGameCenter } from './sections/game-center.js?v=895';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=822';
 import { initDraft } from './sections/draft.js?v=859';
@@ -33,7 +33,7 @@ import { initPlayerTrends } from './sections/player-trends.js?v=39';
 import { initDepthCharts } from './sections/depth-charts.js?v=28';
 import { initOffenses } from './sections/offenses.js?v=24';
 
-import { initMagazine } from './sections/magazine.js?v=839';
+import { initMagazine } from './sections/magazine.js?v=840';
 import { initLive } from './sections/live.js?v=1208';
 import { avviaNightRecap } from './sections/night-recap.js?v=59';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=14';
