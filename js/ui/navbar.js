@@ -10,9 +10,9 @@
  * prende il posto del primo, con "Indietro" per tornare.
  */
 
-import { buildPlayerIndex, teamResults, playerResults, resultRow, teamLogoUrl, esc } from '../data/player-search-core.js?v=625';
+import { buildPlayerIndex, teamResults, playerResults, resultRow, teamLogoUrl, esc } from '../data/player-search-core.js?v=626';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { TEAMS } from '../sections/team.js?v=910';
+import { TEAMS } from '../sections/team.js?v=911';
 import { squadraPreferita, impostaSquadraPreferita } from '../utils/preferenze.js?v=1';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 
@@ -431,7 +431,7 @@ const n1 = (v) => Number(v || 0).toLocaleString('it-IT', { minimumFractionDigits
 
 /** I numeri di ogni sezione, ognuno dalla fonte che usa la sezione stessa. */
 async function datiPeek(nome) {
-    const dati = await import('../data.js?v=598');
+    const dati = await import('../data.js?v=599');
     const { CURRENT_SEASON, fetchFantasyData, processStandings, displayName } = dati;
 
     if (nome === 'standings' || nome === 'teams') {
@@ -456,7 +456,7 @@ async function datiPeek(nome) {
     }
 
     if (nome === 'leaders') {
-        const { getSeasonStats } = await import('../data/projections.js?v=637');
+        const { getSeasonStats } = await import('../data/projections.js?v=638');
         const mappa = await getSeasonStats(CURRENT_SEASON);
         return [...mappa.values()]
             .filter(e => e.ptsLeague != null && e.pos !== 'DEF')

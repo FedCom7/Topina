@@ -35,35 +35,35 @@
  * agganciare handler uno per uno.
  */
 
-import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, flattenDraft, getPlayoffMatchups, getSuperBowlMatchup, CURRENT_SEASON } from '../data.js?v=598';
-import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=587';
-import { getHonorsBundle } from '../data/honors.js?v=725';
-import { electHallOfFame } from '../data/hall-of-fame.js?v=634';
-import { TEAMS } from './team.js?v=910';
-import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=846';
-import { teamsCardsHTML } from './teams.js?v=804';
-import { playerImageService } from '../services/player-image-service.js?v=535';
-import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=45';
-import { revealOnScroll, countUpWithin, recountWithin, parallax, spotlight } from '../utils/motion.js?v=2';
+import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, flattenDraft, getPlayoffMatchups, getSuperBowlMatchup, CURRENT_SEASON } from '../data.js?v=599';
+import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=588';
+import { getHonorsBundle } from '../data/honors.js?v=726';
+import { electHallOfFame } from '../data/hall-of-fame.js?v=635';
+import { TEAMS } from './team.js?v=911';
+import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=847';
+import { teamsCardsHTML } from './teams.js?v=805';
+import { playerImageService } from '../services/player-image-service.js?v=536';
+import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=46';
+import { revealOnScroll, countUpWithin, recountWithin, parallax, spotlight } from '../utils/motion.js?v=3';
 import { coriandoliAttorno, razziDaiLati, FESTA_PIENA } from '../ui/live-fx.js?v=38';
 import { fieldMarker, fieldClipDefs, hydrateFieldPhotos, hydrateFieldJerseys } from '../ui/field-formation.js?v=3';
-import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=15';
-import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=180';
-import { applyDraftLineups } from '../data/draft-lineups.js?v=49';
-import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=71';
-import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=558';
+import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=16';
+import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=181';
+import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
+import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=72';
+import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=559';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
-import { getSeasonProjections } from '../data/projections.js?v=637';
-import { getHistoryIndex } from '../data/player-history.js?v=596';
-import { predictSeason } from '../data/draft-predictions.js?v=697';
-import { evaluateLeague } from '../data/team-eval.js?v=597';
-import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=67';
+import { getSeasonProjections } from '../data/projections.js?v=638';
+import { getHistoryIndex } from '../data/player-history.js?v=597';
+import { predictSeason } from '../data/draft-predictions.js?v=698';
+import { evaluateLeague } from '../data/team-eval.js?v=598';
+import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=68';
 // Il motore di voto (computeGrades/makeEvaluator) vive in draftgrades.js, non
 // in un modulo dati: si importa da lì invece di riscriverlo, per non avere
 // due pipeline di voto che possono scollarsi. Unico caso nel file in cui una
 // sezione ne legge un'altra — vedi loadPostDraftGrades().
-import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=887';
+import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=888';
 
 let initialized = false;
 

@@ -9,9 +9,9 @@
  * negli anni successivi. Un eletto all'anno dal FIRST_CLASS_YEAR.
  */
 
-import { SEASONS, CURRENT_SEASON } from '../data.js?v=598';
-import { getHonorsBundle } from './honors.js?v=725';
-import { buildCareers } from './careers.js?v=645';
+import { SEASONS, CURRENT_SEASON } from '../data.js?v=599';
+import { getHonorsBundle } from './honors.js?v=726';
+import { buildCareers } from './careers.js?v=646';
 
 /* La prima classe è il 2026: nel 2025 non si è eletto nessuno. */
 export const FIRST_CLASS_YEAR = 2026;

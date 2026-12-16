@@ -14,7 +14,7 @@
  * scelto a mano sarebbe un'opinione travestita da calcolo.
  */
 
-import { LEAGUE_SCORING } from './scoring.js?v=592';
+import { LEAGUE_SCORING } from './scoring.js?v=594';
 import { ROSTER_SLOTS, FLEX_ELIGIBLE } from './league-rules.js?v=528';
 import { TEAM_KEYS } from './team-config.js?v=538';
 

@@ -27,8 +27,8 @@
  * soprattutto a dire se il cambio sta dentro le sue oscillazioni normali.
  */
 
-import { LEAGUE_SCORING } from './scoring.js?v=592';
-import { tassiLega, titolariDiLega, costanza } from './player-signals.js?v=7';
+import { LEAGUE_SCORING } from './scoring.js?v=594';
+import { tassiLega, titolariDiLega, costanza } from './player-signals.js?v=8';
 
 const S = LEAGUE_SCORING;
 const n = (v) => (v == null || Number.isNaN(Number(v)) ? 0 : Number(v));

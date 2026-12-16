@@ -15,30 +15,30 @@
  * Non si inventano mai dati: se non c'è niente da mostrare si dice.
  */
 
-import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=598';
+import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=599';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=910';
-import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=558';
-import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=576';
+import { TEAMS } from './team.js?v=911';
+import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=559';
+import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=577';
 import { fieldStripHTML, bindFieldStrip, sostituisciStriscia, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=156';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { scorePlay, scoreWeeklyStats } from '../data/scoring.js?v=593';
+import { scorePlay, scoreWeeklyStats } from '../data/scoring.js?v=594';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=580';
-import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=180';
-import { applyDraftLineups } from '../data/draft-lineups.js?v=49';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=581';
+import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=181';
+import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
 import { fieldSVG } from '../ui/field-svg.js?v=30';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=13';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=14';
 import { slotPairs } from '../data/matchup-analysis.js?v=819';
-import { initPlayerModal } from '../components/player-modal.js?v=846';
+import { initPlayerModal } from '../components/player-modal.js?v=847';
 import { mountFx, effettoPer, sparaEffetto, fermaEffetti, montaLivello, festaAttorno } from '../ui/live-fx.js?v=38';
-import { playerImageService } from '../services/player-image-service.js?v=535';
-import { cacheGet, cacheSet } from '../utils/storage.js?v=19';
+import { playerImageService } from '../services/player-image-service.js?v=536';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=20';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { costruisciRace, asseVivo } from '../data/live-race.js?v=3';
+import { costruisciRace, asseVivo } from '../data/live-race.js?v=4';
 import { prossimiDi } from '../data/next-up.js?v=3';
 import { aggiornaPannello } from '../ui/next-up-panel.js?v=3';
 import { statRingHTML as anelloHTML, statVoci as vociAnello } from '../ui/stat-ring.js?v=1';

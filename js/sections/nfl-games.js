@@ -14,15 +14,15 @@
  * tornava all'inizio, lontano dalla partita scelta (successo nel Live).
  */
 
-import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=558';
-import { fetchPlays, fetchPlaysTail, headshotUrl } from '../data/nfl-plays.js?v=576';
-import { getStarters } from '../data/nfl-flip-card.js?v=10';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=580';
+import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=559';
+import { fetchPlays, fetchPlaysTail, headshotUrl } from '../data/nfl-plays.js?v=577';
+import { getStarters } from '../data/nfl-flip-card.js?v=11';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=581';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=156';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=13';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=14';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { CURRENT_SEASON } from '../data.js?v=598';
+import { CURRENT_SEASON } from '../data.js?v=599';
 
 const POLL_MS = 30000;
 const LOGO = (abbr) => `https://a.espncdn.com/i/teamlogos/nfl/500/${String(abbr || '').toLowerCase()}.png`;

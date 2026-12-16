@@ -27,7 +27,7 @@
  * italiane, quindi la finestra si chiude la' senza tagliare niente.
  */
 
-import { scorePlay } from './scoring.js?v=593';
+import { scorePlay } from './scoring.js?v=594';
 import { direzioneGiocata } from '../ui/field-strip.js?v=156';
 
 /** Kickoff in questa fascia di ore italiane = turno di notte. */

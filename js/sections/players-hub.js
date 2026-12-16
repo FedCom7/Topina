@@ -14,14 +14,14 @@
  * quale pagina si montano. I vecchi indirizzi (#playerstats, #offenses)
  * portano alla vista giusta (`alias`, e `data-route` in index.html).
  */
-import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
+import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
 import { creaPagina } from '../ui/viste.js?v=4';
-import { nuoviFiltri } from '../ui/filtri-giocatori.js?v=2';
-import { mostraClassifica, bottoneConfronto, alternaConfronto } from './leaders.js?v=201';
-import { mostraTrend } from './player-trends.js?v=59';
-import { mostraDepth } from './depth-charts.js?v=49';
-import { mostraAttacchi } from './offenses.js?v=45';
-import { mostraStatistiche } from './player-stats.js?v=88';
+import { nuoviFiltri } from '../ui/filtri-giocatori.js?v=3';
+import { mostraClassifica, bottoneConfronto, alternaConfronto } from './leaders.js?v=202';
+import { mostraTrend } from './player-trends.js?v=60';
+import { mostraDepth } from './depth-charts.js?v=50';
+import { mostraAttacchi } from './offenses.js?v=46';
+import { mostraStatistiche } from './player-stats.js?v=89';
 
 const comuni = { anni: SEASONS_DESC, anno: CURRENT_SEASON };
 

@@ -9,9 +9,9 @@
  * in meno che una cifra finta.
  */
 
-import { displayName } from '../data.js?v=598';
+import { displayName } from '../data.js?v=599';
 import { TEAM_KEYS } from './team-config.js?v=538';
-import { TEAM_KEY_LIST } from './league-data.js?v=587';
+import { TEAM_KEY_LIST } from './league-data.js?v=588';
 
 const toKey = (rawName) => TEAM_KEYS[displayName(rawName)] || null;
 

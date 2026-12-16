@@ -5,9 +5,9 @@
  * Super Bowl week: prima si mostrano solo i finalisti, come nella realtà.
  */
 
-import { CURRENT_SEASON } from '../data.js?v=598';
-import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=725';
-import { TEAMS } from './team.js?v=910';
+import { CURRENT_SEASON } from '../data.js?v=599';
+import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=726';
+import { TEAMS } from './team.js?v=911';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 
 let initialized = false;

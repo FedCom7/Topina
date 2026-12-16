@@ -9,9 +9,9 @@
  * live sul roster ESPN (stesso pattern di player-image-service.js).
  */
 
-import { canonAbbr } from './nfl-schedule.js?v=558';
+import { canonAbbr } from './nfl-schedule.js?v=559';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
-import { getTeamUsage } from './context-score.js?v=686';
+import { getTeamUsage } from './context-score.js?v=687';
 
 const _roster = {};   // year → roster json | null
 const _injuries = {}; // year → injuries json | null

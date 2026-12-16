@@ -7,20 +7,20 @@
  */
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
-import { TEAMS } from './team.js?v=910';
-import { playerImageService } from '../services/player-image-service.js?v=535';
+import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
+import { TEAMS } from './team.js?v=911';
+import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
 import { dotPlot, dumbbell, donutSeg, waterfall, scatter, legend, inkFor } from '../ui/charts.js?v=13';
-import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1006';
-import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=637';
-import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=676';
+import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1007';
+import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=638';
+import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=677';
 import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=3';
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
 import { montaDraftValue } from '../ui/draft-value.js?v=10';
-import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=33';
+import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=34';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

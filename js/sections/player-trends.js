@@ -16,15 +16,15 @@
  *    cambiata anche la nota.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
+import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
-import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=2';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=3';
 
-import { getWeekStats } from '../data/projections.js?v=637';
-import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=960';
-import { roseDellaLega } from './leaders.js?v=201';
-import { costruisciTrend, calendarioPerSquadra, RUOLI_TREND } from '../data/player-trends.js?v=10';
+import { getWeekStats } from '../data/projections.js?v=638';
+import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=961';
+import { roseDellaLega } from './leaders.js?v=202';
+import { costruisciTrend, calendarioPerSquadra, RUOLI_TREND } from '../data/player-trends.js?v=11';
 
 let initialized = false;
 let anno = CURRENT_SEASON;

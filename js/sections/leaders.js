@@ -16,22 +16,22 @@
  * dicono le rose ESPN LIVE; per le stagioni chiuse il modello di Firebase.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON, displayName } from '../data.js?v=598';
+import { SEASONS_DESC, CURRENT_SEASON, displayName } from '../data.js?v=599';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=180';
-import { TEAMS } from './team.js?v=910';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
+import { TEAMS } from './team.js?v=911';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
-import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=2';
-import { getSeasonStats, getWeekStats, sommaGiornate, normName } from '../data/projections.js?v=637';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=3';
+import { getSeasonStats, getWeekStats, sommaGiornate, normName } from '../data/projections.js?v=638';
 import {
     buildSeasonModel, fmt, headshotImg, posBadge,
     hydrateImages, limitedRows, toggleExtraRows, playerSeasonDrill,
-} from './analysis.js?v=960';
-import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=676';
+} from './analysis.js?v=961';
+import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=677';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { getAdvancedPlayers } from '../data/context-score.js?v=686';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
+import { getAdvancedPlayers } from '../data/context-score.js?v=687';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
 import { niceTicks } from '../ui/charts.js?v=13';
 
 let initialized = false;

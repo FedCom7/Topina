@@ -22,7 +22,7 @@
  * partita di un giocatore.
  */
 
-import { scorePlay } from './scoring.js?v=592';
+import { scorePlay } from './scoring.js?v=594';
 
 /** Sotto questa soglia lo scarto e' arrotondamento, non una giocata mancante. */
 const SOGLIA_SCARTO = 0.05;

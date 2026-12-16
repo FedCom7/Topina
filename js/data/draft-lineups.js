@@ -18,7 +18,7 @@
  * tabellino, `fillMissingProjections()` per le proiezioni mancanti.
  */
 
-import { displayName } from '../data.js?v=598';
+import { displayName } from '../data.js?v=599';
 
 /**
  * Titolari: nove maglie, nell'ordine in cui il campo se le aspetta.

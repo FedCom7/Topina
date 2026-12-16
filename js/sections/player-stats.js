@@ -32,26 +32,26 @@
  * sempre il numero esatto, gli snap per TD, e la "i" spiega il conto.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=598';
-import { getSeasonStats, getWeekStats } from '../data/projections.js?v=637';
-import { getAdvancedPlayers } from '../data/context-score.js?v=686';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=857';
-import { teamLogoUrl } from '../data/player-search-core.js?v=625';
-import { canonAbbr } from '../data/nfl-schedule.js?v=558';
+import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
+import { getSeasonStats, getWeekStats } from '../data/projections.js?v=638';
+import { getAdvancedPlayers } from '../data/context-score.js?v=687';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
+import { teamLogoUrl } from '../data/player-search-core.js?v=626';
+import { canonAbbr } from '../data/nfl-schedule.js?v=559';
 import { bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
 import {
     nuoviFiltri, ruoloValido, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa, pallinoRosa,
-} from '../ui/filtri-giocatori.js?v=2';
-import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=960';
-import { roseDellaLega } from './leaders.js?v=201';
-import { finestraStagione } from './player-trends.js?v=59';
-import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=49';
-import { partite, lineeTitolari } from '../data/player-trends.js?v=10';
-import { LEAGUE_SCORING, scoreProjectedStats } from '../data/scoring.js?v=593';
+} from '../ui/filtri-giocatori.js?v=3';
+import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=961';
+import { roseDellaLega } from './leaders.js?v=202';
+import { finestraStagione } from './player-trends.js?v=60';
+import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=50';
+import { partite, lineeTitolari } from '../data/player-trends.js?v=11';
+import { LEAGUE_SCORING, scoreProjectedStats } from '../data/scoring.js?v=594';
 import {
     tassiLega, tdAttesi, puntiAttesi, costanza, calendario, alberi, MISURE_ALBERO,
-} from '../data/player-signals.js?v=7';
+} from '../data/player-signals.js?v=8';
 
 const RUOLI = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 

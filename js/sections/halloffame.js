@@ -8,11 +8,11 @@
  * (1° e 2° team). Un eletto all'anno.
  */
 
-import { CURRENT_SEASON } from '../data.js?v=598';
-import { electHallOfFame, FIRST_CLASS_YEAR, MIN_SEASONS, WAIT_YEARS } from '../data/hall-of-fame.js?v=634';
-import { playerImageService } from '../services/player-image-service.js?v=535';
-import { paniniCard, initPlayerModal } from '../components/player-modal.js?v=846';
-import { resolveSleeperId, getPlayerInfo } from '../data/player-full.js?v=676';
+import { CURRENT_SEASON } from '../data.js?v=599';
+import { electHallOfFame, FIRST_CLASS_YEAR, MIN_SEASONS, WAIT_YEARS } from '../data/hall-of-fame.js?v=635';
+import { playerImageService } from '../services/player-image-service.js?v=536';
+import { paniniCard, initPlayerModal } from '../components/player-modal.js?v=847';
+import { resolveSleeperId, getPlayerInfo } from '../data/player-full.js?v=677';
 
 let initialized = false;
 
