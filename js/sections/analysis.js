@@ -8,11 +8,11 @@
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
-import { TEAMS } from './team.js?v=911';
+import { TEAMS } from './team.js?v=915';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
-import { dotPlot, dumbbell, donutSeg, waterfall, scatter, legend, inkFor } from '../ui/charts.js?v=13';
+import { dotPlot, dumbbell, donutSeg, waterfall, scatter, legend, inkFor } from '../ui/charts.js?v=14';
 import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1007';
 import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=638';
 import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=677';
@@ -20,7 +20,7 @@ import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=3'
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
 import { montaDraftValue } from '../ui/draft-value.js?v=10';
-import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=34';
+import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=38';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
@@ -1898,14 +1898,15 @@ function positionEdge(model) {
 function lineupEfficiency(model) {
     const weeks = playedWeeks(model);
     return Object.values(TEAMS).map(t => {
-        const giornate = [];
-        for (const wk of weeks) {
+        const giornate = [], giornatePo = [];
+        for (const { wk, playoff } of colonneStagione(model.year)) {
             const tw = model.teamWeeks[t.key]?.[wk];
-            if (!tw) continue;
+            if (!tw || (playoff ? !(tw.score > 0) : !weeks.includes(wk))) continue;
             const schierati = tw.starters.reduce((s, n) => s + (model.players.get(n)?.weeks[wk]?.pts || 0), 0);
             const ottimale = optimalWeekPoints(model, t.key, wk);
             if (ottimale == null) continue;
-            giornate.push({
+            // i playoff si disegnano ma non entrano in medie e totali
+            (playoff ? giornatePo : giornate).push({
                 wk, schierati, ottimale,
                 eff: ottimale > 0 ? (schierati / ottimale) * 100 : 100,
             });
@@ -1915,7 +1916,7 @@ function lineupEfficiency(model) {
         const effMedia = giornate.reduce((s, g) => s + g.eff, 0) / giornate.length;
         return {
             key: t.key, name: t.name, color: CHART_COLORS[t.key] || '#888',
-            giornate, persi, effMedia,
+            giornate, giornatePo, persi, effMedia,
         };
     }).filter(Boolean);
 }
@@ -2596,9 +2597,20 @@ function blockRecordRace(model) {
     const { weeks, teams } = allPlayRecords(model);
     if (!weeks.length) return seasonEmpty('The season has not started yet.');
 
-    const serie = teams.map(t => ({
-        name: t.name, color: CHART_COLORS[t.key] || '#888', values: t.recordByWeek,
-    }));
+    const stagione = colonneStagione(model.year);
+    // I playoff proseguono la linea tratteggiati (`po`): si vede come e'
+    // andata a finire, il record resta quello di regular season.
+    const postseason = (t) => teamWeekLog(model, t.key).filter(g => g.playoff);
+    const serie = teams.map(t => {
+        let vinte = t.w, perse = t.l;
+        return {
+            name: t.name, color: CHART_COLORS[t.key] || '#888',
+            values: t.recordByWeek.concat(postseason(t).map(g => {
+                if (g.esito === 'W') vinte++; else if (g.esito === 'L') perse++;
+                return { wk: g.wk, score: vinte, label: `${vinte}–${perse}`, note: '(playoffs included)', po: true };
+            })),
+        };
+    });
     const capolista = [...teams].sort((a, b) => b.w - a.w)[0];
 
     // La stessa corsa senza il calendario: ogni giornata contro tutti e tre.
@@ -2610,7 +2622,11 @@ function blockRecordRace(model) {
                 vinte += g.battuti;
                 perse += g.avversari - g.battuti;
                 return { wk: g.wk, score: vinte, label: `${fmtAp(vinte)}–${fmtAp(perse)}` };
-            }),
+            }).concat(postseason(t).map(g => {
+                vinte += g.battuti;
+                perse += g.avversari - g.battuti;
+                return { wk: g.wk, score: vinte, label: `${fmtAp(vinte)}–${fmtAp(perse)}`, note: '(playoffs included)', po: true };
+            })),
         };
     });
     const apCapolista = [...teams].sort((a, b) => b.apW - a.apW)[0];
@@ -2619,12 +2635,12 @@ function blockRecordRace(model) {
     ${sottoTitolo('corsa', `The race: wins week by week`)}
     <p class="an-footnote">Cumulative wins; hover any week to read every team's record
        at that point. ${capolista.name} leads on ${capolista.w}–${capolista.l}.</p>
-    ${lineChartHTML(serie)}
+    ${lineChartHTML(serie, { stagione })}
     <h4 class="an-season-sub">And if every week everyone played everyone</h4>
     <p class="an-footnote">The same race with the schedule taken out: three head-to-heads a week
        for everybody. ${apCapolista.name} leads on ${fmtAp(apCapolista.apW)}–${fmtAp(apCapolista.apL)}.
        Where the two charts disagree, the calendar did the talking.</p>
-    ${lineChartHTML(serieAp)}`;
+    ${lineChartHTML(serieAp, { stagione })}`;
 }
 
 /** 2. Fortuna: solo le giornate in cui l'esito ha smentito il campo. */
@@ -2669,7 +2685,7 @@ function blockLuck(model) {
        ${baciata.luck > 0 ? `${baciata.name} stole ${baciata.fortunate}.` : ''}
        After the last regular week the count <b>resets to zero</b>: in the playoffs a season
        of bad luck buys nothing.</p>
-    ${lineChartHTML(serie, { yFmt: (v) => (Number.isInteger(v) ? segno(v) : '') })}`;
+    ${lineChartHTML(serie, { stagione: colonneStagione(model.year), yFmt: (v) => (Number.isInteger(v) ? segno(v) : '') })}`;
 }
 
 /** 2. Chi è caldo adesso: ultime tre giornate contro la propria media. */
@@ -2731,7 +2747,6 @@ function blockPositionEdge(model) {
 function blockEfficiency(model) {
     const eff = lineupEfficiency(model);
     if (!eff.length) return seasonEmpty('The season has not started yet.');
-    const weeks = eff[0].giornate.map(g => g.wk);
     // Le percentuali settimana per settimana erano quattro linee che si
     // incrociavano di continuo e non si leggeva niente. La panchina CUMULATA
     // invece sale e basta: le linee non si aggrovigliano, e la pendenza dice
@@ -2740,10 +2755,10 @@ function blockEfficiency(model) {
         let persi = 0;
         return {
             name: t.name, color: CHART_COLORS[t.key] || '#888',
-            values: t.giornate.map(g => {
+            values: [...t.giornate, ...t.giornatePo].map(g => {
                 persi += g.ottimale - g.schierati;
                 return {
-                    wk: g.wk, score: persi, label: fmt(persi, 1),
+                    wk: g.wk, score: persi, label: fmt(persi, 1), po: t.giornatePo.includes(g),
                     note: `(W${g.wk}: −${fmt(g.ottimale - g.schierati, 1)})`,
                 };
             }),
@@ -2756,7 +2771,7 @@ function blockEfficiency(model) {
        available, piling up. A flat stretch is a manager getting it right; a steep one is a
        week thrown away. Best of the season: <b>${migliore.name}</b>,
        ${fmt1n(migliore.effMedia)}% of the maximum.</p>
-    ${lineChartHTML(curve)}`;
+    ${lineChartHTML(curve, { stagione: colonneStagione(model.year) })}`;
 }
 
 /* ---------- Andamento: le versioni riferite alla singola squadra ---------- */
@@ -2887,7 +2902,7 @@ function teamFormHTML(model, teamKey) {
     ${sottoTitolo('forma', `Form`)}
     <p class="an-footnote">Last ${t.giornate} weeks at <b>${fmt1n(t.recente)}</b> pt per week
        against a season average of <b>${fmt1n(t.media)}</b>: ${segno(scarto)}%.</p>
-    ${lineChartHTML(serie)}`;
+    ${lineChartHTML(serie, { stagione: colonneStagione(model.year) })}`;
 }
 
 /** Vantaggio per ruolo della squadra contro la media di lega. */
@@ -3117,15 +3132,16 @@ async function loadUpgrades(wrap, model, teamKey) {
 function teamEfficiencyHTML(model, teamKey) {
     const t = lineupEfficiency(model).find(x => x.key === teamKey);
     if (!t) return '';
+    const tutte = [...t.giornate, ...t.giornatePo];
     const serie = [
         {
             name: 'Best possible', color: 'var(--text-muted)',
-            values: t.giornate.map(g => ({ wk: g.wk, score: g.ottimale })),
+            values: tutte.map(g => ({ wk: g.wk, score: g.ottimale, po: t.giornatePo.includes(g) })),
         },
         {
             name: 'Started', color: CHART_COLORS[t.key] || '#888',
-            values: t.giornate.map(g => ({
-                wk: g.wk, score: g.schierati,
+            values: tutte.map(g => ({
+                wk: g.wk, score: g.schierati, po: t.giornatePo.includes(g),
                 note: `(${fmt1n(g.eff)}% of best)`,
             })),
         },
@@ -3136,7 +3152,7 @@ function teamEfficiencyHTML(model, teamKey) {
     <p class="an-footnote">The gap between the two lines <b>is</b> what was left on the bench:
        ${fmt(t.persi, 1)} pt over the regular season, ${fmt1n(t.effMedia)}% efficiency.
        Worst call in W${peggiore.wk} (−${fmt(peggiore.ottimale - peggiore.schierati, 1)} pt).</p>
-    ${lineChartHTML(serie)}`;
+    ${lineChartHTML(serie, { stagione: colonneStagione(model.year) })}`;
 }
 
 /* ---------- Margine vittorie/sconfitte e distribuzione per ruolo (solo l'anno selezionato) ---------- */
@@ -3389,8 +3405,9 @@ function seasonTrendHTML(model) {
     return `
     <div class="an-season-block an-rule">
         <h2 class="an-season-title">How the season is going</h2>
-        <p class="an-footnote an-season-note">Regular season only, and only weeks actually
-           played: the playoffs pair teams differently and would distort every record here.</p>
+        <p class="an-footnote an-season-note">Every record here is regular season only: the
+           playoffs pair teams differently and would distort it. They still get their place on the
+           charts, inside the amber band, as a dotted line. Dashed verticals are weeks still to play.</p>
         ${blockRecordRace(model)}
         ${blockLuck(model)}
         ${blockForm(model)}
@@ -3928,11 +3945,11 @@ function renderProjTab(model) {
     </div>` : `<p class="an-footnote">The lineup started was ESPN's every single week.</p>`;
 
     // 2. settimana per settimana: reale contro proiettato, una riga a giornata
-    const giornate = t.giornate.map(g => ({
-        label: nomeW.get(g.wk)?.corta || `W${g.wk}`, a: g.reale, b: g.proiettato,
-        tip: `${nomeW.get(g.wk)?.lunga || `W${g.wk}`} — ${fmt(g.reale, 1)} real, ${fmt(g.proiettato, 1)} projected`,
-    }));
-    const minG = Math.min(...giornate.flatMap(g => [g.a, g.b]));
+    const giornate = colonne.map(({ wk, corta, playoff }) => {
+        const g = giocate.get(wk);
+        return g ? { label: corta, oro: playoff, a: g.reale, b: g.proiettato } : { label: corta, oro: playoff, vuoto: true };
+    });
+    const minG = Math.min(...t.giornate.flatMap(g => [g.reale, g.proiettato]));
     const suoi = an.giocatori.filter(g => g.teamKey === t.key)
         .sort((a, b) => (b.pts - b.proj) - (a.pts - a.proj));
 
@@ -4039,7 +4056,7 @@ function renderLeagueView(model) {
 
     ${sottoTitolo('distacco', `Cumulative gap from league average`)}
     ${legend}
-    <div class="an-chart" id="an-line-chart">${buildLineChart(series)}<div class="an-chart-tooltip" hidden></div></div>
+    <div class="an-chart" id="an-line-chart">${buildLineChart(series, { stagione: colonneStagione(model.year) })}<div class="an-chart-tooltip" hidden></div></div>
     <p class="an-footnote">Each line is the team's cumulative score minus the league average at the same week: above 0 = above average, below = below. The tooltip shows the real cumulative total.</p>
 
     ${sottoTitolo('per-ruolo', `Points by position (starters)`)}
@@ -4769,7 +4786,10 @@ function rankingBlockPerf(title, rows, variante = 'top') {
 
 /* ---------- Line chart (SVG) ---------- */
 
-const LC = { w: 800, h: 300, l: 44, r: 120, t: 16, b: 30 };
+// Sul telefono la tela e' piu' stretta, come in All-Time Stats: scalate da 800
+// a 360px le scritte venivano da cinque pixel.
+const LC_STRETTO = window.matchMedia?.('(max-width: 640px)').matches;
+const LC = { w: LC_STRETTO ? 460 : 800, h: 300, l: 44, r: LC_STRETTO ? 78 : 120, t: 16, b: 30 };
 
 /**
  * Curva monotona (Fritsch-Carlson) per i punti dati: passa per ogni punto e
@@ -4818,12 +4838,22 @@ function niceTicks(min, max, count = 4) {
 function buildLineChart(series, opts = {}) {
     // `yFmt`: l'asse di una percentuale senza il segno % si legge male ("105")
     const yFmt = opts.yFmt || ((v) => fmt(v));
-    const weeks = [...new Set(series.flatMap(s => s.values.map(v => v.wk)))].sort((a, b) => a - b);
+    // `stagione` (colonneStagione): l'asse e' tutta la stagione, e le giornate
+    // senza dati restano al loro posto, tratteggiate.
+    const nomi = new Map((opts.stagione || []).map(c => [c.wk, c]));
+    const vive = [...new Set(series.flatMap(s => s.values.map(v => v.wk)))].sort((a, b) => a - b);
+    const weeks = [...new Set([...vive, ...nomi.keys()])].sort((a, b) => a - b);
     const scores = series.flatMap(s => s.values.map(v => v.score));
     const ticks = niceTicks(Math.min(...scores), Math.max(...scores));
     const yMin = ticks[0], yMax = ticks[ticks.length - 1];
 
-    const plotW = LC.w - LC.l - LC.r;
+    // Il margine destro serve ai nomi in fondo alle linee: se le linee si
+    // fermano prima della fine, i nomi stanno gia' sulle giornate vuote e il
+    // margine si stringe di altrettanto.
+    const passi = weeks.length - 1, coda = passi - weeks.indexOf(vive[vive.length - 1]);
+    const r = !coda ? LC.r : coda >= passi ? 24
+        : Math.min(LC.r, Math.max(24, (LC.r - coda * (LC.w - LC.l) / passi) / (1 - coda / passi)));
+    const plotW = LC.w - LC.l - r;
     const plotH = LC.h - LC.t - LC.b;
     const x = wk => LC.l + (weeks.length > 1 ? (weeks.indexOf(wk) / (weeks.length - 1)) * plotW : plotW / 2);
     const y = v => LC.t + (1 - (v - yMin) / (yMax - yMin || 1)) * plotH;
@@ -4838,9 +4868,15 @@ function buildLineChart(series, opts = {}) {
     // contare per capire dov'era una giornata. Se lo spazio per etichetta non
     // basta si accorcia la scritta (via la "W"), non si buttano via i tick.
     const passo = weeks.length > 1 ? plotW / (weeks.length - 1) : plotW;
-    const etichetta = (wk) => (passo < 22 ? String(wk) : `W${wk}`);
+    const etichetta = (wk) => (nomi.get(wk)?.playoff ? nomi.get(wk).corta : passo < 30 ? String(wk) : `W${wk}`);
     const xTicks = weeks.filter(Number.isInteger).map(wk =>
-        `<text x="${x(wk)}" y="${LC.h - 8}" class="an-tick" text-anchor="middle">${etichetta(wk)}</text>`).join('');
+        `<text x="${x(wk)}" y="${LC.h - 8}" class="an-tick${nomi.get(wk)?.playoff ? ' an-tick--po' : ''}" text-anchor="middle">${etichetta(wk)}</text>`).join('');
+    const primaPo = (opts.stagione || []).find(c => c.playoff);
+    const xPo = primaPo ? x(primaPo.wk) - passo / 2 : 0;
+    const attesa = (primaPo
+        ? `<rect x="${xPo.toFixed(1)}" y="${LC.t}" width="${(LC.l + plotW + Math.min(passo / 2, r) - xPo).toFixed(1)}" height="${plotH}" rx="6" class="an-banda-po"/>` : '')
+        + weeks.filter(wk => !vive.includes(wk)).map(wk =>
+            `<line x1="${x(wk).toFixed(1)}" x2="${x(wk).toFixed(1)}" y1="${LC.t}" y2="${LC.t + plotH}" class="an-vuota"/>`).join('');
 
     // Etichette di fine linea con anti-collisione verticale semplice
     const ends = series.map(s => {
@@ -4850,6 +4886,10 @@ function buildLineChart(series, opts = {}) {
     const MIN_GAP = 15;
     for (let i = 1; i < ends.length; i++) {
         if (ends[i].labelY - ends[i - 1].labelY < MIN_GAP) ends[i].labelY = ends[i - 1].labelY + MIN_GAP;
+    }
+    // quelle finite sotto il grafico risalgono, o coprirebbero l'asse
+    for (let i = ends.length - 1, fondo = LC.t + plotH; i >= 0; i--, fondo -= MIN_GAP) {
+        if (ends[i].labelY > fondo) ends[i].labelY = fondo;
     }
 
     // Sotto ogni linea una velatura del suo colore che sfuma verso la base
@@ -4863,28 +4903,33 @@ function buildLineChart(series, opts = {}) {
             <stop offset="1" stop-color="${s.color}" stop-opacity="0"/>
         </linearGradient>`).join('');
     const lines = series.map((s, i) => {
-        const pts = s.values.map(v => [x(v.wk), y(v.score)]);
+        // i punti `po` (playoff, fuori dai conti) proseguono a puntini
+        const punto = v => [x(v.wk), y(v.score)];
+        const reg = s.values.filter(v => !v.po), po = s.values.filter(v => v.po);
+        const pts = reg.map(punto);
         const d = curvaMonotona(pts);
+        const dPo = po.length ? curvaMonotona([...pts.slice(-1), ...po.map(punto)]) : '';
         const area = pts.length > 1
             ? `<path d="${d} L${pts[pts.length - 1][0].toFixed(1)},${base.toFixed(1)} L${pts[0][0].toFixed(1)},${base.toFixed(1)} Z" fill="url(#${pref}-${i})" class="an-area"/>`
             : '';
-        return `${area}<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" class="an-line"/>`;
+        return `${area}<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" class="an-line"/>`
+            + (dPo ? `<path d="${dPo}" fill="none" stroke="${s.color}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 6" class="an-line"/>` : '');
     }).join('');
 
     const endDots = ends.map(({ s, lx, ly, labelY }) => `
         ${Math.abs(labelY - ly) > 2 ? `<line x1="${lx + 5}" y1="${ly}" x2="${lx + 12}" y2="${labelY}" class="an-leader"/>` : ''}
         <circle cx="${lx}" cy="${ly}" r="9" fill="${s.color}" opacity="0.18"/>
         <circle cx="${lx}" cy="${ly}" r="4.5" fill="${s.color}" stroke="var(--bg-primary)" stroke-width="2"/>
-        <text x="${lx + 14}" y="${labelY + 3.5}" class="an-endlabel" style="fill:${s.color}">${s.name}</text>`).join('');
+        <text x="${lx + 14}" y="${labelY + 3.5}" class="an-endlabel" style="fill:${s.color}">${LC_STRETTO ? s.name.replace(/ dei .*/, '') : s.name}</text>`).join('');
 
     // Dati per il crosshair, serializzati sull'svg
-    const data = { weeks, series: series.map(s => ({ name: s.name, color: s.color, values: s.values })) };
+    const data = { weeks, vive, plotW, nomi: Object.fromEntries([...nomi].map(([wk, c]) => [wk, c.lunga])), series: series.map(s => ({ name: s.name, color: s.color, values: s.values })) };
     const dataAttr = JSON.stringify(data).replace(/'/g, '&#39;');
 
     return `
     <svg viewBox="0 0 ${LC.w} ${LC.h}" class="an-svg" data-chart="line" data-series='${dataAttr}'>
         <defs>${defs}</defs>
-        ${grid}${xTicks}${lines}${endDots}
+        ${attesa}${grid}${xTicks}${lines}${endDots}
         <line class="an-crosshair" x1="0" y1="${LC.t}" x2="0" y2="${LC.t + plotH}" visibility="hidden"/>
         <rect class="an-hit" x="${LC.l}" y="${LC.t}" width="${plotW}" height="${plotH}" fill="transparent"/>
     </svg>`;
@@ -5173,7 +5218,7 @@ function bindLineChart(container) {
     const crosshair = svg.querySelector('.an-crosshair');
     const hit = svg.querySelector('.an-hit');
     const data = JSON.parse(svg.dataset.series);
-    const plotW = LC.w - LC.l - LC.r;
+    const plotW = data.plotW;
 
     const xFor = wk => LC.l + (data.weeks.length > 1 ? (data.weeks.indexOf(wk) / (data.weeks.length - 1)) * plotW : plotW / 2);
 
@@ -5181,9 +5226,9 @@ function bindLineChart(container) {
         const rect = svg.getBoundingClientRect();
         const scale = LC.w / rect.width;
         const px = (e.clientX - rect.left) * scale;
-        // Snap alla week più vicina
-        let nearest = data.weeks[0], best = Infinity;
-        for (const wk of data.weeks) {
+        // Snap alla week GIOCATA più vicina: sulle vuote non c'è niente da dire
+        let nearest = data.vive[0], best = Infinity;
+        for (const wk of data.vive) {
             const d = Math.abs(xFor(wk) - px);
             if (d < best) { best = d; nearest = wk; }
         }
@@ -5196,7 +5241,7 @@ function bindLineChart(container) {
         tooltip.replaceChildren();
         const title = document.createElement('div');
         title.className = 'an-tt-title';
-        title.textContent = `Week ${nearest}`;
+        title.textContent = data.nomi[nearest] || (Number.isInteger(nearest) ? `Week ${nearest}` : 'Before the playoffs');
         tooltip.appendChild(title);
         const rows = data.series
             .map(s => ({ s, v: s.values.find(v => v.wk === nearest) }))

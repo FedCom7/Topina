@@ -13,19 +13,19 @@
  * scorrono.
  */
 
-import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=588';
-import { computeTeamBadges } from '../data/badges.js?v=561';
+import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
+import { computeTeamBadges } from '../data/badges.js?v=562';
 import { stickerSVG, champStickerSVG, fitStickerTexts } from '../ui/badge-svg.js?v=521';
 import { superBowlLogoSVG, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=847';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=851';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { apHalfFieldSvg, sbLineup } from '../ui/field-allpro.js?v=16';
 import { hydrateFieldPhotos } from '../ui/field-formation.js?v=3';
 import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=599';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=72';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=76';
 import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=538';
 import { teamLoader } from '../ui/loading-page.js?v=6';
-import { niceTicks } from '../ui/charts.js?v=13';
+import { niceTicks } from '../ui/charts.js?v=14';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=5';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=2';
 import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
@@ -34,7 +34,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=888');
+const loadDraftGrades = () => import('./draftgrades.js?v=892');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -797,8 +797,8 @@ async function disegnaStagione(box, s, team, live) {
 
     // media di lega di ogni giornata: il metro della colonna
     const leagueAvg = {};
-    for (let w = 1; w <= cfg.regularSeasonWeeks; w++) {
-        const pts = TEAM_KEY_LIST.flatMap(k => (s.perTeam[k]?.games || []).filter(g => g.week === w).map(g => g.pts));
+    for (let w = 1; w <= cfg.superBowlWeek; w++) {
+        const pts = TEAM_KEY_LIST.flatMap(k => [...(s.perTeam[k]?.games || []), ...(s.perTeam[k]?.playoffGames || [])].filter(g => g.week === w).map(g => g.pts));
         if (pts.length) leagueAvg[w] = pts.reduce((a, b) => a + b, 0) / pts.length;
     }
 
@@ -831,7 +831,7 @@ async function disegnaStagione(box, s, team, live) {
                     <span class="tl-leg"><i class="tl-sw tl-sw--avg"></i>League average</span>
                 </span>
             </div>
-            ${weeklyChart(games, leagueAvg, cfg, team)}
+            ${weeklyChart([...games, ...(t.playoffGames || [])], leagueAvg, cfg, team)}
         </div>
     </div>
     <div class="ts-h2h-head">
@@ -983,7 +983,11 @@ function gameCard(kicker, g, cfg) {
    serie colorata: è il metro, non un avversario. */
 function weeklyChart(games, leagueAvg, cfg, team) {
     const W = 640, H = 230, L = 36, R = 8, T = 14, B = 40;
-    const n = cfg.regularSeasonWeeks;
+    // tutta la stagione, playoff e Super Bowl compresi: le giornate non ancora
+    // giocate restano al loro posto, vuote
+    const n = cfg.superBowlWeek;
+    const asse = (w) => (w > cfg.regularSeasonWeeks
+        ? { cls: 'tc-axis tc-axis--po', lab: w === cfg.superBowlWeek ? 'SB' : 'PO' } : { cls: 'tc-axis', lab: w });
     const band = (W - L - R) / n;
     const bw = Math.min(30, band * 0.62);
     const maxV = Math.max(...games.map(g => g.pts), ...Object.values(leagueAvg), 1);
@@ -1002,20 +1006,22 @@ function weeklyChart(games, leagueAvg, cfg, team) {
         const g = byWeek.get(w);
         const cx = x(w);
         if (!g) {
-            bars.push(`<rect x="${cx - bw / 2}" y="${y(0) - 6}" width="${bw}" height="6" rx="3" class="tc-slot"/>
-                <text x="${cx}" y="${H - B + 16}" text-anchor="middle" class="tc-axis">${w}</text>`);
+            bars.push(`<rect x="${cx - bw / 2}" y="${y(0) - 24}" width="${bw}" height="23" rx="4" class="tc-slot"/>
+                <text x="${cx}" y="${H - B + 16}" text-anchor="middle" class="${asse(w).cls}">${asse(w).lab}</text>`);
             continue;
         }
         const r = resultOf(g);
         const opp = TEAMS[g.opp];
         const h = Math.max(2, y(0) - y(g.pts));
-        const tip = `<b>Week ${w}</b> · vs ${esc(opp?.name)}<br>${fmtScore(g.pts)} – ${fmtScore(g.oppPts)} <span class="tip-${r}">${r}</span>`
+        // nella settimana del Super Bowl si gioca anche la finale per il 3° posto
+        const terzo = w === cfg.superBowlWeek && !byWeek.get(cfg.playoffWeek)?.won;
+        const tip = `<b>${terzo ? '3rd-place game' : weekLabel(w, cfg)}</b> · vs ${esc(opp?.name)}<br>${fmtScore(g.pts)} – ${fmtScore(g.oppPts)} <span class="tip-${r}">${r}</span>`
             + (leagueAvg[w] != null ? `<br><span class="tip-muted">League avg ${fmtScore(leagueAvg[w])}</span>` : '');
         bars.push(`
             <g class="tc-col" data-tip="${esc(tip)}">
                 <rect x="${cx - band / 2}" y="${T}" width="${band}" height="${H - T - B + 30}" class="tc-hit"/>
                 <path d="M${cx - bw / 2} ${y(0)} V${y(0) - h + 4} q0 -4 4 -4 h${bw - 8} q4 0 4 4 V${y(0)} Z" class="tc-bar tc-bar--${r}"/>
-                <text x="${cx}" y="${H - B + 16}" text-anchor="middle" class="tc-axis">${w}</text>
+                <text x="${cx}" y="${H - B + 16}" text-anchor="middle" class="${asse(w).cls}">${asse(w).lab}</text>
                 <text x="${cx}" y="${H - B + 31}" text-anchor="middle" class="tc-res tc-res--${r}">${r}</text>
             </g>`);
     }

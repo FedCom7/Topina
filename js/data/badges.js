@@ -10,7 +10,7 @@
  */
 import { SEASONS } from '../data.js?v=599';
 import { TEAM_KEYS } from './team-config.js?v=538';
-import { TEAM_KEY_LIST } from './league-data.js?v=588';
+import { TEAM_KEY_LIST } from './league-data.js?v=589';
 
 // chiave team → nome display
 const KEY_NAMES = Object.fromEntries(Object.entries(TEAM_KEYS).map(([name, key]) => [key, name]));

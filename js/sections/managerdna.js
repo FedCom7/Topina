@@ -20,10 +20,10 @@
  */
 
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=2';
-import { stripPlot } from '../ui/strip-plot.js?v=6';
-import { dumbbell, scatter, multiLine, inkFor } from '../ui/charts.js?v=13';
+import { stripPlot } from '../ui/strip-plot.js?v=7';
+import { dumbbell, scatter, multiLine, inkFor } from '../ui/charts.js?v=14';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
-import { TEAMS } from './team.js?v=911';
+import { TEAMS } from './team.js?v=915';
 import { TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
 
 const KEYS = ['capi', 'lasers', 'oscurus', 'sommo'];

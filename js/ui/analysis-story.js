@@ -14,7 +14,7 @@
  * scritte da cinque pixel.
  */
 
-import { TEAMS, montaStagione } from '../sections/team.js?v=911';
+import { TEAMS, montaStagione } from '../sections/team.js?v=915';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { getSeasonConfig, displayName } from '../data.js?v=599';
 import { ttAttr } from './tooltip-ricco.js?v=3';
@@ -106,14 +106,15 @@ function conti(model) {
             }
         }
     }
-    // playoff e Super Bowl: solo per la griglia
+    // playoff e Super Bowl: si vedono nei grafici, fuori da ogni totale
     const extra = [];
     for (let w = cfg.regularSeasonWeeks + 1; w <= cfg.superBowlWeek; w++) extra.push(w);
     for (const w of extra) for (const k of KEYS) {
         const tw = model.teamWeeks[k]?.[w];
         if (!tw || !(tw.score > 0)) continue;
         const opp = tw.opp ? model.teamWeeks[tw.opp]?.[w] : null;
-        T[k].giornate[w] = { score: tw.score, opp: tw.opp, oppScore: opp?.score, esito: opp ? (tw.score > opp.score ? 'W' : 'L') : null, battuti: null, po: true };
+        const ott = migliore([...tw.starters, ...tw.bench], w);
+        T[k].giornate[w] = { score: tw.score, opp: tw.opp, oppScore: opp?.score, esito: opp ? (tw.score > opp.score ? 'W' : 'L') : null, battuti: null, ott, persi: Math.max(0, ott - tw.score), po: true };
     }
     // Nella settimana del Super Bowl si gioca anche la finale per il 3° posto:
     // al Super Bowl ci va chi ha vinto il turno prima, l'altra partita no.
@@ -136,31 +137,50 @@ function conti(model) {
         const r = [...KEYS].sort((a, b) => acc[b].w - acc[a].w || acc[b].pf - acc[a].pf);
         bump.push({ wk, rank: Object.fromEntries(r.map((k, i) => [k, i + 1])), rec: Object.fromEntries(KEYS.map(k => [k, { ...acc[k] }])) });
     }
-    return { cfg, reg, extra, T, ordine, bump };
+    // dopo i playoff la classifica e' il piazzamento: prima chi ha vinto la
+    // semifinale, poi Super Bowl (1-2) e finale per il terzo posto (3-4)
+    const bumpPo = [];
+    for (const wk of extra) {
+        const prima = (bumpPo[bumpPo.length - 1] || bump[bump.length - 1])?.rank;
+        if (!prima || !KEYS.every(k => T[k].giornate[wk])) break;
+        const sb = wk === cfg.superBowlWeek;
+        const val = k => { const g = T[k].giornate[wk]; return (sb && !g.sb ? 2 : 0) + (g.esito === 'W' ? 0 : 1); };
+        const r = [...KEYS].sort((a, b) => val(a) - val(b) || prima[a] - prima[b]);
+        bumpPo.push({ wk, po: true, sb, rank: Object.fromEntries(r.map((k, i) => [k, i + 1])) });
+    }
+    // L'asse dei grafici per giornata e' SEMPRE tutta la stagione: quello che
+    // non si e' ancora giocato resta al suo posto, tratteggiato.
+    const cols = Array.from({ length: cfg.superBowlWeek }, (_, i) => {
+        const w = i + 1, po = w > cfg.regularSeasonWeeks, sb = w === cfg.superBowlWeek;
+        return { w, po, sb, lab: sb ? 'SB' : po ? 'PO' : 'W' + w, corta: sb ? 'SB' : po ? 'PO' : String(w) };
+    });
+    return { cfg, reg, extra, cols, T, ordine, bump, bumpPo };
 }
+
+/** Come si chiama una giornata nei riquadri; `g` e' quella della squadra. */
+const nomeGiornata = (col, g) => col.sb ? (g?.sb === false ? '3rd-place game' : 'Super Bowl') : col.po ? 'Playoffs' : 'Week ' + col.w;
+/** Il colore dell'etichetta sull'asse: oro per playoff e Super Bowl. */
+const tinta = (col) => col.po ? 'style="fill:var(--accent-amber);font-weight:700"' : 'class="t-muted"';
 
 /* ============================== 1. season grid ============================== */
 
 function seasonGrid(c) {
-    const cols = [...c.reg, ...c.extra];
+    const cols = c.cols;
     const tpl = `auto repeat(${cols.length}, minmax(38px, 1fr)) auto`;
     let h = `<div class="sg" style="grid-template-columns:${tpl}"><div class="ls-sg-angolo"></div>`;
-    for (const w of cols) {
-        const po = w > c.cfg.regularSeasonWeeks;
-        const lab = w === c.cfg.superBowlWeek ? 'SB' : po ? 'PO' : 'W' + w;
-        h += `<div class="ls-sg-h ${po ? 'ls-sg-h--po' : ''}">${lab}</div>`;
-    }
+    for (const { po, lab } of cols) h += `<div class="ls-sg-h ${po ? 'ls-sg-h--po' : ''}">${lab}</div>`;
     h += '<div></div>';
+    let daGiocare = false;
     for (const k of c.ordine) {
         const t = c.T[k];
         h += `<div class="ls-sg-team"><img src="${logo(k)}" alt=""><div><b>${nome(k)}</b><small>${f1(t.pf / (c.reg.length || 1))} a week</small></div></div>`;
-        for (const w of cols) {
-            const g = t.giornate[w];
-            if (!g) { h += `<div class="ls-sg-c ls-sg-c--empty"></div>`; continue; }
+        for (const x of cols) {
+            const g = t.giornate[x.w];
+            if (!g) { h += `<div class="ls-sg-c ls-sg-c--empty"></div>`; daGiocare = true; continue; }
             const a = g.po ? 55 : 14 + (g.battuti / 3) * 76;
             const ink = a > 60 && ['lasers'].includes(k) ? '#111' : '';
             const vs = g.opp ? `vs ${nome(g.opp)} ${f1(g.oppScore)}` : '';
-            const tip = `<b>${nome(k)} · ${w === c.cfg.superBowlWeek ? (g.sb ? 'Super Bowl' : '3rd-place game') : g.po ? 'Playoffs' : 'Week ' + w}</b><br>${f1(g.score)} ${vs}<br>` +
+            const tip = `<b>${nome(k)} · ${nomeGiornata(x, g)}</b><br>${f1(g.score)} ${vs}<br>` +
                 (g.battuti != null ? `Beat ${g.battuti} of 3 teams this week` : '') +
                 (g.persi ? `<br>${f1(g.persi)} left on the bench` : '');
             h += `<div class="ls-sg-c ${g.po ? 'ls-sg-c--po' : ''}" style="--c:${col(k)};--a:${a}%;${ink ? `--ink:${ink}` : ''}" ${tt(tip)}>${Math.round(g.score)}<i class="${g.esito === 'W' ? 'w' : 'l'}"></i></div>`;
@@ -173,6 +193,7 @@ function seasonGrid(c) {
             <span><span class="ls-sg-ramp">${[14, 39, 65, 90].map(a => `<em style="--a:${a}%"></em>`).join('')}</span> beat 0 → 3 teams</span>
             <span><em style="width:14px;height:3px;border-radius:2px;background:var(--accent-green)"></em> win</span>
             <span><em style="width:14px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1.5px var(--accent-amber)"></em> playoffs</span>
+            ${daGiocare ? '<span><em class="ls-sg-c--empty" style="width:14px;height:12px;border-radius:3px"></em> still to play</span>' : ''}
         </div>
         <p class="ls-how">The brighter the tile, the more teams that score would have beaten that week. The green tick is a win in the real schedule, so a bright tile without it is a loss that should have been a win.</p>
 `;
@@ -180,29 +201,38 @@ function seasonGrid(c) {
 
 /* ============================== 2. bump chart ============================== */
 
+const NOTA_BUMP = 'The dashed rings are still to play; after the playoffs and the Super Bowl the rank is where each team finished.';
+
 function bumpChart(c, W, focus = null) {
-    const n = c.bump.length;
-    if (n < 2) return '';
-    const L = 8, R = W < 600 ? 120 : 190, T0 = 26, H = 250, B = 26;
-    const x = i => L + (i * (W - L - R)) / (n - 1);
+    const tappe = [...c.bump, ...c.bumpPo], n = c.cols.length;
+    if (c.bump.length < 2) return '';
+    const L = 12, R = W < 600 ? 104 : 190, T0 = 26, H = 250, B = 26;
+    const x = w => L + ((w - 1) * (W - L - R)) / (n - 1);
     const y = r => T0 + ((r - 1) * (H - T0 - B)) / 3;
     let s = '';
     for (let r = 1; r <= 4; r++) s += `<text x="${L - 2}" y="${y(r) + 4}" text-anchor="end" font-size="11" class="t-muted"></text>`;
-    c.bump.forEach((b, i) => {
-        if (W >= 600 || i % 3 === 0 || (i === n - 1 && i % 3 >= 2)) s += `<text x="${x(i)}" y="${H}" text-anchor="middle" font-size="11" class="t-muted">W${b.wk}</text>`;
+    c.cols.forEach((col0, i) => {
+        if (W >= 600 || col0.po || i % 3 === 0) s += `<text x="${x(col0.w)}" y="${H}" text-anchor="middle" font-size="${W < 600 ? 9.5 : 11}" ${tinta(col0)}>${col0.lab}</text>`;
     });
+    // quello che resta da giocare: dalla posizione di oggi fino al nome, un
+    // filo di punti e un cerchio tratteggiato per giornata
+    const ultimaW = tappe[tappe.length - 1].wk, resto = c.cols.filter(z => z.w > ultimaW);
+    const attesa = (k, ye, cerchi) => !resto.length ? '' :
+        `<line x1="${x(ultimaW)}" x2="${x(n)}" y1="${ye}" y2="${ye}" stroke="${col(k)}" stroke-width="2" stroke-linecap="round" stroke-dasharray="0.1 6" opacity="${cerchi ? 0.55 : 0.3}"/>` +
+        (cerchi ? resto.map(z => `<circle cx="${x(z.w)}" cy="${ye}" r="${W < 600 ? 4.5 : 9}" class="ls-vuota ls-vuota--piena"/>`).join('') : '');
     // con una squadra a fuoco le altre restano come traccia sottile, e lei si
     // disegna per ultima, sopra a tutte
     const giro = focus ? [...c.ordine.filter(k => k !== focus), focus] : c.ordine;
     for (const k of giro) {
-        const pts = c.bump.map((b, i) => [x(i), y(b.rank[k])]);
+        const pts = tappe.map(b => [x(b.wk), y(b.rank[k])]);
         if (focus && k !== focus) {
             let d0 = `M${pts[0][0]},${pts[0][1]}`;
             for (let i = 1; i < pts.length; i++) {
                 const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], m = (x0 + x1) / 2;
                 d0 += ` C${m},${y0} ${m},${y1} ${x1},${y1}`;
             }
-            const [xe, ye] = pts[pts.length - 1];
+            const ye = pts[pts.length - 1][1], xe = x(n);
+            s += attesa(k, ye, false);
             s += `<path d="${d0}" fill="none" stroke="${col(k)}" stroke-width="2.5" stroke-linecap="round" opacity=".28"/>
                   <image href="${logo(k)}" x="${xe + 16}" y="${ye - 10}" width="20" height="20" opacity=".55"/>
                   <text x="${xe + 44}" y="${ye + 4}" font-size="12" class="t-muted">${W < 600 ? nome(k).split(' ')[0] : nome(k)}</text>`;
@@ -214,14 +244,22 @@ function bumpChart(c, W, focus = null) {
             d += ` C${m},${y0} ${m},${y1} ${x1},${y1}`;
         }
         s += `<path d="${d}" fill="none" stroke="${col(k)}" stroke-width="${W < 600 ? 5 : 8}" stroke-linecap="round" opacity=".92"/>`;
-        c.bump.forEach((b, i) => {
+        tappe.forEach((b, i) => {
+            if (b.po) {
+                const g = c.T[k].giornate[b.wk], v = g.esito === 'W';
+                const com = b.sb ? (g.sb ? (v ? 'Super Bowl champions' : 'Lost the Super Bowl') : `Finished ${v ? '3rd' : '4th'}`) : v ? 'Through to the Super Bowl' : 'Out of the title race';
+                s += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="${W < 600 ? 6 : 10}" fill="${col(k)}" stroke="var(--accent-amber)" stroke-width="2" class="ls-hit"
+                    ${tt(`<b>${nome(k)} · ${nomeGiornata(c.cols[b.wk - 1], g)}</b><br>${com}<br>${f1(g.score)} – ${f1(g.oppScore)} vs ${nome(g.opp)}`)}/>`;
+                return;
+            }
             const r = b.rec[k];
-            s += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="${W < 600 ? 7 : 10}" fill="${col(k)}" stroke="var(--bg-primary)" stroke-width="2.5" class="ls-hit"
+            s += `<circle cx="${pts[i][0]}" cy="${pts[i][1]}" r="${W < 600 ? 6 : 10}" fill="${col(k)}" stroke="var(--bg-primary)" stroke-width="2.5" class="ls-hit"
                 ${tt(`<b>${nome(k)} · Week ${b.wk}</b><br>${b.rank[k]}${['st', 'nd', 'rd', 'th'][b.rank[k] - 1]} · ${r.w}–${i + 1 - r.w} ·${f0(r.pf)} pts`)}/>`;
             if (W >= 600) s += `<text x="${pts[i][0]}" y="${pts[i][1] + 3.5}" text-anchor="middle" font-size="10" font-weight="800" style="fill:${k === 'lasers' ? '#111' : '#fff'};pointer-events:none">${r.w}</text>`;
         });
-        const [xe, ye] = pts[pts.length - 1];
-        const last = c.bump[n - 1].rec[k];
+        const ye = pts[pts.length - 1][1], xe = x(n);
+        s += attesa(k, ye, true);
+        const last = c.bump[c.bump.length - 1].rec[k];
         s += `<image href="${logo(k)}" x="${xe + 16}" y="${ye - 13}" width="26" height="26"/>
               <text x="${xe + 48}" y="${ye - 1}" font-size="13" class="t-strong">${W < 600 ? nome(k).split(' ')[0] : nome(k)}</text>
               <text x="${xe + 48}" y="${ye + 13}" font-size="11" class="t-muted">${last.w}–${c.bump.length - last.w}</text>`;
@@ -374,12 +412,12 @@ function benchStrips(c, W) {
     const stretto = W < 600;
     const row = stretto ? 84 : 58, H = KEYS.length * row + 26;
     const P = { l: stretto ? 4 : 170, r: stretto ? 70 : 110 };
-    const n = c.reg.length, bw = (W - P.l - P.r) / n;
-    const maxP = Math.max(10, ...KEYS.flatMap(k => c.reg.map(w => c.T[k].giornate[w]?.persi || 0)));
+    const n = c.cols.length, bw = (W - P.l - P.r) / n;
+    const maxP = Math.max(10, ...KEYS.flatMap(k => c.cols.map(x => c.T[k].giornate[x.w]?.persi || 0)));
     const ord = [...KEYS].sort((a, b) => c.T[a].persi - c.T[b].persi);
     let s = '';
-    c.reg.forEach((w, j) => {
-        if (n <= 10 || j % 2 === 0) s += `<text x="${P.l + j * bw + bw / 2}" y="${H - 4}" text-anchor="middle" font-size="10.5" class="t-muted">W${w}</text>`;
+    c.cols.forEach((x, j) => {
+        if (!stretto || x.po || j % 2 === 0) s += `<text x="${P.l + j * bw + bw / 2}" y="${H - 4}" text-anchor="middle" font-size="10.5" ${tinta(x)}>${stretto ? x.corta : x.lab}</text>`;
     });
     ord.forEach((k, i) => {
         const t = c.T[k], base = 10 + (i + 1) * row - 14, eff = t.ottimale ? (1 - t.persi / t.ottimale) * 100 : 100;
@@ -388,16 +426,20 @@ function benchStrips(c, W) {
               <text x="${stretto ? 28 : 34}" y="${ly + 3}" font-size="13" class="t-strong">${stretto ? nome(k).split(' ')[0] : nome(k)}${stretto ? `<tspan font-weight="400" dx="8" class="t-muted" style="fill:var(--text-muted)">${f1(eff)}% efficient</tspan>` : ''}</text>
               ${stretto ? '' : `<text x="34" y="${base - 7}" font-size="11" class="t-muted">${f1(eff)}% efficient</text>`}`;
         s += `<line x1="${P.l}" x2="${W - P.r}" y1="${base}" y2="${base}" class="ls-axis-l"/>`;
-        c.reg.forEach((w, j) => {
-            const g = t.giornate[w]; if (!g) return;
+        c.cols.forEach((x, j) => {
+            const g = t.giornate[x.w];
+            if (!g) {
+                s += `<rect x="${P.l + j * bw + bw * 0.18}" y="${base - 16}" width="${bw * 0.64}" height="15" rx="${Math.min(4, bw * 0.3)}" class="ls-vuota"/>`;
+                return;
+            }
             const h = (g.persi / maxP) * (row - 18);
             s += `<rect x="${P.l + j * bw + bw * 0.18}" y="${base - Math.max(2, h)}" width="${bw * 0.64}" height="${Math.max(2, h)}" rx="${Math.min(4, bw * 0.3)}"
-                  fill="${col(k)}" fill-opacity="${g.persi < 5 ? 0.35 : 0.95}" class="ls-hit"
-                  ${tt(`<b>${nome(k)} · Week ${w}</b><br>Started ${f1(g.score)} · best possible ${f1(g.ott)}<br>${f1(g.persi)} left on the bench${g.esito === 'L' && g.ott > g.oppScore ? '<br><b>The best lineup would have won</b>' : ''}`)}/>`;
+                  fill="${col(k)}" fill-opacity="${g.persi < 5 ? 0.35 : 0.95}" ${g.po ? 'stroke="var(--accent-amber)" stroke-width="1.5"' : ''} class="ls-hit"
+                  ${tt(`<b>${nome(k)} · ${nomeGiornata(x, g)}</b><br>Started ${f1(g.score)} · best possible ${f1(g.ott)}<br>${f1(g.persi)} left on the bench${g.esito === 'L' && g.ott > g.oppScore ? '<br><b>The best lineup would have won</b>' : ''}`)}/>`;
             if (g.esito === 'L' && g.ott > g.oppScore) s += `<circle cx="${P.l + j * bw + bw / 2}" cy="${base - Math.max(2, h) - 7}" r="3" fill="var(--accent-red)"/>`;
         });
         s += `<text x="${W - P.r + 14}" y="${base - 8}" font-size="${stretto ? 16 : 18}" font-weight="800" class="t-strong">${f0(t.persi)}</text>
-              <text x="${W - P.r + 14}" y="${base + 6}" font-size="10.5" class="t-muted">pts on bench</text>`;
+              <text x="${W - P.r + 14}" y="${base + 6}" font-size="10.5" class="t-muted">${stretto ? 'on bench' : 'pts on bench'}</text>`;
     });
     return `<svg class="ls-svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${s}</svg>`;
 }
@@ -724,8 +766,10 @@ function risposte(c) {
     let da = c.bump[c.bump.length - 1]?.wk;
     for (let i = c.bump.length - 1; i >= 0 && c.bump[i].rank[p1] === 1; i--) da = c.bump[i].wk;
     const cambi = c.bump.reduce((s, b, i) => s + (i && KEYS.some(k => b.rank[k] !== c.bump[i - 1].rank[k]) ? 1 : 0), 0);
-    R.bump = da === c.bump[0]?.wk ? `${tm(p1)} have been first since week one.` : `${tm(p1)} took first in week ${da} and have not let go.`;
-    R.bumpHow = `Rank after every week, by wins and then points; the number in each dot is the wins so far. The order changed in ${plur(cambi, 'week', 'weeks')}.`;
+    R.bump = da === c.bump[0]?.wk ? `${tm(p1)} have been first since week one.` : `${tm(p1)} took first in week ${da} and ${c.bumpPo.length ? 'ended the regular season there' : 'have not let go'}.`;
+    const campioni = KEYS.find(k => T[k].giornate[c.cfg.superBowlWeek]?.sb && T[k].giornate[c.cfg.superBowlWeek].esito === 'W');
+    if (campioni) R.bump += campioni === p1 ? ' Then they won the Super Bowl.' : ` Then ${tm(campioni)} won the Super Bowl.`;
+    R.bumpHow = `Rank after every week, by wins and then points; the number in each dot is the wins so far. The order changed in ${plur(cambi, 'week', 'weeks')}. ${NOTA_BUMP}`;
     // bilancio
     const bil = [...KEYS].sort((a, b) => (T[b].pf - T[b].pa) - (T[a].pf - T[a].pa));
     const b0 = bil[0], bN = bil[bil.length - 1];
@@ -778,9 +822,9 @@ function giriDraft(model, k) {
 /* ---------- 1. ogni giornata: lo scarto finale ---------- */
 
 function scartiSettimana(c, k, W) {
-    const gs = [...c.reg, ...c.extra].map(w => ({ w, g: c.T[k].giornate[w] })).filter(x => x.g?.oppScore != null);
+    const gs = c.cols.map((x, i) => ({ ...x, i, g: c.T[k].giornate[x.w] })).filter(x => x.g?.oppScore != null);
     if (!gs.length) return null;
-    const n = gs.length, stretto = W < 600;
+    const n = c.cols.length, stretto = W < 600;
     const P = { l: 34, r: 6, t: 24, b: 48 }, H = stretto ? 270 : 310;
     const max = Math.max(...gs.map(x => Math.abs(x.g.score - x.g.oppScore)));
     const lim = Math.max(20, Math.ceil(max / 20) * 20);
@@ -796,19 +840,22 @@ function scartiSettimana(c, k, W) {
     // le etichette dei valori: tutte se c'e' posto, se no solo i due estremi
     const dd = gs.map(x => x.g.score - x.g.oppScore);
     const iMax = dd.indexOf(Math.max(...dd)), iMin = dd.indexOf(Math.min(...dd));
-    gs.forEach(({ w, g }, i) => {
-        const d = g.score - g.oppScore, cx = P.l + step * (i + 0.5), x0 = cx - bw / 2;
+    c.cols.forEach((x, i) => {
+        const cx = P.l + step * (i + 0.5);
+        if (!gs.some(z => z.w === x.w)) s += `<rect x="${cx - bw / 2}" y="${y(0) - 18}" width="${bw}" height="36" rx="${Math.min(5, bw / 3)}" class="ls-vuota"/>`;
+        if (!stretto || i % 2 === 0 || x.po) s += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" ${tinta(x)}>${stretto ? x.corta : x.lab}</text>`;
+    });
+    gs.forEach(({ w, g, i: posto, ...x }, i) => {
+        const d = g.score - g.oppScore, cx = P.l + step * (posto + 0.5), x0 = cx - bw / 2;
         const top = y(Math.max(d, 0)), h = Math.max(2, Math.abs(y(d) - y(0)));
         const vinta = d > 0;
-        const lab = w === c.cfg.superBowlWeek ? 'SB' : g.po ? 'PO' : (stretto ? w : 'W' + w);
         s += `<rect x="${x0}" y="${top}" width="${bw}" height="${h}" rx="${Math.min(5, bw / 3)}"
                 fill="${vinta ? col(k) : 'var(--bg-primary)'}" stroke="${g.po ? 'var(--accent-amber)' : col(k)}" stroke-width="${vinta && !g.po ? 0 : 2}" class="ls-hit"
-                ${tt(`<b>${g.po ? (w === c.cfg.superBowlWeek ? (g.sb ? 'Super Bowl' : '3rd-place game') : 'Playoffs') : 'Week ' + w} · vs ${nome(g.opp)}</b><br>${f1(g.score)} – ${f1(g.oppScore)}<br>${vinta ? 'Won' : 'Lost'} by ${f1(Math.abs(d))}`)}/>`;
+                ${tt(`<b>${nomeGiornata({ w, ...x }, g)} · vs ${nome(g.opp)}</b><br>${f1(g.score)} – ${f1(g.oppScore)}<br>${vinta ? 'Won' : 'Lost'} by ${f1(Math.abs(d))}`)}/>`;
         if (!stretto || i === iMax || i === iMin) {
             s += `<text x="${cx}" y="${vinta ? top - 6 : top + h + 14}" text-anchor="middle" font-size="11" font-weight="700" class="t-strong">${vinta ? '+' : '−'}${f0(Math.abs(d))}</text>`;
         }
         if (g.opp) s += `<image href="${logo(g.opp)}" x="${cx - lg / 2}" y="${H - P.b + 10}" width="${lg}" height="${lg}" opacity=".9"/>`;
-        if (!stretto || i % 2 === 0 || g.po) s += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" class="${g.po ? '' : 't-muted'}" ${g.po ? 'style="fill:var(--accent-amber)"' : ''}>${lab}</text>`;
     });
     const regs = gs.filter(x => !x.g.po).map(x => ({ ...x, d: x.g.score - x.g.oppScore }));
     const vit = regs.filter(x => x.d > 0).sort((a, b) => b.d - a.d)[0];
@@ -823,27 +870,30 @@ function rosaNelTempo(model, c, k) {
     const righe = [];
     let soloPanchina = 0;
     for (const rec of model.players.values()) {
-        const sett = c.reg.filter(w => rec.weeks[w]?.teamKey === k);
+        // i playoff si vedono, ma punti e "started every week" restano di
+        // regular season, come nel resto della pagina
+        const sett = c.cols.map(x => x.w).filter(w => rec.weeks[w]?.teamKey === k && c.T[k].giornate[w]);
         if (!sett.length) continue;
-        const tit = sett.filter(w => rec.weeks[w].started);
-        if (!tit.length) { soloPanchina++; continue; }
+        if (!sett.some(w => rec.weeks[w].started)) { soloPanchina++; continue; }
+        const tit = sett.filter(w => rec.weeks[w].started && w <= c.cfg.regularSeasonWeeks);
         righe.push({ rec, sett: new Set(sett), tit: tit.length, pts: tit.reduce((a, w) => a + rec.weeks[w].pts, 0) });
     }
     righe.sort((a, b) => b.pts - a.pts);
-    let h = `<div class="ls-rt" style="--n:${c.reg.length}"><div class="ls-sg-angolo"></div>`;
-    for (const w of c.reg) h += `<div class="ls-sg-h">${w}</div>`;
+    let h = `<div class="ls-rt" style="--n:${c.cols.length}"><div class="ls-sg-angolo"></div>`;
+    for (const x of c.cols) h += `<div class="ls-sg-h${x.po ? ' ls-sg-h--po' : ''}">${x.corta}</div>`;
     h += '<div class="ls-sg-h ls-rt-tot">pts</div>';
     const VISIBILI = 16;
     righe.forEach((r, i) => {
         const { rec } = r, pos = rec.position;
         const g = giri.get(rec.name);
         h += `<div class="ls-rt-row${i >= VISIBILI ? ' ls-rt-x' : ''}"><div class="ls-rt-n"><b>${esc(rec.name)}</b><small><span style="color:${ROLE_COL[pos] || 'inherit'}">${pos || ''}</span>${g ? `round ${g}` : 'added'}</small></div>`;
-        for (const w of c.reg) {
-            const x = rec.weeks[w];
+        for (const cl of c.cols) {
+            const w = cl.w, x = rec.weeks[w], quando = nomeGiornata(cl, c.T[k].giornate[w]);
+            if (!c.T[k].giornate[w]) { h += '<div class="ls-rt-c ls-rt-c--x"></div>'; continue; }
             if (!r.sett.has(w)) { h += '<div class="ls-rt-c"></div>'; continue; }
-            if (!x.started) { h += `<div class="ls-rt-c ls-rt-c--b" ${tt(`<b>Week ${w} · ${esc(rec.name)}</b><br>On the bench · ${f1(x.pts)} pts`)}><i></i></div>`; continue; }
+            if (!x.started) { h += `<div class="ls-rt-c ls-rt-c--b" ${tt(`<b>${quando} · ${esc(rec.name)}</b><br>On the bench · ${f1(x.pts)} pts`)}><i></i></div>`; continue; }
             const a = Math.round(16 + Math.min(1, Math.max(0, x.pts) / 30) * 74);
-            h += `<div class="ls-rt-c ls-rt-c--s" style="--c:${col(k)};--a:${a}%;${a > 60 && k === 'lasers' ? '--ink:#111' : ''}" ${tt(`<b>Week ${w} · ${esc(rec.name)}</b><br>Started · ${f1(x.pts)} pts${x.opponent ? ' vs ' + esc(x.opponent) : ''}`)}>${Math.round(x.pts)}</div>`;
+            h += `<div class="ls-rt-c ls-rt-c--s${cl.po ? ' ls-sg-c--po' : ''}" style="--c:${col(k)};--a:${a}%;${a > 60 && k === 'lasers' ? '--ink:#111' : ''}" ${tt(`<b>${quando} · ${esc(rec.name)}</b><br>Started · ${f1(x.pts)} pts${x.opponent ? ' vs ' + esc(x.opponent) : ''}`)}>${Math.round(x.pts)}</div>`;
         }
         h += `<div class="ls-rt-v">${f0(r.pts)}</div></div>`;
     });
@@ -858,29 +908,33 @@ function rosaNelTempo(model, c, k) {
 
 function draftOMercato(model, c, k, W) {
     const giri = giriDraft(model, k);
-    const sett = c.reg.map(w => {
+    const tutte = c.cols.map(x => {
+        const w = x.w;
         let dr = 0, me = 0;
-        for (const n of model.teamWeeks[k]?.[w]?.starters || []) {
+        if (c.T[k].giornate[w]) for (const n of model.teamWeeks[k]?.[w]?.starters || []) {
             const p = Math.max(0, model.players.get(n)?.weeks[w]?.pts || 0);
             if (giri.has(n)) dr += p; else me += p;
         }
-        return { w, dr, me };
+        return { ...x, dr, me, vuota: !c.T[k].giornate[w] };
     });
-    const stretto = W < 600, P = { l: 34, r: 6, t: 18, b: 22 }, H = stretto ? 220 : 250, n = sett.length;
-    const max = Math.max(...sett.map(x => x.dr + x.me), 1);
+    const sett = tutte.filter(x => !x.po);   // i totali sono di regular season
+    const stretto = W < 600, P = { l: 34, r: 6, t: 18, b: 22 }, H = stretto ? 220 : 250, n = tutte.length;
+    const max = Math.max(...tutte.map(x => x.dr + x.me), 1);
     const top = Math.ceil(max / 50) * 50;
     const y = v => P.t + (1 - v / top) * (H - P.t - P.b);
     const step = (W - P.l - P.r) / n, bw = Math.min(34, step * 0.64);
     let s = '';
     for (let v = 0; v <= top; v += top / 2) s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" class="${v ? 'ls-grid-l' : 'ls-axis-l'}" ${v ? 'stroke-dasharray="2 4"' : ''}/>
         <text x="${P.l - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" class="t-muted">${v}</text>`;
-    sett.forEach((x, i) => {
+    tutte.forEach((x, i) => {
         const cx = P.l + step * (i + 0.5), x0 = cx - bw / 2;
+        if (!stretto || i % 2 === 0 || x.po) s += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" ${tinta(x)}>${stretto ? x.corta : x.lab}</text>`;
+        if (x.vuota) { s += `<rect x="${x0}" y="${y(0) - 34}" width="${bw}" height="33" rx="3" class="ls-vuota"/>`; return; }
         const hd = y(0) - y(x.dr), hm = y(0) - y(x.me);
-        const tip = tt(`<b>Week ${x.w}</b><br>Drafted ${f1(x.dr)} · Added ${f1(x.me)}<br>${Math.round((x.me / ((x.dr + x.me) || 1)) * 100)}% from players added in season`);
+        const tip = tt(`<b>${nomeGiornata(x, c.T[k].giornate[x.w])}</b><br>Drafted ${f1(x.dr)} · Added ${f1(x.me)}<br>${Math.round((x.me / ((x.dr + x.me) || 1)) * 100)}% from players added in season`);
         if (hd > 0) s += `<rect x="${x0}" y="${y(x.dr)}" width="${bw}" height="${hd}" rx="3" fill="${col(k)}" class="ls-hit" ${tip}/>`;
         if (hm > 2) s += `<rect x="${x0}" y="${y(x.dr + x.me)}" width="${bw}" height="${hm - 2}" rx="3" fill="${col(k)}" fill-opacity=".38" class="ls-hit" ${tip}/>`;
-        if (!stretto || i % 2 === 0) s += `<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="10.5" class="t-muted">${stretto ? x.w : 'W' + x.w}</text>`;
+        if (x.po) s += `<rect x="${x0 - 2}" y="${y(x.dr + x.me) - 2}" width="${bw + 4}" height="${hd + hm + 2}" rx="5" fill="none" stroke="var(--accent-amber)" stroke-width="1.5" pointer-events="none"/>`;
     });
     const tDr = sett.reduce((a, x) => a + x.dr, 0), tMe = sett.reduce((a, x) => a + x.me, 0);
     // il migliore fra gli aggiunti
@@ -932,7 +986,8 @@ function disegnaSquadra(el, model, cc, k) {
     for (let i = cc.bump.length - 1; i >= 0 && cc.bump[i].rank[k] === rank; i--) da = cc.bump[i].wk;
     const prime = cc.bump.filter(b => b.rank[k] === 1).length;
     const aBump = (da === cc.bump[0]?.wk ? `${tm(k)} have been ${ordinale(rank)} all season` : `${tm(k)} have been ${ordinale(rank)} since week ${da}`) +
-        (rank !== 1 && prime ? `, after ${plur(prime, 'week', 'weeks')} on top.` : '.');
+        (rank !== 1 && prime ? `, after ${plur(prime, 'week', 'weeks')} on top.` : '.') +
+        (cc.bumpPo.length && cc.bumpPo[cc.bumpPo.length - 1].sb ? ` Final place: ${ordinale(cc.bumpPo[cc.bumpPo.length - 1].rank[k])}.` : '');
     const q1 = TMu.ord.length ? TMu.ord[0][1] / TMu.tot : 0;
     const q3 = TMu.ord.slice(0, 3).reduce((a, [, v]) => a + v, 0) / (TMu.tot || 1);
     const aTm = TMu.ord.length ? `${esc(TMu.ord[0][0])} has scored ${Math.round(q1 * 100)}% of the starter points; the top three, ${Math.round(q3 * 100)}%.` : '';
@@ -964,12 +1019,12 @@ function disegnaSquadra(el, model, cc, k) {
             <h2 class="ls-hero-t">${hero}</h2>
             <p>${heroSub}</p>
         </header>
-        ${SC ? blocco({ q: 'How did each week go?', a: aSc, body: SC.svg, how: `One bar per game, the final margin: filled for a win, hollow for a loss, under it the opponent. Inside the amber band the game was decided by fewer than ${TIRATA} points. Playoff games have an amber outline.` }) : ''}
-        ${cc.bump.length > 1 ? blocco({ q: 'Where have they stood?', a: aBump, body: bumpChart(cc, W, k), how: 'Rank after every week, by wins and then points. The number in each dot is the wins so far; the faint lines are the other three teams.' }) : ''}
+        ${SC ? blocco({ q: 'How did each week go?', a: aSc, body: SC.svg, how: `One bar per game, the final margin: filled for a win, hollow for a loss, under it the opponent. Inside the amber band the game was decided by fewer than ${TIRATA} points. Playoff games have an amber outline, dashed bars are still to play.` }) : ''}
+        ${cc.bump.length > 1 ? blocco({ q: 'Where have they stood?', a: aBump, body: bumpChart(cc, W, k), how: 'Rank after every week, by wins and then points. The number in each dot is the wins so far; the faint lines are the other three teams. ' + NOTA_BUMP }) : ''}
         ${blocco({ q: chiusa ? `The ${model.year} season` : 'This season', a: aSt, body: '<div class="ls-stagione"><div class="loading-state"><div class="spinner"></div></div></div>' })}
         ${blocco({ q: 'Who is carrying the team?', a: aTm, body: TMu.svg, how: 'Every player who started, sized by the points he scored as a starter for this team. A team built on one tile is one injury away from trouble.' })}
-        ${blocco({ q: 'Who has held a spot?', a: aRt, body: RT.html, how: `A row for every player who started at least once: a filled square is a start, brighter the more he scored; a dot is a week on the bench; empty means he was not on the roster.${RT.soloPanchina ? ` ${Cap(plur(RT.soloPanchina, 'more player', 'more players'))} sat on the bench without ever starting.` : ''}` })}
-        ${DM.conDraft ? blocco({ q: 'Draft or market?', a: aDm, body: DM.svg, how: 'Starter points week by week, split between the players this team drafted and the ones it added during the season, trades included.' }) : ''}
+        ${blocco({ q: 'Who has held a spot?', a: aRt, body: RT.html, how: `A row for every player who started at least once: a filled square is a start, brighter the more he scored; a dot is a week on the bench; empty means he was not on the roster, dashed that the week is still to play. The points are regular season only.${RT.soloPanchina ? ` ${Cap(plur(RT.soloPanchina, 'more player', 'more players'))} sat on the bench without ever starting.` : ''}` })}
+        ${DM.conDraft ? blocco({ q: 'Draft or market?', a: aDm, body: DM.svg, how: 'Starter points week by week, split between the players this team drafted and the ones it added during the season, trades included. Dashed bars are still to play; playoff weeks have an amber outline and are not in the percentage.' }) : ''}
     `;
     const posto = el.querySelector('.ls-stagione');
     if (gia) posto.replaceWith(gia);
@@ -1026,7 +1081,7 @@ function disegna(el, model, cc) {
             ${blocco({ q: 'Where do the points come from?', a: R.mekko, body: mekko(cc, W2), how: 'Column width is the team\'s starter points, the slices are each position\'s share. The small number is the gap from the league\'s share.' })}
             ${blocco({ q: 'Who is hot right now?', a: R.slope, body: slope(cc, W2), how: 'Season average on the left, the last three weeks on the right.' })}
         </div>
-        ${blocco({ q: 'Who is starting the wrong players?', a: R.bench, body: benchStrips(cc, W), how: 'One bar per week: the gap between the lineup that was started and the best one available. A red dot marks a loss the best lineup would have won.' })}
+        ${blocco({ q: 'Who is starting the wrong players?', a: R.bench, body: benchStrips(cc, W), how: 'One bar per week: the gap between the lineup that was started and the best one available. A red dot marks a loss the best lineup would have won. The dashed ones are still to play; playoff weeks have an amber outline and stay out of the total.' })}
         ${draft ? blocco({ q: 'Which picks paid off?', a: `Best pick: <span class="tm" style="--tm:${col(draft.top.k)}">${esc(draft.top.p.name)}</span>, round ${draft.top.g + 1}, ${f0(draft.top.d)} points over the middle pick of his round.`, body: draft.html, how: 'Each pick in its real slot. Green means the player scored more for his team than the middle pick of that round, red means less. Points count only while he was on the team that drafted him.' }) : ''}
     `;
 }

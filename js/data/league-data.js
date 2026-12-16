@@ -61,7 +61,7 @@ function _buildSeason(year, fantasyData, draftData) {
         if (!perTeam[key]) {
             perTeam[key] = {
                 w: 0, l: 0, t: 0, pf: 0, pa: 0, rank: 0,
-                games: [], highGame: null, benchPts: 0,
+                games: [], playoffGames: [], highGame: null, benchPts: 0,
                 bestStreak: { len: 0, endWeek: 0 },
                 sweeps: [], sbAppearance: false, sbWin: false, rsTitle: false,
             };
@@ -108,6 +108,18 @@ function _buildSeason(year, fantasyData, draftData) {
                 (me.bench || []).forEach(p => { t.benchPts += parseFloat(p.fantasy_points) || 0; });
             });
         });
+    }
+
+    // Playoff e finali a parte: li mostra il grafico della stagione, ma non
+    // entrano in nessuno dei conti qui sopra
+    for (let w = config.regularSeasonWeeks + 1; w <= config.superBowlWeek; w++) {
+        for (const m of fantasyData.weeks[String(w)]?.matchups || []) {
+            const s1 = parseFloat(m.team1?.score) || 0, s2 = parseFloat(m.team2?.score) || 0;
+            if (s1 <= 0 && s2 <= 0) continue;
+            const k1 = toKey(m.team1.name), k2 = toKey(m.team2.name);
+            if (k1) initTeam(k1).playoffGames.push({ week: w, opp: k2, pts: s1, oppPts: s2, won: s1 > s2, margin: s1 - s2 });
+            if (k2) initTeam(k2).playoffGames.push({ week: w, opp: k1, pts: s2, oppPts: s1, won: s2 > s1, margin: s2 - s1 });
+        }
     }
 
     // Streak migliore della stagione + sweep

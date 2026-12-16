@@ -103,8 +103,10 @@ export function legend(voci) {
  * solo se serve davvero.
  */
 export function dumbbell(rows, opts = {}) {
-    const righe = (rows || []).filter(r => r && (r.a != null || r.b != null));
-    if (!righe.length) return '';
+    // `vuoto: true` = riga senza dato (giornata da giocare): resta il suo posto
+    const righe = (rows || []).filter(r => r && (r.vuoto || r.a != null || r.b != null));
+    const piene = righe.filter(r => !r.vuoto);
+    if (!piene.length) return '';
 
     const fmt = opts.fmt || ((v) => (Math.round(v * 10) / 10).toFixed(1));
     const inkA = inkFor(opts.a?.color);
@@ -121,8 +123,8 @@ export function dumbbell(rows, opts = {}) {
     // sposta nulla), ma si apre verso il negativo quando serve — un valore
     // sotto lo zero altrimenti finiva fuori dal plot, addosso all'etichetta
     // di riga a sinistra.
-    const minimo = Math.min(0, ...righe.flatMap(r => [num(r.a), num(r.b)]));
-    const massimo = Math.max(...righe.flatMap(r => [num(r.a), num(r.b)]), 1);
+    const minimo = Math.min(0, ...piene.flatMap(r => [num(r.a), num(r.b)]));
+    const massimo = Math.max(...piene.flatMap(r => [num(r.a), num(r.b)]), 1);
     // `min`: il dumbbell codifica POSIZIONI, non lunghezze, quindi partire da un
     // valore diverso da zero non inganna — e a volte serve: con punti fatti e
     // subiti tutti intorno a 2000, un asse da zero schiaccia i quattro segmenti
@@ -139,6 +141,12 @@ export function dumbbell(rows, opts = {}) {
 
     const corpi = righe.map((r, i) => {
         const yc = T + i * rowH + rowH / 2;
+        const cls = r.oro ? 'an-tick an-tick--po' : 'an-tick';
+        if (r.vuoto) {
+            return `
+        <text x="${L - 12}" y="${yc + 4}" class="${cls}" text-anchor="end">${esc(r.label)}</text>
+        <rect x="${L}" y="${yc - 6}" width="${plotW}" height="12" rx="6" class="an-vuota"/>`;
+        }
         const va = num(r.a), vb = num(r.b);
         const avanti = va >= vb ? inkA : inkB;
         const d = va - vb;
@@ -151,7 +159,7 @@ export function dumbbell(rows, opts = {}) {
                   stroke="${avanti}" stroke-width="2.5" stroke-linecap="round" opacity="0.55"/>
             <circle cx="${xx(va).toFixed(1)}" cy="${yc}" r="5" fill="${inkA}" stroke="#000" stroke-width="1.5"/>
             <circle cx="${xx(vb).toFixed(1)}" cy="${yc}" r="5" fill="${inkB}" stroke="#000" stroke-width="1.5"/>
-            <text x="${L - 12}" y="${yc + 4}" class="an-tick" text-anchor="end">${esc(r.label)}</text>
+            <text x="${L - 12}" y="${yc + 4}" class="${cls}" text-anchor="end">${esc(r.label)}</text>
             <text x="${(fine + 10).toFixed(1)}" y="${yc + 4}" class="an-endlabel"
                   fill="${d === 0 ? 'var(--text-muted)' : avanti}">${d === 0 ? '=' : segno + fmt(d)}</text>
             ${r.meta ? `<text x="${W - 8}" y="${yc + 4}" class="an-tick" text-anchor="end">${esc(r.meta)}</text>` : ''}

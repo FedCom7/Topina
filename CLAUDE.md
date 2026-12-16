@@ -1300,6 +1300,17 @@ stessa pelle.
    tutti i ruoli, quindi un QB tardivo sembra un po' meglio di com'e': la nota
    a schermo lo dice.
 
+8-bis. **Ogni grafico con le giornate sull'asse mostra TUTTA la stagione**
+   (chiesto dall'utente, 2026-12-16): le settimane da giocare, i playoff (PO) e
+   il Super Bowl (SB) hanno sempre il loro posto, tratteggiato. Le colonne
+   vengono da un posto solo per file: `colonneStagione` in analysis.js (da
+   passare a `lineChartHTML` come `stagione`) e `c.cols` in analysis-story.js.
+   A playoff giocati quelle colonne portano i dati veri, in oro o a puntini
+   (`po: true`), ma restano FUORI da record, medie, totali e risposte. Nel
+   grafico della classifica dopo i playoff il posto e' il piazzamento finale
+   (`bumpPo`). Vale anche per "Points by week" del riquadro This season, quindi
+   pure nella pagina squadra.
+
 9. **Nei tabelloni che scorrono (`.ls-sg-wrap`) le caselle sfumano prima di
    passare sotto i nomi**: colonna fissa alta quanto la riga e sfumatura che
    entra con lo scorrimento (`--sf`, scritta da analysis-story.js). Le barre di
