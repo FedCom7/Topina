@@ -36694,6 +36694,8 @@ html[data-theme="light"] #stats .st-ruolo-pill:not(.active) { color: color-mix(i
 
 .hl-xr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
 .hl-xr-pts { font-weight: 800; font-variant-numeric: tabular-nums; }
+/* da giocare: la proiezione, tenue e in corsivo; la barra è solo un contorno */
+.hl-xr-p.is-proj .hl-xr-pts { font-style: italic; font-weight: 600; color: color-mix(in srgb, var(--text-primary) 35%, transparent); }
 
 .hl-xr-bar {
     grid-column: 1 / -1;
@@ -36726,6 +36728,14 @@ html[data-theme="light"] #stats .st-ruolo-pill:not(.active) { color: color-mix(i
 .hl-xr-row[data-win="b"] .hl-xr-p--b .hl-xr-bar i { background: var(--cb); box-shadow: 0 0 10px var(--cb); }
 .hl-xr-row[data-win="a"] .hl-xr-p--a .hl-xr-pts { color: var(--ca); }
 .hl-xr-row[data-win="b"] .hl-xr-p--b .hl-xr-pts { color: var(--cb); }
+/* chi deve ancora giocare: barra BIANCA (piu' accesa per chi e' avanti
+   sulla proiezione), mai il colore della squadra, che vuol dire punti veri */
+.hl-xr-row[data-win] .hl-xr-p.is-proj .hl-xr-bar i { background: color-mix(in srgb, var(--text-primary) 35%, transparent); box-shadow: none; }
+.hl-xr-row[data-win="a"] .hl-xr-p--a.is-proj .hl-xr-bar i,
+.hl-xr-row[data-win="b"] .hl-xr-p--b.is-proj .hl-xr-bar i { background: color-mix(in srgb, var(--text-primary) 85%, transparent); box-shadow: 0 0 8px color-mix(in srgb, var(--text-primary) 30%, transparent); }
+/* e il numero: bianco chi è avanti sulla proiezione, grigio scuro chi è dietro */
+.hl-xr-row[data-win="a"] .hl-xr-p--a.is-proj .hl-xr-pts,
+.hl-xr-row[data-win="b"] .hl-xr-p--b.is-proj .hl-xr-pts { color: var(--text-primary); }
 
 /* ═══ 04 · SEASON REPLAY ═══════════════════════════════════════ */
 

@@ -585,23 +585,32 @@ export function xrayData(D) {
             const A = sort(x.sa), B = sort(x.sb);
             const n = Math.max(A.length, B.length);
             const rows = Array.from({ length: n }, (_, i) => ({ slot: (A[i] || B[i]).slot, pa: A[i], pb: B[i] }));
-            return { ...x, rows };
+            return { ...x, rows, live };
         }),
     };
 }
 
 export function xrayRowsHTML(m) {
+    // Chi non è ancora sceso in campo mostra la PROIEZIONE (come nel Live:
+    // fino al kickoff è quella il punteggio), in corsivo e più tenue; da
+    // quando la sua partita comincia, i punti veri.
+    // Solo dal vivo: nell'archivio lo stato della partita non c'è, e tutti
+    // sembrerebbero ancora da giocare.
+    const daGiocare = (p) => m.live && p && !p.started && p.state !== 'in' && p.state !== 'post' && p.proj != null;
+    const val = (p) => (daGiocare(p) ? p.proj : p?.pts) || 0;
     const max = Math.max(10, ...m.rows.flatMap(r => [r.pa?.pts || 0, r.pb?.pts || 0, r.pa?.proj || 0, r.pb?.proj || 0]));
     const side = (p, cls) => p ? `
-        <span class="hl-xr-p ${cls}">
+        <span class="hl-xr-p ${cls}${daGiocare(p) ? ' is-proj' : ''}"${daGiocare(p) ? ' title="Projected: not played yet"' : ''}>
             <span class="hl-xr-name">${esc(lastName(p.name))}</span>
-            <span class="hl-xr-pts">${f1(p.pts)}</span>
-            <span class="hl-xr-bar"><i style="--w:${(p.pts / max) * 100}%"></i>${p.proj != null ? `<u style="--w:${(p.proj / max) * 100}%"></u>` : ''}</span>
+            <span class="hl-xr-pts">${f1(val(p))}</span>
+            <span class="hl-xr-bar"><i style="--w:${(val(p) / max) * 100}%"></i>${p.proj != null && !daGiocare(p) ? `<u style="--w:${(p.proj / max) * 100}%"></u>` : ''}</span>
         </span>` : `<span class="hl-xr-p ${cls}"></span>`;
     let ta = 0, tb = 0;
     const rows = m.rows.map((r, i) => {
         const a = r.pa?.pts || 0, b = r.pb?.pts || 0; ta += a; tb += b;
-        const win = a > b ? 'a' : b > a ? 'b' : '';
+        const prima = (!r.pa || daGiocare(r.pa)) && (!r.pb || daGiocare(r.pb));
+        const va = prima ? val(r.pa) : a, vb = prima ? val(r.pb) : b;
+        const win = va > vb ? 'a' : vb > va ? 'b' : '';
         return `<div class="hl-xr-row" data-win="${win}" style="--d:${i * 45}ms">
             ${side(r.pa, 'hl-xr-p--a')}<span class="hl-xr-slot">${esc(r.slot.replace('RB/WR/TE', 'FLX'))}</span>${side(r.pb, 'hl-xr-p--b')}</div>`;
     }).join('');
