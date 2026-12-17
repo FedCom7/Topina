@@ -1285,9 +1285,19 @@ stessa pelle.
    al Super Bowl c'e' solo chi ha `giornate[w].sb` (ha vinto il turno prima).
 8. **"Draft: Value per Pick"** (`js/ui/draft-value.js`, 2026-12-16): ogni
    scelta contro la linea di quello che quella scelta rende di solito. Contano
-   TUTTI i punti fatti nella rosa di chi l'ha draftato, panchina compresa
-   (deciso con l'utente, dopo aver provato i soli punti da titolare), e la linea
-   si calcola allo stesso modo: cambiando uno va cambiato l'altro. Chi va male e
+   i punti fatti in una rosa della lega, di chiunque sia, titolare o in panchina,
+   piu' le **ultime 4 settimane da svincolato prima che qualcuno lo riprenda**;
+   attese piu' lunghe e quello che fa dopo il taglio definitivo no, ma si vede
+   nel riquadro (deciso con l'utente, 2026-12-17: contando tutti i punti da
+   svincolato la linea si appiattiva, due terzi sono di chi nessuno ha piu'
+   voluto; togliendoli tutti, scelte giuste come Metcalf 2023 risultavano
+   sbagliate). La linea si calcola allo stesso modo: cambiando uno va cambiato
+   l'altro. **Mai medie riportate alle giornate** (chiesto dall'utente): linea e
+   punti degli altri anni sono i punti VERI dopo lo stesso numero di giornate.
+   Le settimane da svincolato vengono da
+   `unrostered_scores_{Y}.json`; kicker, difese e chi non e' mai stato in una
+   rosa da Sleeper (`puntiDaSvincolato` in analysis.js, `sleeper` nel builder: su
+   484 settimane confrontate coi punti della lega 469 identiche). Chi va male e
    finisce in panchina deve restare segnato come negativo, col motivo accanto al
    nome (Benched / Let go / Missing / Never played). "Let down" = primi 5 giri, sotto meta' della linea,
    oppure almeno il 15% sotto e titolare al massimo meta' delle giornate (chi
@@ -1297,8 +1307,14 @@ stessa pelle.
    evidenziato Kyren Williams, che segnava dalla panchina, e non Kenneth Walker). La linea viene da
    `data/model/draft_expected.json` (`scripts/build-draft-expected.py`, solo
    stagioni chiuse): si rilancia **a mano** a fine stagione. E' una sola per
-   tutti i ruoli, quindi un QB tardivo sembra un po' meglio di com'e': la nota
-   a schermo lo dice.
+   tutti i ruoli, quindi un QB di solito sta sopra (37 su 53 nel 2019-2025) e TE
+   e DEF sotto (15 su 40, 10 su 29): la nota a schermo lo dice. E' la
+   **mediana**, non la media, e comune a tutti i ruoli (deciso con l'utente,
+   2026-12-17). Il **selettore per ruolo** toglie gli altri ruoli, da' il nome
+   a tutti quelli dell'anno e mette dietro, in piccolo e in GRIGIO (chiesto
+   dall'utente, non nel colore della squadra), quelli dello stesso ruolo negli
+   altri draft chiusi (`scelte` nello stesso file); filtra anche gli elenchi e il riepilogo sotto. La
+   linea e la frase in cima restano quelle di tutti.
 
 8-bis. **Ogni grafico con le giornate sull'asse mostra TUTTA la stagione**
    (chiesto dall'utente, 2026-12-16): le settimane da giocare, i playoff (PO) e

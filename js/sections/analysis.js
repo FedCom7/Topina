@@ -8,19 +8,19 @@
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
-import { TEAMS } from './team.js?v=915';
+import { TEAMS } from './team.js?v=926';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
 import { dotPlot, dumbbell, donutSeg, waterfall, scatter, legend, inkFor } from '../ui/charts.js?v=14';
 import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1007';
 import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=638';
-import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=677';
+import { getPlayerWeekly, resolveSleeperId, statsSleeperALega } from '../data/player-full.js?v=677';
 import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=3';
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
-import { montaDraftValue } from '../ui/draft-value.js?v=10';
-import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=38';
+import { montaDraftValue } from '../ui/draft-value.js?v=21';
+import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=49';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
@@ -2398,6 +2398,8 @@ function scelteDraft(model) {
                 teamKey: t.key, teamName: t.name, color: CHART_COLORS[t.key] || '#888',
                 schierati: agg?.ptsStarted || 0,
                 panchina: agg ? agg.pts - agg.ptsStarted : 0,
+                altrove: rec ? ptsElsewhere(rec, t.key) : 0,
+                liberi: 0, esclusi: 0,          // li mette puntiDaSvincolato
                 titolare: agg?.gamesStarted || 0,
                 settimane: agg?.games || 0,
                 vuote: agg ? agg.weeks.filter(w => !rec.weeks[w].pts).length : 0,
@@ -2419,7 +2421,41 @@ function recordStagione(model, key) {
     return { v, p };
 }
 
-function montaValoreDraft(el, model) {
+const ATTESA_SVINCOLATO = 4;
+/**
+ * I punti fatti nelle settimane in cui il giocatore non era in nessuna rosa.
+ * Contano (`liberi`) solo le ultime 4 prima che qualcuno lo riprenda: e'
+ * l'attesa tipica di chi torna, e sono le partite che l'hanno fatto riprendere.
+ * Quelle piu' vecchie e quelle dopo il taglio definitivo restano fuori
+ * (`esclusi`, deciso con l'utente, 2026-12-17).
+ * QB/RB/WR/TE da unrostered_scores; kicker, difese e chi non e' mai stato in
+ * una rosa da Sleeper (le stesse due fonti di scripts/build-draft-expected.py,
+ * che fa la linea). Ritorna chi non si e' riusciti a leggere.
+ */
+async function puntiDaSvincolato(model, scelte) {
+    const mancano = [];
+    await Promise.all(scelte.map(async (p) => {
+        const sue = model.players.get(p.name)?.weeks || {};
+        const vuote = [...model.playedWeeks].filter(w => !sue[w]);
+        if (!vuote.length) return;
+        try {
+            let partite;
+            if (['K', 'DEF'].includes(p.position) || !Object.keys(sue).length) {
+                const id = await resolveSleeperId(p.name, p.position, [model.year]);
+                if (!id) throw new Error('Sleeper id');
+                partite = new Map((await getPlayerWeekly(id, model.year, p.position)).map(g => [g.week, g]));
+            } else partite = await getUnrosteredScores(p.name, model.year);
+            const inRosa = [...model.playedWeeks].filter(w => sue[w]);
+            for (const w of vuote) {
+                const pts = Number(partite.get(w)?.pts) || 0;
+                p[inRosa.some(r => r > w && r <= w + ATTESA_SVINCOLATO) ? 'liberi' : 'esclusi'] += pts;
+            }
+        } catch { mancano.push(p.name); }
+    }));
+    return mancano;
+}
+
+async function montaValoreDraft(el, model) {
     const scelte = scelteDraft(model);
     const giornate = model.playedWeeks.size;
     if (!el) return;
@@ -2431,8 +2467,15 @@ function montaValoreDraft(el, model) {
         .map(t => ({ key: t.key, name: t.name, color: CHART_COLORS[t.key] || '#888', ...recordStagione(model, t.key) }))
         .sort((a, b) => b.v - a.v || a.p - b.p)
         .map(t => ({ ...t, record: `${t.v}–${t.p}` }));
-    montaDraftValue(el, { scelte, giornate, squadre }, {
+    const mancano = await puntiDaSvincolato(model, scelte);
+    if (!el.isConnected) return;
+    montaDraftValue(el, { scelte, giornate, squadre, anno: model.year, mancano }, {
         foto: (p) => headshotImg(p, 'dv-foto'),
+        ruoli: ROLE_COLORS,
+        squadraDi: (raw) => {
+            const key = teamKeyFromRaw(raw);
+            return { name: TEAMS[key]?.name || raw, color: CHART_COLORS[key] || '#888' };
+        },
         idrata: hydrateImages,
     }).catch(e => console.error('Draft value error:', e));
 }

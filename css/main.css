@@ -39500,6 +39500,20 @@ a.hv2-lb-row:hover { background: rgba(255, 255, 255, 0.05); }
 .dv-p circle.dv-fondo { fill: var(--bg-primary); opacity: 1; }
 .dv-p.dv-p--forte line { stroke-width: 3.2; opacity: .75; }
 .dv-p.dv-p--forte circle, .dv-p.tt-on circle, .dv-p.tt-on line, .dv-p:hover circle, .dv-p:hover line { opacity: 1; }
+/* ruolo scelto: quelli dell'anno pieni, quelli degli altri draft dietro */
+.dv-svg--ruolo .dv-p circle { opacity: 1; }
+.dv-svg--ruolo .dv-p:not(.dv-p--forte) line { opacity: .5; }
+.dv-svg .dv-presa { fill: transparent; opacity: 1; }
+.dv-ieri { opacity: .6; }
+.dv-grigio { fill: var(--text-muted); }
+.dv-ieri:hover, .dv-ieri.tt-on { opacity: 1; }
+.dv-nome.dv-nome--ieri { fill: var(--text-muted); font-size: 11px; font-weight: 500; }
+.dv-ruoli { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 12px; }
+.dv-conto { font-size: 13px; color: var(--text-secondary); }
+#analysis .dv-ruolo[style] { color: var(--ruolo); border-color: color-mix(in srgb, var(--ruolo) 45%, transparent); }
+#analysis .dv-ruolo[style]:hover { background: color-mix(in srgb, var(--ruolo) 16%, transparent); }
+#analysis .dv-ruolo[style].active { background: var(--ruolo); border-color: var(--ruolo); color: #0b0b0f; box-shadow: none; }
+html[data-theme="light"] #analysis .dv-ruolo[style]:not(.active) { color: color-mix(in srgb, var(--ruolo) 62%, #000); }
 .dv-su { stroke: var(--accent-green); }
 .dv-giu { stroke: var(--accent-red); }
 .dv-filo { stroke: var(--text-muted, #888); stroke-width: 1; opacity: .55; }
@@ -39536,6 +39550,8 @@ a.hv2-lb-row:hover { background: rgba(255, 255, 255, 0.05); }
 .dv-barra u { position: absolute; left: 50%; top: 0; width: 1px; height: 18px; background: var(--text-muted); }
 @media (max-width: 760px) {
     .dv-due { gap: 28px; }
+    .dv-ruoli .an-avg-toggle { gap: 5px; flex-wrap: nowrap; }
+    .dv-ruoli .dv-ruolo { padding-inline: 11px; }
     .dv-lista { grid-template-columns: 1fr; }
     .dv-sq-capo { display: none; }
     .dv-sq-r { grid-template-columns: 1fr; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--border-subtle); }

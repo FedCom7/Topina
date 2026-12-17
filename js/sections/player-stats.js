@@ -42,11 +42,11 @@ import { bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
 import {
     nuoviFiltri, ruoloValido, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa, pallinoRosa,
-} from '../ui/filtri-giocatori.js?v=7';
-import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=965';
-import { roseDellaLega } from './leaders.js?v=206';
-import { finestraStagione } from './player-trends.js?v=64';
-import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=54';
+} from '../ui/filtri-giocatori.js?v=18';
+import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=976';
+import { roseDellaLega } from './leaders.js?v=217';
+import { finestraStagione } from './player-trends.js?v=75';
+import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=65';
 import { partite, lineeTitolari } from '../data/player-trends.js?v=11';
 import { LEAGUE_SCORING, scoreProjectedStats } from '../data/scoring.js?v=594';
 import {
