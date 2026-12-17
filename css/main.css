@@ -38778,6 +38778,8 @@ html[data-theme="light"] #stats .st-ruolo-pill:not(.active) { color: color-mix(i
 
 /* ─── il mosaico respira: drift opposto fra le due metà ─────────── */
 .hv2 .mosaic-card.mc-half.mc-in { translate: 0 calc(var(--drift, 0) * 1px); }
+/* le due sfide del Game Center sono una coppia: restano allineate */
+.hv2 .mosaic-card.mc-half.hv2-gc.mc-in { translate: none; }
 .hv2 .mosaic-card.mc-half { transition-property: opacity, transform, border-color, box-shadow; }
 
 /* ═══ ROTAZIONE condivisa (Stat break, rivalità) ══════════════════ */
@@ -38868,6 +38870,8 @@ html[data-theme="light"] #stats .st-ruolo-pill:not(.active) { color: color-mix(i
     top: 50%;
     height: 175%;
     width: auto;
+    /* la regola globale img{max-width:100%} lo schiacciava sul telefono */
+    max-width: none;
     opacity: 0.26;
     filter: saturate(1.2);
     translate: 0 calc(-50% + (var(--sp, 0.5) - 0.5) * -60px);
