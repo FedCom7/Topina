@@ -15,21 +15,21 @@
 
 import { fetchDraftData, flattenDraft, fetchFantasyData, getSeasonConfig, displayName } from '../data.js?v=599';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=926';
+import { TEAMS } from './team.js?v=927';
 import { decorateTerms } from '../ui/glossary.js?v=4';
 import { getHonorsBundle } from '../data/honors.js?v=726';
 import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=638';
 import { getHistoryIndex, trendBadge, historyLine, peakNote } from '../data/player-history.js?v=597';
-import { initPlayerModal } from '../components/player-modal.js?v=862';
+import { initPlayerModal } from '../components/player-modal.js?v=863';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickSeeded } from '../data/magazine-voices.js?v=519';
 import {
     computeGrades, makeEvaluator, gradeBand, strategyLine,
     outcomeBadge, computeSeasonDelivery,
-} from './draftgrades.js?v=903';
+} from './draftgrades.js?v=905';
 import { getContextScore, getDraftModel, FIXED_WEIGHTS } from '../data/context-score.js?v=687';
 import { evaluateLeague, TSI_WEIGHTS, TSI_LABELS, pickStarters, replacementLevels } from '../data/team-eval.js?v=598';
-import { computeDraftGrade, getAdpDispersion, getDraftGradeCalib, pickWhy } from '../data/draft-grade.js?v=68';
+import { computeDraftGrade, getAdpDispersion, getDraftGradeCalib, pickWhy } from '../data/draft-grade.js?v=69';
 
 const fmt0 = (n) => Math.round(n).toLocaleString('it-IT');
 const fmt1 = (n) => (+n).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -54,6 +54,15 @@ const AGE_NOTES = {
 // ─── Utility ─────────────────────────────────────────────────────
 
 const ordinal = (n) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
+
+/** Cognome per le etichette dei grafici: "Marvin Harrison Jr." → "Harrison".
+ *  Con `.slice(-1)` usciva "Jr." o "III", e tre giocatori diversi avevano la
+ *  stessa etichetta. */
+const surname = (name) => {
+    const parts = String(name || '').trim().split(/\s+/);
+    while (parts.length > 1 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(parts[parts.length - 1])) parts.pop();
+    return parts[parts.length - 1] || '';
+};
 
 // ─── Init ────────────────────────────────────────────────────────
 
@@ -476,6 +485,7 @@ function render(section, ctx) {
                 <h1 class="mc-title">${team.name}</h1>
                 <span class="dg-head-meta">${dg ? `${ordinal(dg.rank)} draft in the league · ` : ''}${fmt0(g.total)} projected pt collected</span>
                 <p class="dgt-hero-strategy">${strategyLine(g.list)}</p>
+                ${seasonPlayed ? `<a class="dr-xlink" href="#draftreview">How this draft played out, with hindsight <span aria-hidden="true">→</span></a>` : ''}
                 ${dg ? `<p class="dg-why">${dg.why}</p>` : ''}
             </div>
             ${dg ? `<div class="dg-grade-stack">
@@ -1127,7 +1137,7 @@ function scarcityCard(ctx) {
         const label = (i, anchor) => {
             const p = players[i]; if (!p) return '';
             const x = L + i * step + (anchor === 'end' ? step - 3 : 0);
-            return `<text class="dgt-sc-name" x="${x.toFixed(1)}" y="${(T + ih + 12).toFixed(1)}" text-anchor="${anchor}">${p.name.split(' ').slice(-1)[0]}</text>`;
+            return `<text class="dgt-sc-name" x="${x.toFixed(1)}" y="${(T + ih + 12).toFixed(1)}" text-anchor="${anchor}">${esc(surname(p.name))}</text>`;
         };
 
         const mine = players.filter(p => p.takenBy === teamKey).length;
@@ -1398,7 +1408,7 @@ function leagueBoardCard(ctx) {
         }).join('');
     }).join('');
 
-    const lastTok = (name) => name.split(' ').slice(-1)[0];
+    const lastTok = surname;
     const stratLabel = (s) => {
         const line1 = `${s.pos} — ${s.verdict === 'right' ? 'right call' : "could've waited"} (${s.edge >= 0 ? '+' : ''}${s.edge} pt)`;
         const dest = findDest(s.waitAlt?.name);
@@ -1614,7 +1624,7 @@ function capitalFlowCard(ctx) {
         : `Every one of your first ${earlyCount} picks (${earlyLabel}) is starting this year.`;
 
     const shortName = (name) => {
-        const last = name.split(' ').slice(-1)[0];
+        const last = surname(name);
         return last.length > 11 ? `${last.slice(0, 10)}…` : last;
     };
 
@@ -2450,7 +2460,7 @@ function buildWeeklyChart(series) {
     const endDots = ends.map(({ s, lx, ly, labelY }) => `
         ${Math.abs(labelY - ly) > 2 ? `<line x1="${lx + 5}" y1="${ly}" x2="${lx + 12}" y2="${labelY}" class="an-leader"/>` : ''}
         <circle cx="${lx}" cy="${ly}" r="${s.lead ? 4.5 : 3.5}" fill="${s.color}" stroke="#000" stroke-width="2"/>
-        <text x="${lx + 14}" y="${labelY + 3.5}" class="an-endlabel${s.lead ? ' an-endlabel--lead' : ''}" fill="${s.lead ? s.color : '#8a8681'}">${s.name.split(' ').pop()}</text>`).join('');
+        <text x="${lx + 14}" y="${labelY + 3.5}" class="an-endlabel${s.lead ? ' an-endlabel--lead' : ''}" fill="${s.lead ? s.color : '#8a8681'}">${esc(surname(s.name))}</text>`).join('');
 
     return `<svg viewBox="0 0 ${WK.w} ${WK.h}" class="an-svg">${grid}${xTicks}${lines}${endDots}</svg>`;
 }

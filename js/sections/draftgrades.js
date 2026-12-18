@@ -35,16 +35,16 @@
 import { fetchDraftData, flattenDraft, displayName, SEASONS } from '../data.js?v=599';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=926';
+import { TEAMS } from './team.js?v=927';
 import { getHonorsBundle } from '../data/honors.js?v=726';
 import { getSeasonProjections, matchProjection } from '../data/projections.js?v=638';
 import { getHistoryIndex, blendValue, riskFlag, trendBadge, historyLine } from '../data/player-history.js?v=597';
-import { initPlayerModal } from '../components/player-modal.js?v=862';
+import { initPlayerModal } from '../components/player-modal.js?v=863';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { predictSeason } from '../data/draft-predictions.js?v=698';
 import { getContextScore, getDraftModel } from '../data/context-score.js?v=687';
 import { evaluateLeague, replacementLevels } from '../data/team-eval.js?v=598';
-import { computeDraftGrade, gradeBand, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=68';
+import { computeDraftGrade, gradeBand, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=69';
 import { decorateTerms } from '../ui/glossary.js?v=4';
 
 let initialized = false;
@@ -69,12 +69,14 @@ export async function initDraftGrades() {
 
     // anni con draft: tutte le stagioni note + l'eventuale draft già fatto
     // per la prossima (appare da solo quando draft_data_{next} esiste)
-    const years = [];
+    // In parallelo: erano otto richieste una dopo l'altra, e la pagina restava
+    // vuota per la somma dei tempi invece che per il più lento.
     const nextYear = String(+SEASONS[SEASONS.length - 1] + 1);
-    for (const y of [...SEASONS, nextYear]) {
-        if (!_draftCache[y]) _draftCache[y] = await fetchDraftData(y).catch(() => null);
-        if (_draftCache[y]?.teams) years.push(y);
-    }
+    const candidates = [...SEASONS, nextYear];
+    await Promise.all(candidates.filter(y => !_draftCache[y]).map(async (y) => {
+        _draftCache[y] = await fetchDraftData(y).catch(() => null);
+    }));
+    const years = candidates.filter(y => _draftCache[y]?.teams);
     if (!years.length) {
         content.innerHTML = `<div class="empty-state"><p class="empty-state-text">No draft available</p></div>`;
         return;
@@ -246,7 +248,11 @@ export function computeGrades(picks, valueOf, meta) {
         const vals = Object.values(teams)
             .map(list => list.filter(p => p.pos === pos).reduce((s, p) => s + p.value, 0))
             .sort((a, b) => a - b);
-        leaguePosMedian[pos] = vals.length ? (vals[1] + vals[2]) / 2 : 0; // mediana su 4
+        // mediana vera, per qualunque numero di squadre: `(vals[1] + vals[2]) / 2`
+        // dava NaN con meno di tre squadre (un draft ancora a metà) e, con
+        // quattro, andava bene solo perché i quattro erano sempre presenti
+        const m = vals.length >> 1;
+        leaguePosMedian[pos] = !vals.length ? 0 : vals.length % 2 ? vals[m] : (vals[m - 1] + vals[m]) / 2;
     });
 
     return Object.entries(teams).map(([key, list]) => {
@@ -411,20 +417,23 @@ function renderGrades(year, grades, meta, pred, model, dg) {
         const t = TEAMS[g.key];
         const d = dg?.byKey?.[g.key];
         return `
-        <div class="dg-sum" style="--team-color:${t.color};--dg-i:${i}">
+        <a class="dg-sum" href="#draftgrades/${year}/${g.key}" style="--team-color:${t.color};--dg-i:${i}">
             <img src="${t.logo}" alt="${t.name}" onerror="this.style.display='none'">
             <span class="dg-sum-name">${t.name}</span>
             ${d ? `<span class="dg-sum-stats">
                 <span class="dg-sum-score">${d.grade}<small>/100</small></span>
                 ${gradeLetterHTML(d.letter)}
             </span>` : ''}
-        </div>`;
+        </a>`;
     }).join('');
 
     const cards = ordered.map((g, i) => teamCard(g, i, year, meta, pred, dg?.byKey?.[g.key])).join('');
 
+    const review = meta.seasonPlayed
+        ? `<a class="dr-xlink" href="#draftreview">See how the ${year} draft really played out — injuries, busts, waiver fixes <span aria-hidden="true">→</span></a>` : '';
     return `
     <div class="dg-summary">${summary}</div>
+    ${review}
     ${leagueScatter(dg)}
     ${powerRanking(grades)}
     ${cards}
@@ -492,6 +501,13 @@ function leagueScatter(dg) {
     pts.forEach(p => { p.ly = p.y; });
     for (let i = 1; i < pts.length; i++) {
         if (pts[i].ly - pts[i - 1].ly < 42) pts[i].ly = pts[i - 1].ly + 42;
+    }
+    // le etichette spinte in basso non devono uscire dal riquadro: se l'ultima
+    // sfora, si risale tutta la pila
+    const maxLy = T + ih + 6;
+    for (let i = pts.length - 1; i >= 0; i--) {
+        const limit = i === pts.length - 1 ? maxLy : pts[i + 1].ly - 42;
+        if (pts[i].ly > limit) pts[i].ly = limit;
     }
 
     const dots = pts.map(p => {

@@ -27,20 +27,20 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1177';
+import { initHome } from './home.js?v=1179';
 import { montaPregame } from '../ui/sb-pregame.js?v=16';
-import { montaJumbotron } from '../ui/sb-jumbotron.js?v=2';
+import { montaJumbotron } from '../ui/sb-jumbotron.js?v=3';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
 import { CURRENT_SEASON } from '../data.js?v=599';
 import { revealOnScroll } from '../utils/motion.js?v=3';
-import { accorpa } from '../data/waiver-moves.js?v=87';
+import { accorpa } from '../data/waiver-moves.js?v=88';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import {
     loadAll, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=34';
+} from './home-cards.js?v=35';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -627,7 +627,7 @@ async function monta(root, status) {
         bracket: find(/^Playoffs \d{4}$/),
         sealed: find(/^The envelopes are sealed$/i),
         superBowl: find(/^It all comes down to one night$/i),
-        allPro: find(/^The ideal lineup/i),
+        allPro: find(/^(The ideal lineup|The All-Pro Team)/i),
         hof: find(/^Hall of Fame/i),
         honors: find(/^(This season's award winners|The award winners)$/i),
     };

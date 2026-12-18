@@ -69,7 +69,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1538">
+    <link rel="stylesheet" href="css/main.css?v=1541">
 </head>
 
 <body>
@@ -212,6 +212,7 @@
             <a href="#draft" class="nav-dp-item nav-dp-header" data-section="draft">Draft Recap</a>
             <div class="nav-dp-sep"></div>
             <a href="#draftgrades" class="nav-dp-item" data-section="draftgrades">Draft Grades</a>
+            <a href="#draftreview" class="nav-dp-item" data-section="draftreview">Draft Review</a>
             <a href="#projections" class="nav-dp-item" data-section="projections">Projections</a>
             <a href="#managerdna" class="nav-dp-item" data-section="managerdna">Manager DNA</a>
         </div>
@@ -400,6 +401,23 @@
                 <div class="loading-state">
                     <div class="spinner"></div>
                     <p>Grading the homework...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== DRAFT REVIEW (il draft col senno di poi) ====== -->
+    <section class="page-section" id="draftreview">
+        <div class="section-inner">
+            <div class="section-header">
+                <h1 class="section-title">Draft Review</h1>
+                <p class="section-subtitle">The draft, judged by the season it produced</p>
+            </div>
+            <div class="pick-row" id="dr-year-selector"></div>
+            <div id="draftreview-content">
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Replaying the season...</p>
                 </div>
             </div>
         </div>
@@ -682,7 +700,7 @@
         // qui solo prima.
         startLoadingArt();
     </script>
-    <script type="module" src="js/app.js?v=1660"></script>
+    <script type="module" src="js/app.js?v=1666"></script>
 
 </body>
 

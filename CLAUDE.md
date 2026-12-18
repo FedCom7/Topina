@@ -272,6 +272,11 @@ rivalità, dinastia…). Il CSS è in fondo a main.css, prefissi `hl-` e `hv2-`.
 4. Le card compaiono entrando a schermo: una foto a pagina intera in headless
    le mostra vuote. Per verificarla si scorre davvero (rotella).
 
+Nella SB week l'All-Pro non è più un campo ma l'annuncio alla NFL
+(`cardAllProField` in home.js, CSS `.apx-*`): testata, First e Second Team in
+figurine sul colore della squadra NFL, striscia della squadra di lega in fondo.
+home-v2 la aggancia per titolo ("The All-Pro Team").
+
 Il banco di prova è `preview-home-lab.html`: la stessa home con le fasi a
 pulsante, la galleria di tutte le card ("All cards") e i **temi speciali**
 (Thanksgiving, Salute to Service, Crucial Catch, Playoffs, Super Bowl:
@@ -1498,11 +1503,42 @@ arrivano i punti dei suoi giocatori, con gli stack QB + bersaglio.
 
 ### Area Draft — quattro sezioni sorelle
 
-Il dropdown "Draft" del nav ha quattro voci, tutte con `NAV_PARENT → 'draft'`:
+Il dropdown "Draft" del nav ha cinque voci, tutte con `NAV_PARENT → 'draft'`:
 `#draft` (Draft Recap, `sections/draft.js`), `#draftgrades` (le pagelle,
 `sections/draftgrades.js` + la pagina squadra `draftgrade-team.js`),
-`#projections` (`sections/projections.js`) e `#managerdna` (Manager DNA,
+`#draftreview` (Draft Review, vedi sotto), `#projections`
+(`sections/projections.js`) e `#managerdna` (Manager DNA,
 `sections/managerdna.js` + la pagina allenatore `managerdna-team.js`).
+
+### Draft Review (#draftreview) — il draft e il mercato col senno di poi
+
+Draft Grades giudica il draft coi dati del giorno; Draft Review lo riguarda a
+stagione CHIUSA, coi punti veri (una stagione in corso mostra solo quante
+giornate mancano). Quattro schede: Overview (`sections/draft-review.js`, conti
+in `data/draft-hindsight.js`: esiti delle scelte, infortuni, reparti, waiver),
+Players, Moves e Teams (`sections/draft-review-more.js`, conti in
+`data/season-moves.js`: risk/return, usage vs production, hexbin proiezione
+contro realtà, beeswarm per ruolo, slopegraph, circle packing; timeline del
+mercato, sankey, alluvial, rete, butterfly effect, waffle; timeline circolari,
+streamgraph e calendario della rosa per squadra). Le tre schede nuove si
+disegnano al primo clic: leggono i tabellini di giornata di Sleeper.
+
+1. **Il voto del giorno non si ricalcola**: compare come lettera accanto a
+   quello che è successo.
+2. **Esito = per partita giocata, al netto della deriva dell'anno**: le
+   proiezioni di una stagione sbagliano tutte nello stesso verso (nel 2019
+   basse su tutto il board), quindi si divide per la mediana reale/atteso di
+   chi ha giocato 6+ partite. Gli infortuni si contano a parte, in partite e
+   punti lordi.
+3. **Il mercato prima del 2026 è RICOSTRUITO dalle rose settimanali**
+   (stint in rosa: chi arriva da un'altra rosa è uno scambio, da nessuna è
+   waiver). `season-moves.js` riusa gli stint di `draft-hindsight.js`, non ne
+   fa una seconda versione.
+4. **Waiver in BLU (`--dr-waiver`), non ambra**: l'arancio di Capi e l'oro di
+   Lasers sono già ambra, e in un grafico colorato per origine si leggevano
+   come waiver. Ruoli = `--pc-*`, la palette di Depth Charts.
+5. Il butterfly effect conta solo l'attacco: per K e DEF il "miglior
+   panchinaro" quasi non esiste e ogni vittoria sembrava girata.
 
 **Projections è il listone in chiaro**: le stesse proiezioni Sleeper/Rotowire
 che alimentano `draft-grade.js`, per ruolo e in ordine di punti, con ADP e chi
@@ -1652,6 +1688,13 @@ Regole da non violare aggiungendo roba a questa pagina:
      un sì/no che il modello non ha i numeri per sostenere.
    Se tocchi questi parametri rifai il test: qui l'intuito ha sbagliato più
    volte, la mia compresa.
+7-bis. **Le frasi "il migliore / il peggiore della lega" leggono il RANK.**
+   Il talento è assoluto (4-bis): sopra una soglia due squadre potevano essere
+   entrambe "the thinnest roster in the league" nello stesso anno. Racconto
+   (`buildNarrative`) e `teamWhy` girano DOPO `rankBy`, e sotto il primo/ultimo
+   posto si dice la quota catturata. Provato anche lo sconto per rischio
+   infortunio (partite saltate l'anno prima): peggiora la previsione delle
+   pick (ρ 0.254 → 0.15-0.21 contro i punti veri), non adottato.
 8. Il verdetto "potevi aspettare sul TE/QB?" (`positionalStrategy`) confronta
    **due piani su due turni**, mai VOR assoluti. Confrontare il giocatore preso
    col miglior altro-ruolo che spariva dava "troppo presto" su ogni singola

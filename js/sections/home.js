@@ -39,9 +39,10 @@ import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, 
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import { getHonorsBundle } from '../data/honors.js?v=726';
 import { electHallOfFame } from '../data/hall-of-fame.js?v=635';
-import { TEAMS } from './team.js?v=926';
-import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=862';
-import { teamsCardsHTML } from './teams.js?v=820';
+import { TEAMS } from './team.js?v=927';
+import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
+import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=863';
+import { teamsCardsHTML } from './teams.js?v=821';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=47';
 import { revealOnScroll, countUpWithin, recountWithin, parallax, spotlight } from '../utils/motion.js?v=3';
@@ -50,7 +51,7 @@ import { fieldMarker, fieldClipDefs, hydrateFieldPhotos, hydrateFieldJerseys } f
 import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=16';
 import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=181';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
-import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=87';
+import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=88';
 import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=559';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
@@ -58,12 +59,12 @@ import { getSeasonProjections } from '../data/projections.js?v=638';
 import { getHistoryIndex } from '../data/player-history.js?v=597';
 import { predictSeason } from '../data/draft-predictions.js?v=698';
 import { evaluateLeague } from '../data/team-eval.js?v=598';
-import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=68';
+import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=69';
 // Il motore di voto (computeGrades/makeEvaluator) vive in draftgrades.js, non
 // in un modulo dati: si importa da lì invece di riscriverlo, per non avere
 // due pipeline di voto che possono scollarsi. Unico caso nel file in cui una
 // sezione ne legge un'altra — vedi loadPostDraftGrades().
-import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=903';
+import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=905';
 
 let initialized = false;
 
@@ -821,26 +822,73 @@ function cardAllPro({ bundle, season }) {
 // pagina squadra non può vivere dentro una sezione.
 
 /**
- * Versione SB week della card ideal lineup: non più tre righe testuali, ma
- * un campo orizzontale intero — lo STESSO campo formazione della pagina
- * squadra NFL (`nfl-team-home.js`, `.nfl-fd2`/`.nfl-fd-*`, disegno condiviso
- * in `js/ui/field-formation.js`), solo sdraiato, con First Team schierato a
- * sinistra e Second Team a destra, specchiate sulla linea delle 50. Solo per
- * SB_WEEK: in OFFSEASON resta cardAllPro (rows), che sta meglio in coda a un
- * mosaico più affollato.
+ * Versione SB week della card All-Pro: l'annuncio come lo pubblicherebbe la
+ * NFL — testata, First Team e Second Team in due file di figurine, ognuna
+ * col colore della sua squadra NFL dietro al giocatore scontornato — ma coi
+ * nostri caratteri e i nostri ori. La striscia in fondo alla figurina è la
+ * squadra di LEGA che l'ha avuto di più in rosa. Solo per SB_WEEK: in
+ * OFFSEASON resta cardAllPro (righe), che sta meglio in coda a un mosaico
+ * più affollato.
  */
+const espnNflLogo = (abbr) => {
+    const a = String(abbr || '').toUpperCase();
+    const k = { WAS: 'wsh', JAC: 'jax', LA: 'lar' }[a] || a.toLowerCase();
+    return a ? `https://a.espncdn.com/i/teamlogos/nfl/500/${k}.png` : '';
+};
+
+function apTile({ slot, player }, year) {
+    if (!player) return `<div class="apx-tile apx-tile--empty"><span class="apx-pos">${slot}</span></div>`;
+    const nfl = getTeamIdentity(player.nfl);
+    const lega = TEAMS[player.teamKey];
+    const parts = String(player.name || '').trim().split(/\s+/);
+    const last = parts.length > 1 ? parts.slice(1).join(' ') : parts[0];
+    const first = parts.length > 1 ? parts[0] : '';
+    const href = playerHref(player.name, player.pos, year);
+    const tag = href ? 'a' : 'div';
+    const logo = espnNflLogo(player.nfl);
+    return `
+    <${tag} class="apx-tile" ${href ? `href="${href}"` : ''}
+        style="--nfl:${nfl?.color || '#1d2a36'};--nfl2:${nfl?.color2 || '#0b0f14'};--lega:${lega?.color || 'transparent'}">
+        <span class="apx-art" aria-hidden="true">
+            ${logo && player.pos !== 'DEF' ? `<img class="apx-logo" src="${logo}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+            <img class="apx-shot" src="images/fallback-player.svg" alt="" loading="lazy"
+                 data-headshot data-player-name="${esc(player.name)}" data-team="${esc(player.nfl || '')}"
+                 data-pos="${esc(player.pos || '')}" data-year="${year || ''}">
+            <span class="apx-pos">${slot}</span>
+        </span>
+        <span class="apx-name">
+            ${first ? `<span class="apx-first">${esc(first)}</span>` : ''}
+            <span class="apx-last" style="--l:${Math.max(...last.split('-').map(w => w.length))}">${esc(last)}</span>
+        </span>
+        <span class="apx-meta">
+            <span>${esc(player.nfl || '')}</span>
+            <b>${fmtPts(player.total)}</b>
+        </span>
+        ${lega ? `<span class="apx-lega" title="On ${esc(lega.name)}'s roster"><span class="apx-lega-l">${esc(lega.name)}</span><span class="apx-lega-s">${esc(teamAbbr(lega.name))}</span></span>` : ''}
+    </${tag}>`;
+}
+
 function cardAllProField({ bundle, season }) {
     if (!bundle?.allPro) return '';
+    const fila = (list, cls, label) => `
+        <section class="apx-team ${cls}">
+            <header class="apx-team-head"><span>${label}</span></header>
+            <div class="apx-grid">${list.map(x => apTile(x, season.year)).join('')}</div>
+        </section>`;
     return card({
-        span: 'wide', cls: 'mc-apfield-card',
-        kicker: `All-Pro Team ${season.year}`,
-        title: 'The ideal lineup, lined up',
-        body: apFieldSvg({
-            left: { lineup: bundle.allPro.first, label: 'FIRST TEAM' },
-            right: { lineup: bundle.allPro.second, label: 'SECOND TEAM' },
-            year: season.year, clipId: 'ap-fd-clip',
-            label: 'All-Pro Team, First and Second Team lined up in a Pro Set',
-        }),
+        span: 'wide', cls: 'mc-apx-card',
+        kicker: `Topina Honors · Season ${season.year}`,
+        title: 'The All-Pro Team',
+        body: `
+        <div class="apx">
+            <div class="apx-mast">
+                <span class="apx-mast-year">${season.year}</span>
+                <span class="apx-mast-t">All-Pro<br>Team</span>
+                <span class="apx-mast-sub">The best at every spot of the lineup, by fantasy points</span>
+            </div>
+            ${fila(bundle.allPro.first, 'apx-team--first', 'First Team')}
+            ${fila(bundle.allPro.second, 'apx-team--second', 'Second Team')}
+        </div>`,
         cta: 'First and Second Team', href: '#allpro',
     });
 }

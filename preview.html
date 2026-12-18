@@ -280,6 +280,10 @@
             <div class="group" id="themes">
                 <label>Theme</label>
             </div>
+            <div class="group" id="sbGroup">
+                <label>Super Bowl</label>
+                <span id="sbmodes"></span>
+            </div>
         </div>
 
         <div class="row">
@@ -330,12 +334,15 @@
         // stessa fase col tema scelto.
         const THEMES = [['Auto', 'auto'], ['None', 'none'], ['Christmas', 'christmas'], ['Thanksgiving', 'thanksgiving'],
             ['Salute to Service', 'salute'], ['Crucial Catch', 'crucial'], ['Playoffs', 'playoffs'], ['Super Bowl', 'superbowl']];
+        // Solo in SB week: la card della finale con il suo pregame, oppure l'hero
+        // trasformato nel maxischermo dello stadio (card Topina "Jumbotron").
+        const SBMODES = [['Final card', 'card'], ['Pregame intro', 'pregame'], ['Stadium screen', 'jumbo']];
         const SIZES = [['Phone', 390], ['Tablet', 768], ['Laptop', 1280], ['Full', 0]];
         const FALLBACK_YEARS = ['2019', '2020', '2021', '2022', '2023', '2024', '2025'];
 
         // mode: 'section' (Screen pills, home compreso) oppure 'example'
         // (deep-link fisso). I due gruppi si escludono a vicenda.
-        const state = { mode: 'section', section: 'home', example: '', phase: 'PRESEASON', year: '', week: '', days: '', width: 0, theme: 'auto' };
+        const state = { mode: 'section', section: 'home', example: '', phase: 'PRESEASON', year: '', week: '', days: '', width: 0, theme: 'auto', sb: 'card' };
         const $ = (id) => document.getElementById(id);
 
         function pills(host, items, onPick, label = (v) => v) {
@@ -354,6 +361,7 @@
         pills($('examples'), EXAMPLES, (v) => { state.mode = 'example'; state.example = v; render(); }, v => v[0]);
         pills($('phases'), PHASES, (v) => { state.phase = v; render(); }, v => v.replace('_', ' '));
         pills($('themes'), THEMES, (v) => { state.theme = v; render(); }, v => v[0]);
+        pills($('sbmodes'), SBMODES, (v) => { state.sb = v; render(); }, v => v[0]);
         pills($('sizes'), SIZES, (v) => { state.width = v; render(); }, v => v[0]);
 
         ['week', 'days'].forEach(k => $(k).oninput = () => { state[k] = $(k).value; render(); });
@@ -370,6 +378,8 @@
                 b.setAttribute('aria-pressed', b.dataset.value === state.phase));
             document.querySelectorAll('#themes button').forEach(b =>
                 b.setAttribute('aria-pressed', b.dataset.value === state.theme));
+            document.querySelectorAll('#sbmodes button').forEach(b =>
+                b.setAttribute('aria-pressed', b.dataset.value === state.sb));
             document.querySelectorAll('#sizes button').forEach(b =>
                 b.setAttribute('aria-pressed', String(b.dataset.value) === String(state.width)));
 
@@ -377,6 +387,7 @@
             // Week serve solo alla regular season, Days solo alla preseason:
             // mostrare campi che non fanno niente confonde e basta.
             $('weekGroup').style.display = state.phase === 'REGULAR_SEASON' ? '' : 'none';
+            $('sbGroup').style.display = state.phase === 'SB_WEEK' ? '' : 'none';
             $('daysGroup').style.display = state.phase === 'PRESEASON' ? '' : 'none';
 
             let url;
@@ -387,8 +398,17 @@
                 if (state.year) q.set('year', state.year);
                 if (state.week && state.phase === 'REGULAR_SEASON') q.set('week', state.week);
                 if (state.days && state.phase === 'PRESEASON') q.set('days', state.days);
-                if (state.theme !== 'auto') {
-                    q.set('theme', state.theme);
+                // Le combinazioni giuste: SB week = tema Super Bowl e struttura
+                // della home di home-v2 (il lab la monta); Playoffs = tema
+                // Playoffs. Con "Auto" l'hub sceglie da sé, gli altri temi si
+                // possono comunque forzare a mano.
+                const auto = { SB_WEEK: 'superbowl', PLAYOFFS: 'playoffs' }[state.phase];
+                const tema = state.theme !== 'auto' ? state.theme : auto;
+                const sbExtra = state.phase === 'SB_WEEK' && state.sb !== 'card';
+                if (tema || sbExtra) {
+                    if (tema) q.set('theme', tema);
+                    if (state.phase === 'SB_WEEK' && state.sb === 'jumbo') q.set('jumbo', '1');
+                    if (state.phase === 'SB_WEEK' && state.sb === 'pregame') q.set('pregame', '1');
                     // la cornice dell'hub è già larga quanto scelto: il lab ci
                     // entra come pagina incorporata, senza la sua barra
                     q.set('embed', '1');

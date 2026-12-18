@@ -5,17 +5,15 @@
  * Sopra il tabellone della finale (punteggio, chi deve ancora giocare,
  * probabilità di vittoria — o FINAL), sotto un pannello che gira come sui
  * maxischermi veri: i titolari delle due squadre fianco a fianco, poi i
- * migliori in campo con la loro riga di statistiche; in fondo la striscia
- * che scorre con la riga di ogni titolare.
+ * migliori in campo con la loro riga di statistiche. Niente striscia che
+ * scorre sotto: lo schermo è pulito.
  *
  * I dati sono quelli che la home ha già (`D.live`, la giornata ESPN): il
  * modulo non scarica niente al montaggio. Finché la finale è in corso si
  * rilegge la giornata ogni minuto (solo a scheda visibile e con la card a
- * schermo), e si riscrivono i numeri: la striscia che scorre si tocca solo
- * se il suo testo è cambiato, o ripartirebbe da capo a ogni giro.
+ * schermo), e si riscrivono i numeri.
  *
- * La griglia dei pixel, il riflesso sul vetro e la cornice sono CSS
- * (`.sbj-*` in main.css). Niente immagini dei giocatori: un maxischermo
+ * Cornice, vetro e sfumature di squadra sono CSS (`.sbj-*` in main.css). Niente immagini dei giocatori: un maxischermo
  * mostra numeri e loghi, e le foto a quella scala sarebbero francobolli.
  */
 import { matchupWinProb } from '../data/win-prob.js?v=1';
@@ -211,11 +209,6 @@ function schermate(M, T, a, b) {
     return out;
 }
 
-function striscia(M, T, a, b) {
-    const pezzo = (p, k) => `<span><img src="${T[k].logo}" alt="">${esc(cognome(p.name, p.pos))} <i>${esc(rigaStats(p))}</i> <b>${p.started ? f1(p.pts) : '–'}</b></span>`;
-    return [...M.A.map(p => pezzo(p, a)), ...M.B.map(p => pezzo(p, b))].join('');
-}
-
 /**
  * Trasforma l'hero nel maxischermo.
  * @param {HTMLElement} hero   la card `.mc-hero`
@@ -232,8 +225,12 @@ export function montaJumbotron(hero, o) {
     let match = o.match;
     const sb = roman(Math.max(1, +o.year - 2018));
     hero.classList.add('sbj-host');
+    // il colore di ogni squadra sfuma dal suo lato dello schermo
+    const colore = (k) => T[k].bright || T[k].color;
     const box = document.createElement('div');
     box.className = 'sbj';
+    box.style.setProperty('--ca', colore(a));
+    box.style.setProperty('--cb', colore(b));
     box.innerHTML = `
         <div class="sbj-frame">
             <div class="sbj-screen">
@@ -244,15 +241,12 @@ export function montaJumbotron(hero, o) {
                 </div>
                 <div class="sbj-score"></div>
                 <div class="sbj-board"></div>
-                <div class="sbj-crawl"><div class="sbj-crawl-in"></div></div>
-                <div class="sbj-pixels" aria-hidden="true"></div>
-                <div class="sbj-glare" aria-hidden="true"></div>
             </div>
         </div>`;
     hero.appendChild(box);
     const $ = (s) => box.querySelector(s);
 
-    let slide = 0, nSlides = 0, crawlTxt = '';
+    let slide = 0, nSlides = 0;
     const disegna = () => {
         const M = modello(match, a, keyOf, o.calib);
         box.dataset.stato = M.stato;
@@ -265,12 +259,6 @@ export function montaJumbotron(hero, o) {
         nSlides = S.length;
         slide %= nSlides;
         $('.sbj-board').innerHTML = S.map((h, i) => h.replace('class="sbj-slide', `class="sbj-slide${i === slide ? ' is-on' : ''}`)).join('');
-        const txt = striscia(M, T, a, b);
-        if (txt !== crawlTxt) {
-            crawlTxt = txt;
-            // due copie in fila: a metà strada la seconda è dove partiva la prima
-            $('.sbj-crawl-in').innerHTML = txt + txt;
-        }
         return M;
     };
     let M = disegna();

@@ -17,12 +17,12 @@ import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-da
 import { computeTeamBadges } from '../data/badges.js?v=562';
 import { stickerSVG, champStickerSVG, fitStickerTexts } from '../ui/badge-svg.js?v=521';
 import { superBowlLogoSVG, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=862';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=863';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { apHalfFieldSvg, sbLineup } from '../ui/field-allpro.js?v=16';
 import { hydrateFieldPhotos } from '../ui/field-formation.js?v=3';
 import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=599';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=87';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=88';
 import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=538';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=14';
@@ -34,7 +34,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=903');
+const loadDraftGrades = () => import('./draftgrades.js?v=905');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {

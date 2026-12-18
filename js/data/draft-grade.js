@@ -628,13 +628,21 @@ function teamWhy(t) {
 
     const goodTalent = c.talent >= 58, badTalent = c.talent <= 38;
     const goodEff = c.efficiency >= 56, badEff = c.efficiency <= 40;
+    // Il talento è ASSOLUTO (quota del raggiungibile): "il più povero della
+    // lega" si può dire solo se lo è davvero, cioè se è ultimo nel rank.
+    // Prima la frase scattava sulla soglia e due squadre potevano essere
+    // entrambe "the thinnest roster in the league" nello stesso anno.
+    const pct = `${Math.round((c.capture ?? c.talent / 100) * 100)}%`;
+    const thin = c.talentRank === c.teams
+        ? 'the thinnest roster in the league'
+        : `a thin roster, ${pct} of what the board allowed`;
 
     if (goodTalent && goodEff) bits.push(`The best of both: top talent collected, and a board played well enough to deserve it`);
     else if (goodTalent && badEff) bits.push(`Plenty of talent on the roster, but very little of it came from outplaying the board`);
     else if (goodTalent) bits.push(`Top-end talent collected, with a draft played straight down the middle`);
-    else if (badTalent && badEff) bits.push(`Wrong on both counts: the thinnest roster in the league, and the board was rarely read right`);
-    else if (badTalent && goodEff) bits.push(`The picks were sharp one by one, but the roster they add up to is the thinnest in the league`);
-    else if (badTalent) bits.push(`Solid process, thin result: the roster this draft produced is the weakest around`);
+    else if (badTalent && badEff) bits.push(`Wrong on both counts: ${thin}, and the board was rarely read right`);
+    else if (badTalent && goodEff) bits.push(`The picks were sharp one by one, but they add up to ${thin}`);
+    else if (badTalent) bits.push(`Solid process, thin result: ${thin}`);
     else if (badEff) bits.push(`A draft that kept leaving value behind, slot after slot`);
     else if (goodEff) bits.push(`A well-played draft that squeezed value out of most slots`);
     else bits.push(`A middling draft: nothing broken, nothing decisive`);
@@ -788,12 +796,16 @@ function buildNarrative(t) {
     if (top.length >= 2) good.push(`${top.length} picks graded A: the decisions held up round after round.`);
     if (gone.length >= 2) good.push(`${gone.length} players taken just before they would have been off the board — the timing was right.`);
     if (cliffs.length) good.push(`Read the value cliffs: ${cliffs.slice(0, 2).map(r => r.player).join(' and ')} came off the board right before ${cliffs.length > 1 ? 'their positions' : 'the position'} dropped.`);
-    if (c.talent >= 60) good.push(`Most talent collected in the league: ${Math.round(c.starterVOR)} points of value above replacement in the best lineup.`);
+    // frasi di lega solo se il rank le sostiene: il talento è una scala
+    // assoluta, e "il migliore della lega" sopra una soglia poteva valere per due
+    if (c.talentRank === 1 && c.talent >= 55) good.push(`Most talent collected in the league: ${Math.round(c.starterVOR)} points of value above replacement in the best lineup.`);
+    else if (c.talent >= 66) good.push(`${Math.round(c.capture * 100)}% of the best lineup these slots could have built was actually drafted.`);
     if (c.starterShare >= 0.8) good.push(`${Math.round(c.starterShare * 100)}% of that value sits in the starting lineup, not on the bench.`);
 
     if (waited.length >= 2) bad.push(`${waited.length} players who would most likely still have been available one round later.`);
     if (missed.length) bad.push(`Value left on the board: ${missed[0].bestAlt.name} was still there when ${missed[0].player} came off at #${missed[0].pick}.`);
-    if (c.talent <= 35) bad.push(`Least talent collected in the league: ${Math.round(c.starterVOR)} points above replacement against a league best of ${Math.round(c.leagueBestVOR)}.`);
+    if (c.talentRank === c.teams && c.talent <= 50) bad.push(`Least talent collected in the league: ${Math.round(c.starterVOR)} points above replacement against a league best of ${Math.round(c.leagueBestVOR)}.`);
+    else if (c.talent <= 45) bad.push(`Only ${Math.round(c.capture * 100)}% of the best lineup these slots could have built was actually drafted.`);
     if (c.efficiency <= 40) bad.push(`Slot after slot the board offered more than what was taken.`);
     if (c.starterShare < 0.65) bad.push(`Only ${Math.round(c.starterShare * 100)}% of the value collected ends up in the starting lineup.`);
 
@@ -968,7 +980,6 @@ export function computeDraftGrade(grades, proj, opts = {}) {
             bestPick: ranked[0] || null,
             worstPick: ranked[ranked.length - 1] || null,
         };
-        t.narrative = buildNarrative(t);
         t.strategy = positionalStrategy(g.key, results, timeline, { adpDisp, oppCache, nextPickOf });
         byKey[g.key] = t;
     }
@@ -981,7 +992,9 @@ export function computeDraftGrade(grades, proj, opts = {}) {
         o.forEach((t, i) => { byKey[t.key].components[`${field}Rank`] = i + 1; });
     };
     rankBy('talent'); rankBy('efficiency');
-    for (const k of ranking) byKey[k].why = teamWhy(byKey[k]);
+    for (const k of ranking) byKey[k].components.teams = ranking.length;
+    // racconto e "why" DOPO i rank: le frasi "il migliore della lega" li leggono
+    for (const k of ranking) { byKey[k].narrative = buildNarrative(byKey[k]); byKey[k].why = teamWhy(byKey[k]); }
 
     // board per posizione (top per VOR) con chi ha preso chi — alimenta la
     // curva di scarsità nella pagina team. Solo l'attacco: K/DEF non hanno tier utili.
