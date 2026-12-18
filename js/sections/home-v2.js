@@ -27,7 +27,11 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1176';
+import { initHome } from './home.js?v=1177';
+import { montaPregame } from '../ui/sb-pregame.js?v=14';
+import { montaJumbotron } from '../ui/sb-jumbotron.js?v=2';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
+import { CURRENT_SEASON } from '../data.js?v=599';
 import { revealOnScroll } from '../utils/motion.js?v=3';
 import { accorpa } from '../data/waiver-moves.js?v=87';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=589';
@@ -689,11 +693,12 @@ async function monta(root, status) {
             dynastyHTML(D),
             keep.champs,
         ],
-        // la settimana del Super Bowl: la finale, poi i premi della stagione
+        // la settimana del Super Bowl: il campo della finale subito sotto
+        // l'hero, poi le sfide in corso e i premi della stagione
         SB_WEEK: () => [
             hero,
-            ...gc(),
             keep.superBowl,
+            ...gc(),
             keep.allPro,
             keep.honors,
             mvpBoard({ kicker: `Season ${D.year}`, title: 'Season leaders', cta: 'Topina Honors' }), keep.numbers,
@@ -741,5 +746,44 @@ async function monta(root, status) {
     hydrateHeadshots(mosaic, D.year);
     revealOnScroll(mosaic, { selector: '.hv2-new', onReveal: (el) => el.classList.add('hl-in') });
     scrollFX(mosaic);
+    // la finale si apre col pregame: inno, flyover, zoom sul campo
+    const sb = keep.superBowl;
+    if (sb?.isConnected && T[sb.dataset.sbA] && T[sb.dataset.sbB]) {
+        montaPregame(sb, {
+            teams: { a: { key: sb.dataset.sbA, ...T[sb.dataset.sbA] }, b: { key: sb.dataset.sbB, ...T[sb.dataset.sbB] } },
+            year: sb.dataset.sbYear || D.year,
+        });
+    }
+    jumbotron(hero, sb, D);
     return { phase, year: D.year };
+}
+
+/**
+ * Il giorno del Super Bowl l'hero diventa il maxischermo dello stadio: da
+ * quando un titolare della finale è sceso in campo fino a quando la giornata
+ * si chiude (allora la fase passa all'offseason e l'hero torna quello di
+ * sempre). `?jumbo=1` lo forza nel banco di prova: lì la finale viene
+ * dall'archivio di Firebase, o — se manca — dalla prima sfida a disposizione.
+ */
+function jumbotron(hero, sb, D) {
+    const forza = new URLSearchParams(location.search).get('jumbo') === '1';
+    const a = sb?.dataset.sbA, b = sb?.dataset.sbB;
+    if (!hero || !T[a] || !T[b]) return;
+    const eFinale = (m) => {
+        const k = [keyOf(m.team1?.name), keyOf(m.team2?.name)];
+        return k.includes(a) && k.includes(b);
+    };
+    let match = D.live?.matchups?.find(eFinale) || null;
+    const iniziata = match && [...(match.team1.starters || []), ...(match.team2.starters || [])].some(p => p.started);
+    if (!iniziata && !forza) return;
+    if (!match) match = D.archiveWeek.find(eFinale) || D.live?.matchups?.[0] || D.archiveWeek[0];
+    if (!match) return;
+    const live = D.live?.matchups?.includes(match);
+    montaJumbotron(hero, {
+        match, a, b, year: sb.dataset.sbYear || D.year, T, keyOf, calib: D.calib,
+        ricarica: live ? async () => {
+            const r = await fetchLeagueWeek(CURRENT_SEASON);
+            return r?.matchups?.find(eFinale) || null;
+        } : null,
+    });
 }

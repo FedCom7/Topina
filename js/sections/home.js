@@ -1381,6 +1381,8 @@ async function cardSuperBowl({ season }) {
     };
     return card({
         span: 'wide', cls: 'mc-sb-card',
+        // le due finaliste per l'intro del pregame (js/ui/sb-pregame.js)
+        data: { 'sb-a': keyOf(t1.name) || '', 'sb-b': keyOf(t2.name) || '', 'sb-year': season.year },
         kicker: `Super Bowl · Season ${season.year}`,
         title: 'It all comes down to one night',
         body: apFieldSvg({

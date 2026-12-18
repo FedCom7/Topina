@@ -277,6 +277,95 @@ pulsante, la galleria di tutte le card ("All cards") e i **temi speciali**
 (Thanksgiving, Salute to Service, Crucial Catch, Playoffs, Super Bowl:
 `js/lab/home-themes.js`, `css/home-themes*.css`), che per ora vivono SOLO lì.
 
+### Super Bowl · Pregame — l'intro della card della finale
+
+Nella settimana del Super Bowl la card "It all comes down to one night" sta
+subito sotto l'hero e si apre con un'intro (`js/ui/sb-pregame.js`, montata da
+`monta()` in home-v2.js): lo stadio dall'alto durante l'inno con la bandiera
+stesa sul campo, il flyover del B-2 con la sua ombra sulle tribune, la
+bandiera che si arrotola, poi la camera scende sul campo e si dissolve sul
+campo della card, dove entrano i titolari.
+
+1. **Stadio e campo sono FOTO**: le aeree del Rose Bowl 2024 di Mark
+   Holtzman, date dall'utente (sono sotto copyright: scelta sua usarle).
+   `scripts/pregame-photos.py` le prepara in `images/pregame/`: il campo
+   senza i loghi Rose Bowl/Prudential/CFP (toppe clonate a 10 yard di
+   distanza, stessa fase di bande e hash) e con le end zone ridotte alla
+   sola luce, più una maschera delle due squadre; lo stadio ruotato di 180°.
+   Le PERSONE sul campo si tolgono con la mediana, pixel per pixel, delle
+   dieci copie del campo spostate di 10 yard (chi sta in un punto non sta
+   negli altri nove); le bande dei numeri si coprono con l'erba vicina e
+   le fasce bianche con una mediana mobile. Per questo i numeri delle yard
+   (e le frecce) li ridipinge il sito (`NUMERI`, nelle righe della foto
+   ritagliata), in yard vere e poi stretti in orizzontale: la card non è in
+   scala, 7,5 unità per yard in lunghezza e di più in larghezza.
+   Il sito rimette il colore delle finaliste, i nomi in Bevan, i loghi
+   delle squadre, lo scudo NFL a metà campo e il logo del Super Bowl della
+   stagione largo 10 yard sulle 25 (`Superbowl-logo/superbowl_{n}_logo.png`;
+   se manca, un disco col numero), prendendo la luce della foto pixel per
+   pixel. Le linee delle foto sono misurate a mano (`FOTO`): se si cambiano
+   le foto si rimisurano. Bandiera e B-2 sono SVG. La bandiera si chiude
+   come dal vero: i volontari delle due laterali camminano verso il centro
+   raccogliendo il telo in due fasci (`fascio`, con le pieghe di tensione
+   verso le mani, `tensione`), che a metà campo diventano una corda di
+   stoffa portata fuori dalla laterale di sotto (`TL.flagCarry`). Niente
+   fumi agli angoli del campo (tolti su richiesta).
+2. **Il campo si costruisce UNA volta, nella geometria della card**
+   (`preparaCampo`, end zone da 125, 560 di altezza), ed è lo stesso
+   nell'intro e sulla card: la card in SB week ha la foto come prato
+   (`vestiCard`, un `<img>` sotto lo SVG + il velo `.sbp-card-dim`, stessa
+   tinta e opacità `DIM` del `.sbp-dusk` dell'intro). Nell'intro il campo
+   parte schiacciato alle proporzioni vere della foto dello stadio (`Q`) e
+   si allarga mentre la camera scende: l'ultimo fotogramma È la card. Se
+   cambia `AP_FD` in field-allpro.js l'atterraggio va ricontrollato.
+2-bis. **Niente che si ridisegna a ogni fotogramma.** Camera, foto, bandiera,
+   B-2 e flash sono livelli a sé (`will-change`, elementi HTML con
+   transform/opacity): in un unico SVG grande quanto il mondo ogni flash e
+   ogni passo del B-2 ridipingevano tutto. Per la stessa ragione la foto
+   della card sta FUORI dallo SVG: i titolari entrano animati lì dentro. Il
+   campo si prepara al montaggio della card, a strisce di 64 righe
+   (`respiro` fra l'una e l'altra), e lo scudo NFL arriva già ritagliato
+   (`images/pregame/nfl.png`, dallo script).
+2-ter. **Tutto il movimento è WAAPI dichiarato in anticipo, niente
+   requestAnimationFrame.** Camera (campionata ogni 40 ms, tremito
+   compreso), discesa sul campo, B-2, bandiera, luce: animazioni di sole
+   transform/opacity, che esegue il compositor. Col ciclo rAF che
+   riscriveva gli stili, WebKit — Safari e il Project Manager, dove
+   l'utente lo guarda — ridipingeva B-2 e bandiera a ogni nuova scala della
+   camera: il B-2 scattava e la discesa non era fluida. Per la stessa
+   ragione il B-2 è disegnato già alla sua misura (non `scale()`), l'ombra
+   è sfumata dentro lo SVG, la bandiera è fatta di livelli HTML (onde che
+   scorrono; due finestre annidate che si chiudono dall'alto e dal basso
+   mentre il contenuto resta fermo) e
+   il sottopancia non ha `backdrop-filter`. Le parti a tempo (sottopancia,
+   titolari, uscita) sono `setTimeout` partiti quando la camera è pronta.
+3. Le finaliste arrivano dalla card (`data-sb-a` = end zone di sinistra,
+   `data-sb-b`). Una volta al giorno (`topina-sb-pregame-v1`), quando la card
+   è visibile per metà e nessun sipario è su; tasto "Pregame" per rivederla,
+   `?pregame=1` la forza (banco: `preview-home-lab.html?phase=SB_WEEK&year=2025&pregame=1`).
+
+### Super Bowl · Jumbotron — l'hero il giorno della finale
+
+Il giorno del Super Bowl l'hero "Topina League" diventa il maxischermo LCD
+dello stadio (`js/ui/sb-jumbotron.js`, montato da `jumbotron()` in
+home-v2.js): punteggio della finale con chi ha giocato / chi è in campo, la
+probabilità di vittoria di `win-prob.js` (FINAL a giornata chiusa), sotto un
+pannello che gira ogni 9 s — i titolari delle due squadre con la loro riga di
+statistiche, i tre migliori in campo, i punti per ruolo — e la striscia che
+scorre con tutti i titolari. Pixel, vetro e cornice sono CSS (`.sbj-*`).
+
+1. **Quando**: fase SB_WEEK, e la sfida ESPN delle due finaliste (le chiavi
+   vengono da `data-sb-a/b` della card della finale) ha almeno un titolare
+   sceso in campo. Resta fino alla chiusura della giornata, quando la fase
+   passa all'offseason.
+2. **Niente rete al montaggio**: usa `D.live`. Finché la finale è in corso
+   rilegge la giornata ogni minuto (scheda visibile, card nel documento); la
+   striscia si riscrive solo se il testo cambia, o ripartirebbe da capo.
+3. Sul telefono le due rose sono due schermate distinte (`STRETTO`):
+   impilate, il tabellone era alto mezzo metro.
+4. Banco: `preview-home-lab.html?phase=SB_WEEK&jumbo=1` — la finale vera
+   dall'archivio di Firebase (il Super Bowl 2025).
+
 ### Night Recap — il replay della notte, e il sipario che lo protegge
 
 Le partite del turno primetime finiscono alle cinque del mattino ora italiana:

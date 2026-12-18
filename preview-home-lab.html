@@ -39,7 +39,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="css/main.css?v=1538">
     <link rel="stylesheet" href="css/home-themes.css?v=12">
@@ -318,7 +318,7 @@
 
     <script type="module">
         import { initHomeLab } from './js/sections/home-cards.js?v=34';
-        import { initHomeV2 } from './js/sections/home-v2.js?v=34';
+        import { initHomeV2 } from './js/sections/home-v2.js?v=49';
         import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=15';
 
         // Due viste: "New home" (la struttura proposta: la home vera
@@ -364,7 +364,18 @@
 
         if (view === 'cards') { scopri(); initHomeLab(); accendi(); }
         else initHomeV2(document.getElementById('lab-root'), status)
-            .then(accendi)
+            .then((ctx) => {
+                // SB week sulla stagione in corso prima dei playoff: la finale
+                // non c'è ancora, quindi niente card né pregame. Si ricarica
+                // sulla stagione prima, che le finaliste le ha.
+                if (phaseQ === 'SB_WEEK' && !q.get('year') && ctx?.year && !document.querySelector('.mc-sb-card')) {
+                    const u = new URL(location.href);
+                    u.searchParams.set('year', ctx.year - 1);
+                    location.replace(u.toString());
+                    return;
+                }
+                return accendi(ctx);
+            })
             .catch(e => { console.error(e); status.textContent = `Error: ${e.message}`; })
             .finally(scopri);
 

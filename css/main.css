@@ -39682,3 +39682,335 @@ html[data-theme="light"] #analysis .dv-ruolo[style]:not(.active) { color: color-
 }
 .ps-td-name .du-own,
 .ps-sos-team .du-own { display: inline-block; margin-left: 6px; vertical-align: middle; }
+
+/* ═══ SUPER BOWL · PREGAME (js/ui/sb-pregame.js) ═══════════════════════
+   L'intro della card della finale: stadio dall'alto con la bandiera,
+   flyover del B-2, zoom sul campo. Sta SOPRA il campo della card (che è
+   sotto da sempre) e alla fine si dissolve su di lui. */
+.sbp-host { position: relative; }
+
+.sbp {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: #0b0d10;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    contain: strict;
+}
+.sbp.is-in { opacity: 1; }
+.sbp.is-out { opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
+.sbp.is-out.is-fast { transition-duration: 0.3s; }
+
+.sbp-cam {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    /* un livello a sé: la camera si muove senza ridisegnare foto e canvas
+       (che restano nitidi: il browser li scala dai loro pixel) */
+    will-change: transform;
+}
+.sbp-cam > * { position: absolute; left: 0; top: 0; }
+.sbp-world { image-rendering: auto; }
+.sbp-fx { overflow: visible; }
+.sbp-fx { pointer-events: none; }
+
+/* lo stadio (foto), il campo (foto ritoccata in un canvas), la bandiera (SVG) sopra */
+.sbp-cam > img { max-width: none; max-height: none; }
+.sbp-field { image-rendering: auto; will-change: transform; }
+
+/* la bandiera: livelli che si muovono solo con transform/opacity (WAAPI) */
+.sbp-turf { transform-origin: 0 0; }
+.sbp-turf > * { position: absolute; }
+.sbp-cloth { overflow: hidden; will-change: transform; }
+.sbp-cloth-in { position: absolute; inset: 0; will-change: transform; }
+.sbp-cloth-in > svg { position: absolute; left: 0; top: 0; display: block; }
+.sbp-wave { position: absolute; left: -700px; top: -400px; right: -700px; bottom: -400px; will-change: transform; }
+/* le onde: le stesse due bande ripetute di prima (vettori 150,44 e -60,190) */
+.sbp-wave1 { background: repeating-linear-gradient(106.3deg, rgba(0,0,0,0.3) 0, rgba(0,0,0,0) 50px, rgba(255,255,255,0.16) 86px, rgba(0,0,0,0) 117px, rgba(0,0,0,0.3) 156.3px); }
+.sbp-wave2 { background: repeating-linear-gradient(197.5deg, rgba(0,0,0,0.14) 0, rgba(255,255,255,0.07) 99.6px, rgba(0,0,0,0.14) 199.2px); }
+.sbp-holders { left: 0; top: 0; will-change: transform; }
+.sbp-cloth2 { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
+.sbp-cloth2-in { position: absolute; inset: 0; will-change: transform; }
+.sbp-cloth2-in > svg { position: absolute; left: 0; top: 0; display: block; }
+/* la stoffa raccolta sui due bordi e le pieghe di tensione: disegni fissi,
+   l'animazione li sposta e li ingrossa (sbp-pregame.js, animaBandiera) */
+.sbp-gather { position: absolute; left: 0; top: 0; width: 1000px; height: 560px; will-change: transform; }
+.sbp-gather > * { position: absolute; top: 0; }
+.sbp-fascio { opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+.sbp-tens { opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+/* i flash dei telefoni in tribuna */
+.sbp-fx { width: 0; height: 0; overflow: visible; pointer-events: none; }
+.sbp-fx i, .sbp-fx > div { position: absolute; display: block; }
+.sbp-flashes { left: 0; top: 0; }
+.sbp-flash { background: #fff; border-radius: 50%; opacity: 0; animation: sbp-flash 2s linear infinite; animation-play-state: paused; }
+.sbp.is-flash .sbp-flash { animation-play-state: running; }
+.sbp:not(.is-flash) .sbp-flashes { display: none; }
+@keyframes sbp-flash {
+    0%, 100% { opacity: 0; }
+    3% { opacity: 1; }
+    9% { opacity: 0; }
+}
+
+/* il B-2 e la sua ombra: livelli a sé, mossi con transform */
+.sbp-b2, .sbp-b2-shadow { left: 0; top: 0; transform-origin: 50% 50%; opacity: 0; will-change: transform, opacity; }
+.sbp-b2 svg, .sbp-b2-shadow svg { display: block; }
+
+/* la card del Super Bowl: il campo è la foto dell'intro, un po' in ombra
+   (stessa tinta di .sbp-dusk, opacità = DIM in sb-pregame.js) */
+.nfl-fd2.sbp-foto :is(.nfl-fd2-band, .nfl-fd2-yl, .nfl-fd2-hash, .nfl-fd2-num, .nfl-fd2-arrow, .mc-duel-ez, .nfl-fd2-los) { display: none; }
+.sbp-card-dim { fill: #16211e; opacity: 0.42; pointer-events: none; }
+.nfl-fd2.sbp-foto { position: relative; }
+.nfl-fd2.sbp-foto .nfl-fd2-turf { fill: transparent; }
+.nfl-fd2.sbp-foto .nfl-fd2-svg { position: relative; }
+.sbp-card-foto { position: absolute; pointer-events: none; max-width: none; }
+/* la bandiera e la foto dello stadio su livelli propri: le onde della
+   bandiera non devono far ridipingere la foto a ogni fotogramma */
+.sbp-world { will-change: transform; }
+
+/* sopra la scena: la luce che cala, vignettatura, sottopancia, salta */
+.sbp-dusk { position: absolute; inset: 0; background: #16211e; opacity: 0; pointer-events: none; will-change: opacity; }
+.sbp-vig {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.42) 100%);
+    will-change: opacity;
+}
+.sbp-l3 {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px 9px;
+    border-left: 3px solid #d4af37;
+    background: rgba(8, 10, 14, 0.82);
+    border-radius: 0 6px 6px 0;
+    color: #fff;
+    pointer-events: none;
+    max-width: calc(100% - 120px);
+}
+.sbp-l3-k {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.sbp-l3-t {
+    font-family: var(--font-display);
+    font-size: clamp(15px, 2vw, 20px);
+    font-weight: 800;
+    letter-spacing: 0.01em;
+}
+.sbp-skip {
+    position: absolute;
+    right: 12px;
+    bottom: 14px;
+    padding: 7px 13px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    background: rgba(8, 10, 14, 0.6);
+    color: #fff;
+    font: 600 12px var(--font-body);
+    letter-spacing: 0.04em;
+    cursor: pointer;
+}
+.sbp-skip:hover { background: rgba(255, 255, 255, 0.16); }
+
+/* il tasto per rivederlo, in alto a destra sul campo */
+.sbp-replay {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    background: rgba(8, 10, 14, 0.55);
+    color: rgba(255, 255, 255, 0.88);
+    font: 600 11px var(--font-body);
+    letter-spacing: 0.06em;
+    cursor: pointer;
+}
+.sbp-replay span { font-size: 9px; }
+.sbp-replay:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+.sbp-replay[hidden] { display: none; }
+
+/* i titolari entrano in campo dopo lo zoom */
+.nfl-fd2.sbp-pop .nfl-fd-slot > * {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sbp-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+}
+@keyframes sbp-pop {
+    from { opacity: 0; transform: scale(0.2); }
+    to { opacity: 1; transform: none; }
+}
+
+/* ═══ SUPER BOWL · JUMBOTRON ═══════════════════════════════════════
+   Il giorno della finale l'hero è il maxischermo LCD dello stadio
+   (js/ui/sb-jumbotron.js): cornice, vetro, griglia dei pixel sopra tutto. */
+.mc-hero.sbj-host { padding: 14px; align-items: stretch; text-align: left; }
+.mc-hero.sbj-host > :not(.sbj) { display: none; }
+.sbj { width: 100%; }
+.sbj-frame {
+    padding: 10px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #2a2d33, #121418 40%, #0b0c0f);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -1px 0 rgba(0,0,0,0.6), 0 18px 40px rgba(0,0,0,0.45);
+}
+.sbj-screen {
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    padding: 14px 18px 0;
+    background:
+        radial-gradient(120% 80% at 50% 0%, rgba(40,70,140,0.22), transparent 60%),
+        #04060b;
+    color: #f4f6ff;
+    font-family: var(--font-display);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,0.9), inset 0 0 40px rgba(0,0,0,0.8);
+    font-variant-numeric: tabular-nums;
+}
+/* i LED: ogni pixel un puntino, con il buio fra uno e l'altro */
+.sbj-pixels {
+    position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background:
+        radial-gradient(circle at 50% 50%, transparent 0 0.75px, rgba(0,0,0,0.5) 1.35px),
+        repeating-linear-gradient(0deg, rgba(0,0,0,0.12) 0 1px, transparent 1px 3px);
+    background-size: 3px 3px, 100% 3px;
+}
+.sbj-glare {
+    position: absolute; inset: 0; pointer-events: none; z-index: 4;
+    background: linear-gradient(115deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0.02) 32%, transparent 33%, transparent 100%);
+}
+.sbj-screen > :not(.sbj-pixels):not(.sbj-glare) { position: relative; z-index: 1; }
+.sbj b, .sbj-num, .sbj-name, .sbj-mid-big { text-shadow: 0 0 10px rgba(180,210,255,0.35); }
+
+.sbj-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: #9fb0d6;
+    padding-bottom: 10px; border-bottom: 1px solid rgba(120,150,220,0.18);
+}
+.sbj-tag { display: inline-flex; align-items: center; gap: 7px; color: #fff; }
+.sbj-tag i { width: 8px; height: 8px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 10px #ff3b3b; animation: sbj-blink 1.2s steps(2, jump-none) infinite; }
+.sbj[data-stato="final"] .sbj-tag i { background: #d4af37; box-shadow: 0 0 10px #d4af37; animation: none; }
+.sbj[data-stato="pre"] .sbj-tag i { background: #4aa3ff; box-shadow: 0 0 10px #4aa3ff; animation: none; }
+@keyframes sbj-blink { 50% { opacity: 0.25; } }
+.sbj-title { color: #d4af37; text-align: center; flex: 1; }
+.sbj-clock { min-width: 44px; text-align: right; }
+
+.sbj-score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 14px 0 12px; }
+.sbj-team { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; min-width: 0; }
+.sbj-team--b { grid-template-columns: auto 1fr auto; direction: rtl; }
+.sbj-team--b > * { direction: ltr; }
+.sbj-team--b .sbj-team-txt { text-align: right; }
+.sbj-logo { width: 64px; height: 64px; object-fit: contain; transform: scale(var(--s, 1)); filter: drop-shadow(0 0 8px rgba(255,255,255,0.15)); }
+.sbj-team-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sbj-name { font-size: 22px; line-height: 1; font-weight: 900; text-transform: uppercase; letter-spacing: 0.02em; color: var(--tc); filter: brightness(1.25); }
+.sbj-sub { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: #8d9abb; }
+.sbj-sub b { color: #ffcf4a; }
+.sbj-pts { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.sbj-num {
+    font-size: 58px; font-weight: 900; line-height: 0.95; letter-spacing: -0.02em;
+    color: #fff; padding: 4px 10px; border-radius: 4px;
+    background: rgba(255,255,255,0.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06);
+}
+.sbj[data-stato="pre"] .sbj-num { color: #b8c3df; }
+.sbj-team.is-lead .sbj-num { color: #ffe27a; text-shadow: 0 0 16px rgba(255,210,80,0.55); }
+.sbj-proj { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; color: #7f8bab; }
+.sbj-proj.is-champ { color: #d4af37; }
+
+.sbj-mid { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 120px; }
+.sbj-mid-big { font-size: 26px; font-weight: 900; letter-spacing: 0.12em; color: #d4af37; }
+.sbj-mid-lab { font-size: 10px; font-weight: 800; letter-spacing: 0.18em; color: #8d9abb; }
+.sbj-wp { width: 120px; height: 8px; border-radius: 4px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.sbj-wp i { display: block; height: 100%; background: #ffe27a; box-shadow: 0 0 10px rgba(255,226,122,0.6); transition: width 1s ease; }
+.sbj-mid-pct { display: flex; justify-content: space-between; width: 120px; font-size: 13px; }
+
+.sbj-board { position: relative; height: 318px; border-top: 1px solid rgba(120,150,220,0.18); }
+.sbj-slide {
+    position: absolute; inset: 0; padding: 12px 0;
+    opacity: 0; transform: translateY(8px); transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+}
+.sbj-slide.is-on { opacity: 1; transform: none; pointer-events: auto; }
+.sbj-slide h4, .sbj-slide-tit {
+    margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #9fb0d6;
+}
+.sbj-slide--roster { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.sbj-col h4 { color: var(--tc); filter: brightness(1.3); }
+.sbj-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.sbj-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; height: 29px; padding: 0 8px; border-radius: 3px; background: rgba(255,255,255,0.03); }
+.sbj-row.is-in { background: rgba(255,207,74,0.1); box-shadow: inset 2px 0 0 #ffcf4a; }
+.sbj-row.is-pre { opacity: 0.6; }
+.sbj-pos { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; color: var(--tc); filter: brightness(1.3); }
+.sbj-pn { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.sbj-pn small { font-size: 10px; font-weight: 600; color: #8d9abb; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.04em; }
+.sbj-pp { font-size: 14px; font-weight: 900; }
+.sbj-pp em { font-style: normal; color: #7f8bab; }
+
+.sbj-slide--leaders ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sbj-slide--leaders li { display: grid; grid-template-columns: 34px 54px 1fr auto; align-items: center; gap: 14px; height: 80px; padding: 0 16px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 22%, transparent), rgba(255,255,255,0.02)); }
+.sbj-rank { font-size: 30px; font-weight: 900; color: #d4af37; }
+.sbj-slide--leaders img { width: 50px; height: 50px; object-fit: contain; }
+.sbj-ln { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sbj-ln b { font-size: 22px; font-weight: 900; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbj-ln small { font-size: 12px; font-weight: 700; color: #a9b5d4; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sbj-lp { font-size: 38px; font-weight: 900; color: #ffe27a; display: flex; align-items: baseline; gap: 4px; }
+.sbj-lp small { font-size: 11px; color: #8d9abb; letter-spacing: 0.14em; }
+
+.sbj-split { display: grid; gap: 12px; padding-top: 4px; }
+.sbj-sp { display: grid; grid-template-columns: 56px 1fr 56px 40px; align-items: center; gap: 12px; font-size: 16px; }
+.sbj-sp b:first-child { text-align: right; }
+.sbj-sp em { font-style: normal; font-size: 11px; font-weight: 900; letter-spacing: 0.14em; color: #9fb0d6; }
+.sbj-sp-bar { display: flex; height: 14px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,0.06); gap: 2px; }
+.sbj-sp-bar i { display: block; height: 100%; filter: brightness(1.2); transition: width 1s ease; }
+
+.sbj-crawl { margin: 0 -18px; height: 32px; overflow: hidden; display: flex; align-items: center; background: linear-gradient(180deg, #0c1a3a, #071027); border-top: 1px solid rgba(120,150,220,0.25); }
+.sbj-crawl-in { display: flex; gap: 34px; white-space: nowrap; padding-left: 34px; animation: sbj-crawl 70s linear infinite; font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.sbj-crawl-in span { display: inline-flex; align-items: center; gap: 7px; }
+.sbj-crawl-in img { width: 18px; height: 18px; object-fit: contain; }
+.sbj-crawl-in i { font-style: normal; color: #9fb0d6; font-weight: 600; }
+.sbj-crawl-in b { color: #ffe27a; }
+@keyframes sbj-crawl { to { transform: translateX(-50%); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .sbj-crawl-in { animation: none; }
+    .sbj-tag i { animation: none; }
+}
+@media (max-width: 760px) {
+    .mc-hero.sbj-host { padding: 8px; }
+    .sbj-frame { padding: 6px; border-radius: 10px; }
+    .sbj-screen { padding: 10px 10px 0; }
+    .sbj-top { font-size: 9px; letter-spacing: 0.1em; }
+    .sbj-score { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .sbj-mid { grid-column: 1 / -1; grid-row: 2; }
+    .sbj-team, .sbj-team--b { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 6px; direction: ltr; }
+    .sbj-team--b .sbj-team-txt { text-align: center; }
+    .sbj-team-txt { align-items: center; }
+    .sbj-logo { width: 44px; height: 44px; }
+    .sbj-name { font-size: 15px; max-width: 100%; }
+    .sbj-num { font-size: 40px; }
+    .sbj-board { height: 330px; }
+    .sbj-slide--roster { grid-template-columns: 1fr; }
+    .sbj-crawl { margin: 0 -10px; }
+    .sbj-slide--leaders li { grid-template-columns: 24px 36px 1fr auto; gap: 10px; padding: 0 10px; height: 74px; }
+    .sbj-slide--leaders img { width: 34px; height: 34px; }
+    .sbj-ln b { font-size: 16px; }
+    .sbj-lp { font-size: 28px; }
+    .sbj-sp { grid-template-columns: 44px 1fr 44px 32px; gap: 8px; font-size: 13px; }
+}
