@@ -125,123 +125,36 @@ function stellaPath(cx, cy, R) {
  *
  * Coordinate: quelle della card (1000×560), schiacciate in verticale da
  * FLAG_K sul campo vero. Il tessuto va da (X0, Y0) per FW×FH.
- *   - le onde: due bande sfumate ripetute, più grandi del tessuto, che
- *     scorrono (translate) dentro di lui;
- *   - la chiusura, com'è dal vero: i volontari delle due laterali camminano
- *     l'uno verso l'altro raccogliendo il telo. Il tessuto sta in due
- *     finestre annidate (`.sbp-cloth` taglia sopra, `.sbp-cloth2` sotto):
- *     ciascuna si sposta e il contenuto torna indietro della stessa misura,
- *     così i bordi si mangiano la bandiera senza schiacciarla. Su ogni bordo
- *     il FASCIO di stoffa raccolta (SVG fisso: pieghe, sagoma irregolare
- *     tirata dove ci sono le mani) che ingrossa con scaleY, e sotto il
- *     fascio le pieghe di tensione che dal telo vanno verso ogni volontario.
- *     A metà campo i due fasci diventano uno, che esce dalla laterale.
+ *   - le onde: due bande sfumate ripetute che scorrono sul tessuto, in un
+ *     giro che si chiude su sé stesso (si spostano di un periodo esatto);
+ *   - la chiusura, com'è dal vero: i volontari della laterale di sopra
+ *     camminano attraverso il campo raccogliendo il telo, ma sono tanti e
+ *     non vanno al passo: il bordo che avanza ONDEGGIA. Il telo è diviso in
+ *     STRISCE verticali, una per gruppo di volontari; ogni striscia è una
+ *     finestra che scende mentre il suo contenuto risale della stessa misura
+ *     (il bordo si mangia la bandiera senza schiacciarla), ognuna col suo
+ *     passo (`bordo`: avanzamento comune + un'onda lenta lungo il campo +
+ *     poco disordine per gruppo). Sul bordo di ogni striscia il suo pezzo di
+ *     stoffa raccolta, che ingrossa e si inclina un poco, e i suoi
+ *     volontari. Sul fondo la bandiera arrotolata esce dalla laterale.
  */
 const FL = { X0: 128, Y0: 26, FW: 744, FH: 508 };
 // la bandiera (disegnata alta 508 su 560) copre il campo vero quasi da laterale a laterale
 const FLAG_K = (REAL.y1 - REAL.y0 - 16) / 508;
+const STRISCE = 22;
+const SW = FL.FW / STRISCE;
+// i volontari: uno ogni 15 unità lungo i bordi
+const MANI = Array.from({ length: Math.ceil((FL.FW - 6) / 15) }, (_, j) => 6 + j * 15);
+// le onde: vettori (150,44) e (-60,190) nelle coordinate del tessuto
+const ONDE = [
+    { cls: 'sbp-wave1', v: [150, 44], ms: 1765 },
+    { cls: 'sbp-wave2', v: [-60, 190], ms: 3800 },
+];
+const ONDA_M = { l: 200, t: 300 };            // margini delle onde attorno al tessuto
 
-/*
- * Il fascio di stoffa raccolta su un bordo: alto 24 (da -12 a 12), largo
- * quanto il telo più le mani. La sagoma è tirata in fuori dove ci sono i
- * volontari (ogni 15) e cede fra l'uno e l'altro; dentro, pieghe ondulate
- * nei colori della bandiera (il blu del cantone solo nel fascio di sopra,
- * a sinistra), e un'ombreggiatura che lo fa tondo. Si disegna una volta:
- * l'animazione lo sposta e lo ingrossa soltanto.
- */
-function fascio(lato) {
-    const { X0, FW } = FL;
-    const rnd = mulberry(lato === 'top' ? 77 : 91);
-    const L = -6, R = FW + 6;
-    const bordo = (seg) => {
-        let d = '';
-        for (let x = 6; x <= FW; x += 15) {
-            const pull = (6.5 + rnd() * 2.5) * seg, sag = (3 + rnd() * 1.5) * seg;
-            d += ` Q${(x - 7.5).toFixed(1)},${sag.toFixed(2)} ${x.toFixed(1)},${pull.toFixed(2)}`;
-        }
-        return d;
-    };
-    const top = `M${L},-4${bordo(-1)} L${R},-4`;
-    // il bordo di sotto rifatto da destra a sinistra
-    let back = '';
-    for (let x = Math.floor((FW - 6) / 15) * 15 + 6; x >= 6; x -= 15) {
-        const pull = 6.5 + rnd() * 2.5, sag = 3 + rnd() * 1.5;
-        back += ` Q${(x + 7.5).toFixed(1)},${sag.toFixed(2)} ${x.toFixed(1)},${pull.toFixed(2)}`;
-    }
-    const sagoma = `${top} L${R},4${back} L${L},4 Z`;
-    // le pieghe: linee ondulate lungo il fascio
-    const colori = ['#7d0f2a', '#f3efe6', '#b31942', '#d9d2c4', '#8f1532', '#f6f4ef', '#a0163a'];
-    let pieghe = '';
-    for (let j = 0; j < 9; j++) {
-        const y0 = -6 + j * 1.5;
-        let d = `M${L},${y0.toFixed(2)}`;
-        for (let x = L; x < R; x += 22) {
-            const a = (rnd() - 0.5) * 2.6;
-            d += ` q11,${a.toFixed(2)} 22,0`;
-        }
-        pieghe += `<path d="${d}" fill="none" stroke="${colori[(j + (lato === 'top' ? 0 : 3)) % colori.length]}" stroke-width="${(1.2 + rnd() * 1.4).toFixed(2)}" stroke-linecap="round"/>`;
-    }
-    const id = `sbp-fsc-${lato}`;
-    const blu = lato === 'top'
-        ? `<rect x="${L}" y="-12" width="${(FW * 0.4 + 6).toFixed(1)}" height="24" fill="#0a3161" opacity="0.92"/>
-           <path d="M${L},-2 ${Array.from({ length: 24 }, (_, i) => `M${(L + 4 + i * 12.4).toFixed(1)},${((rnd() - 0.5) * 6).toFixed(1)} h1.4`).join(' ')}" stroke="#f6f4ef" stroke-width="1.3" opacity="0.7"/>`
-        : '';
-    return `
-    <svg class="sbp-fascio sbp-fascio--${lato}" width="${FW + 12}" height="24" viewBox="${L} -12 ${FW + 12} 24" overflow="visible" style="left:${X0 - 6}px">
-        <defs>
-            <clipPath id="${id}"><path d="${sagoma}"/></clipPath>
-            <linearGradient id="${id}-v" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
-                <stop offset="0.38" stop-color="#fff" stop-opacity="0.04"/>
-                <stop offset="0.7" stop-color="#000" stop-opacity="0.22"/>
-                <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
-            </linearGradient>
-        </defs>
-        <path d="${sagoma}" fill="rgba(0,0,0,0.35)" transform="translate(0 1.6)"/>
-        <g clip-path="url(#${id})">
-            <rect x="${L}" y="-12" width="${FW + 12}" height="24" fill="#b31942"/>
-            ${pieghe}
-            ${blu}
-            <rect x="${L}" y="-12" width="${FW + 12}" height="24" fill="url(#${id}-v)"/>
-        </g>
-        <path d="${sagoma}" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/>
-    </svg>`;
-}
-
-/*
- * Le pieghe di tensione sul telo, subito dentro il fascio: da ogni mano due
- * grinze che si aprono a ventaglio verso il centro della bandiera, e
- * un'ombra morbida lungo il bordo. Per il bordo di sotto è lo stesso
- * disegno capovolto.
- */
-function tensione(lato) {
-    const { X0, FW } = FL;
-    const rnd = mulberry(lato === 'top' ? 13 : 29);
-    let scure = '', chiare = '';
-    // non una grinza per mano (sembrava un pettine): ogni tanto una, di
-    // lunghezza e verso diversi, come la stoffa tirata in modo non uniforme
-    for (let x = 6; x < FW; x += 15) {
-        if (rnd() < 0.45) continue;
-        const h = 14 + rnd() * 26, w = (rnd() - 0.5) * 14;
-        scure += `M${x},0 Q${(x + w * 0.3).toFixed(1)},${(h * 0.55).toFixed(1)} ${(x + w).toFixed(1)},${h.toFixed(1)} `;
-        if (rnd() < 0.5) chiare += `M${(x + 2).toFixed(1)},0 Q${(x + 2 + w * 0.3).toFixed(1)},${(h * 0.5).toFixed(1)} ${(x + 2 + w * 0.8).toFixed(1)},${(h * 0.8).toFixed(1)} `;
-    }
-    return `
-    <svg class="sbp-tens sbp-tens--${lato}" width="${FW}" height="44" viewBox="0 0 ${FW} 44" style="left:${X0}px">
-        <defs><linearGradient id="sbp-tg-${lato}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#000" stop-opacity="0.42"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
-        </linearGradient></defs>
-        <rect x="0" y="0" width="${FW}" height="12" fill="url(#sbp-tg-${lato})"/>
-        <defs><filter id="sbp-tb-${lato}"><feGaussianBlur stdDeviation="0.9"/></filter></defs>
-        <g filter="url(#sbp-tb-${lato})">
-            <path d="${scure}" fill="none" stroke="rgba(0,0,0,0.26)" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="${chiare}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="1.6" stroke-linecap="round"/>
-        </g>
-    </svg>`;
-}
-
-function bandieraLayer() {
-    const { X0, Y0, FW, FH } = FL, sh = FH / 13;
+/** La bandiera intera, come immagine: la usano tutte le strisce. */
+function bandieraImg() {
+    const { FW, FH } = FL, sh = FH / 13;
     let s = '';
     for (let i = 0; i < 13; i++) s += `<rect x="0" y="${(i * sh).toFixed(2)}" width="${FW}" height="${(sh + 0.4).toFixed(2)}" fill="${i % 2 ? '#f6f4ef' : '#b31942'}"/>`;
     const cw = FW * 0.4, chh = sh * 7;
@@ -254,87 +167,162 @@ function bandieraLayer() {
     }
     s += `<path d="${stars}" fill="#f6f4ef"/>`;
     s += `<rect x="0" y="0" width="${FW}" height="${FH}" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="2"/>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${FW * 2}" height="${FH * 2}" viewBox="0 0 ${FW} ${FH}">${s}</svg>`;
+    return `url('data:image/svg+xml,${encodeURIComponent(svg)}')`;
+}
 
-    // i portatori: uno ogni 15 unità sui quattro lati
+/*
+ * Il pezzo di stoffa raccolta di una striscia: alto 24 (da -12 a 12), un
+ * po' più largo della striscia perché si sovrapponga ai vicini e non si
+ * vedano gradini. Sagoma irregolare, pieghe ondulate nei colori della
+ * bandiera, ombreggiatura che lo fa tondo. Nelle strisce del cantone c'è
+ * anche la versione blu, che si spegne quando il bordo ha passato le stelle
+ * (lo strato di fuori è sempre l'ultima stoffa raccolta).
+ */
+function fascio(i, rnd) {
+    const w = SW + 14, L = -w / 2, R = w / 2;
+    const bump = (seg) => {
+        let d = '';
+        const n = 3;
+        for (let j = 1; j <= n; j++) {
+            const x = L + (w * j) / n;
+            d += ` Q${(x - w / n / 2).toFixed(1)},${((3 + rnd() * 2.5) * seg).toFixed(2)} ${x.toFixed(1)},${((5 + rnd() * 3) * seg).toFixed(2)}`;
+        }
+        return d;
+    };
+    let back = '';
+    for (let j = 2; j >= 0; j--) {
+        const x = L + (w * j) / 3;
+        back += ` Q${(x + w / 6).toFixed(1)},${(3 + rnd() * 2.5).toFixed(2)} ${x.toFixed(1)},${(5 + rnd() * 3).toFixed(2)}`;
+    }
+    const sagoma = `M${L},-5${bump(-1)} L${R},5${back} Z`;
+    const colori = ['#7d0f2a', '#f3efe6', '#b31942', '#d9d2c4', '#8f1532', '#f6f4ef', '#a0163a'];
+    let pieghe = '';
+    for (let j = 0; j < 8; j++) {
+        const y0 = -6 + j * 1.7;
+        pieghe += `<path d="M${L},${y0.toFixed(2)} q${(w / 2).toFixed(1)},${((rnd() - 0.5) * 3).toFixed(2)} ${w.toFixed(1)},${((rnd() - 0.5) * 1.6).toFixed(2)}" fill="none" stroke="${colori[(j + i) % colori.length]}" stroke-width="${(1.2 + rnd() * 1.4).toFixed(2)}" stroke-linecap="round"/>`;
+    }
+    const id = `sbp-fs${i}`;
+    const cantone = (i + 0.5) * SW < FL.FW * 0.4;
+    const blu = `<g class="sbp-fascio-blu"><rect x="${L}" y="-12" width="${w}" height="24" fill="#0a3161"/>${Array.from({ length: 3 }, () => `<rect x="${(L + rnd() * (w - 2)).toFixed(1)}" y="${((rnd() - 0.5) * 7).toFixed(1)}" width="1.6" height="1.2" fill="#f6f4ef" opacity="0.75"/>`).join('')}</g>`;
+    const corpo = (extra) => `
+        <svg width="${w.toFixed(1)}" height="24" viewBox="${L.toFixed(1)} -12 ${w.toFixed(1)} 24" overflow="visible">
+            <defs><clipPath id="${id}${extra}"><path d="${sagoma}"/></clipPath></defs>
+            <path d="${sagoma}" fill="rgba(0,0,0,0.35)" transform="translate(0 1.8)"/>
+            <g clip-path="url(#${id}${extra})">
+                <rect x="${L}" y="-12" width="${w}" height="24" fill="#b31942"/>
+                ${extra ? blu : pieghe}
+                <rect x="${L}" y="-12" width="${w}" height="24" fill="url(#sbp-fsv)"/>
+            </g>
+        </svg>`;
+    return `<div class="sbp-fascio" style="left:${(FL.X0 + i * SW + SW / 2 - w / 2).toFixed(1)}px;width:${w.toFixed(1)}px">${corpo('')}${cantone ? `<div class="sbp-fascio-c">${corpo('b')}</div>` : ''}</div>`;
+}
+
+function bandieraLayer() {
+    const { X0, Y0, FW, FH } = FL;
+    const rnd = mulberry(611);
+    let strisce = '', fasci = '', mani = '';
+    const ondaSize = `${FW + 2 * ONDA_M.l}px ${FH + 2 * ONDA_M.t}px`;
+    for (let i = 0; i < STRISCE; i++) {
+        const x = i * SW;
+        const w = SW + (i < STRISCE - 1 ? 1 : 0);     // un'unità di sovrapposizione: niente fessure
+        const onde = ONDE.map(o => `<i class="sbp-wave ${o.cls}" style="left:${-ONDA_M.l}px;top:${-ONDA_M.t}px;width:${(w + 2 * ONDA_M.l).toFixed(1)}px;height:${FH + 2 * ONDA_M.t}px;background-size:${ondaSize};background-position:${(-x).toFixed(1)}px 0"></i>`).join('');
+        strisce += `
+        <div class="sbp-st" style="left:${(X0 + x).toFixed(2)}px;top:${Y0}px;width:${w.toFixed(2)}px;height:${FH}px">
+            <div class="sbp-st-in" style="background-position:${(-x).toFixed(2)}px 0">${onde}</div>
+            <i class="sbp-st-ombra"></i>
+        </div>`;
+        fasci += fascio(i, rnd);
+        const dots = MANI.filter(m => m >= x && m < x + SW).map(m => `<circle cx="${(m - x).toFixed(1)}" cy="0" r="3.6"/>`).join('');
+        mani += `<svg class="sbp-mani" width="${SW.toFixed(1)}" height="8" viewBox="0 -4 ${SW.toFixed(1)} 8" overflow="visible" style="left:${(X0 + x).toFixed(2)}px;top:${Y0 - 5}px"><g fill="#1a1b1f">${dots}</g></svg>`;
+    }
+    // i portatori dei lati corti e della laterale di sotto
     const dot = (x, y) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6"/>`;
-    let top = '', bot = '', sides = '';
-    for (let x = X0 + 6; x < X0 + FW; x += 15) { top += dot(x, Y0 - 5); bot += dot(x, Y0 + FH + 5); }
-    for (let y = Y0 + 12; y < Y0 + FH - 6; y += 15) { sides += dot(X0 - 5, y) + dot(X0 + FW + 5, y); }
+    let bot = '', sides = '';
+    for (const m of MANI) bot += dot(X0 + m, Y0 + FH + 5);
+    for (let y = Y0 + 12; y < Y0 + FH - 6; y += 15) sides += dot(X0 - 5, y) + dot(X0 + FW + 5, y);
     const gente = (cls, dots) => `<svg class="sbp-holders ${cls}" width="1000" height="560" viewBox="0 0 1000 560" overflow="visible"><g fill="#1a1b1f">${dots}</g></svg>`;
     return `
-    <div class="sbp-turf" style="left:${F.x}px;top:${(REAL.y0 + 8 - Y0 * FLAG_K).toFixed(1)}px;width:1000px;height:560px;transform:scale(1,${FLAG_K.toFixed(4)})">
-        <div class="sbp-cloth" style="left:${X0}px;top:${Y0}px;width:${FW}px;height:${FH}px">
-            <div class="sbp-cloth-in">
-                <div class="sbp-cloth2">
-                    <div class="sbp-cloth2-in">
-                        <svg width="${FW}" height="${FH}" viewBox="0 0 ${FW} ${FH}">${s}</svg>
-                        <i class="sbp-wave sbp-wave1"></i>
-                        <i class="sbp-wave sbp-wave2"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="sbp-turf" style="left:${F.x}px;top:${(REAL.y0 + 8 - Y0 * FLAG_K).toFixed(1)}px;width:1000px;height:560px;transform:scale(1,${FLAG_K.toFixed(4)});--flag:${bandieraImg()};--fsz:${FW}px ${FH}px">
+        <svg width="0" height="0" style="position:absolute"><defs>
+            <linearGradient id="sbp-fsv" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fff" stop-opacity="0.3"/>
+                <stop offset="0.38" stop-color="#fff" stop-opacity="0.04"/>
+                <stop offset="0.7" stop-color="#000" stop-opacity="0.22"/>
+                <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+            </linearGradient>
+        </defs></svg>
+        ${strisce}
         ${gente('sbp-holders--side', sides)}
         <div class="sbp-gather">
-            ${tensione('top')}${tensione('bot')}
-            ${fascio('bot')}${fascio('top')}
             ${gente('sbp-holders--bot', bot)}
-            ${gente('sbp-holders--top', top)}
+            ${fasci}
+            ${mani}
         </div>
     </div>`;
 }
 
-/** Le animazioni della bandiera: onde, raccolta dai due lati, uscita. */
+/*
+ * Dove sta il bordo della striscia i (centro in xn, 0..1) al tempo u (0..1
+ * della chiusura), in unità dal bordo di sopra del telo. Avanzamento comune,
+ * più un'onda lenta che corre lungo il campo (i gruppi vicini sono quasi al
+ * passo, quelli lontani no), più un po' di disordine per gruppo. L'onda vale
+ * zero all'inizio e alla fine: si parte tutti insieme e si arriva tutti.
+ */
+function bordo(xn, u, j) {
+    const base = ease(u) * FL.FH;
+    const n = 0.55 * Math.sin(xn * 6.1 + u * 4.2 + 0.7)
+        + 0.3 * Math.sin(xn * 15.3 - u * 6.5 + 2.1)
+        + 0.2 * j * Math.sin(u * 9 + xn * 40);
+    return Math.min(FL.FH, Math.max(0, base + 46 * Math.sin(Math.PI * u) * n));
+}
+
+/** Le animazioni della bandiera: onde, chiusura a strisce, uscita. */
 function animaBandiera(turf) {
-    const q = (c) => turf.querySelector(c);
     const [r0, r1] = TL.flagOut, [c0, c1] = TL.flagCarry, dur = r1 - r0;
     const anims = [];
     const lin = { easing: 'linear', fill: 'forwards' };
-    // le onde corrono finché c'è il telo
-    anims.push(q('.sbp-wave1').animate([{ transform: 'translate(0,0)' }, { transform: `translate(${0.085 * r1}px,${0.025 * r1}px)` }], { duration: r1, ...lin }));
-    anims.push(q('.sbp-wave2').animate([{ transform: 'translate(0,0)' }, { transform: `translate(${-0.02 * r1}px,${0.05 * r1}px)` }], { duration: r1, ...lin }));
-
-    // i due bordi camminano verso il centro; quello di sotto parte un
-    // attimo dopo e va un filo più piano (sono persone, non un motore), e
-    // si incontrano un po' sotto la metà del telo
-    const H = FL.FH, meet = H * 0.52;
-    const N = 24;
-    const passo = (u) => {
-        // il passo dei volontari: avvio, cammino regolare con un leggero
-        // ondeggiare a ogni raccolta di stoffa, arrivo
-        const e = ease(u);
-        return Math.min(1, Math.max(0, e + Math.sin(u * Math.PI * 7) * 0.008 * Math.sin(u * Math.PI)));
-    };
-    const kf = (fn) => Array.from({ length: N + 1 }, (_, i) => {
-        const u = i / N;
-        const kt = passo(u), kb = passo(clamp01((u - 0.06) / 0.94));
-        const dT = kt * meet, dB = kb * (H - meet);
-        // il fascio ingrossa con la stoffa raccolta
-        const thT = 6 + 30 * Math.sqrt(kt), thB = 6 + 30 * Math.sqrt(kb);
-        return { offset: u, ...fn({ dT, dB, thT, thB, kt, kb }) };
-    });
-    const opt = { duration: dur, delay: r0, ...lin };
-    const Y0 = FL.Y0, Y1 = FL.Y0 + FL.FH;
-    anims.push(q('.sbp-cloth').animate(kf(({ dT }) => ({ transform: `translateY(${dT.toFixed(2)}px)` })), opt));
-    anims.push(q('.sbp-cloth-in').animate(kf(({ dT }) => ({ transform: `translateY(${(-dT).toFixed(2)}px)` })), opt));
-    anims.push(q('.sbp-cloth2').animate(kf(({ dB }) => ({ transform: `translateY(${(-dB).toFixed(2)}px)` })), opt));
-    anims.push(q('.sbp-cloth2-in').animate(kf(({ dB }) => ({ transform: `translateY(${dB.toFixed(2)}px)` })), opt));
-    // i fasci (alti 24, centrati sul bordo) e le pieghe di tensione dentro il telo
-    anims.push(q('.sbp-fascio--top').animate(kf(({ dT, thT }) => ({ transform: `translateY(${(Y0 + dT - 12).toFixed(2)}px) scaleY(${(thT / 24).toFixed(3)})`, opacity: 1 })), opt));
-    anims.push(q('.sbp-fascio--bot').animate(kf(({ dB, thB }) => ({ transform: `translateY(${(Y1 - dB - 12).toFixed(2)}px) scaleY(${(thB / 24).toFixed(3)})`, opacity: 1 })), opt));
-    // le pieghe si vedono finché c'è telo da tirare, poi si spengono
-    const tens = (k) => Math.min(1, k * 6) * (1 - Math.max(0, (k - 0.85) / 0.15));
-    anims.push(q('.sbp-tens--top').animate(kf(({ dT, thT, kt }) => ({ transform: `translateY(${(Y0 + dT + thT * 0.3).toFixed(2)}px)`, opacity: tens(kt).toFixed(3) })), opt));
-    anims.push(q('.sbp-tens--bot').animate(kf(({ dB, thB, kb }) => ({ transform: `translateY(${(Y1 - dB - thB * 0.3 - 44).toFixed(2)}px) scaleY(-1)`, opacity: tens(kb).toFixed(3) })), opt));
-    anims.push(q('.sbp-holders--top').animate(kf(({ dT, thT }) => ({ transform: `translateY(${(dT - thT / 2 + 3).toFixed(2)}px)` })), opt));
-    anims.push(q('.sbp-holders--bot').animate(kf(({ dB, thB }) => ({ transform: `translateY(${(-dB + thB / 2 - 3).toFixed(2)}px)` })), opt));
+    // le onde: un periodo esatto, all'infinito, finché c'è il telo
+    for (const o of ONDE) {
+        for (const el of turf.querySelectorAll('.' + o.cls)) {
+            anims.push(el.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${o.v[0]}px,${o.v[1]}px)` }], { duration: o.ms, iterations: Infinity, easing: 'linear' }));
+        }
+    }
+    const strisce = turf.querySelectorAll('.sbp-st'), interni = turf.querySelectorAll('.sbp-st-in');
+    const fasci = turf.querySelectorAll('.sbp-fascio'), mani = turf.querySelectorAll('.sbp-mani');
+    const rnd = mulberry(907);
+    const N = 26, opt = { duration: dur, delay: r0, ...lin };
+    for (let i = 0; i < STRISCE; i++) {
+        const xn = (i + 0.5) / STRISCE, j = rnd() * 2 - 1;
+        const tilt = (rnd() - 0.5) * 7, fase = rnd() * 6.3;
+        // il bordo non torna mai indietro: chi raccoglie non srotola
+        let max = 0;
+        const P = Array.from({ length: N + 1 }, (_, k) => {
+            const u = k / N;
+            max = Math.max(max, bordo(xn, u, j));
+            const kk = max / FL.FH;
+            return { u, d: max, th: 7 + 30 * Math.sqrt(kk), kk, sway: Math.sin(u * Math.PI * 5 + fase) * 1.4 * Math.sin(Math.PI * u) };
+        });
+        const kf = (fn) => P.map(p => ({ offset: p.u, ...fn(p) }));
+        anims.push(strisce[i].animate(kf(p => ({ transform: `translateY(${p.d.toFixed(2)}px)` })), opt));
+        anims.push(interni[i].animate(kf(p => ({ transform: `translateY(${(-p.d).toFixed(2)}px)` })), opt));
+        anims.push(fasci[i].animate(kf(p => ({
+            transform: `translate(${p.sway.toFixed(2)}px,${(FL.Y0 + p.d - 12).toFixed(2)}px) rotate(${(tilt * Math.min(1, p.kk * 4)).toFixed(2)}deg) scaleY(${(p.th / 24).toFixed(3)})`,
+            opacity: 1,
+        })), opt));
+        anims.push(mani[i].animate(kf(p => ({ transform: `translate(${p.sway.toFixed(2)}px,${(p.d - p.th / 2 + 3).toFixed(2)}px)` })), opt));
+        const blu = fasci[i].querySelector('.sbp-fascio-c');
+        if (blu) {
+            // passate le stelle (il cantone è alto 7 strisce su 13) lo strato di fuori torna rosso
+            const fuori = P.find(p => p.kk > 7 / 13)?.u ?? 1;
+            anims.push(blu.animate([{ opacity: 1 }, { opacity: 1, offset: Math.max(0, fuori - 0.04) }, { opacity: 0, offset: Math.min(1, fuori + 0.06) }, { opacity: 0 }], opt));
+        }
+    }
     // chi teneva i lati corti lascia subito
-    anims.push(q('.sbp-holders--side').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: r0, easing: 'ease', fill: 'forwards' }));
-    // la bandiera raccolta esce dalla laterale di sotto, e sparisce
-    anims.push(q('.sbp-gather').animate([
-        { transform: 'translateY(0)' },
-        { transform: `translateY(${(H - meet + 40).toFixed(1)}px)` },
-    ], { duration: c1 - c0, delay: c0, easing: 'cubic-bezier(.45,0,.7,1)', fill: 'forwards' }));
+    anims.push(turf.querySelector('.sbp-holders--side').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: r0, easing: 'ease', fill: 'forwards' }));
+    // la bandiera arrotolata esce dalla laterale di sotto, e sparisce
+    anims.push(turf.querySelector('.sbp-gather').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(70px)' }],
+        { duration: c1 - c0, delay: c0, easing: 'cubic-bezier(.45,0,.7,1)', fill: 'forwards' }));
     anims.push(turf.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: c1 - 450, easing: 'ease', fill: 'forwards' }));
     return anims;
 }

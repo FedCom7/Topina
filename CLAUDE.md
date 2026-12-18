@@ -305,10 +305,12 @@ campo della card, dove entrano i titolari.
    se manca, un disco col numero), prendendo la luce della foto pixel per
    pixel. Le linee delle foto sono misurate a mano (`FOTO`): se si cambiano
    le foto si rimisurano. Bandiera e B-2 sono SVG. La bandiera si chiude
-   come dal vero: i volontari delle due laterali camminano verso il centro
-   raccogliendo il telo in due fasci (`fascio`, con le pieghe di tensione
-   verso le mani, `tensione`), che a metà campo diventano una corda di
-   stoffa portata fuori dalla laterale di sotto (`TL.flagCarry`). Niente
+   da un lato solo, raccolta dai volontari della laterale di sopra che
+   attraversano il campo, e non al passo: il bordo ONDEGGIA (`bordo`). Per
+   questo il telo è a `STRISCE` verticali, ognuna col suo passo e il suo
+   pezzo di stoffa raccolta (`fascio`); in fondo la bandiera arrotolata
+   esce dalla laterale di sotto (`TL.flagCarry`). Chiusa dai due lati è
+   stata provata e scartata dall'utente. Niente
    fumi agli angoli del campo (tolti su richiesta).
 2. **Il campo si costruisce UNA volta, nella geometria della card**
    (`preparaCampo`, end zone da 125, 560 di altezza), ed è lo stesso
@@ -335,8 +337,8 @@ campo della card, dove entrano i titolari.
    camera: il B-2 scattava e la discesa non era fluida. Per la stessa
    ragione il B-2 è disegnato già alla sua misura (non `scale()`), l'ombra
    è sfumata dentro lo SVG, la bandiera è fatta di livelli HTML (onde che
-   scorrono; due finestre annidate che si chiudono dall'alto e dal basso
-   mentre il contenuto resta fermo) e
+   scorrono di un periodo esatto, in giro; per ogni striscia una finestra
+   che scende mentre il contenuto risale) e
    il sottopancia non ha `backdrop-filter`. Le parti a tempo (sottopancia,
    titolari, uscita) sono `setTimeout` partiti quando la camera è pronta.
 3. Le finaliste arrivano dalla card (`data-sb-a` = end zone di sinistra,

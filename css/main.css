@@ -39725,23 +39725,22 @@ html[data-theme="light"] #analysis .dv-ruolo[style]:not(.active) { color: color-
 /* la bandiera: livelli che si muovono solo con transform/opacity (WAAPI) */
 .sbp-turf { transform-origin: 0 0; }
 .sbp-turf > * { position: absolute; }
-.sbp-cloth { overflow: hidden; will-change: transform; }
-.sbp-cloth-in { position: absolute; inset: 0; will-change: transform; }
-.sbp-cloth-in > svg { position: absolute; left: 0; top: 0; display: block; }
-.sbp-wave { position: absolute; left: -700px; top: -400px; right: -700px; bottom: -400px; will-change: transform; }
-/* le onde: le stesse due bande ripetute di prima (vettori 150,44 e -60,190) */
-.sbp-wave1 { background: repeating-linear-gradient(106.3deg, rgba(0,0,0,0.3) 0, rgba(0,0,0,0) 50px, rgba(255,255,255,0.16) 86px, rgba(0,0,0,0) 117px, rgba(0,0,0,0.3) 156.3px); }
-.sbp-wave2 { background: repeating-linear-gradient(197.5deg, rgba(0,0,0,0.14) 0, rgba(255,255,255,0.07) 99.6px, rgba(0,0,0,0.14) 199.2px); }
+/* il telo a strisce: ogni striscia è una finestra che scende, il suo
+   contenuto (la stessa immagine della bandiera, allineata) risale */
+.sbp-st { overflow: hidden; will-change: transform; }
+.sbp-st-in { position: absolute; inset: 0; background-image: var(--flag); background-size: var(--fsz); background-repeat: no-repeat; will-change: transform; }
+.sbp-st-ombra { position: absolute; left: 0; right: 0; top: 0; height: 26px; background: linear-gradient(180deg, rgba(0,0,0,0.4), rgba(0,0,0,0.12) 40%, rgba(255,255,255,0.05) 60%, rgba(0,0,0,0)); }
+.sbp-wave { position: absolute; background-repeat: no-repeat; will-change: transform; }
+/* le onde: le stesse due bande di prima (vettori 150,44 e -60,190) */
+.sbp-wave1 { background-image: repeating-linear-gradient(106.3deg, rgba(0,0,0,0.3) 0, rgba(0,0,0,0) 50px, rgba(255,255,255,0.16) 86px, rgba(0,0,0,0) 117px, rgba(0,0,0,0.3) 156.3px); }
+.sbp-wave2 { background-image: repeating-linear-gradient(197.5deg, rgba(0,0,0,0.14) 0, rgba(255,255,255,0.07) 99.6px, rgba(0,0,0,0.14) 199.2px); }
 .sbp-holders { left: 0; top: 0; will-change: transform; }
-.sbp-cloth2 { position: absolute; inset: 0; overflow: hidden; will-change: transform; }
-.sbp-cloth2-in { position: absolute; inset: 0; will-change: transform; }
-.sbp-cloth2-in > svg { position: absolute; left: 0; top: 0; display: block; }
-/* la stoffa raccolta sui due bordi e le pieghe di tensione: disegni fissi,
-   l'animazione li sposta e li ingrossa (sbp-pregame.js, animaBandiera) */
-.sbp-gather { position: absolute; left: 0; top: 0; width: 1000px; height: 560px; will-change: transform; }
+.sbp-gather { left: 0; top: 0; width: 1000px; height: 560px; will-change: transform; }
 .sbp-gather > * { position: absolute; top: 0; }
-.sbp-fascio { opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
-.sbp-tens { opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+.sbp-fascio { height: 24px; opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
+.sbp-fascio > svg, .sbp-fascio-c { position: absolute; left: 0; top: 0; }
+.sbp-fascio-c { will-change: opacity; }
+.sbp-mani { will-change: transform; }
 /* i flash dei telefoni in tribuna */
 .sbp-fx { width: 0; height: 0; overflow: visible; pointer-events: none; }
 .sbp-fx i, .sbp-fx > div { position: absolute; display: block; }
