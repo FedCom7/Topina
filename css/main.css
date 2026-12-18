@@ -39701,6 +39701,14 @@ html[data-theme="light"] #analysis .dv-ruolo[style]:not(.active) { color: color-
     contain: strict;
 }
 .sbp.is-in { opacity: 1; }
+/* la prima volta della giornata la copertura c'è da subito, senza dissolvenza
+   (i titolari sotto non devono mai vedersi); lo stadio compare appena pronto */
+.sbp.is-attesa { opacity: 1; transition: none; }
+.sbp.is-attesa.is-out { opacity: 0; transition: opacity 0.9s ease; }
+.sbp.is-attesa.is-out.is-fast { transition-duration: 0.3s; }
+.sbp.is-attesa .sbp-cam { opacity: 0; transition: opacity 0.6s ease; }
+.sbp.is-attesa.is-pronta .sbp-cam { opacity: 1; }
+.sbp.is-attesa:not(.is-in) :is(.sbp-l3, .sbp-skip) { visibility: hidden; }
 .sbp.is-out { opacity: 0; transition: opacity 0.9s ease; pointer-events: none; }
 .sbp.is-out.is-fast { transition-duration: 0.3s; }
 

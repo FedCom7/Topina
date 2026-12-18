@@ -347,8 +347,15 @@ campo della card, dove entrano i titolari.
    il sottopancia non ha `backdrop-filter`. Le parti a tempo (sottopancia,
    titolari, uscita) sono `setTimeout` partiti quando la camera è pronta.
 3. Le finaliste arrivano dalla card (`data-sb-a` = end zone di sinistra,
-   `data-sb-b`). Una volta al giorno (`topina-sb-pregame-v1`), quando la card
-   è visibile per metà e nessun sipario è su; tasto "Pregame" per rivederla,
+   `data-sb-b`). Una volta al giorno (`topina-sb-pregame-v1`): quella volta
+   la card si apre GIÀ sulla vista dall'alto — `montaPregame` mette la
+   copertura (`.sbp.is-attesa`) al montaggio, quando la home è ancora
+   nascosta, `scena()` la prepara ferma sul primo fotogramma e `avvia()`
+   parte quando la card è visibile per metà e nessun sipario è su; il resto
+   della giornata si vedono subito i titolari. Le misure della camera sono
+   di LAYOUT (`offsetWidth`, rect divisi per la scala): al montaggio la card
+   sta ancora entrando ingrandendosi, e misurata a schermo la camera
+   atterrava qualche pixel fuori e il campo scattava al cambio; tasto "Pregame" per rivederla,
    `?pregame=1` la forza (banco: `preview-home-lab.html?phase=SB_WEEK&year=2025&pregame=1`).
 
 ### Super Bowl · Jumbotron — l'hero il giorno della finale

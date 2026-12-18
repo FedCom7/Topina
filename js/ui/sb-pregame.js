@@ -824,36 +824,100 @@ export function montaPregame(card, { teams, year }) {
     body.appendChild(replay);
 
     let inScena = false;
+    const finito = () => { inScena = false; replay.hidden = false; };
     const parti = () => {
         if (inScena) return;
         inScena = true;
         replay.hidden = true;
-        spettacolo({ body, fd2, teams, year }).finally(() => { inScena = false; replay.hidden = false; });
+        spettacolo({ body, fd2, teams, year }).finally(finito);
     };
     replay.addEventListener('click', parti);
 
     if ((giaVisto() || ridotto()) && !forzato()) return;
+
+    /*
+     * La prima volta della giornata la card si apre GIÀ sulla vista
+     * dall'alto: la copertura si mette adesso, prima che la home compaia,
+     * così i titolari non si vedono mai prima dell'intro. Ferma sul primo
+     * fotogramma finché la card non è a schermo, poi parte. Dopo, per il
+     * resto della giornata, la card si apre direttamente sui titolari.
+     */
+    inScena = true;
+    replay.hidden = true;
+    const cover = document.createElement('div');
+    cover.className = 'sbp is-attesa';
+    cover.setAttribute('aria-hidden', 'true');
+    cover.innerHTML = '<div class="sbp-load"></div>';
+    body.appendChild(cover);
+    let annullata = false;
+    const togli = () => {
+        if (annullata) return;
+        annullata = true;
+        window.removeEventListener('resize', togli);
+        cover.classList.add('is-out', 'is-fast');
+        setTimeout(() => cover.remove(), 350);
+        finito();
+    };
+    // finché è ferma, un ridimensionamento sposterebbe il campo sotto la
+    // camera: si scopre la card e basta
+    window.addEventListener('resize', togli);
+    const pronta = scena({ body, fd2, teams, year, root: cover })
+        .then((sc) => { if (!sc) togli(); return sc; })
+        .catch((e) => { console.error('Pregame:', e); togli(); return null; });
+
     // parte quando la card è a schermo e non c'è un sipario sopra
     let visibile = false;
     const io = new IntersectionObserver((es) => { visibile = es.some(e => e.isIntersecting); }, { threshold: 0.5 });
     io.observe(body);
     const t0 = Date.now();
     const prova = () => {
-        if (!card.isConnected || Date.now() - t0 > 120000) { io.disconnect(); return; }
-        if (visibile && !document.hidden && !sipariAperti()) { io.disconnect(); segnaVisto(); parti(); return; }
+        if (annullata) { io.disconnect(); return; }
+        if (!card.isConnected || Date.now() - t0 > 120000) { io.disconnect(); togli(); return; }
+        if (visibile && !document.hidden && !sipariAperti()) {
+            io.disconnect();
+            pronta.then((sc) => {
+                if (!sc || annullata) return;
+                window.removeEventListener('resize', togli);
+                segnaVisto();
+                sc.avvia().finally(finito);
+            });
+            return;
+        }
         setTimeout(prova, 350);
     };
     setTimeout(prova, 300);
 }
 
-async function spettacolo({ body, fd2, teams, year }) {
+async function spettacolo(o) {
+    const sc = await scena(o);
+    return sc ? sc.avvia() : undefined;
+}
+
+/**
+ * Prepara la scena ferma sul primo fotogramma (lo stadio dall'alto) e
+ * restituisce `{ root, avvia }`, o null se non si può. Con `root` riusa una
+ * copertura già messa sulla card (la prima volta della giornata).
+ */
+async function scena({ body, fd2, teams, year, root: cover = null }) {
+    // la home si monta nascosta: si aspetta che la card abbia una misura
+    for (let i = 0; i < 600 && !body.getBoundingClientRect().width; i++) {
+        await new Promise(r => requestAnimationFrame(r));
+        if (cover && !cover.isConnected) return null;
+    }
     const scroll = body.querySelector('.mc-apfield-scroll');
     // sul telefono il campo è più largo della card: si centra, così lo zoom
     // atterra sul cuore del campo
     if (scroll && scroll.scrollWidth > scroll.clientWidth) scroll.scrollLeft = (scroll.scrollWidth - scroll.clientWidth) / 2;
 
-    const stage = body.getBoundingClientRect();
-    const fr = fd2.getBoundingClientRect();
+    // misure di LAYOUT, non a schermo: al montaggio la card sta ancora
+    // entrando (un leggero ingrandimento), e misurandola allora la camera
+    // atterrava qualche pixel fuori dal campo vero, che poi scattava al
+    // cambio. Il rapporto fra misura a schermo e misura di layout toglie
+    // qualunque trasformazione degli antenati.
+    const sr = body.getBoundingClientRect(), frr = fd2.getBoundingClientRect();
+    const kk = body.offsetWidth ? sr.width / body.offsetWidth : 1;
+    const stage = { left: 0, top: 0, width: body.offsetWidth, height: body.offsetHeight };
+    const fr = { left: (frr.left - sr.left) / kk, top: (frr.top - sr.top) / kk, width: frr.width / kk, height: frr.height / kk };
     const SW = stage.width, SHh = stage.height;
     if (!SW || !SHh) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -867,9 +931,8 @@ async function spettacolo({ body, fd2, teams, year }) {
     const c = { x: SW / 2, y: SHh / 2 };
     const P1 = { x: F.x - (off.x - c.x) / s1, y: F.y - (off.y - c.y) / s1 };
 
-    const root = document.createElement('div');
-    root.className = 'sbp';
-    root.setAttribute('aria-hidden', 'true');
+    const root = cover || document.createElement('div');
+    if (!cover) { root.className = 'sbp'; root.setAttribute('aria-hidden', 'true'); }
     root.innerHTML = `
         <div class="sbp-cam" style="width:${W}px;height:${H}px"></div>
         <div class="sbp-dusk"></div>
@@ -877,7 +940,7 @@ async function spettacolo({ body, fd2, teams, year }) {
         <div class="sbp-l3"><span class="sbp-l3-k">Super Bowl ${roman(Math.max(1, +year - 2018))} · ${esc(teams.a.name)} vs ${esc(teams.b.name)}</span><b class="sbp-l3-t">Pregame</b></div>
         <button type="button" class="sbp-skip">Skip <span aria-hidden="true">›</span></button>
         <div class="sbp-load"></div>`;
-    body.appendChild(root);
+    if (!cover) body.appendChild(root);
     const cam = root.querySelector('.sbp-cam');
     const capT = root.querySelector('.sbp-l3-t');
     const dusk = root.querySelector('.sbp-dusk');
@@ -889,8 +952,8 @@ async function spettacolo({ body, fd2, teams, year }) {
         const [st, campo] = await Promise.all([stadioFoto(), preparaCampo(teams, year)]);
         stadio = st;
         pezzi = pezziCampo(campo);
-    } catch (e) { console.error('Pregame:', e); root.remove(); return; }
-    if (!root.isConnected) return;
+    } catch (e) { console.error('Pregame:', e); if (!cover) root.remove(); return null; }
+    if (!root.isConnected) return null;
     cam.append(stadio, ...pezzi);
     cam.insertAdjacentHTML('beforeend', bandieraLayer() + fxHtml());
     const turf = cam.querySelector('.sbp-turf');
@@ -949,8 +1012,10 @@ async function spettacolo({ body, fd2, teams, year }) {
     // i livelli si preparano a scena ferma (la prima posa costa: foto e
     // canvas grandi), poi si parte
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-    if (!root.isConnected) return;
+    if (!root.isConnected) return null;
+    root.classList.add('is-pronta');
 
+    const avvia = async () => {
     const anims = [];
     anims.push(cam.animate(camFrames, { duration: TL.end, ...fermo }));
     const NZ = 30, zoomOpt = { duration: TL.zoom[1] - TL.zoom[0], delay: TL.zoom[0], ...fermo };
@@ -1008,6 +1073,8 @@ async function spettacolo({ body, fd2, teams, year }) {
         // se la scena viene tolta da fuori (cambio pagina), si chiude
         const guarda = setInterval(() => { if (finito || !root.isConnected) { clearInterval(guarda); if (!finito) { finito = true; timers.forEach(clearTimeout); resolve(); } } }, 500);
     });
+    };
+    return { root, avvia };
 }
 
 /** I titolari entrano in campo uno dopo l'altro, da sinistra a destra. */
