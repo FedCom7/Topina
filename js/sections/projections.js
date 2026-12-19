@@ -25,7 +25,7 @@ import { getSeasonProjections, getSeasonStats, matchProjection, normName } from 
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { decorateTerms } from '../ui/glossary.js?v=4';
 import { computeStrategy, simulateDraft, POSITION_COLORS, TAIL_COLORS, lastName, ordinal, roundOf } from '../data/draft-strategy.js?v=52';
-import { multiLine, dumbbell, donutPoint, donutSeg, donutLabel } from '../ui/charts.js?v=14';
+import { multiLine, dumbbell, donutPoint, donutSeg, donutLabel } from '../ui/charts.js?v=15';
 import { renderPreDraft, resetPreDraft } from './predraft.js?v=78';
 import { decomposeSeason, seasonVerdict, getPerfCauses, describeCauses } from '../data/perf-explain.js?v=589';
 import { perfWaterfall, injuryLabelForSeason, injuryHistoryDetails, fmt0 } from './player-page.js?v=1150';

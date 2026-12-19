@@ -32,7 +32,7 @@ import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=677
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import { getAdvancedPlayers } from '../data/context-score.js?v=687';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
-import { niceTicks } from '../ui/charts.js?v=14';
+import { niceTicks } from '../ui/charts.js?v=15';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

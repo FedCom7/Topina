@@ -13,7 +13,7 @@
 
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { seasonRead, seasonRowsHTML, seasonStatusHTML, SEASON_LEGEND, VERDICT_LABEL } from '../ui/dna-season.js?v=2';
-import { dumbbell, multiLine, waterfall, inkFor } from '../ui/charts.js?v=14';
+import { dumbbell, multiLine, waterfall, inkFor } from '../ui/charts.js?v=15';
 import { TEAMS } from './team.js?v=927';
 import { TEAM_LOGO_SCALE, TEAM_PALETTE } from '../data/team-config.js?v=538';
 

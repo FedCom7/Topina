@@ -21,7 +21,7 @@
  * tooltip `<title>` nativi, nessuna idratazione da ricordarsi dopo.
  */
 
-import { niceTicks, inkFor } from './charts.js?v=14';
+import { niceTicks, inkFor } from './charts.js?v=15';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 

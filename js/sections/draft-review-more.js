@@ -19,7 +19,7 @@
 
 import { TEAMS } from './team.js?v=927';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { niceTicks } from '../ui/charts.js?v=14';
+import { niceTicks } from '../ui/charts.js?v=15';
 import { ttAttr } from '../ui/tooltip-ricco.js?v=3';
 import { surname } from '../data/draft-hindsight.js?v=5';
 import { OFFENSE } from '../data/season-moves.js?v=1';

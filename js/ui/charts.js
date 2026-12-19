@@ -330,6 +330,7 @@ export function dotPlot(rows, opts = {}) {
  * finisce la linea, spostato in verticale quando due si accavallerebbero.
  *
  * `series`: [{ name, color, lead, values: [{ x, y, tip }] }] — `x` numerico.
+ *   `labelSide: 'left' | 'right'` forza il lato dell'etichetta.
  * `opts`: { width, height, xTick(v), yFmt(v), points, callout: { x, y, text, sub } }
  *
  * Con `lead: true` la serie è la protagonista: tratto pieno e nome acceso, le
@@ -438,8 +439,9 @@ export function multiLine(series, opts = {}) {
  *   posto del `<title>`). `label` presente = etichetta
  *   scritta accanto al punto; gli altri restano punti muti col solo tooltip.
  *   `dim: true` per il contesto di sfondo (raggio e opacità ridotti).
+ *   `labelSide: 'left' | 'right'` forza il lato dell'etichetta.
  * `opts`: { width, height, xLabel, yLabel, xFmt, yFmt, curve, curveLabel,
- *           xInvert, callout: { x, y, text } }
+ *           curveLabelAt ('end' | 'start'), xInvert, callout: { x, y, text } }
  *
  * Due scelte non ovvie:
  *  - `xInvert` serve perché l'asse naturale di questa pagina è l'ADP, dove il
@@ -487,11 +489,16 @@ export function scatter(points, opts = {}) {
         <polyline points="${opts.curve.map(c => `${fx(c.x).toFixed(1)},${fy(c.y).toFixed(1)}`).join(' ')}"
                   fill="none" class="dgt-alt-line"/>`;
     // etichetta della curva: al capo che sta verso il bordo, staccata in
-    // verticale — appoggiata sulla linea il tratteggio le passava dentro
-    const last = opts.curve?.length ? opts.curve[opts.curve.length - 1] : null;
-    const curvaLab = !last || !opts.curveLabel ? '' : `
-        <text x="${(fx(last.x) + (opts.xInvert ? 8 : -8)).toFixed(1)}" y="${(fy(last.y) - 9).toFixed(1)}"
-              class="an-endlabel" text-anchor="${opts.xInvert ? 'start' : 'end'}">${esc(opts.curveLabel)}</text>`;
+    // verticale — appoggiata sulla linea il tratteggio le passava dentro.
+    // `curveLabelAt: 'start'` la porta all'altro capo, quando sull'ultimo ci
+    // sono i punti (Manager DNA: chi si muove di più sta proprio dove la curva
+    // finisce, e il suo nome ci finiva sopra)
+    const inizio = opts.curveLabelAt === 'start';
+    const capo = !opts.curve?.length ? null : opts.curve[inizio ? 0 : opts.curve.length - 1];
+    const versoDentro = (inizio ? 1 : -1) * (opts.xInvert ? -1 : 1);
+    const curvaLab = !capo || !opts.curveLabel ? '' : `
+        <text x="${(fx(capo.x) + 8 * versoDentro).toFixed(1)}" y="${(fy(capo.y) - 9).toFixed(1)}"
+              class="an-endlabel" text-anchor="${versoDentro > 0 ? 'start' : 'end'}">${esc(opts.curveLabel)}</text>`;
 
     // il contesto sotto, i punti pieni sopra, le etichette in cima a tutto
     const ordinati = [...pts].sort((a, b) => (a.dim ? 0 : 1) - (b.dim ? 0 : 1));
@@ -502,16 +509,24 @@ export function scatter(points, opts = {}) {
 
     // etichette dirette: scostate in verticale quando si accavallerebbero,
     // con la lineetta di richiamo quando si sono spostate abbastanza
+    // a destra se c'è spazio, altrimenti a sinistra: sul bordo destro le
+    // etichette uscivano dal viewBox e venivano tagliate. `labelSide` sul
+    // punto forza il lato (il margine destro ospita un nome corto). Lo
+    // scostamento si fa lato per lato: due nomi su lati opposti non si toccano.
     const etichettati = pts.filter(p => p.label)
-        .map(p => ({ p, px: fx(p.x), py: fy(p.y), ly: fy(p.y) }))
+        .map(p => {
+            const px = fx(p.x);
+            const destra = p.labelSide ? p.labelSide === 'right' : px < M.l + plotW * 0.74;
+            return { p, px, py: fy(p.y), ly: fy(p.y), destra };
+        })
         .sort((a, b) => a.py - b.py);
-    for (let i = 1; i < etichettati.length; i++) {
-        if (etichettati[i].ly - etichettati[i - 1].ly < 13) etichettati[i].ly = etichettati[i - 1].ly + 13;
+    for (const lato of [true, false]) {
+        const fila = etichettati.filter(e => e.destra === lato);
+        for (let i = 1; i < fila.length; i++) {
+            if (fila[i].ly - fila[i - 1].ly < 13) fila[i].ly = fila[i - 1].ly + 13;
+        }
     }
-    const labels = etichettati.map(({ p, px, py, ly }) => {
-        // a destra se c'è spazio, altrimenti a sinistra: sul bordo destro le
-        // etichette uscivano dal viewBox e venivano tagliate
-        const destra = px < M.l + plotW * 0.74;
+    const labels = etichettati.map(({ p, px, py, ly, destra }) => {
         const lx = destra ? px + 8 : px - 8;
         return `
         ${Math.abs(ly - py) > 2 ? `<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}" class="an-leader"/>` : ''}

@@ -22,7 +22,7 @@
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { stripPlot } from '../ui/strip-plot.js?v=8';
 import { seasonRead, seasonRowsHTML, seasonStatusHTML, SEASON_LEGEND, VERDICT_LABEL } from '../ui/dna-season.js?v=2';
-import { dumbbell, scatter, multiLine, inkFor } from '../ui/charts.js?v=14';
+import { dumbbell, scatter, multiLine, inkFor } from '../ui/charts.js?v=15';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { TEAMS } from './team.js?v=927';
 import { TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
@@ -201,6 +201,9 @@ function volumeVsQualityCard() {
         tip: `${TEAMS[k].name}: ${f1(DNA.managers[k].traits.moves.raw)} pickups a season, `
             + `${f1(DNA.managers[k].traits.ptsPerAdd.raw)} starter points per pickup`,
     }));
+    // il più a destra mette il nome nel margine: a sinistra cadeva sul nome
+    // del vicino e sulla curva, che finisce proprio lì
+    pts.reduce((a, p) => (p.x > a.x ? p : a)).labelSide = 'right';
     // iso-raccolto: le combinazioni (movimenti × punti per acquisto) che danno
     // lo stesso totale di punti. Serve a mostrare che due strade opposte
     // arrivano quasi allo stesso posto — senza, il grafico sembra dire che
@@ -226,7 +229,7 @@ function volumeVsQualityCard() {
          <b>${esc(TEAMS[per[per.length - 1].k].name)}</b> (${f0(per[per.length - 1].tot)}),
          ${Math.round(spread * 100)}% less.`,
         scatter(pts, {
-            curve, curveLabel: 'same harvest',
+            curve, curveLabel: 'same harvest', curveLabelAt: 'start',
             xLabel: 'Pickups per season', yLabel: 'Starter points per pickup',
             xFmt: (v) => f1(v), yFmt: (v) => String(Math.round(v)),
         }),

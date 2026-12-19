@@ -25,7 +25,7 @@ import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, g
 import { getWaiverMoves } from '../data/waiver-moves.js?v=88';
 import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=538';
 import { teamLoader } from '../ui/loading-page.js?v=6';
-import { niceTicks } from '../ui/charts.js?v=14';
+import { niceTicks } from '../ui/charts.js?v=15';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=5';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';

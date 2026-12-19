@@ -19,7 +19,7 @@ import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
 import { canonAbbr } from '../data/nfl-schedule.js?v=559';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { bindTabSwipe, centerActiveTab, nextTab } from '../ui/tab-swipe.js?v=1';
-import { donutPoint, donutSeg, donutLabel } from '../ui/charts.js?v=14';
+import { donutPoint, donutSeg, donutLabel } from '../ui/charts.js?v=15';
 import { getSeasonStats, normName } from '../data/projections.js?v=638';
 import {
     campoHTML, tracceDrive, titoloGiocata, tipoGiocata, direzioneGiocata,

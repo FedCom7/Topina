@@ -25,7 +25,7 @@
 
 import { buildPreDraft, buildRoundPlan, hydrateContext } from '../data/predraft.js?v=72';
 import { POSITION_COLORS, TAIL_COLORS, lastName, ordinal, ROUND_MAX } from '../data/draft-strategy.js?v=52';
-import { scatter, dumbbell } from '../ui/charts.js?v=14';
+import { scatter, dumbbell } from '../ui/charts.js?v=15';
 
 const POS_COLOR = { ...POSITION_COLORS, ...TAIL_COLORS };
 const OFF = ['QB', 'RB', 'WR', 'TE'];
