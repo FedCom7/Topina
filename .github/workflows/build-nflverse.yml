@@ -191,6 +191,14 @@ jobs:
         if: steps.giro.outputs.leggero != '1'
         run: node scripts/build-manager-dna.mjs
 
+      # Draft Analysis (#draftanalysis): previsione top-down della stagione dopo
+      # e backtest 2019-2025. Legge adv_players_*, adv_team_*, roster_* e
+      # adp_ffc_* (passi qui sopra), niente rete, ~10 s. Giornaliero perche' la
+      # previsione del prossimo draft cambia a ogni giornata giocata e a ogni
+      # movimento di rosa (free agency, draft NFL).
+      - name: Draft Analysis (previsione della stagione dopo + backtest)
+        run: node scripts/build-draft-forecast.mjs
+
       # Deve stare DOPO il report infortuni: legge injuries_*.json per sapere
       # quali giocatore-settimana valga la pena chiedere a ESPN.
       - name: Esito reale della domenica (inactive) per chi era sul referto
@@ -219,7 +227,7 @@ jobs:
           # resto passa lo stesso.
           for p in data/nfl/adv_*.json data/nfl/playerids.json \
                    data/model/draft_model_v1.json data/model/perf_causes_*.json \
-                   data/model/manager_dna.json \
+                   data/model/manager_dna.json data/model/draft_forecast_*.json \
                    data/nfl/adp_ffc_*.json \
                    data/nfl/roster_*.json data/nfl/injuries_*.json \
                    data/nfl/team_stats_*.json \

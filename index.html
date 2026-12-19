@@ -69,7 +69,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1555">
+    <link rel="stylesheet" href="css/main.css?v=1557">
 </head>
 
 <body>
@@ -213,6 +213,7 @@
             <div class="nav-dp-sep"></div>
             <a href="#draftgrades" class="nav-dp-item" data-section="draftgrades">Draft Grades</a>
             <a href="#draftreview" class="nav-dp-item" data-section="draftreview">Draft Review</a>
+            <a href="#draftanalysis" class="nav-dp-item" data-section="draftanalysis">Analysis</a>
             <a href="#projections" class="nav-dp-item" data-section="projections">Projections</a>
             <a href="#managerdna" class="nav-dp-item" data-section="managerdna">Manager DNA</a>
         </div>
@@ -401,6 +402,23 @@
                 <div class="loading-state">
                     <div class="spinner"></div>
                     <p>Grading the homework...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== DRAFT ANALYSIS (prima del draft: la stagione prevista) ====== -->
+    <section class="page-section" id="draftanalysis">
+        <div class="section-inner">
+            <div class="section-header">
+                <h1 class="section-title">Draft Analysis</h1>
+                <p class="section-subtitle">The season before it happens: teams, roles, risk and who reaches your pick</p>
+            </div>
+            <div class="pick-row" id="da-year-selector"></div>
+            <div id="draftanalysis-content">
+                <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Projecting the season...</p>
                 </div>
             </div>
         </div>
@@ -700,7 +718,7 @@
         // qui solo prima.
         startLoadingArt();
     </script>
-    <script type="module" src="js/app.js?v=1677"></script>
+    <script type="module" src="js/app.js?v=1680"></script>
 
 </body>
 

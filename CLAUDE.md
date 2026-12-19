@@ -1520,12 +1520,58 @@ arrivano i punti dei suoi giocatori, con gli stack QB + bersaglio.
 
 ### Area Draft — quattro sezioni sorelle
 
-Il dropdown "Draft" del nav ha cinque voci, tutte con `NAV_PARENT → 'draft'`:
+Il dropdown "Draft" del nav ha sei voci, tutte con `NAV_PARENT → 'draft'`:
 `#draft` (Draft Recap, `sections/draft.js`), `#draftgrades` (le pagelle,
 `sections/draftgrades.js` + la pagina squadra `draftgrade-team.js`),
-`#draftreview` (Draft Review, vedi sotto), `#projections`
+`#draftreview` (Draft Review, vedi sotto), `#draftanalysis` (Analysis, prima
+del draft, vedi sotto), `#projections`
 (`sections/projections.js`) e `#managerdna` (Manager DNA,
 `sections/managerdna.js` + la pagina allenatore `managerdna-team.js`).
+
+### Draft Analysis (#draftanalysis) — la stagione prima che succeda
+
+L'analisi da fare PRIMA del draft: chi avrà il pallone, in che squadra, con
+che rischio, e chi arriva al mio turno. Diversa dal tab Pre-Draft di
+Projections (il board operativo: tier, valore contro ADP, piano per giro), che
+resta com'è. Builder offline `scripts/build-draft-forecast.mjs` →
+`data/model/draft_forecast_{Y}.json` (2019-2027) + `draft_forecast_meta.json`
+(storia, parametri, backtest); conti nel browser in `js/data/draft-forecast.js`
+(what-if, simulatore); pagina `js/sections/draft-analysis.js`, CSS `da-*`.
+
+1. **Modello top-down alla Mike Clay** (la sua guida ESPN è servita solo come
+   metodo, nessun suo numero): volume di squadra regredito → quota di
+   bersagli/portate/lanci (due anni, rookie dalla fascia di draft) →
+   rinormalizzazione per squadra contro la somma TIPICA delle quote (S̄, non 1:
+   ogni comparsa porta l'intercetta e la somma media è ~1,35; contro 1 il fit
+   spegneva γ) → punti a partita = valore del volume + fpg degli ultimi due
+   anni pesato sulle partite → partite. **Le partite non si prevedono**
+   (correlazione ~0 fra chi ha un ruolo): media del ruolo, il modello ne sposta
+   un terzo (`GAMES_KEEP`). La quota lanci del QB ha un tetto (`qbCap`, ~0,76):
+   rinormalizzata andava al 100% e i QB valevano 17 partite contro le 12-14 di
+   RB e WR.
+2. **Backtest leave-one-season-out 2019-2025**, confrontato sull'insieme
+   scelto dal MERCATO (primi 3×linea per ADP) — sceglierlo col modello lo
+   penalizza. Dicembre 2026: batte "l'anno scorso" in QB/RB/WR, l'ADP in QB,
+   pari in RB/TE, sotto in WR. Il blocco "Track record" lo dice a schermo: non
+   si nasconde dove perde. Le probabilità sono calibrate (bins sulla diagonale).
+3. **Probabilità di QUESTA lega**: starter = QB4/RB10/WR10/TE4, top = QB/TE 1-2
+   e RB/WR 1-4, bust = oltre il doppio della linea. Si cambiano in un posto
+   solo (`LINE`/`ELITE`/`BUST` nel builder).
+4. **La stagione dopo si prevede con le rose di oggi** (roster_{Y-1}, liste IR,
+   PUP e sospesi comprese: nel 2026 ci sono codici che nel 2025 non c'erano, e
+   tenendo solo ACT/RES Puka Nacua risultava "andato via"). Free agency, draft
+   NFL e allenatori entrano quando li portano le rose; la striscia in testa lo
+   dichiara. Senza ADP il simulatore usa la proiezione per valore sopra il
+   waiver come mercato.
+5. **What-if = derivate del modello**: fpg = `base` + kT·bersagli + kC·portate
+   + kQ·quota lanci (`model` nel file). Le probabilità si spostano lungo la
+   curva del ruolo PARTENDO da quella simulata del giocatore: chi non si tocca
+   resta identico al board.
+6. **"You draw it"**: curve di carriera col metodo dei delta e selezione
+   SIMMETRICA (media delle due stagioni ≥ 6 pt/partita): selezionando sulla
+   stagione di partenza la catena eredita la regressione verso la media e la
+   curva dei WR finiva sotto zero.
+7. Gira nel giro GIORNALIERO di `build-nflverse.yml` (~10 s, niente rete).
 
 ### Draft Review (#draftreview) — il draft e il mercato col senno di poi
 

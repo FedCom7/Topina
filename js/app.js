@@ -9,6 +9,7 @@ import { initStandings, initPlayoffs } from './sections/standings.js?v=855';
 import { initDraft } from './sections/draft.js?v=892';
 import { initDraftGrades } from './sections/draftgrades.js?v=912';
 import { initDraftReview } from './sections/draft-review.js?v=5';
+import { initDraftAnalysis } from './sections/draft-analysis.js?v=3';
 import { initProjections } from './sections/projections.js?v=705';
 import { initManagerDna } from './sections/managerdna.js?v=136';
 import { initManagerDnaTeam } from './sections/managerdna-team.js?v=903';
@@ -60,6 +61,7 @@ const SECTIONS = {
     'draft': initDraft,
     'draftgrades': initDraftGrades,
     'draftreview': initDraftReview,
+    'draftanalysis': initDraftAnalysis,
     'projections': initProjections,
     'managerdna': initManagerDna,
     'stats': initStats,
@@ -79,6 +81,7 @@ const NAV_PARENT = {
     'halloffame': 'history',
     'draftgrades': 'draft',
     'draftreview': 'draft',
+    'draftanalysis': 'draft',
     'projections': 'draft',
     'managerdna': 'draft',
     'playoffs': 'standings',
