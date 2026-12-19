@@ -27,14 +27,14 @@ import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=14';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=5';
-import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=2';
+import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 
 // Il motore del Draft Grade si carica solo quando il capitolo Draft entra a
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=905');
+const loadDraftGrades = () => import('./draftgrades.js?v=912');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {

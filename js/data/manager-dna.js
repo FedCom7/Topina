@@ -197,12 +197,12 @@ function setDiff(a, b) {
 // insignificante insieme (il college HHI).
 
 export const TRAIT_GROUPS = {
-    market: 'Il mercato al draft',
-    loyalty: 'Fedeltà',
-    age: 'Età e tipo di giocatore',
-    structure: 'Struttura del draft',
-    inseason: 'Il mercato durante l\'anno',
-    luck: 'Fortuna',
+    market: 'Draft vs the market',
+    loyalty: 'Loyalty',
+    age: 'Age and player type',
+    structure: 'Draft structure',
+    inseason: 'In-season moves',
+    luck: 'Luck',
 };
 
 const T = [];
@@ -215,29 +215,29 @@ const trait = (o) => { T.push({ testable: true, scope: 'draft', archetype: false
 const reachOf = (r) => (r.adpRank == null ? null : r.adpRank - r.pick);
 
 trait({
-    id: 'reach', label: 'Reach vs mercato', group: 'market', unit: 'perPick',
-    higherIs: 'anticipa il mercato', archetype: true,
+    id: 'reach', label: 'Reach vs ADP (ranks)', group: 'market', unit: 'perPick',
+    higherIs: 'takes players earlier than ADP', archetype: true,
     fn: (rows, ctx) => {
         const d = inYear(rows, ctx.year).map(reachOf).filter((x) => x !== null);
         return d.length >= (ctx.year ? 5 : 10) ? median(d) : null;
     },
 });
 trait({
-    id: 'reachEarly', label: 'Reach nei primi 5 giri', group: 'market', unit: 'perPick',
-    higherIs: 'anticipa quando conta', archetype: true,
+    id: 'reachEarly', label: 'Reach in rounds 1-5', group: 'market', unit: 'perPick',
+    higherIs: 'reaches when it matters', archetype: true,
     fn: (rows, ctx) => {
         const d = inYear(rows, ctx.year).filter((r) => r.round <= 5).map(reachOf).filter((x) => x !== null);
         return d.length >= (ctx.year ? 3 : 8) ? median(d) : null;
     },
 });
 trait({
-    id: 'erraticity', label: 'Erraticità vs mercato', group: 'market', unit: 'perPick',
-    higherIs: 'più imprevedibile',
+    id: 'erraticity', label: 'Spread vs ADP (IQR)', group: 'market', unit: 'perPick',
+    higherIs: 'less predictable',
     fn: (rows, ctx) => iqr(inYear(rows, ctx.year).map(reachOf).filter((x) => x !== null)),
 });
 trait({
-    id: 'offConsensus', label: 'Pick fuori dal consensus (%)', group: 'market', unit: 'perPick',
-    higherIs: 'più fuori dal coro',
+    id: 'offConsensus', label: 'Picks outside the ADP top 75 (%)', group: 'market', unit: 'perPick',
+    higherIs: 'more off-consensus',
     fn: (rows, ctx) => {
         const v = inYear(rows, ctx.year).filter((r) => r.adpRank != null);
         return pct(v.filter((r) => r.adpRank > 75).length, v.length);
@@ -246,8 +246,8 @@ trait({
 
 // ── fedeltà ─────────────────────────────────────────────────────────────────
 trait({
-    id: 'repeatEver', label: 'Ridrafta un proprio giocatore (%)', group: 'loyalty', unit: 'perPick',
-    higherIs: 'più fedele', testable: false, // guarda tutto lo storico: non vale per stagione
+    id: 'repeatEver', label: 'Redrafts a former player (%)', group: 'loyalty', unit: 'perPick',
+    higherIs: 'more loyal', testable: false, // guarda tutto lo storico: non vale per stagione
     fn: (rows) => {
         const ord = [...rows].sort((a, b) => a.y - b.y || a.pick - b.pick);
         const first = ord.length ? ord[0].y : null;
@@ -262,8 +262,8 @@ trait({
     },
 });
 trait({
-    id: 'repeatConsec', label: 'Ridrafta quello dell\'anno prima (%)', group: 'loyalty', unit: 'perPick',
-    higherIs: 'più fedele', archetype: true,
+    id: 'repeatConsec', label: 'Redrafts last year\'s player (%)', group: 'loyalty', unit: 'perPick',
+    higherIs: 'more loyal', archetype: true,
     fn: (rows, ctx) => {
         const years = ctx.year != null ? [ctx.year] : [...new Set(rows.map((r) => r.y))].sort();
         const first = Math.min(...rows.map((r) => r.y));
@@ -278,8 +278,8 @@ trait({
     },
 });
 trait({
-    id: 'nflConcentration', label: 'Concentrazione squadre NFL', group: 'loyalty', unit: 'perPick',
-    higherIs: 'più concentrato',
+    id: 'nflConcentration', label: 'NFL team concentration', group: 'loyalty', unit: 'perPick',
+    higherIs: 'more concentrated',
     fn: (rows, ctx) => hhi(inYear(rows, ctx.year).map((r) => r.nfl)),
 });
 
@@ -288,7 +288,7 @@ trait({
 // di GUSTO (che giocatore gli piace) e `perPick` per quelli di COMPORTAMENTO
 // (come spende le scelte).
 const ageTrait = (id, label, unit, pick, extra = {}) => trait({
-    id, label, group: 'age', unit, higherIs: 'più alto', ...extra,
+    id, label, group: 'age', unit, higherIs: 'higher', ...extra,
     fn: (rows, ctx) => {
         let v = inYear(rows, ctx.year);
         if (unit === 'perPlayer') v = uniquePlayers(v);
@@ -298,45 +298,45 @@ const ageTrait = (id, label, unit, pick, extra = {}) => trait({
 
 // Solo la versione perPlayer è ammessa agli archetipi: quella per pick
 // sopravvive ai cancelli ma è gonfiata da chi ridrafta gli stessi giocatori.
-ageTrait('rookieRate', 'Quota rookie (%)', 'perPlayer', (v) => {
+ageTrait('rookieRate', 'Rookie share (%)', 'perPlayer', (v) => {
     const k = v.filter((r) => r.rookie !== null);
     return pct(k.filter((r) => r.rookie).length, k.length);
 }, { archetype: true });
-ageTrait('rookieRatePick', 'Quota rookie, per pick (%)', 'perPick', (v) => {
+ageTrait('rookieRatePick', 'Rookie share, per pick (%)', 'perPick', (v) => {
     const k = v.filter((r) => r.rookie !== null);
     return pct(k.filter((r) => r.rookie).length, k.length);
 });
-ageTrait('vetRate', 'Veterani 7+ anni, per giocatore (%)', 'perPlayer', (v) => {
+ageTrait('vetRate', 'Veterans 7+ years, per player (%)', 'perPlayer', (v) => {
     const k = v.filter((r) => r.exp !== null);
     return pct(k.filter((r) => r.exp >= 7).length, k.length);
 });
-ageTrait('vetRatePick', 'Veterani 7+ anni, per pick (%)', 'perPick', (v) => {
+ageTrait('vetRatePick', 'Veterans 7+ years, per pick (%)', 'perPick', (v) => {
     const k = v.filter((r) => r.exp !== null);
     return pct(k.filter((r) => r.exp >= 7).length, k.length);
 });
-ageTrait('expMean', 'Esperienza media', 'perPick', (v) => mean(v.map((r) => r.exp)));
-ageTrait('expEarly', 'Esperienza nei primi 5 giri', 'perPick',
+ageTrait('expMean', 'Average experience (years)', 'perPick', (v) => mean(v.map((r) => r.exp)));
+ageTrait('expEarly', 'Experience in rounds 1-5', 'perPick',
     (v) => mean(v.filter((r) => r.round <= 5).map((r) => r.exp)));
-ageTrait('pedigree', 'Slot medio al draft NFL', 'perPlayer', (v) => mean(v.map((r) => r.nflDraftNo)));
-ageTrait('udfaRate', 'Non draftati NFL (%)', 'perPlayer', (v) => {
+ageTrait('pedigree', 'Average NFL draft slot', 'perPlayer', (v) => mean(v.map((r) => r.nflDraftNo)));
+ageTrait('udfaRate', 'Undrafted in the NFL (%)', 'perPlayer', (v) => {
     const k = v.filter((r) => r.exp !== null);
     return pct(k.filter((r) => !r.nflDraftNo).length, k.length);
 });
-ageTrait('snapPrior', 'Snap% dell\'anno prima', 'perPick', (v) => mean(v.map((r) => r.snapPrior)));
-ageTrait('changedTeam', 'Preso dopo un cambio squadra NFL (%)', 'perPick', (v) => {
+ageTrait('snapPrior', 'Prior-year snap %', 'perPick', (v) => mean(v.map((r) => r.snapPrior)));
+ageTrait('changedTeam', 'Taken after an NFL team change (%)', 'perPick', (v) => {
     const k = v.filter((r) => r.changedTeam !== null);
     return pct(k.filter((r) => r.changedTeam).length, k.length);
 });
-ageTrait('injPrevRate', 'Presi dopo 3+ gare saltate (%)', 'perPick', (v) => {
+ageTrait('injPrevRate', 'Taken after missing 3+ games (%)', 'perPick', (v) => {
     const k = v.filter((r) => r.injPrev !== null);
     return pct(k.filter((r) => r.injPrev >= 3).length, k.length);
 });
-ageTrait('collegeHHI', 'Concentrazione college', 'perPlayer', (v) => hhi(v.map((r) => r.college)));
+ageTrait('collegeHHI', 'College concentration', 'perPlayer', (v) => hhi(v.map((r) => r.college)));
 
 for (const pos of ['QB', 'RB', 'WR', 'TE']) {
     trait({
-        id: `expPos${pos}`, label: `Esperienza media dei ${pos}`, group: 'age', unit: 'perPick',
-        higherIs: 'li prende più vecchi', archetype: pos === 'RB',
+        id: `expPos${pos}`, label: `Average experience of his ${pos}s`, group: 'age', unit: 'perPick',
+        higherIs: 'takes them older', archetype: pos === 'RB',
         fn: (rows, ctx) => {
             const v = inYear(rows, ctx.year).filter((r) => r.pos === pos && r.exp !== null);
             return v.length >= (ctx.year ? 2 : 8) ? mean(v.map((r) => r.exp)) : null;
@@ -348,8 +348,8 @@ for (const pos of ['QB', 'RB', 'WR', 'TE']) {
 // Tutto misurato rumore (q ≥ 0.40): si mostra, non si racconta.
 for (const pos of ['QB', 'RB', 'WR', 'TE', 'K', 'DEF']) {
     trait({
-        id: `first${pos}`, label: `Giro del primo ${pos}`, group: 'structure', unit: 'perPick',
-        higherIs: 'lo prende più tardi',
+        id: `first${pos}`, label: `Round of first ${pos}`, group: 'structure', unit: 'perPick',
+        higherIs: 'takes it later',
         fn: (rows, ctx) => {
             const years = ctx.year != null ? [ctx.year] : [...new Set(rows.map((r) => r.y))];
             const v = [];
@@ -362,8 +362,8 @@ for (const pos of ['QB', 'RB', 'WR', 'TE', 'K', 'DEF']) {
     });
 }
 trait({
-    id: 'burst', label: 'Due pick di fila stesso ruolo (%)', group: 'structure', unit: 'perPick',
-    higherIs: 'più a raffiche',
+    id: 'burst', label: 'Back-to-back same position (%)', group: 'structure', unit: 'perPick',
+    higherIs: 'drafts in runs',
     fn: (rows, ctx) => {
         const years = ctx.year != null ? [ctx.year] : [...new Set(rows.map((r) => r.y))];
         let n = 0;
@@ -376,8 +376,8 @@ trait({
     },
 });
 trait({
-    id: 'posHHI', label: 'Concentrazione ruoli', group: 'structure', unit: 'perPick',
-    higherIs: 'più sbilanciato',
+    id: 'posHHI', label: 'Position concentration', group: 'structure', unit: 'perPick',
+    higherIs: 'more lopsided',
     fn: (rows, ctx) => hhi(inYear(rows, ctx.year).map((r) => r.pos)),
 });
 
@@ -391,20 +391,20 @@ const nSeasons = (ctx) => (ctx.year != null ? 1 : ctx.seasons.length);
 const mkt = (o) => trait({ ...o, scope: 'market', group: o.group || 'inseason' });
 
 mkt({
-    id: 'moves', label: 'Movimenti per stagione', higherIs: 'più attivo', archetype: true,
+    id: 'moves', label: 'Pickups per season', higherIs: 'more active', archetype: true,
     fn: (rows, ctx) => clean(rows, ctx.year).length / nSeasons(ctx),
 });
 mkt({
-    id: 'movesEarly', label: 'Movimenti nelle prime 6 settimane', higherIs: 'più attivo a inizio anno',
+    id: 'movesEarly', label: 'Pickups in weeks 1-6', higherIs: 'more active early',
     archetype: true,
     fn: (rows, ctx) => clean(rows, ctx.year).filter((m) => m.week <= 6).length / nSeasons(ctx),
 });
 mkt({
-    id: 'movesLate', label: 'Movimenti dalla settimana 11', higherIs: 'più attivo a fine anno',
+    id: 'movesLate', label: 'Pickups from week 11', higherIs: 'more active late',
     fn: (rows, ctx) => clean(rows, ctx.year).filter((m) => m.week >= 11).length / nSeasons(ctx),
 });
 mkt({
-    id: 'firstMoveWeek', label: 'Settimana del primo movimento', higherIs: 'aspetta di più',
+    id: 'firstMoveWeek', label: 'Week of first pickup', higherIs: 'waits longer',
     archetype: true,
     fn: (rows, ctx) => {
         const years = ctx.year != null ? [ctx.year] : ctx.seasons;
@@ -417,11 +417,11 @@ mkt({
     },
 });
 mkt({
-    id: 'tenure', label: 'Permanenza media di un acquisto', higherIs: 'se li tiene', archetype: true,
+    id: 'tenure', label: 'Weeks a pickup stays', higherIs: 'keeps them', archetype: true,
     fn: (rows, ctx) => mean(clean(rows, ctx.year).map((m) => m.tenure)),
 });
 mkt({
-    id: 'streamRate', label: 'Presi e mollati entro una settimana (%)', higherIs: 'più usa e getta',
+    id: 'streamRate', label: 'Dropped within a week (%)', higherIs: 'more streaming',
     archetype: true,
     fn: (rows, ctx) => {
         const v = clean(rows, ctx.year);
@@ -429,33 +429,33 @@ mkt({
     },
 });
 mkt({
-    id: 'startedRate', label: 'Acquisti poi schierati (%)', higherIs: 'più mirato',
+    id: 'startedRate', label: 'Pickups later started (%)', higherIs: 'more targeted',
     fn: (rows, ctx) => {
         const v = clean(rows, ctx.year);
         return pct(v.filter((m) => m.started).length, v.length);
     },
 });
 mkt({
-    id: 'ptsPerAdd', label: 'Punti per acquisto', higherIs: 'sceglie meglio',
+    id: 'ptsPerAdd', label: 'Starter points per pickup', higherIs: 'picks better',
     archetype: true,
     fn: (rows, ctx) => mean(clean(rows, ctx.year).map((m) => m.startedPts)),
 });
 mkt({
-    id: 'ptsFromAdds', label: 'Punti totali dagli acquisti', higherIs: 'raccoglie di più',
+    id: 'ptsFromAdds', label: 'Starter points from pickups', higherIs: 'harvests more',
     fn: (rows, ctx) => {
         const v = clean(rows, ctx.year);
         return v.reduce((a, m) => a + (m.startedPts || 0), 0) / nSeasons(ctx);
     },
 });
 mkt({
-    id: 'kdefChurn', label: 'Movimenti su K/DEF (%)', higherIs: 'più streaming',
+    id: 'kdefChurn', label: 'Pickups that are K/DEF (%)', higherIs: 'more streaming',
     fn: (rows, ctx) => {
         const v = clean(rows, ctx.year);
         return pct(v.filter((m) => m.pos === 'K' || m.pos === 'DEF' || m.pos === 'D/ST').length, v.length);
     },
 });
 mkt({
-    id: 'boomerangShare', label: 'Rientri di giocatori già avuti (%)', higherIs: 'usa la rosa da parcheggio',
+    id: 'boomerangShare', label: 'Re-adds of his own players (%)', higherIs: 'parks players',
     fn: (rows, ctx) => {
         const v = inYear(rows, ctx.year);
         return pct(v.filter((m) => m.kind === 'boomerang').length, v.length);
@@ -467,16 +467,16 @@ mkt({
 // MERCATO (chi c'era ancora in rosa). Sta nello scope 'draft' perché l'unità è
 // la pick, e le sue righe portano il flag già calcolato dal builder.
 trait({
-    id: 'holdDraftW8', label: 'Pick ancora in rosa alla settimana 8 (%)', group: 'loyalty',
-    unit: 'perPick', higherIs: 'più fedele', archetype: true,
+    id: 'holdDraftW8', label: 'Picks still rostered in week 8 (%)', group: 'loyalty',
+    unit: 'perPick', higherIs: 'more loyal', archetype: true,
     fn: (rows, ctx) => {
         const v = inYear(rows, ctx.year).filter((r) => r.heldW8 !== null);
         return pct(v.filter((r) => r.heldW8).length, v.length);
     },
 });
 trait({
-    id: 'holdDraftEnd', label: 'Pick ancora in rosa a fine anno (%)', group: 'loyalty',
-    unit: 'perPick', higherIs: 'più fedele',
+    id: 'holdDraftEnd', label: 'Picks still rostered at season end (%)', group: 'loyalty',
+    unit: 'perPick', higherIs: 'more loyal',
     fn: (rows, ctx) => {
         const v = inYear(rows, ctx.year).filter((r) => r.heldEnd !== null);
         return pct(v.filter((r) => r.heldEnd).length, v.length);
@@ -497,21 +497,21 @@ const lateHitFn = (fromRound) => (rows, ctx) => {
     );
     return pct(v.filter((r) => r.pts >= ctx.bars[r.y]).length, v.length);
 };
-trait({ id: 'lateHit', label: 'Colpi dall\'8° giro (%)', group: 'luck', unit: 'perPick', higherIs: 'più fortunato', fn: lateHitFn(8) });
-trait({ id: 'lateHitDeep', label: 'Colpi dall\'11° giro (%)', group: 'luck', unit: 'perPick', higherIs: 'più fortunato', fn: lateHitFn(11) });
+trait({ id: 'lateHit', label: 'Hits from round 8 (%)', group: 'luck', unit: 'perPick', higherIs: 'luckier', fn: lateHitFn(8) });
+trait({ id: 'lateHitDeep', label: 'Hits from round 11 (%)', group: 'luck', unit: 'perPick', higherIs: 'luckier', fn: lateHitFn(11) });
 trait({
-    id: 'injWeeks', label: 'Settimane Out/IR per pick', group: 'luck', unit: 'perPick',
-    higherIs: 'più sfortunato',
+    id: 'injWeeks', label: 'Weeks Out/IR per pick', group: 'luck', unit: 'perPick',
+    higherIs: 'unluckier',
     fn: (rows, ctx) => mean(inYear(rows, ctx.year).map((r) => r.injWeeks)),
 });
 trait({
-    id: 'injEarly', label: 'Out/IR sulle pick dei primi 4 giri', group: 'luck', unit: 'perPick',
-    higherIs: 'più sfortunato',
+    id: 'injEarly', label: 'Weeks Out/IR, rounds 1-4', group: 'luck', unit: 'perPick',
+    higherIs: 'unluckier',
     fn: (rows, ctx) => mean(inYear(rows, ctx.year).filter((r) => r.round <= 4).map((r) => r.injWeeks)),
 });
 trait({
-    id: 'injBustEarly', label: 'Pick alte con 4+ gare saltate (%)', group: 'luck', unit: 'perPick',
-    higherIs: 'più sfortunato',
+    id: 'injBustEarly', label: 'Rounds 1-4 picks missing 4+ games (%)', group: 'luck', unit: 'perPick',
+    higherIs: 'unluckier',
     fn: (rows, ctx) => {
         const v = inYear(rows, ctx.year).filter((r) => r.round <= 4);
         return pct(v.filter((r) => (r.injWeeks || 0) >= 4).length, v.length);
@@ -546,8 +546,8 @@ export const Z_APART = 0.75;
 export const ARCHETYPES = [
     {
         id: 'keeper',
-        label: 'Il Conservatore',
-        blurb: 'Si affeziona. Ridrafta i suoi, se li tiene in rosa, e sul mercato quasi non si muove.',
+        label: 'The Keeper',
+        blurb: 'Gets attached. Redrafts his own players, keeps them on the roster and barely touches the waiver wire.',
         needs: [
             { trait: 'repeatConsec', dir: +1 },
             { trait: 'moves', dir: -1 },
@@ -555,8 +555,8 @@ export const ARCHETYPES = [
     },
     {
         id: 'churner',
-        label: 'Il Rimescolatore',
-        blurb: 'La rosa di dicembre non somiglia a quella di settembre: tanti movimenti, tenuti poco.',
+        label: 'The Churner',
+        blurb: 'His December roster looks nothing like September\'s: lots of pickups, few of them kept.',
         needs: [
             { trait: 'moves', dir: +1 },
             { trait: 'streamRate', dir: +1 },
@@ -564,8 +564,8 @@ export const ARCHETYPES = [
     },
     {
         id: 'frontrunner',
-        label: 'L\'Anticipatore',
-        blurb: 'Non aspetta il mercato: prende chi vuole prima di quanto direbbe il listone.',
+        label: 'The Front-Runner',
+        blurb: 'Doesn\'t wait for the market: takes his guys before the ADP says he should.',
         needs: [
             { trait: 'reach', dir: +1 },
             { trait: 'reachEarly', dir: +1 },
@@ -573,9 +573,9 @@ export const ARCHETYPES = [
     },
     {
         id: 'earlybird',
-        label: 'L\'Impaziente',
-        blurb: 'Non aspetta di capire: alle prime giornate è già sul mercato, e si muove più di tutti '
-            + 'quando la stagione è ancora da leggere.',
+        label: 'The Early Bird',
+        blurb: 'Doesn\'t wait to find out: he is on the waiver wire from week one, and moves the most '
+            + 'while the season is still hard to read.',
         needs: [
             { trait: 'movesEarly', dir: +1 },
             { trait: 'firstMoveWeek', dir: -1 },
@@ -583,8 +583,8 @@ export const ARCHETYPES = [
     },
     {
         id: 'sniper',
-        label: 'Il Cecchino',
-        blurb: 'Si muove poco e quasi mai a vuoto: ogni acquisto rende più di quanto renda agli altri.',
+        label: 'The Sniper',
+        blurb: 'Rarely moves and rarely misses: each pickup scores more for him than for anyone else.',
         needs: [
             { trait: 'ptsPerAdd', dir: +1 },
             { trait: 'moves', dir: -1 },
@@ -592,8 +592,8 @@ export const ARCHETYPES = [
     },
     {
         id: 'patient',
-        label: 'Il Paziente',
-        blurb: 'Lascia che la stagione parli: entra tardi sul mercato e con poche mosse.',
+        label: 'The Patient One',
+        blurb: 'Lets the season talk first: enters the waiver wire late, and with few moves.',
         needs: [
             { trait: 'firstMoveWeek', dir: +1 },
             { trait: 'moves', dir: -1 },
@@ -601,8 +601,8 @@ export const ARCHETYPES = [
     },
     {
         id: 'veteranist',
-        label: 'Il Veteranista',
-        blurb: 'Non compra futuro: vuole gente che ha già dimostrato, e i rookie non li guarda.',
+        label: 'The Veteran Buyer',
+        blurb: 'Doesn\'t buy the future: wants players who have already proved it, and ignores rookies.',
         needs: [
             { trait: 'rookieRate', dir: -1 },
             { trait: 'expPosRB', dir: +1 },
@@ -610,8 +610,8 @@ export const ARCHETYPES = [
     },
     {
         id: 'youthist',
-        label: 'Il Giovanilista',
-        blurb: 'Compra la curva: rookie e secondi anni, dove il prezzo non ha ancora recuperato.',
+        label: 'The Youth Buyer',
+        blurb: 'Buys the curve: rookies and second-year players, before the price catches up.',
         needs: [
             { trait: 'rookieRate', dir: +1 },
             { trait: 'expPosRB', dir: -1 },
@@ -682,17 +682,17 @@ export function archetypeFor(profile) {
 
 /** Etichetta leggibile della solidità, per la UI. */
 export const CONFIDENCE_LABEL = {
-    netta: 'firma netta',
-    sfumata: 'firma sfumata',
-    debole: 'tendenza debole',
+    netta: 'clear signature',
+    sfumata: 'soft signature',
+    debole: 'weak lean',
 };
 
 /** Cosa vuol dire, per esteso: va messo come tooltip accanto all'etichetta. */
 export const CONFIDENCE_NOTE = {
-    netta: 'Due tratti che differiscono dal caso E si ripetono di anno in anno.',
-    sfumata: 'La direzione è chiara, ma almeno uno dei due tratti su sette anni non si ripete: '
-        + 'potrebbe non essere un\'abitudine stabile.',
-    debole: 'Nessun tratto supera i test: il nome dice dove pende, non un\'abitudine dimostrata.',
+    netta: 'Two traits that differ from chance AND repeat from one season to the next.',
+    sfumata: 'The direction is clear, but at least one of the two traits does not repeat from '
+        + 'year to year: it may not be a stable habit.',
+    debole: 'No trait passes both tests: the name says which way he leans, not a proven habit.',
 };
 
 // ─── accesso al JSON dal browser ─────────────────────────────────────────────

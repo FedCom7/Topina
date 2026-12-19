@@ -16,7 +16,7 @@ import { displayName, teamNameHTML, fetchFantasyData, getSeasonConfig, CURRENT_S
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { refitTeamNames } from '../utils/team-abbr.js?v=502';
 import { getHonorsBundle } from '../data/honors.js?v=726';
-import { getManagerDNA, archetypeFor } from '../data/manager-dna.js?v=2';
+import { getManagerDNA, archetypeFor } from '../data/manager-dna.js?v=3';
 import { getWaiverMoves } from '../data/waiver-moves.js?v=88';
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import { TEAM_KEYS, TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
@@ -1561,7 +1561,7 @@ function dnaHTML(D) {
                 ${a?.blurb ? `<p>${esc(a.blurb)}</p>` : ''}
             </div>`;
         }).join('')}</div>`,
-        note: 'Archetypes from Manager DNA (labels still in Italian there). The badge is how solid the evidence is.',
+        note: 'Archetypes from Manager DNA, on closed seasons only. The badge is how solid the evidence is.',
         cta: 'Manager DNA', href: '#managerdna',
     });
 }

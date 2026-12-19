@@ -44,8 +44,11 @@ import { playerImageService } from '../services/player-image-service.js?v=536';
 import { predictSeason } from '../data/draft-predictions.js?v=698';
 import { getContextScore, getDraftModel } from '../data/context-score.js?v=687';
 import { evaluateLeague, replacementLevels } from '../data/team-eval.js?v=598';
-import { computeDraftGrade, gradeBand, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=69';
+import { computeDraftGrade, gradeBand, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=71';
 import { decorateTerms } from '../ui/glossary.js?v=4';
+import { bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
+import { processVsResult, slotChart, boardGrid, leakChart, urgencyChart, marketChart, runsChart, rosterShape } from '../ui/draft-grade-charts.js?v=6';
+import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 
 let initialized = false;
 let currentYear = null;
@@ -108,8 +111,20 @@ export async function initDraftGrades() {
     });
 
     initPlayerModal();
+    bindTooltipRicco(content);
+    // i grafici sono disegnati sulla larghezza vera: si rifanno se cambia
+    let lastW = 0, tmr = 0;
+    new ResizeObserver(() => {
+        const w = content.clientWidth;
+        if (!_last || Math.abs(w - lastW) < 24) return;
+        clearTimeout(tmr);
+        tmr = setTimeout(() => { lastW = w; drawPage(); }, 180);
+    }).observe(content);
     loadYear();
 }
+
+/** L'ultimo anno calcolato: basta per ridisegnare senza rifare i conti. */
+let _last = null;
 
 async function loadYear() {
     const year = currentYear;
@@ -150,9 +165,8 @@ async function loadYear() {
         const dg = computeDraftGrade(grades, proj, { adpDisp, calib });
         if (currentYear !== year) return;
 
-        content.innerHTML = renderGrades(year, grades, meta, pred, model, dg);
-        decorateTerms(content);   // i termini si marcano sul testo disegnato
-        loadHeadshots(content, year);
+        _last = { year, grades, meta, pred, model, dg, calib };
+        drawPage();
         setTimeout(() => console.log(`[draftgrades] pick matchate su proiezioni ${year}: ${evaluator.matched()}/${picks.length}`), 0);
     } catch (e) {
         console.error('[draftgrades]', e);
@@ -399,213 +413,148 @@ async function attachContextScores(grades, year) {
     return model;
 }
 
-/** Chip SOS+ (+ badge flop se il modello stima alto rischio). */
-function sosChip(ctx) {
-    if (!ctx || ctx.contextScore == null) return '';
-    const bust = ctx.bustProb != null && ctx.bustProb >= 0.4
-        ? ` <span class="dg-bust" title="Model-estimated flop probability (Brier score beats the base rate in 6 of 7 seasons)">flop ${Math.round(ctx.bustProb * 100)}%</span>` : '';
-    return `<span class="dg-sos" title="Player Context Score (SOS+): attacco NFL, volume, efficienza, calendario, trend">SOS+ ${ctx.contextScore}</span>${bust}`;
+function drawPage() {
+    const content = document.getElementById('draftgrades-content');
+    if (!_last || !content) return;
+    content.innerHTML = renderGrades(_last, content.clientWidth);
+    // la larghezza vera è quella del blocco, non del contenitore: si misura
+    // dopo il primo disegno e, se diversa, si ridisegna una volta
+    const real = content.querySelector('.dg2-blk')?.clientWidth;
+    if (real && Math.abs(real - Math.min(1100, content.clientWidth)) > 4) content.innerHTML = renderGrades(_last, real);
+    decorateTerms(content);   // i termini si marcano sul testo disegnato
+    loadHeadshots(content, _last.year);
+    legaCarosello(content);
 }
 
-function renderGrades(year, grades, meta, pred, model, dg) {
-    // ordina le card come la classifica del voto (se il motore ha risposto)
-    const ordered = dg
-        ? dg.ranking.map(k => grades.find(g => g.key === k)).filter(Boolean)
-        : grades;
-
-    const summary = ordered.map((g, i) => {
-        const t = TEAMS[g.key];
-        const d = dg?.byKey?.[g.key];
-        return `
-        <a class="dg-sum" href="#draftgrades/${year}/${g.key}" style="--team-color:${t.color};--dg-i:${i}">
-            <img src="${t.logo}" alt="${t.name}" onerror="this.style.display='none'">
-            <span class="dg-sum-name">${t.name}</span>
-            ${d ? `<span class="dg-sum-stats">
-                <span class="dg-sum-score">${d.grade}<small>/100</small></span>
-                ${gradeLetterHTML(d.letter)}
-            </span>` : ''}
-        </a>`;
-    }).join('');
-
-    const cards = ordered.map((g, i) => teamCard(g, i, year, meta, pred, dg?.byKey?.[g.key])).join('');
-
+/**
+ * La pagina di lega: due voti per squadra (Decisions e Roster on paper), poi i
+ * grafici che li spiegano. Il dettaglio di ogni squadra sta nella sua pagina
+ * (#draftgrades/{anno}/{squadra}), a un clic dalla pagella: qui si confrontano
+ * le quattro.
+ */
+function renderGrades({ year, grades, meta, pred, model, dg, calib }, width) {
+    if (!dg) {
+        return `<div class="empty-state"><p class="empty-state-text">The ${year} draft can't be graded: projections are missing.</p></div>`;
+    }
+    const T = Object.fromEntries(Object.keys(dg.byKey).map(k => [k, {
+        name: TEAMS[k]?.name || k, abbr: (TEAMS[k]?.name || k).split(' ')[0], logo: TEAMS[k]?.logo || '', color: TEAM_PALETTE[k]?.bright || TEAMS[k]?.color || '#888',
+    }]));
+    const C = { year, dg, grades, pred, meta, calib, T, W: Math.max(300, Math.min(1100, width)), letterHTML: gradeLetterHTML };
     const review = meta.seasonPlayed
         ? `<a class="dr-xlink" href="#draftreview">See how the ${year} draft really played out — injuries, busts, waiver fixes <span aria-hidden="true">→</span></a>` : '';
+    const safe = (fn) => { try { return fn(C); } catch (e) { console.warn('[draftgrades]', fn.name, e); return ''; } };
     return `
-    <div class="dg-summary">${summary}</div>
+    <div class="dg2-page dr-page">
+    ${carosello(C)}
     ${review}
-    ${leagueScatter(dg)}
-    ${powerRanking(grades)}
-    ${cards}
-    ${methodNote(year, meta, pred, model, dg)}`;
+    ${safe(processVsResult)}
+    ${safe(slotChart)}
+    ${safe(boardGrid)}
+    ${safe(leakChart)}
+    ${safe(urgencyChart)}
+    ${safe(marketChart)}
+    ${safe(runsChart)}
+    ${safe(rosterShape)}
+    ${methodNote(year, meta, pred, model, dg)}
+    </div>`;
 }
 
 /**
  * Come si legge il voto: nota metodologica in fondo alla pagina. Dichiara i
  * pesi (che sono una scelta di design, non una taratura) e cosa NON è un voto.
  */
-function methodNote(year, meta, pred, model, dg) {
-    const w = dg?.weights;
-    return `<p class="dg-footnote">
-    <b>Draft Grade</b> answers one question: how much of the value you could have captured did each pick actually lock in? A pick is measured against the players realistically in contention at that moment, and against the best of them who would still have been on the board at your next turn — so taking a player who was going to wait for you anyway earns nothing, and passing on one who was about to disappear costs. That baseline is what removes the round effect: the first and the fifteenth round sit on the same scale.
-    ${w ? `The team grade combines <b>talent</b> (${Math.round(w.talent * 100)}%) — value above replacement in the best possible lineup — with <b>draft efficiency</b> (${Math.round(w.efficiency * 100)}%), the draft-capital-weighted average of the pick grades. Those weights are a stated design choice: across 2019-2025 talent tracks real scoring far better than efficiency does, so it leads.` : ''}
-    Letter thresholds are the empirical quantiles of every pick and every team draft since 2019, not invented cut-offs${dg && !dg.calibrated ? ' (defaults in use: the calibration file is missing)' : ''}.
-    Values come from ${meta.label}${year === '2019' ? ', with no ADP available for 2019: survival is estimated from projected value alone' : ', with real consensus ADP and its dispersion behind every survival estimate'}. For kicker and defense the value also weighs recent real production (60% and 35%): across the 419 picks from 2019-2025 this markedly improves the forecast, while for offense projections beat every historical metric. History remains the best risk signal though: declining veterans with 6+ years have flopped 36% of the time (league average 10%).
-    ${meta.seasonPlayed ? 'The "breakout"/"flop" badges compare the projection with the production actually delivered — a comparison, not a second grade.' : ''}
-    ${pred ? `Forecasts and Super Bowl odds: Monte Carlo across ${fmt0(pred.iterations)} seasons simulated from the draft values — optimal lineup week by week${pred.byesKnown ? ' with real NFL bye weeks' : ' (bye weeks not available for this season)'}, league schedule, playoffs 1st-4th and 2nd-3rd, weekly per-player variability.` : ''}
-    ${model ? '<b>SOS+</b> (Player Context Score) and <b>TSI</b> (Team Strength Index) are context indices, not grades: they live on the team page, below the grade, and never change it.' : ''}
-    </p>`;
+/* ─── Le card per squadra, una alla volta ─────────────────────────
+ * In cima alla pagina: le quattro pagelle fanno da linguette, sotto la card
+ * di una squadra sola, e si scorre fra le quattro (frecce, linguette, swipe,
+ * tastiera). La squadra mostrata si ricorda (`_carKey`): la pagina si
+ * ridisegna al ridimensionamento e senza tornerebbe sempre alla prima. */
+let _carKey = null;
+
+function carosello(C) {
+    const { dg, grades, year, meta, pred } = C;
+    const keys = dg.ranking.filter(k => grades.some(g => g.key === k));
+    if (!keys.includes(_carKey)) _carKey = keys[0];
+    // le linguette sono le pagelle di prima, a misura piena: cliccandole si
+    // sceglie la card sotto, non si cambia pagina
+    const tabs = keys.map((k, i) => {
+        const t = dg.byKey[k], R = t.roster, p = pred?.byTeam?.[k];
+        return `
+        <button type="button" class="dg2-card dg2-tab${k === _carKey ? ' is-on' : ''}" data-car="${i}" role="tab" aria-selected="${k === _carKey}" style="--tm:${C.T[k].color}">
+            <header><img src="${C.T[k].logo}" alt="" onerror="this.style.display='none'">
+                <b>${C.T[k].name}</b>${t.slot ? `<span class="dg2-slot">#${t.slot} slot</span>` : ''}</header>
+            <div class="dg2-grades">
+                <div><small>Decisions</small>${gradeLetterHTML(t.letter)}<em>${t.grade} · ${ordinal(t.rank)}</em></div>
+                <div><small>Roster on paper</small>${gradeLetterHTML(R.letter)}<em>${R.grade} · ${ordinal(R.rank)}</em></div>
+            </div>
+            <p class="dg2-why">${t.why}</p>
+            ${p ? `<footer><span>Forecast <b>${p.record}</b></span><span>Super Bowl <b>${p.sbPct}%</b></span></footer>` : ''}
+        </button>`;
+    }).join('');
+    const slides = keys.map(k => `<div class="dg2-slide" role="tabpanel">${teamCard(grades.find(g => g.key === k), year, meta, pred, dg.byKey[k])}</div>`).join('');
+    return `
+    <section class="dg2-car" aria-roledescription="carousel" aria-label="Team draft cards">
+        <div class="dg2-tabs" role="tablist">${tabs}</div>
+        <div class="dg2-car-frame">
+            <button type="button" class="dg2-car-arr dg2-car-arr--prev" aria-label="Previous team">‹</button>
+            <div class="dg2-car-track" tabindex="0">${slides}</div>
+            <button type="button" class="dg2-car-arr dg2-car-arr--next" aria-label="Next team">›</button>
+        </div>
+    </section>`;
 }
 
-/**
- * Talento × efficienza: dove nasce il voto (stile NYT).
- *
- * Uno scatter con le mediane come assi e i quadranti etichettati, così si legge
- * a colpo d'occhio SE sei in alto per talento raccolto o per come hai giocato
- * il board. È il modo di mostrare i due assi senza farne due pagelle: il voto
- * resta uno, questo spiega da dove viene.
- */
-function leagueScatter(dg) {
-    if (!dg?.ranking?.length) return '';
-    const teams = dg.ranking.map(k => dg.byKey[k]);
-    // L=R: il riquadro del grafico resta centrato nel canvas, non spostato a
-    // sinistra. R era 128 (il doppio di L) per lasciare posto alle etichette
-    // quando il punto è vicino al bordo destro — ma quel margine, misurato
-    // su tutte le 7 stagioni coi dati veri, non veniva mai usato: l'etichetta
-    // più a destra di sempre arriva a x=498 su un canvas di 660, con margine
-    // destro che iniziava già a 532. Va bene restringerlo.
-    const W = 660, H = 380, L = 56, R = 56, T = 36, B = 44;
-    const iw = W - L - R, ih = H - T - B;
-
-    // dominio guidato dai dati, con margine, ma sempre comprensivo della media
-    // di lega (50): le due linee tratteggiate sono il riferimento, devono stare
-    // dentro il grafico anche quando la lega è tutta sbilanciata da una parte.
-    const domain = (vals) => {
-        const lo = Math.min(...vals, 50), hi = Math.max(...vals, 50);
-        const pad = Math.max(8, (hi - lo) * 0.22);
-        return [Math.max(0, lo - pad), Math.min(100, hi + pad)];
+function legaCarosello(root) {
+    const car = root.querySelector('.dg2-car');
+    if (!car) return;
+    const track = car.querySelector('.dg2-car-track');
+    const tabs = [...car.querySelectorAll('.dg2-tab')];
+    const keys = _last.dg.ranking.filter(k => _last.grades.some(g => g.key === k));
+    const n = tabs.length;
+    let cur = Math.max(0, keys.indexOf(_carKey));
+    const segna = (i) => {
+        cur = i; _carKey = keys[i];
+        tabs.forEach((b, j) => { b.classList.toggle('is-on', j === i); b.setAttribute('aria-selected', j === i); });
+        const bar = car.querySelector('.dg2-tabs');
+        if (bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: tabs[i].offsetLeft - bar.offsetLeft - 16, behavior: 'smooth' });
+        car.querySelector('.dg2-car-arr--prev').disabled = i === 0;
+        car.querySelector('.dg2-car-arr--next').disabled = i === n - 1;
     };
-    const [ex0, ex1] = domain(teams.map(t => t.components.efficiency));
-    const [ty0, ty1] = domain(teams.map(t => t.components.talent));
-    const sx = (v) => L + (v - ex0) / (ex1 - ex0) * iw;
-    const sy = (v) => T + ih - (v - ty0) / (ty1 - ty0) * ih;
-
-    // etichette dirette, scostate quando si sovrappongono (stessa tecnica delle
-    // fine-linea nel grafico settimanale): il testo si allontana in verticale e
-    // una linea guida lo ricollega al punto.
-    const pts = teams.map(t => ({
-        t, tm: TEAMS[t.key],
-        x: sx(t.components.efficiency),
-        y: sy(t.components.talent),
-    })).sort((a, b) => a.y - b.y);
-    pts.forEach(p => { p.ly = p.y; });
-    for (let i = 1; i < pts.length; i++) {
-        if (pts[i].ly - pts[i - 1].ly < 42) pts[i].ly = pts[i - 1].ly + 42;
-    }
-    // le etichette spinte in basso non devono uscire dal riquadro: se l'ultima
-    // sfora, si risale tutta la pila
-    const maxLy = T + ih + 6;
-    for (let i = pts.length - 1; i >= 0; i--) {
-        const limit = i === pts.length - 1 ? maxLy : pts[i + 1].ly - 42;
-        if (pts[i].ly > limit) pts[i].ly = limit;
-    }
-
-    const dots = pts.map(p => {
-        const flip = p.x > L + iw * 0.72;           // vicino al bordo: etichetta a sinistra
-        const tx = flip ? p.x - 15 : p.x + 15;
-        const anchor = flip ? 'end' : 'start';
-        const lead = Math.abs(p.ly - p.y) > 3
-            ? `<line class="dg-scat-lead" x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${tx.toFixed(1)}" y2="${(p.ly - 4).toFixed(1)}"/>` : '';
-        return `
-        <g class="dg-scat-pt">
-            ${lead}
-            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="8.5" fill="${p.tm.color}" stroke="var(--bg-primary,#000)" stroke-width="2"/>
-            <text class="dg-scat-name" x="${tx.toFixed(1)}" y="${(p.ly - 3).toFixed(1)}" text-anchor="${anchor}" fill="${p.tm.color}">${p.tm.name}</text>
-            <text class="dg-scat-sub" x="${tx.toFixed(1)}" y="${(p.ly + 11).toFixed(1)}" text-anchor="${anchor}">${p.t.letter} · ${p.t.grade}/100</text>
-        </g>`;
-    }).join('');
-
-    // le etichette di quadrante compaiono solo se quel quadrante è visibile
-    const q = [];
-    if (ty1 > 50) {
-        q.push(`<text class="dg-scat-quad dg-scat-quad--good" x="${L + iw - 6}" y="${T - 20}" text-anchor="end">EARNED IT</text>
-                <text class="dg-scat-quadsub" x="${L + iw - 6}" y="${T - 8}" text-anchor="end">strong roster, well drafted</text>`);
-        q.push(`<text class="dg-scat-quad" x="${L + 6}" y="${T - 20}">LUCKED INTO IT</text>
-                <text class="dg-scat-quadsub" x="${L + 6}" y="${T - 8}">strong roster, loose draft</text>`);
-    }
-    if (ty0 < 50) {
-        q.push(`<text class="dg-scat-quad" x="${L + iw - 6}" y="${T + ih + 18}" text-anchor="end">WELL PLAYED, THIN</text>`);
-        q.push(`<text class="dg-scat-quad dg-scat-quad--bad" x="${L + 6}" y="${T + ih + 18}">MISSED ON BOTH</text>`);
-    }
-
-    return `
-    <section class="mosaic-card mc-wide dg-ranking mc-in">
-        <span class="mc-kicker">Where the grade comes from</span>
-        <h2 class="mc-title">Talent collected vs draft efficiency</h2>
-        <div class="dg-rk-wrap">
-        <svg class="dg-scat-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Talent against draft efficiency, one dot per team">
-            <rect class="dg-scat-plot" x="${L}" y="${T}" width="${iw}" height="${ih}"/>
-            <line class="dg-scat-guide" x1="${sx(50).toFixed(1)}" y1="${T}" x2="${sx(50).toFixed(1)}" y2="${T + ih}"/>
-            <line class="dg-scat-guide" x1="${L}" y1="${sy(50).toFixed(1)}" x2="${L + iw}" y2="${sy(50).toFixed(1)}"/>
-            <text class="dg-scat-avg" x="${(sx(50) + 5).toFixed(1)}" y="${T + 12}">league average</text>
-            ${q.join('')}
-            ${dots}
-            <text class="dg-scat-axis" x="${L + iw / 2}" y="${H - 12}" text-anchor="middle">Draft efficiency →</text>
-            <text class="dg-scat-axis" x="${-(T + ih / 2)}" y="16" text-anchor="middle" transform="rotate(-90)">Talent collected →</text>
-        </svg>
-        </div>
-        <p class="an-footnote">Talent: how far the best lineup each draft could field sits above a replacement-level starting nine, as a share of the league. Efficiency: the draft-capital-weighted average of the pick grades. The grade weighs talent ${Math.round((dg.weights?.talent ?? 0.6) * 100)}% and efficiency ${Math.round((dg.weights?.efficiency ?? 0.4) * 100)}%, so two teams can land on the same letter from opposite corners.</p>
-    </section>`;
-}
-
-/**
- * Classifica di forza (totale e per reparto) dai valori del draft.
- * Rank 1ª-4ª per colonna; righe ordinate per valore totale.
- */
-function powerRanking(grades) {
-    if (grades.length < 2) return '';
-    const byTotal = [...grades].sort((a, b) => b.total - a.total);
-    const rankOf = {}; // colonna → { teamKey → rank }
-    rankOf.total = Object.fromEntries(byTotal.map((g, i) => [g.key, i + 1]));
-    POS_ORDER.forEach(pos => {
-        const sorted = [...grades].sort((a, b) =>
-            (b.byPos.find(x => x.pos === pos)?.val || 0) - (a.byPos.find(x => x.pos === pos)?.val || 0));
-        rankOf[pos] = Object.fromEntries(sorted.map((g, i) => [g.key, i + 1]));
+    const vai = (i, liscio = true) => {
+        i = Math.max(0, Math.min(n - 1, i));
+        track.scrollTo({ left: i * track.clientWidth, behavior: liscio ? 'smooth' : 'instant' });
+        segna(i);
+    };
+    vai(cur, false);
+    tabs.forEach((b, i) => b.addEventListener('click', () => vai(i)));
+    car.querySelector('.dg2-car-arr--prev').addEventListener('click', () => vai(cur - 1));
+    car.querySelector('.dg2-car-arr--next').addEventListener('click', () => vai(cur + 1));
+    track.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); vai(cur - 1); }
+        if (e.key === 'ArrowRight') { e.preventDefault(); vai(cur + 1); }
     });
+    // lo swipe: la card su cui si ferma lo scroll diventa quella attiva
+    let t = 0;
+    track.addEventListener('scroll', () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+            const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+            if (i !== cur) segna(i);
+        }, 90);
+    }, { passive: true });
+}
 
-    const chip = (rank) => `<span class="dg-rank dg-rank--${rank}">${rank}${rank === 1 ? 'st' : rank === 2 ? 'nd' : rank === 3 ? 'rd' : 'th'}</span>`;
-    const rows = byTotal.map(g => {
-        const t = TEAMS[g.key];
-        const cells = POS_ORDER.map(pos => {
-            const val = g.byPos.find(x => x.pos === pos)?.val || 0;
-            return `<td>${chip(rankOf[pos][g.key])} <small>${fmt0(val)}</small></td>`;
-        }).join('');
-        return `
-        <tr style="--team-color:${t.color}">
-            <td class="dg-rk-team"><img src="${t.logo}" alt="" onerror="this.style.display='none'">${t.name}</td>
-            <td class="dg-rk-total">${chip(rankOf.total[g.key])} <b>${fmt0(g.total)} pt</b></td>
-            ${cells}
-        </tr>`;
-    }).join('');
-
-    return `
-    <section class="mosaic-card mc-wide dg-ranking mc-in">
-        <span class="mc-kicker">Roster strength ranking · from draft values</span>
-        <div class="dg-rk-wrap">
-            <table class="dg-rk-table">
-                <thead><tr><th>Team</th><th>Total</th>${POS_ORDER.map(p => `<th>${p}</th>`).join('')}</tr></thead>
-                <tbody>${rows}</tbody>
-            </table>
-        </div>
-        <p class="an-footnote">Projected points collected at the draft, total and by position (1st = strongest position in the league).</p>
-    </section>`;
+/** Chip SOS+ (+ badge flop se il modello stima alto rischio). */
+function sosChip(ctx) {
+    if (!ctx || ctx.contextScore == null) return '';
+    const bust = ctx.bustProb != null && ctx.bustProb >= 0.4
+        ? ` <span class="dg-bust" title="Model-estimated flop probability (Brier score beats the base rate in 6 of 7 seasons)">flop ${Math.round(ctx.bustProb * 100)}%</span>` : '';
+    return `<span class="dg-sos" title="Player Context Score (SOS+): NFL offense, volume, efficiency, schedule, trend">SOS+ ${ctx.contextScore}</span>${bust}`;
 }
 
 /**
- * Card di una squadra. Gerarchia: il voto, poi i NUMERI che lo spiegano, poi
- * la frase. Nessun indicatore di supporto porta una lettera.
+ * Card di una squadra. Gerarchia: i due voti, poi i NUMERI che li spiegano,
+ * poi la frase. Nessun indicatore di supporto porta una lettera (regola 1).
  */
-function teamCard(g, rank, year, meta, pred, d) {
+function teamCard(g, year, meta, pred, d) {
     const t = TEAMS[g.key];
 
     const bars = g.byPos.map(({ pos, val, deltaPct, n }) => {
@@ -620,22 +569,22 @@ function teamCard(g, rank, year, meta, pred, d) {
         </div>`;
     }).join('');
 
-    // metriche di supporto: numeri, con il rango di lega accanto
-    const support = d ? `
+    const c = d?.components;
+    const support = c ? `
         <div class="dg-support">
             <div class="dg-support-item">
-                <span class="dg-support-label">Talent collected</span>
-                <span class="dg-support-val">${fmt0(d.components.starterVOR)}<small> VOR</small></span>
-                <span class="dg-support-rank">${ordinal(d.components.talentRank)} in league · in the best lineup</span>
+                <span class="dg-support-label">Reachable lineup drafted</span>
+                <span class="dg-support-val">${Math.round(c.capture * 100)}<small>%</small></span>
+                <span class="dg-support-rank">${fmt0(c.starterVOR)} of ${fmt0(c.ceilingVOR)} VOR these slots allowed</span>
             </div>
             <div class="dg-support-item">
                 <span class="dg-support-label">Draft efficiency</span>
-                <span class="dg-support-val">${d.components.efficiencyGrade}<small>/100</small></span>
-                <span class="dg-support-rank">${ordinal(d.components.efficiencyRank)} in league</span>
+                <span class="dg-support-val">${c.efficiencyGrade}<small>/100</small></span>
+                <span class="dg-support-rank">average pick, weighted by round</span>
             </div>
             <div class="dg-support-item">
                 <span class="dg-support-label">Value in the starters</span>
-                <span class="dg-support-val">${Math.round(d.components.starterShare * 100)}<small>%</small></span>
+                <span class="dg-support-val">${Math.round(c.starterShare * 100)}<small>%</small></span>
                 <span class="dg-support-rank">of everything drafted</span>
             </div>
         </div>` : '';
@@ -647,6 +596,9 @@ function teamCard(g, rank, year, meta, pred, d) {
         const det = meta.detailOf?.(p);
         const histRow = det?.hist?.seasons?.length
             ? `<span class="dg-pick-hist">${historyLine(det.hist, p.pos)} ${trendBadge(det.hist)}</span>` : '';
+        const surv = r ? (r.survivalBand === 'gone' ? 'would have been gone next turn'
+            : r.survivalBand === 'lasted' ? 'would have lasted to your next turn'
+            : r.survivalBand === 'tossup' ? 'a coin flip to last' : '') : '';
         return `
         <div class="dg-pick dg-pick--${kind}" data-player-modal
              data-player-name="${p.player}" data-pos="${p.pos}" data-nfl="${p.nfl || ''}" data-year="${year}">
@@ -656,7 +608,7 @@ function teamCard(g, rank, year, meta, pred, d) {
                 <span class="dg-pick-kind">${title}</span>
                 <span class="dg-pick-name">${p.player} <small>${p.pos}${p.nfl ? ` · ${p.nfl}` : ''}</small></span>
                 <span class="dg-pick-meta">pick #${p.pick} · round ${p.round}${r ? ` · ${r.grade}/100` : ''}</span>
-                <span class="dg-pick-val">${fmt0(p.value)} pt ${det?.wHist ? 'expected (projection + history)' : 'projected'}${r ? ` <small>${r.survivalBand === 'gone' ? 'would have been gone next turn' : r.survivalBand === 'lasted' ? 'would have lasted to your next turn' : r.survivalBand === 'tossup' ? 'a coin flip to last' : ''}</small>` : ''}</span>
+                <span class="dg-pick-val">${fmt0(p.value)} pt ${det?.wHist ? 'expected (projection + history)' : 'projected'}${surv ? ` <small>${surv}</small>` : ''}</span>
                 ${p.ctx ? `<span class="dg-pick-sos">${sosChip(p.ctx)}${p.ctx.floor != null ? ` <small>range ${fmt0(p.ctx.floor)}–${fmt0(p.ctx.ceiling)}</small>` : ''}</span>` : ''}
                 ${histRow}
                 ${p.actual != null ? `<span class="dg-pick-actual">then: ${fmt0(p.actual)} real pt ${outcomeBadge(p)}</span>` : ''}
@@ -683,20 +635,22 @@ function teamCard(g, rank, year, meta, pred, d) {
         </div>`;
     }).join('');
 
+    const stack = (label, letter, grade) => `
+        <div class="dg-grade-stack"><small class="dgt-two-l">${label}</small>
+            <span class="dg-letter dg-letter--big dg-letter--${gradeBand(letter)}">${letter}</span>
+            <span class="dg-grade-score">${grade}<small>/100</small></span></div>`;
+
     return `
     <article class="mosaic-card mc-wide dg-card mc-in" data-team-key="${g.key}" data-year="${year}" style="--team-color:${t.color};--card-glow:${t.color}">
         <header class="dg-head">
             <img class="dg-head-logo" src="${t.logo}" alt="${t.name}" onerror="this.style.display='none'">
             <div class="dg-head-info">
                 <h2 class="mc-title">${t.name}</h2>
-                <span class="dg-head-meta">${d ? `${ordinal(d.rank)} draft in the league · ` : ''}${fmt0(g.total)} points projected at the draft</span>
+                <span class="dg-head-meta">${d ? `${ordinal(d.rank)} in decisions, ${ordinal(d.roster.rank)} roster on paper${d.slot ? ` · picking from the #${d.slot} slot` : ''} · ` : ''}${fmt0(g.total)} points projected at the draft</span>
                 ${d ? `<p class="dg-why">${d.why}</p>` : ''}
                 <span class="dg-cta">Full draft analysis →</span>
             </div>
-            ${d ? `<div class="dg-grade-stack">
-                <span class="dg-letter dg-letter--big dg-letter--${gradeBand(d.letter)}">${d.letter}</span>
-                <span class="dg-grade-score">${d.grade}<small>/100</small></span>
-            </div>` : ''}
+            ${d ? `<div class="dgt-two">${stack('Decisions', d.letter, d.grade)}${stack('Roster on paper', d.roster.letter, d.roster.grade)}</div>` : ''}
         </header>
         ${support}
         <div class="dg-body">
@@ -741,6 +695,17 @@ function predStrip(pred, teamKey) {
             <span class="dg-pred-bar"><span style="width:${Math.min(100, p.sbPct)}%"></span></span>
         </div>
     </div>`;
+}
+
+function methodNote(year, meta, pred, model, dg) {
+    const w = dg?.weights;
+    return `<p class="dg-footnote">
+    Every draft gets <b>two grades</b>, because they answer two different questions. <b>Decisions</b>: how right were the calls from where the team was picking? ${w ? `It weighs how much of the best lineup the team's own turns allowed was actually drafted (${Math.round(w.talent * 100)}%) and the pick-by-pick grades, weighted by draft capital (${Math.round(w.efficiency * 100)}%).` : ''} A pick is measured against the players realistically in contention at that moment and against the best of them who would still have been there at the team's next turn, so the first and the fifteenth round sit on the same scale. <b>Roster on paper</b>: how strong is the starting lineup that came out, against the league average that year? It depends on the decisions and on the slot drawn — with the last pick of a 4-team snake you can make every right call and still end up shortest.
+    Both letter scales are the empirical quantiles of every team draft since 2019, so an A is as rare now as it was then${dg && !dg.calibrated ? ' (defaults in use: the calibration file is missing)' : ''}. Since 2019 the roster on paper has tracked real regular-season points better (ρ +0.46) than the decisions (+0.34).
+    Values come from ${meta.label}${year === '2019' ? ', with no ADP available for 2019: survival is estimated from projected value alone' : ', with real consensus ADP and its dispersion behind every survival estimate'}. For kicker and defense the value also weighs recent real production (60% and 35%), which across 419 picks from 2019-2025 markedly improves the forecast. Nothing on this page uses what happened after the draft.
+    ${pred ? `Forecasts and Super Bowl odds: Monte Carlo across ${fmt0(pred.iterations)} seasons simulated from the draft values — optimal lineup week by week${pred.byesKnown ? ' with real NFL bye weeks' : ' (bye weeks not available for this season)'}, league schedule, playoffs, weekly per-player variability.` : ''}
+    ${model ? '<b>SOS+</b> and <b>TSI</b> are context indices on each team page, not grades.' : ''}
+    </p>`;
 }
 
 /** Headshot async (stesso pattern di draft/analisi) */

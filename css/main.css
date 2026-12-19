@@ -27981,6 +27981,92 @@ text.dna-strip-label.dna-tier-noise { fill: var(--text-muted); }
     margin: 0 0 10px; max-width: 60ch;
 }
 
+/* --- la stagione in corso: "come al solito?" (js/ui/dna-season.js) ---------
+   Una riga per tratto: binario con le sue stagioni chiuse (fascia + tacche) e
+   la stagione in corso come pallino nel colore della squadra. La riga diventa
+   rossa SOLO quando è dall'altra parte della lega rispetto al solito: il
+   valore fuori dal suo intervallo ha già il suo segno (▲▼). */
+.dna-ss-grid {
+    display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr);
+}
+@media (max-width: 900px) { .dna-ss-grid { grid-template-columns: 1fr; } }
+.dna-ss-panel {
+    display: flex; flex-direction: column; gap: 8px; padding: 14px 16px;
+    border: 1px solid var(--border-subtle, rgba(255,255,255,.08)); border-radius: 14px;
+    text-decoration: none; color: inherit; background: rgba(255,255,255,.015);
+    transition: border-color .2s;
+}
+a.dna-ss-panel:hover { border-color: var(--team-color); }
+.dna-ss-panel--solo { padding: 6px 0 0; border: 0; background: none; }
+.dna-ss-head { display: flex; align-items: center; gap: 10px; margin-bottom: 2px; }
+.dna-ss-head img { width: 30px; height: 30px; object-fit: contain; }
+.dna-ss-head > span:nth-child(2) { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.dna-ss-head b { color: var(--text-primary); font-size: .92rem; }
+.dna-ss-head small { color: var(--text-muted); font-size: .74rem; }
+.dna-ss-verdict {
+    margin-left: auto; white-space: nowrap;
+    padding: 2px 9px; border-radius: var(--pill-radius);
+    font-size: .66rem; letter-spacing: .04em; text-transform: uppercase;
+    border: 1px solid currentColor; font-family: var(--font-body);
+    vertical-align: middle;
+}
+.mc-title .dna-ss-verdict { margin-left: 8px; font-size: .62rem; position: relative; top: -3px; }
+.dna-ss-verdict--to-type { color: var(--accent-green); }
+.dna-ss-verdict--mixed { color: var(--accent-amber); }
+.dna-ss-verdict--off-type { color: var(--accent-red); }
+.dna-ss-row {
+    display: grid; grid-template-columns: minmax(120px, 34%) 1fr 56px;
+    align-items: center; gap: 12px; font-size: .8rem;
+}
+.dna-ss-panel--solo .dna-ss-row { grid-template-columns: minmax(160px, 28%) 1fr 64px; }
+.dna-ss-label { color: var(--text-secondary); line-height: 1.25; }
+.dna-ss-label b { color: var(--accent-amber); font-weight: 400; cursor: help; }
+.dna-ss-row.is-off .dna-ss-label { color: var(--accent-red); }
+.dna-ss-track {
+    position: relative; height: 18px; cursor: help;
+    background: linear-gradient(var(--text-muted), var(--text-muted)) center / 100% 1px no-repeat;
+    background-color: transparent; opacity: 1;
+}
+.dna-ss-track > i { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.dna-ss-range {
+    height: 8px; transform: translateY(-50%) !important; border-radius: 4px;
+    background: var(--text-muted); opacity: .28;
+}
+.dna-ss-tick { width: 2px; height: 12px; background: var(--text-secondary); opacity: .7; border-radius: 1px; }
+.dna-ss-now {
+    width: 12px; height: 12px; border-radius: 50%;
+    box-shadow: 0 0 0 2px var(--bg-card, #000);
+}
+.dna-ss-val {
+    text-align: right; color: var(--text-primary); font-variant-numeric: tabular-nums;
+}
+.dna-ss-val em { font-style: normal; color: var(--text-muted); font-size: .7rem; margin-left: 3px; }
+.dna-ss-foot { color: var(--text-muted); font-size: .74rem; margin-top: 2px; }
+.dna-ss-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 14px; }
+.dna-ss-legend > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dna-ss-legend > .dna-ss-legend-full { white-space: normal; flex-basis: 100%; display: block; }
+.dna-ss-key { display: inline-block; vertical-align: middle; margin-left: 0 !important; }
+.dna-ss-key--range { width: 18px; height: 8px; border-radius: 4px; background: var(--text-muted); opacity: .4; }
+.dna-ss-key--tick { width: 2px; height: 12px; background: var(--text-secondary); margin-left: 8px; }
+.dna-ss-key--now { width: 10px; height: 10px; border-radius: 50%; background: var(--text-primary); margin-left: 8px; }
+@media (max-width: 620px) {
+    .dna-ss-row, .dna-ss-panel--solo .dna-ss-row { grid-template-columns: 1fr 48px; gap: 4px 10px; }
+    .dna-ss-label { grid-column: 1 / -1; }
+}
+
+/* --- il board ruolo × giro (pagina allenatore) --- */
+.dna-board {
+    display: grid; grid-template-columns: 44px repeat(var(--rounds), minmax(30px, 1fr));
+    gap: 2px; min-width: 520px; font-size: .74rem;
+}
+.dna-bd-h { color: var(--text-muted); text-align: center; padding-bottom: 2px; }
+.dna-bd-p { color: var(--text-secondary); align-self: center; font-weight: 600; }
+.dna-bd-c {
+    height: 30px; border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    color: var(--text-primary); font-variant-numeric: tabular-nums; cursor: help;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.05);
+}
+
 
 /* ===== DRAFT GRADE TEAM — «cosa vuol dire», dentro le card ===== */
 /* Sta sotto il titolo di ogni card, chiuso. Chiuso deve pesare quanto una
@@ -40403,3 +40489,196 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
     }
     .apx-tile { scroll-snap-align: start; }
 }
+
+/* ═══ Draft Grades · pagina di lega a grafici (2026-12-19) ═══════════
+   Due voti per squadra (Decisions / Roster on paper) e i grafici che li
+   spiegano: js/ui/draft-grade-charts.js. I ruoli usano --pc-* di .dr-page
+   (la palette validata di Depth Charts), le squadre il loro `bright`. */
+.dg2-page { --g2: #22c55e; --g1: #86efac; --nn: #8b93a1; --r1: #fca5a5; --r2: #ef4444; }
+:root[data-theme="light"] .dg2-page { --g2: #15803d; --g1: #4ade80; --nn: #9ca3af; --r1: #f87171; --r2: #b91c1c; }
+.dg2-blk .ls-a { max-width: 48ch; }
+.dg2-blk .ls-a b { font-weight: 800; }
+.dg2-scroll { overflow-x: auto; scrollbar-width: thin; }
+.dg2-svg { display: block; overflow: visible; }
+.dg2-svg text { font-family: var(--font-body); }
+
+/* scatter decisioni × rosa */
+.dg2-hdot { fill: color-mix(in srgb, var(--text-primary) 22%, transparent); stroke: var(--bg-primary, #000); stroke-width: 1.5; }
+.dg2-hdot:hover, .dg2-hdot.tt-on { fill: color-mix(in srgb, var(--text-primary) 55%, transparent); }
+.dg2-dot { stroke: var(--bg-primary, #000); stroke-width: 2.5; }
+.dg2-dname { font: 800 14px var(--font-display) !important; }
+.dg2-dsub { font-size: 11.5px; fill: var(--text-muted); }
+.dg2-lead { stroke: color-mix(in srgb, var(--text-primary) 30%, transparent); stroke-width: 1; }
+.dg2-guide { stroke: color-mix(in srgb, var(--text-primary) 22%, transparent); stroke-dasharray: 4 5; }
+.dg2-gl { font-size: 10.5px; fill: var(--text-muted); opacity: .8; }
+.dg2-quad { font: 700 10.5px var(--font-body); letter-spacing: .08em; fill: color-mix(in srgb, var(--text-primary) 38%, transparent); }
+.dg2-axis { font-size: 12px; fill: var(--text-muted); }
+.dr-legend .dg2-leg-h { border-radius: 50%; background: color-mix(in srgb, var(--text-primary) 22%, transparent); }
+.dr-legend .dg2-leg-n { border-radius: 50%; background: var(--text-primary); }
+
+/* barre del posto nello snake */
+.dg2-buls { display: grid; gap: 10px; margin-bottom: 14px; }
+.dg2-bul { display: grid; grid-template-columns: 150px 1fr 120px; align-items: center; gap: 12px; }
+.dg2-bul-n { font: 700 13px var(--font-display); color: var(--tm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dg2-bul-n em { font-style: normal; color: var(--text-muted); font-weight: 600; margin-right: 8px; }
+.dg2-bul-tr { position: relative; height: 22px; }
+.dg2-bul-cap { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: color-mix(in srgb, var(--tm) 18%, transparent); border: 1px dashed color-mix(in srgb, var(--tm) 60%, transparent); }
+.dg2-bul-got { position: absolute; top: 5px; bottom: 5px; left: 0; border-radius: 4px; background: var(--tm); }
+.dg2-bul-mean { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text-primary); opacity: .7; }
+.dg2-bul-v { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.dg2-bul-v b { color: var(--text-primary); font-size: 14px; }
+.dr-legend .dg2-leg-cap { background: color-mix(in srgb, var(--text-primary) 15%, transparent); border: 1px dashed var(--text-muted); }
+.dr-legend .dg2-leg-got { background: var(--text-primary); height: 6px; }
+.dr-legend .dg2-leg-mean { width: 2px; background: var(--text-primary); }
+@media (max-width: 560px) { .dg2-bul { grid-template-columns: 1fr auto; } .dg2-bul-tr { grid-column: 1 / -1; grid-row: 2; } }
+
+/* il board */
+.dg2-board { display: grid; grid-template-columns: 38px repeat(var(--n), minmax(84px, 1fr)); gap: 4px; min-width: 380px; margin-bottom: 14px; }
+.dg2-bh { display: flex; align-items: center; gap: 7px; font: 700 12.5px var(--font-display); color: var(--tm); padding: 0 2px 6px; min-width: 0; }
+.dg2-bh img { width: 20px; height: 20px; object-fit: contain; }
+.dg2-bh span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg2-br { display: flex; flex-direction: column; justify-content: center; font: 700 11px var(--font-body); color: var(--text-muted); }
+.dg2-br small { font-size: 10px; opacity: .6; }
+.dg2-cell { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: end; gap: 0 4px; text-align: left;
+    padding: 5px 7px 5px 10px; border-radius: 7px; border: 0; cursor: pointer; color: var(--text-primary); min-width: 0; font: inherit;
+    background: color-mix(in srgb, var(--tone) 26%, var(--surface-card, #111)); }
+.dg2-cell::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--pc); }
+.dg2-cell:hover, .dg2-cell.tt-on { outline: 2px solid var(--tone); outline-offset: -1px; }
+.dg2-cell-top { grid-column: 1 / -1; display: flex; justify-content: space-between; font-size: 10px; color: var(--text-muted); }
+.dg2-cell-top i { font-style: normal; font-weight: 700; }
+.dg2-cell b { font: 700 12.5px var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg2-cell-g { font: 800 12px var(--font-display); color: var(--tone); }
+.t-g2 { --tone: var(--g2); } .t-g1 { --tone: var(--g1); } .t-n { --tone: var(--nn); } .t-r1 { --tone: var(--r1); } .t-r2 { --tone: var(--r2); }
+.dg2-tones i[class^="t-"] { background: var(--tone); }
+.dr-legend .dg2-pos, .dg2-pos { width: 4px !important; height: 12px !important; border-radius: 2px; display: inline-block; }
+
+/* linee del valore perso, corse, mercato */
+.dg2-grid { stroke: color-mix(in srgb, var(--text-primary) 9%, transparent); }
+.dg2-tick { font-size: 10.5px; fill: var(--text-muted); }
+.dg2-line { fill: none; stroke-width: 2.2; stroke-linejoin: round; }
+.dg2-lk { stroke: var(--bg-primary, #000); stroke-width: 2; }
+.dg2-lk:hover, .dg2-lk.tt-on, .dg2-rd:hover, .dg2-rd.tt-on, .dg2-mk:hover, .dg2-mk.tt-on { filter: brightness(1.35); }
+.dg2-end { font: 700 12.5px var(--font-display); }
+.dg2-end-v { fill: var(--text-muted); font-weight: 600; }
+.dg2-rn { font: 700 12px var(--font-display); fill: var(--text-muted); }
+.dg2-zero { stroke: color-mix(in srgb, var(--text-primary) 14%, transparent); }
+.dg2-rd { stroke: var(--bg-primary, #000); stroke-width: 2; }
+.dg2-rd.is-run { stroke: var(--text-primary); }
+.dg2-runband { fill: color-mix(in srgb, var(--text-primary) 6%, transparent); }
+.dg2-mk.is-steal { fill: var(--g2); } .dg2-mk.is-reach { fill: var(--r2); }
+.dr-legend .dg2-leg-steal { background: var(--g2); } .dr-legend .dg2-leg-reach { background: var(--r2); }
+
+/* tempismo */
+.dg2-urg { display: grid; gap: 8px; margin-bottom: 6px; }
+.dg2-urow, .dg2-uaxis, .dg2-rrow { display: grid; grid-template-columns: 130px 1fr 110px; gap: 12px; align-items: center; }
+.dg2-un { font: 700 13px var(--font-display); color: var(--tm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dg2-uv { font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+.dg2-uaxis > span:nth-child(2) { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); }
+.dg2-uaxis em { font-style: normal; }
+.dg2-utr { position: relative; height: 30px; display: flex; margin: 0 9px; }
+.dg2-utr b { flex: 1; } .dg2-utr .z1 { border-radius: 8px 0 0 8px; } .dg2-utr .z3 { border-radius: 0 8px 8px 0; }
+.dg2-utr .z1 { flex: 45; background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+.dg2-utr .z2 { flex: 27; background: color-mix(in srgb, var(--text-primary) 6%, transparent); } .dg2-utr .z3 { flex: 28; background: color-mix(in srgb, var(--text-primary) 10%, transparent); }
+.dg2-u { position: absolute; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); border-radius: 50%;
+    background: var(--tone); box-shadow: 0 0 0 2px var(--surface-card, #111); opacity: .92; }
+.dg2-u:hover, .dg2-u.tt-on { opacity: 1; transform: scale(1.25); z-index: 2; }
+@media (max-width: 560px) {
+    .dg2-urow, .dg2-uaxis, .dg2-rrow { grid-template-columns: 1fr auto; }
+    .dg2-utr, .dg2-uaxis > span:nth-child(2), .dg2-rbar { grid-column: 1 / -1; grid-row: 2; }
+    .dg2-uaxis > span:first-child, .dg2-uaxis > span:last-child { display: none; }
+}
+
+/* rosa per ruolo e rischio */
+.dg2-pos-chart { display: grid; gap: 6px; margin-bottom: 14px; }
+.dg2-prow, .dg2-paxis { display: grid; grid-template-columns: 60px 1fr; gap: 12px; align-items: center; }
+.dg2-paxis > span { grid-column: 2; display: flex; justify-content: space-between; font-size: 10.5px; color: var(--text-muted); }
+.dg2-paxis { grid-template-columns: 60px 1fr; } .dg2-paxis::before { content: ''; }
+.dg2-pn { display: flex; align-items: center; gap: 7px; font: 700 12px var(--font-display); color: var(--text-muted); }
+.dg2-ptr { position: relative; height: 26px; border-radius: 6px; background: color-mix(in srgb, var(--text-primary) 3%, transparent); }
+.dg2-ptr b { position: absolute; left: 50%; top: 2px; bottom: 2px; width: 1px; background: color-mix(in srgb, var(--text-primary) 35%, transparent); }
+.dg2-pd { position: absolute; top: 50%; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface-card, #111); }
+.dg2-pd:hover, .dg2-pd.tt-on { transform: scale(1.3); z-index: 2; }
+.dg2-risk { display: grid; gap: 8px; margin-bottom: 14px; }
+.dg2-rbar { display: flex; height: 22px; gap: 2px; border-radius: 6px; overflow: hidden; }
+.dg2-rbar i { display: block; height: 100%; }
+.dg2-rbar i:hover, .dg2-rbar i.tt-on { filter: brightness(1.3); }
+.dg2-r-up { background: var(--g2); } .dg2-r-flat { background: color-mix(in srgb, var(--text-primary) 30%, transparent); }
+.dg2-r-new { background: color-mix(in srgb, var(--text-primary) 14%, transparent); }
+.dg2-r-med { background: var(--accent-amber); } .dg2-r-high { background: var(--r2); }
+.dg2-uaxis > span:nth-child(2) { padding: 0 9px; }
+@media (max-width: 560px) {
+    .dg2-board { grid-template-columns: 26px repeat(var(--n), minmax(0, 1fr)); gap: 3px; min-width: 0; }
+    .dg2-cell { padding: 4px 4px 4px 8px; }
+    .dg2-cell b { font-size: 11px; }
+    .dg2-cell-top em { display: none; }
+    .dg2-bh { font-size: 11px; gap: 4px; } .dg2-bh img { width: 16px; height: 16px; }
+    .dg2-quad { font-size: 9.5px; letter-spacing: .04em; }
+}
+/* pagina squadra delle pagelle: i due voti affiancati */
+.dgt-two { display: flex; gap: 22px; align-items: flex-start; }
+.dgt-two-l { display: block; font: 600 10.5px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px; }
+@media (max-width: 560px) { .dgt-two { gap: 16px; } }
+
+/* Draft Grades · le card per squadra in cima, una alla volta: le pagelle
+   compatte fanno da linguette, sotto si scorre fra le quattro card. */
+.dg2-car { margin: 0 0 26px; }
+.dg2-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+@media (max-width: 1080px) { .dg2-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* telefono: le pagelle scorrono in riga, la card sotto resta a portata */
+@media (max-width: 560px) {
+    .dg2-tabs { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 10px; padding-bottom: 2px; }
+    .dg2-tabs::-webkit-scrollbar { display: none; }
+    .dg2-tabs .dg2-card { flex: 0 0 82%; scroll-snap-align: start; }
+}
+.dg2-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--radius-lg); color: inherit; font: inherit; text-align: left; cursor: pointer;
+    background: var(--surface-card); border: 1px solid var(--border-subtle); border-top: 3px solid color-mix(in srgb, var(--tm) 45%, transparent);
+    transition: transform .2s, box-shadow .2s, border-color .2s, background .2s, opacity .2s; min-width: 0; opacity: .72; }
+.dg2-card:hover { transform: translateY(-2px); opacity: 1; }
+.dg2-card.is-on { opacity: 1; border-color: color-mix(in srgb, var(--tm) 55%, transparent); border-top-color: var(--tm);
+    background: color-mix(in srgb, var(--tm) 8%, var(--surface-card)); box-shadow: 0 10px 30px -18px var(--tm); }
+.dg2-card header { display: flex; align-items: center; gap: 9px; }
+.dg2-card header img { width: 30px; height: 30px; object-fit: contain; }
+.dg2-card header b { font: 800 16px var(--font-display); color: var(--tm); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dg2-slot { font: 600 11px var(--font-body); color: var(--text-muted); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.dg2-grades { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dg2-grades > div { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 12px;
+    background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+.dg2-grades small { font: 600 10.5px var(--font-body); letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.dg2-grades .dg-grade { font-size: 40px; line-height: 1; }
+.dg2-grades em { font: 600 12px var(--font-body); font-style: normal; color: var(--text-muted); }
+.dg2-why { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-secondary, var(--text-muted)); flex: 1; }
+.dg2-card footer { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-muted); border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+.dg2-card footer b { color: var(--text-primary); }
+.dg2-car-frame { position: relative; }
+.dg2-car-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; align-items: flex-start;
+    border-radius: var(--radius-lg); outline: none; }
+.dg2-car-track::-webkit-scrollbar { display: none; }
+.dg2-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.dg2-slide .dg-card { margin: 0; cursor: pointer; }
+.dg2-car-arr { position: absolute; top: 120px; z-index: 3; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+    display: grid; place-items: center; font: 700 22px/1 var(--font-body); color: var(--text-primary);
+    background: var(--surface-card); border: 1px solid var(--border-subtle); box-shadow: 0 6px 18px -8px rgba(0,0,0,.6); transition: opacity .2s; }
+/* fuori dalla card, nel margine: dentro coprivano i voti in testata */
+.dg2-car-arr--prev { left: -52px; }
+.dg2-car-arr--next { right: -52px; }
+@media (max-width: 1180px) { .dg2-car-arr { display: none; } }
+.dg2-car-arr:disabled { opacity: 0; pointer-events: none; }
+/* due voti nella testata: le pile stanno affiancate, non sovrapposte */
+.dg2-car .dg-head .dgt-two { margin-left: auto; flex: none; }
+.dg2-car .dg-head .dg-grade-stack { position: static; margin-left: 0; }
+@media (max-width: 640px) {
+    /* nella card del carosello i voti stanno in riga SOTTO il testo, quindi
+       il testo riprende tutta la larghezza: resta solo il posto dello stemma
+       accanto al titolo */
+    .dg2-car .dg-head { padding-right: 0; }
+    .dg2-car .dg-head .mc-title,
+    .dg2-car .dg-head .dg-head-meta { display: block; padding-right: 60px; }
+    .dg2-car .dg-head .dgt-two { margin: 12px 0 0; }
+    .dg2-car .dg-head .dg-grade-stack { align-items: flex-start; }
+    .dg2-car .dg-head .dg-letter--big { font-size: 2.6rem; }
+}
+/* a quattro colonne "Roster on paper" va a capo: l'etichetta tiene sempre
+   due righe, così le due lettere restano alla stessa altezza */
+.dg2-tabs .dg2-grades small { min-height: 2.6em; display: flex; align-items: flex-end; }
+.dg2-grades .dg-letter { font-size: 2.6rem; margin-left: 0; }
+.dg2-grades .dg-letter-sign { font-size: 1.6rem; }

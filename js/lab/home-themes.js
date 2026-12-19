@@ -399,25 +399,22 @@ function filigrana(tema, hero, year) {
 // ─── Salute to Service: il sorvolo ───────────────────────────────
 
 /*
- * Un F/A-18 Hornet di profilo, muso a destra, in un riquadro 160×50: muso
- * lungo e appuntito, cupola a bolla avanti, LEX che scende dalla cabina
- * all'ala, prese d'aria sotto, due derive inclinate (quella lontana più
- * chiara), stabilizzatore, Sidewinder all'estremità dell'ala.
+ * I due caccia sono SVG ricalcati dalle tavole di profilo di FighterStudios
+ * (scripts/salute/trace-jets.py → images/salute/): il CF-188M Hornet del 439
+ * Sqn e l'F-35B di VX-23, in volo — tettuccio chiuso, niente scaletta,
+ * carrello retratto. Le tavole hanno il muso a SINISTRA, e così restano: a
+ * specchiarle si rovescerebbero le scritte (CANADA, STRIKE TEST, MARINES).
+ * Si specchia invece il mondo: la tela si disegna rovesciata, quindi tutta la
+ * fisica della scia ragiona ancora "verso destra", e la formazione passa da
+ * destra a sinistra. `coda` è il punto da cui esce il fumo (gli ugelli), in
+ * pixel del file e col muso a sinistra (lo script lo stampa: va allineato).
+ * `metri` è la lunghezza vera: i due aerei stanno in scala fra loro.
  */
-const HORNET = {
-    derivaLontana: 'M29 23.6 L20 6.5 L27.5 6.5 L45 23 Z',
-    fusoliera: 'M6 26.5 L30 24.2 L58 22.6 L84 21.2 L104 19.6 L118 19.2 L134 19.8 L146 22.6 L159 27.4 L148 29.6 L132 31 L112 32.2 L98 33.6 L70 34.2 L40 33.2 L18 32.2 L6 31.4 Z',
-    lex: 'M66 23 C82 21 98 20 110 20.4 L104 24.6 C92 24.6 80 25 66 26.4 Z',
-    presa: 'M80 29.6 L99 28.8 L99.6 34 L80 34.4 Z',
-    ala: 'M50 29.4 L86 28.4 L70 36.6 L55 37 Z',
-    missile: 'M48 37.2 L70 37.2 L73 38.3 L70 39.4 L48 39.4 Z',
-    deriva: 'M22 24.4 L11.5 3 L20 3 L41 23.6 Z',
-    stabilizzatore: 'M4 28.6 L27 28.4 L14 35.6 L4 35.8 Z',
-    ugello: 'M2 26.8 L8 26.4 L8 31.6 L2 31.2 Z',
-    cupola: 'M108 19.8 C112 12.4 126 11.8 136 20 Z',
-    riflesso: 'M114 17.4 C118 14.6 124 14.4 128 15.8',
+const JETS = {
+    f35: { src: 'images/salute/f35.svg?v=2', w: 890, h: 205, coda: [856, 172], metri: 15.7 },
+    f18: { src: 'images/salute/f18.svg?v=2', w: 816, h: 171, coda: [767, 143], metri: 17.1 },
 };
-const HORNET_CODA = { x: 3, y: 29 };   // da dove esce il fumo
+const caricaJet = (j) => { if (!j.img) { j.img = new Image(); j.img.src = j.src; } return j.img; };
 
 /** Lo sbuffo di fumo, disegnato una volta: poi si copia scalato. */
 function sbuffo() {
@@ -470,7 +467,7 @@ function caccia(hero) {
     hero.prepend(cv);
     const c = cv.getContext('2d');
     const dpr = Math.min(2, devicePixelRatio || 1);
-    const P = Object.fromEntries(Object.entries(HORNET).map(([k, d]) => [k, new Path2D(d)]));
+    Object.values(JETS).forEach(caricaJet);
     const nuvola = sbuffo();
     let w = 0, h = 0, raf = 0, volo = null, fumo = [], visibile = false, prima = 0;
     const misura = () => {
@@ -479,34 +476,35 @@ function caccia(hero) {
         cv.width = w * dpr; cv.height = h * dpr;
     };
     const DURATA = 2300;
-    // la formazione: capofila e gregario (dietro di 1,3 aerei, più in basso)
-    const FORMAZIONE = [{ dx: 0, dy: -0.075 }, { dx: -1.3, dy: 0.085 }];
+    // la formazione: l'F-35 capofila, l'F-18 gregario (dietro di 1,3 aerei, più in basso)
+    const FORMAZIONE = [{ jet: JETS.f35, dx: 0, dy: -0.075 }, { jet: JETS.f18, dx: -1.3, dy: 0.085 }];
     const parti = () => {
         if (volo || !visibile || document.hidden) return;
         volo = { t0: performance.now(), ultime: [], seme: Math.random() * 100 };
         if (!raf) { prima = 0; raf = requestAnimationFrame(passo); }
     };
-    const disegnaHornet = (x, y, scala) => {
+    /**
+     * Un caccia che occupa [x, x + lung] nel mondo (rovesciato): il muso sta
+     * a x + lung. L'immagine si ri-rovescia, così a schermo resta dritta.
+     */
+    const disegnaJet = (jet, x, y, lung) => {
+        if (!jet.img?.complete || !jet.img.naturalWidth) return;
         c.save();
-        c.translate(x, y); c.rotate(-0.025); c.scale(scala, scala);
-        c.fillStyle = '#6c7682'; c.fill(P.derivaLontana);
-        c.fillStyle = '#9aa4ae'; c.fill(P.fusoliera); c.fill(P.deriva);
-        c.fillStyle = '#8a949f'; c.fill(P.lex); c.fill(P.stabilizzatore);
-        c.fillStyle = '#5d6772'; c.fill(P.ala); c.fill(P.presa);
-        c.fillStyle = '#d8dde2'; c.fill(P.missile);
-        c.fillStyle = '#3a3f45'; c.fill(P.ugello);
-        c.fillStyle = '#26323d'; c.fill(P.cupola);
-        c.strokeStyle = 'rgba(210,225,240,.55)'; c.lineWidth = 1.2; c.stroke(P.riflesso);
+        c.translate(x + lung, y); c.rotate(-0.025); c.scale(-1, 1);
+        c.drawImage(jet.img, 0, 0, lung, lung * jet.h / jet.w);
         c.restore();
     };
     const passo = (t) => {
         raf = 0;
         const dt = Math.min(0.05, prima ? (t - prima) / 1000 : 0.016);
         prima = t;
-        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        // il mondo è rovesciato (vedi JETS): a schermo si vola verso sinistra
+        c.setTransform(-dpr, 0, 0, dpr, w * dpr, 0);
         c.clearRect(0, 0, w, h);
-        const scala = Math.max(0.5, Math.min(0.95, w / 1250));
-        const L = 160 * scala, alt = 50 * scala;
+        // l'F-35 è lungo L sulla tela, fra 150 e 300 px secondo la copertina
+        const scala = Math.max(0.5, Math.min(1, w / 1250));
+        const L = Math.max(150, Math.min(300, w / 4.6));
+        const lungOf = (jet) => L * jet.metri / JETS.f35.metri;
 
         // ── il fumo: muove, allarga, scioglie
         const smorza = Math.exp(-SCIA.attrito * dt);
@@ -543,12 +541,14 @@ function caccia(hero) {
             const fine = -FORMAZIONE[1].dx * L + L;   // il gregario deve uscire anche lui
             const vel = (w + fine + L) / (DURATA / 1000);   // px/s
             FORMAZIONE.forEach((f, n) => {
+                const lung = lungOf(f.jet), s = lung / f.jet.w;
+                const alt = f.jet.h * s;
                 const x = -L + k * (w + fine + L) + f.dx * L;
                 const y = h * (0.5 + f.dy) - alt / 2 - k * h * 0.02;
-                if (x > w + 10 || x + L < -10 - L) { volo.ultime[n] = null; return; }
+                if (x > w + 10 || x + lung < -10 - L) { volo.ultime[n] = null; return; }
                 // il fumo lungo TUTTO il tratto dall'ultimo fotogramma, o la
                 // scia diventa una fila di puntini
-                const coda = { x: x + HORNET_CODA.x * scala, y: y + HORNET_CODA.y * scala };
+                const coda = { x: x + lung - f.jet.coda[0] * s, y: y + f.jet.coda[1] * s };
                 const da = volo.ultime[n] || coda;
                 const passi = Math.max(1, Math.ceil(Math.hypot(coda.x - da.x, coda.y - da.y) / (2.5 * scala)));
                 for (let j = 1; j <= passi; j++) {
@@ -572,7 +572,7 @@ function caccia(hero) {
                     });
                 }
                 volo.ultime[n] = coda;
-                disegnaHornet(x, y, scala);
+                disegnaJet(f.jet, x, y, lung);
             });
             if (k > 1) volo = null;
         }

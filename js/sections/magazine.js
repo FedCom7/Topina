@@ -60,8 +60,8 @@ import { getSeasonProjections } from '../data/projections.js?v=638';
 import { getHistoryIndex } from '../data/player-history.js?v=597';
 import { predictSeason } from '../data/draft-predictions.js?v=698';
 import { evaluateLeague } from '../data/team-eval.js?v=598';
-import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=69';
-import { computeGrades, makeEvaluator } from './draftgrades.js?v=905';
+import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=71';
+import { computeGrades, makeEvaluator } from './draftgrades.js?v=912';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

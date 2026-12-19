@@ -39,7 +39,7 @@ import {
 import { getByeWeeks, replacementLevels, pickStarters } from './team-eval.js?v=598';
 import { canonAbbr } from './nfl-schedule.js?v=559';
 import { getLeagueSeason } from './league-data.js?v=589';
-import { makeEvaluator, seasonDraftGrade } from '../sections/draftgrades.js?v=905';
+import { makeEvaluator, seasonDraftGrade } from '../sections/draftgrades.js?v=912';
 
 export const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 export const ORIGINS = ['draft', 'waiver', 'trade'];

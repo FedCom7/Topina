@@ -26,10 +26,10 @@ import { pickSeeded } from '../data/magazine-voices.js?v=519';
 import {
     computeGrades, makeEvaluator, gradeBand, strategyLine,
     outcomeBadge, computeSeasonDelivery,
-} from './draftgrades.js?v=905';
+} from './draftgrades.js?v=912';
 import { getContextScore, getDraftModel, FIXED_WEIGHTS } from '../data/context-score.js?v=687';
 import { evaluateLeague, TSI_WEIGHTS, TSI_LABELS, pickStarters, replacementLevels } from '../data/team-eval.js?v=598';
-import { computeDraftGrade, getAdpDispersion, getDraftGradeCalib, pickWhy } from '../data/draft-grade.js?v=69';
+import { computeDraftGrade, getAdpDispersion, getDraftGradeCalib, pickWhy } from '../data/draft-grade.js?v=71';
 
 const fmt0 = (n) => Math.round(n).toLocaleString('it-IT');
 const fmt1 = (n) => (+n).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -483,14 +483,18 @@ function render(section, ctx) {
             <div class="dgt-hero-info">
                 <span class="mc-kicker">${year} Draft · Full analysis</span>
                 <h1 class="mc-title">${team.name}</h1>
-                <span class="dg-head-meta">${dg ? `${ordinal(dg.rank)} draft in the league · ` : ''}${fmt0(g.total)} projected pt collected</span>
+                <span class="dg-head-meta">${dg ? `${ordinal(dg.rank)} in decisions${dg.roster ? `, ${ordinal(dg.roster.rank)} roster on paper` : ''}${dg.slot ? ` · picking from the #${dg.slot} slot` : ''} · ` : ''}${fmt0(g.total)} projected pt collected</span>
                 <p class="dgt-hero-strategy">${strategyLine(g.list)}</p>
                 ${seasonPlayed ? `<a class="dr-xlink" href="#draftreview">How this draft played out, with hindsight <span aria-hidden="true">→</span></a>` : ''}
                 ${dg ? `<p class="dg-why">${dg.why}</p>` : ''}
             </div>
-            ${dg ? `<div class="dg-grade-stack">
-                <span class="dg-letter dg-letter--big dg-letter--${gradeBand(dg.letter)}">${dg.letter}</span>
-                <span class="dg-grade-score">${dg.grade}<small>/100</small></span>
+            ${dg ? `<div class="dgt-two">
+                <div class="dg-grade-stack"><small class="dgt-two-l">Decisions</small>
+                    <span class="dg-letter dg-letter--big dg-letter--${gradeBand(dg.letter)}">${dg.letter}</span>
+                    <span class="dg-grade-score">${dg.grade}<small>/100</small></span></div>
+                ${dg.roster ? `<div class="dg-grade-stack"><small class="dgt-two-l">Roster on paper</small>
+                    <span class="dg-letter dg-letter--big dg-letter--${gradeBand(dg.roster.letter)}">${dg.roster.letter}</span>
+                    <span class="dg-grade-score">${dg.roster.grade}<small>/100</small></span></div>` : ''}
             </div>` : ''}
         </header>
 
@@ -787,8 +791,8 @@ function gradeBreakdownCard(ctx) {
 
     return `
     <div class="mosaic-card mc-wide dgt-card mc-in" id="dgt-grade-card">
-        <span class="mc-kicker">Why this grade</span>
-        <h2 class="mc-title">Draft Grade
+        <span class="mc-kicker">Why this decisions grade</span>
+        <h2 class="mc-title">Decisions
             <small class="dgt-sos-big dgt-grade-big dg-letter--${gradeBand(dg.letter)}">${dg.letter} · ${dg.grade}/100 · ${ordinal(dg.rank)} in league</small>
         </h2>
         ${explain(`The grade weighs two things: <b>talent</b> — what share of the value that was <i>within reach

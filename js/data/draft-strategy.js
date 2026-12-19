@@ -59,7 +59,7 @@
  */
 
 import { replacementLevels, demandByPos, NUM_TEAMS } from './team-eval.js?v=598';
-import { NEED_TARGET, opponentPickProbs } from './draft-grade.js?v=69';
+import { NEED_TARGET, opponentPickProbs } from './draft-grade.js?v=71';
 
 export const STRATEGY_POSITIONS = ['QB', 'RB', 'WR', 'TE'];
 

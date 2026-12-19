@@ -19,8 +19,9 @@
  * testa è probabile, e infatti capita a uno dei quattro.
  */
 
-import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=2';
-import { stripPlot } from '../ui/strip-plot.js?v=7';
+import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
+import { stripPlot } from '../ui/strip-plot.js?v=8';
+import { seasonRead, seasonRowsHTML, seasonStatusHTML, SEASON_LEGEND, VERDICT_LABEL } from '../ui/dna-season.js?v=2';
 import { dumbbell, scatter, multiLine, inkFor } from '../ui/charts.js?v=14';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { TEAMS } from './team.js?v=927';
@@ -29,7 +30,12 @@ import { TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
 const KEYS = ['capi', 'lasers', 'oscurus', 'sommo'];
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const f1 = (v) => (v == null ? '—' : (Math.round(v * 10) / 10).toFixed(1));
+const f0 = (v) => (v == null ? '—' : String(Math.round(v)));
 const sig = (z) => (z == null ? '—' : `${z >= 0 ? '+' : ''}${z.toFixed(1)}σ`);
+/** "seven", "eight"… : le stagioni chiuse si contano, non si scrivono a mano */
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+const nWord = (n) => NUM[n] || String(n);
+const years = () => nWord(DNA.seasons.length);
 
 let loaded = false;
 let DNA = null;
@@ -112,9 +118,9 @@ function signatureCards() {
             <p class="dna-mgr-blurb">${a ? esc(a.blurb) : ''}</p>
             ${chips ? `<div class="dna-chips">${chips}</div>` : ''}
             <div class="dna-mgr-foot">
-                <span><b>${m.nPicks}</b> pick</span>
-                <span><b>${m.nMoves}</b> movimenti</span>
-                <span><b>${m.nSeasons}</b> stagioni</span>
+                <span><b>${m.nPicks}</b> picks</span>
+                <span><b>${m.nMoves}</b> pickups</span>
+                <span><b>${m.nSeasons}</b> seasons</span>
             </div>
         </a>`;
     }).join('');
@@ -135,9 +141,9 @@ function stripCard(kicker, title, sub, ids) {
 function legendaTier() {
     return `
     <div class="dna-legend">
-        <span class="dna-tier-signature">firma</span> — differisce e si ripete ·
-        <span class="dna-tier-differs">differisce</span> — ma in sette anni non si ripete ·
-        <span class="dna-tier-noise">rumore</span> — dentro il caso
+        <span class="dna-tier-signature">signature</span> — differs and repeats ·
+        <span class="dna-tier-differs">differs</span> — but does not repeat from year to year ·
+        <span class="dna-tier-noise">noise</span> — within chance
         <span class="dna-legend-dots">${KEYS.map((k) => `
             <i style="background:${inkFor(TEAMS[k].color)}"></i>${esc(TEAMS[k].name)}`).join('')}</span>
     </div>`;
@@ -155,9 +161,9 @@ function trendCard() {
     const dd = pickDropdownHTML('dnaTrait', candidates.map((t) => ({ label: t.label, value: t.id })), idx);
 
     return card(
-        'Come sono cambiati',
-        'Stagione per stagione',
-        'Le firme non sono fotografie: qui si vede se una tendenza è sempre stata lì o è arrivata a un certo punto.',
+        'How they changed',
+        'Season by season',
+        'Signatures are not snapshots: this shows whether a tendency was always there or arrived at some point.',
         `<div class="pick-row dna-pickrow" id="dna-trend-pick">${dd}</div>
          <div id="dna-trend-chart">${trendChart()}</div>`,
     );
@@ -173,12 +179,12 @@ function trendChart() {
             .filter((p) => p.raw != null)
             .map((p) => ({ x: p.year, y: p.raw, tip: `${TEAMS[k].name} ${p.year}: ${f1(p.raw)}` })),
     })).filter((s) => s.values.length > 1);
-    if (!series.length) return '<p class="dna-note">Non ci sono abbastanza stagioni per questo tratto.</p>';
+    if (!series.length) return '<p class="dna-note">Not enough seasons for this trait.</p>';
     return multiLine(series, {
         points: true,
         xTicks: DNA.seasons.map((y) => ({ x: +y, label: y })),
         yFmt: (v) => f1(v),
-    }) + `<p class="dna-note">${esc(t.label)} — valore grezzo, non normalizzato.</p>`;
+    }) + `<p class="dna-note">${esc(t.label)} — raw value, not normalized. Closed seasons only.</p>`;
 }
 
 // ─── 4. il mercato durante l'anno ────────────────────────────────────────────
@@ -192,8 +198,8 @@ function volumeVsQualityCard() {
         y: DNA.managers[k].traits.ptsPerAdd.raw,
         color: inkFor(TEAMS[k].color),
         label: TEAMS[k].name,
-        tip: `${TEAMS[k].name}: ${f1(DNA.managers[k].traits.moves.raw)} movimenti/stagione, `
-            + `${f1(DNA.managers[k].traits.ptsPerAdd.raw)} punti per acquisto`,
+        tip: `${TEAMS[k].name}: ${f1(DNA.managers[k].traits.moves.raw)} pickups a season, `
+            + `${f1(DNA.managers[k].traits.ptsPerAdd.raw)} starter points per pickup`,
     }));
     // iso-raccolto: le combinazioni (movimenti × punti per acquisto) che danno
     // lo stesso totale di punti. Serve a mostrare che due strade opposte
@@ -205,14 +211,23 @@ function volumeVsQualityCard() {
     for (let x = Math.min(...xs) * 0.85; x <= Math.max(...xs) * 1.1; x += 0.5) {
         curve.push({ x, y: totale / x });
     }
+    // chi raccoglie di più e chi di meno, dal file: la frase non si scrive a mano
+    const per = KEYS.map((k) => ({ k, tot: DNA.managers[k].traits.moves.raw * DNA.managers[k].traits.ptsPerAdd.raw }))
+        .sort((a, b) => b.tot - a.tot);
+    const spread = per[0].tot ? (per[0].tot - per[per.length - 1].tot) / per[0].tot : 0;
     return card(
-        'Il compromesso',
-        'Volume contro qualità',
-        'Chi si muove poco sceglie meglio, chi si muove tanto raccoglie di più. La linea è il '
-        + 'raccolto medio di lega: chi le sta sopra ha fatto meglio della media, comunque si sia mosso.',
+        'The trade-off',
+        'Volume against quality',
+        `Whoever moves less picks better; whoever moves more harvests more. The curve is the league's
+         average harvest: above it, a manager got more starter points from the wire than average,
+         however he got there. ${pa.tier === 'signature' ? '' : `Points per pickup is not a habit (it
+         does not repeat from year to year), so read the vertical axis as what happened, not as skill.`}
+         Most harvested: <b>${esc(TEAMS[per[0].k].name)}</b> (${f0(per[0].tot)} a season); least:
+         <b>${esc(TEAMS[per[per.length - 1].k].name)}</b> (${f0(per[per.length - 1].tot)}),
+         ${Math.round(spread * 100)}% less.`,
         scatter(pts, {
-            curve, curveLabel: 'stesso raccolto',
-            xLabel: 'Movimenti per stagione', yLabel: 'Punti per acquisto',
+            curve, curveLabel: 'same harvest',
+            xLabel: 'Pickups per season', yLabel: 'Starter points per pickup',
             xFmt: (v) => f1(v), yFmt: (v) => String(Math.round(v)),
         }),
     );
@@ -230,13 +245,13 @@ function bridgeCard() {
     const bottom = TEAMS[lead[lead.length - 1].k].name;
 
     return card(
-        'Il ponte fra le due metà',
-        'Attaccarsi ai propri giocatori è una cosa sola',
-        `Il tratto più forte del draft e quello più forte del mercato descrivono lo stesso
-         comportamento. <b>${esc(top)}</b> ridrafta i suoi, se li tiene in rosa e quasi non si muove;
-         <b>${esc(bottom)}</b> fa l'opposto su tutti e tre. Non sono tre tendenze: è una disposizione
-         sola che si vede da due parti, su dati indipendenti — ed è l'unica frase di questa pagina
-         sostenuta da due fonti diverse.`,
+        'The bridge between draft and season',
+        'Sticking with your own players is one thing',
+        `Two draft traits and one waiver trait, all three signatures, describe the same behaviour.
+         <b>${esc(top)}</b> redrafts his players, keeps them on the roster and barely moves;
+         <b>${esc(bottom)}</b> sits at the other end on all three. These are not three tendencies but one
+         disposition seen from two sides, on independent data — the only claim on this page backed by
+         two different sources.`,
         stripPlot(rows, { band: DNA.test.zCritFWER, fmtRaw: (v) => f1(v) }),
     );
 }
@@ -258,24 +273,29 @@ function luckCard() {
         const media = rows.reduce((a, r) => a + (r.a || 0), 0) / rows.length;
         for (const r of rows) r.b = media;
         const verdetto = t.tier === 'signature'
-            ? 'Questo si ripete di anno in anno: è una qualità, non un caso.'
-            : `L'anno dopo non si ripete (r ${t.persistR == null ? '—' : t.persistR.toFixed(2)}). È fortuna.`;
+            ? 'This repeats from year to year: it is a quality, not chance.'
+            : `It does not repeat the next year (r ${t.persistR == null ? '—' : t.persistR.toFixed(2)}). It is luck.`;
         return `
         <h3 class="dna-sub">${esc(t.label)}</h3>
         ${dumbbell(rows, {
-            a: { name: 'Allenatore', color: 'var(--accent-amber)' },
-            b: { name: 'Media di lega', color: 'var(--text-muted)' },
+            a: { name: 'Manager', color: 'var(--accent-amber)' },
+            b: { name: 'League average', color: 'var(--text-muted)' },
             fmt: (v) => f1(v),
         })}
         <p class="dna-verdict ${t.tier === 'signature' ? 'is-skill' : 'is-luck'}">${esc(verdetto)}</p>`;
     }).join('');
 
+    const ripete = ['lateHit', 'injWeeks'].filter((id) => traitById(id)?.tier === 'signature');
     return card(
-        'Fortuna',
-        'Pescare tardi e non rompersi',
-        'Le due cose di cui in lega ci si vanta e ci si lamenta di più: il colpo al dodicesimo giro '
-        + 'e gli infortuni. Le differenze ci sono, e sono grandi. Ma nessuna delle due <b>si ripete</b> '
-        + 'da un anno all\'altro — e una qualità che non si ripete non è una qualità.',
+        'Luck',
+        'Late hits and staying healthy',
+        'The two things the league brags and complains about most: the twelfth-round hit and the '
+        + 'injuries. The differences are there, and they are large. '
+        + (ripete.length
+            ? `${ripete.map((id) => esc(traitById(id).label)).join(' and ')} <b>does repeat</b> from one
+               year to the next, so there it is more than luck.`
+            : 'But neither of them <b>repeats</b> from one year to the next — and a quality that does '
+              + 'not repeat is not a quality.'),
         blocchi + stripPlot(rowsFor(ids), { band: DNA.test.zCritFWER, fmtRaw: (v) => f1(v) }),
     );
 }
@@ -288,47 +308,92 @@ function methodCard() {
     const sigs = DNA.traits.filter((t) => t.tier === 'signature').length;
     return `
     <div class="mosaic-card mc-wide dna-card dna-method mc-in">
-        <span class="mc-kicker">Come è testato</span>
-        <h2 class="mc-title">Due cancelli, non uno</h2>
+        <span class="mc-kicker">How it is tested</span>
+        <h2 class="mc-title">Two gates, not one</h2>
         <p class="dna-card-sub">
-            Un tratto diventa "abitudine" solo se supera <b>entrambi</b>. Su ${DNA.traits.length}
-            tratti testati ne passano ${sigs}.
+            A trait becomes a "habit" only if it passes <b>both</b>. Of ${DNA.traits.length}
+            traits tested, ${sigs} pass.
         </p>
         <ol class="dna-method-list">
-            <li><b>Differenza</b> — gli allenatori differiscono più di quanto farebbe il caso?
-                ${DNA.test.B} rimescolamenti delle etichette, poi correzione Benjamini-Hochberg
-                a q ≤ ${DNA.test.fdrQ} su tutta la famiglia insieme. Due nulli diversi: i tratti di
-                draft si permutano <i>dentro il giro</i> (in uno snake a quattro ogni allenatore ha
-                esattamente una pick per giro, e rimescolare liberamente gonfierebbe ogni tratto
-                legato al timing), quelli di mercato <i>dentro la stagione</i>.</li>
-            <li><b>Persistenza</b> — quel valore si ripete l'anno dopo? Autocorrelazione fra stagioni
-                consecutive. È il cancello che separa un'identità dalla fortuna: i colpi tardivi e gli
-                infortuni passano il primo e falliscono il secondo.</li>
+            <li><b>Difference</b> — do the managers differ more than chance would make them?
+                ${DNA.test.B} label shuffles, then a Benjamini-Hochberg correction at
+                q ≤ ${DNA.test.fdrQ} over the whole family at once. Two different nulls: draft traits
+                are shuffled <i>within the round</i> (in a four-team snake every manager has exactly one
+                pick per round, and shuffling freely would inflate every timing trait), waiver traits
+                <i>within the season</i>.</li>
+            <li><b>Persistence</b> — does the value repeat the next year? Autocorrelation between
+                consecutive seasons. This is the gate that separates an identity from luck: late hits
+                and injuries pass the first gate and fail the second.</li>
         </ol>
         <p class="dna-note">
-            Copertura: ${c.picks} pick (${c.adpMatched} con ADP, ${c.rosterMatched} con anagrafica,
-            ${c.ptsMatched} con punti stagionali) e ${c.moves} movimenti, di cui ${k.clean} veri
-            acquisti dal mercato, ${k.boomerang} rientri di giocatori già avuti (IR, bye) e
-            ${k.trade} scambi. I tratti di mercato contano i soli acquisti veri: senza distinguerli,
-            chi parcheggia infortunati sembrerebbe un iperattivo.
+            Coverage: ${c.picks} picks (${c.adpMatched} with ADP, ${c.rosterMatched} with NFL bio data,
+            ${c.ptsMatched} with season points) and ${c.moves} roster moves: ${k.clean} real pickups
+            from the wire, ${k.boomerang} re-adds of players he already had (IR, byes) and
+            ${k.trade} trades. Waiver traits count real pickups only: without the split, whoever parks
+            injured players would look hyperactive.
         </p>
         <p class="dna-note">
-            I punti stagionali sono ricostruiti dai tabellini di lega (titolari <i>e</i> panchina)
-            più le settimane da svincolato. La soglia "ha reso come una pick di primo giro" è interna
-            a ogni stagione — la mediana dei punti delle pick dei primi quattro giri — così i sette
-            anni sono confrontabili senza dover credere a una proiezione.
+            Season points are rebuilt from the league box scores (starters <i>and</i> bench) plus the
+            weeks spent as a free agent. The "scored like a first-round pick" bar is internal to each
+            season — the median points of the picks in rounds 1-4 — so the ${years()} seasons compare
+            without having to trust a projection.
         </p>
         <p class="dna-note">
-            Limite noto: la permutazione dentro il giro non conserva l'ordine <i>dentro</i> il giro.
-            E con ${DNA.seasons.length} stagioni il test vede solo differenze larghe: sotto la banda
-            del caso (±${DNA.test.zCritFWER.toFixed(2)}σ) non si può dire niente, né in un senso né
-            nell'altro.
+            Known limits: shuffling within the round does not keep the order <i>inside</i> the round.
+            And with ${DNA.seasons.length} seasons the test only sees wide differences: inside the
+            chance band (±${DNA.test.zCritFWER.toFixed(2)}σ) nothing can be said either way.
+            ${DNA.current ? `The ${DNA.current.year} season is not in the tests until it is closed: an
+            unfinished season must not be able to change a manager's identity in November.` : ''}
         </p>
         <p class="dna-note">
-            Questa pagina misura <b>comportamenti</b>, non la qualità delle singole scelte: quel
-            giudizio sta nelle <a href="#draftgrades">Draft Grades</a>, e lì resta.
+            This page measures <b>behaviour</b>, not the quality of single picks: that judgment lives in
+            the <a href="#draftgrades">Draft Grades</a>, and stays there.
         </p>
     </div>`;
+}
+
+// ─── 0. la stagione in corso ─────────────────────────────────────────────────
+
+/** quota di tratti `signature` in una famiglia (draft = tutto tranne mercato e fortuna) */
+function shareSig(fam) {
+    const v = DNA.traits.filter((t) => (fam === 'inseason' ? t.group === 'inseason'
+        : t.group !== 'inseason' && t.group !== 'luck'));
+    return v.length ? v.filter((t) => t.tier === 'signature').length / v.length : 0;
+}
+const pctSig = (fam) => `${Math.round(shareSig(fam) * 100)}%`;
+
+function seasonCard() {
+    const cur = DNA.current;
+    if (!cur) return '';
+    const panels = KEYS.map((k) => {
+        const r = seasonRead(DNA, k, 4);
+        if (!r || !r.rows.length) return '';
+        const t = TEAMS[k];
+        const a = DNA.managers[k].archetype;
+        const c = cur.managers[k];
+        const why = r.verdict == null ? ''
+            : `${r.hit} of ${r.of} ${r.onArch ? 'archetype traits' : 'signatures'} on his usual side`;
+        return `
+        <a class="dna-ss-panel" href="#managerdna/${k}" style="--team-color:${t.color}">
+            <span class="dna-ss-head">
+                <img src="${t.logo}" alt="" aria-hidden="true">
+                <span><b>${esc(t.name)}</b><small>${a ? esc(a.label) : ''}</small></span>
+                ${r.verdict ? `<span class="dna-ss-verdict dna-ss-verdict--${r.verdict}" title="${esc(why)}">
+                    ${esc(VERDICT_LABEL[r.verdict])}</span>` : ''}
+            </span>
+            ${seasonRowsHTML(DNA, r, inkFor(t.color))}
+            <span class="dna-ss-foot">${c.nPicks} picks · ${c.nMoves} pickups in ${cur.year}${why ? ` · ${esc(why)}` : ''}</span>
+        </a>`;
+    }).join('');
+    if (!panels) return '';
+    return card(
+        `This season · ${cur.year}`,
+        'Are they playing to type?',
+        `Each manager's signature traits this season, against his own ${years()} closed seasons.
+         The verdict looks at the side, not the size: is he above (or below) the other three as he
+         usually is? ${seasonStatusHTML(DNA)}`,
+        `<div class="dna-ss-grid">${panels}</div>${SEASON_LEGEND}`,
+    );
 }
 
 // ─── render ──────────────────────────────────────────────────────────────────
@@ -337,13 +402,16 @@ function render(host) {
     host.innerHTML = `
     <div class="mosaic dna-mosaic">
         ${signatureCards()}
-        ${stripCard('Dove differiscono, e se è vero', 'Il draft',
-        'Ogni riga è un tratto, ogni pallino un allenatore. Dentro la banda grigia c\'è il caso: '
-        + 'quello che ci finisce dentro non distingue nessuno da nessuno.',
+        ${seasonCard()}
+        ${stripCard('Where they differ, and whether it is real', 'The draft',
+        'Each row is a trait, each dot a manager. Inside the grey band is chance: whatever lands '
+        + 'there tells nobody apart from anybody.',
         [...idsOfGroup('market'), ...idsOfGroup('loyalty'), ...idsOfGroup('age'), ...idsOfGroup('structure')])}
-        ${stripCard('Dove differiscono, e se è vero', 'Il mercato durante l\'anno',
-        'Qui il segnale è molto più forte che al draft, ed è ragionevole: muoversi sul mercato è un '
-        + 'gesto ripetuto venti volte l\'anno, draftare è un pomeriggio solo.',
+        ${stripCard('Where they differ, and whether it is real', 'In-season moves',
+        `The signal here is ${shareSig('inseason') > shareSig('draft') ? 'stronger than at the draft' : 'about as strong as at the draft'}
+         (${pctSig('inseason')} of waiver traits are signatures, against ${pctSig('draft')} of draft traits),
+         and that is reasonable: working the waiver wire is something done twenty times a year,
+         drafting is a single afternoon.`,
         idsOfGroup('inseason'))}
         ${volumeVsQualityCard()}
         ${bridgeCard()}

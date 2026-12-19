@@ -7,12 +7,12 @@ import { initGameCenter } from './sections/game-center.js?v=928';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=855';
 import { initDraft } from './sections/draft.js?v=892';
-import { initDraftGrades } from './sections/draftgrades.js?v=905';
+import { initDraftGrades } from './sections/draftgrades.js?v=912';
 import { initDraftReview } from './sections/draft-review.js?v=5';
 import { initProjections } from './sections/projections.js?v=705';
-import { initManagerDna } from './sections/managerdna.js?v=133';
-import { initManagerDnaTeam } from './sections/managerdna-team.js?v=900';
-import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=904';
+import { initManagerDna } from './sections/managerdna.js?v=135';
+import { initManagerDnaTeam } from './sections/managerdna-team.js?v=902';
+import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=906';
 import { initPlayerPage } from './sections/player-page.js?v=1150';
 import { initNflTeamPage } from './sections/nfl-team-page.js?v=1212';
 import { initNflGames } from './sections/nfl-games.js?v=29';

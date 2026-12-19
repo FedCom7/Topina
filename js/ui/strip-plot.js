@@ -56,7 +56,7 @@ export function stripPlot(rows, opts = {}) {
     const banda = band
         ? `<rect x="${xx(-band).toFixed(1)}" y="${T - 6}" width="${(xx(band) - xx(-band)).toFixed(1)}"
                  height="${bottom - T + 6}" class="dna-strip-band"/>
-           <text x="${xx(0).toFixed(1)}" y="${T - 10}" class="an-tick" text-anchor="middle">← il caso →</text>`
+           <text x="${xx(0).toFixed(1)}" y="${T - 10}" class="an-tick" text-anchor="middle">← chance →</text>`
         : '';
 
     const grid = ticks.map((v) => `

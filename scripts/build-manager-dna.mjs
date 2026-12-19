@@ -71,11 +71,36 @@ const readJSON = (rel) => {
 
 // ─── caricamento ─────────────────────────────────────────────────────────────
 
+// Le stagioni si leggono da DISCO, non da `SEASONS` di lib/league.mjs: quella
+// lista si ferma al 2025 e per tutto il 2026 Manager DNA era rimasta ai sette
+// anni chiusi, senza il draft nuovo e senza un solo movimento di mercato — il
+// giro del martedì girava e il file non cambiava (solo `generatedAt`, che il
+// commit scarta). Una stagione entra se ha il draft e i tabellini.
+//
+// I DUE CANCELLI E GLI ARCHETIPI GIRANO SOLO SULLE STAGIONI CHIUSE. Quella in
+// corso va in `current`, a parte: una stagione a metà non deve poter cambiare
+// l'identità di un allenatore a novembre e rimetterla a posto a febbraio.
+// Chiusa = la settimana del Super Bowl (17, o 18 nel 2021) ha punti veri.
 const argYears = process.argv.slice(2).filter((a) => /^\d{4}$/.test(a));
-const years = (argYears.length === 2
-    ? SEASONS.filter((y) => +y >= +argYears[0] && +y <= +argYears[1])
-    : SEASONS
-).map(Number).filter((y) => fs.existsSync(path.join(ROOT, `data/draft/draft_data_${y}.json`)));
+const onDisk = fs.readdirSync(path.join(ROOT, 'data/draft'))
+    .map((f) => /^draft_data_(\d{4})\.json$/.exec(f)?.[1]).filter(Boolean).map(Number)
+    .filter((y) => fs.existsSync(path.join(ROOT, `data/fantasy/fantasy_data_${y}.json`)))
+    .filter((y) => argYears.length !== 2 || (y >= +argYears[0] && y <= +argYears[1]))
+    .sort((a, b) => a - b);
+
+const sbWeekOf = (y) => (y === 2021 ? 18 : 17);
+/** settimane con punti veri (il segnaposto della prossima giornata è a zero) */
+function weeksWithPoints(y) {
+    const d = readJSON(`data/fantasy/fantasy_data_${y}.json`);
+    return Object.entries(d?.weeks || {})
+        .filter(([, w]) => (w.matchups || []).some((m) => +m.team1?.score > 0 || +m.team2?.score > 0))
+        .map(([w]) => +w).sort((a, b) => a - b);
+}
+const closedOf = (y) => weeksWithPoints(y).includes(sbWeekOf(y));
+const years = onDisk.filter(closedOf);
+const openYears = onDisk.filter((y) => !closedOf(y));
+const openYear = openYears.length ? openYears[openYears.length - 1] : null;
+void SEASONS; // resta l'elenco di lega per gli altri script
 
 if (!years.length) {
     console.error('Nessun draft trovato in data/draft/. Niente da fare.');
@@ -190,14 +215,19 @@ const moveRows = [];
 const bars = {};           // anno → soglia "ha reso come una pick dei primi 4 giri"
 const cov = { picks: 0, adp: 0, roster: 0, pts: 0, moves: 0, clean: 0, boomerang: 0, trade: 0 };
 
-for (const y of years) {
+const openPicks = [];
+const openMoves = [];
+for (const y of [...years, ...(openYear ? [openYear] : [])]) {
+    const isOpen = y === openYear;
     const draft = readJSON(`data/draft/draft_data_${y}.json`);
     const roster = loadRoster(y);
     const inj = loadInjuries(y);
     const injPrev = loadInjuries(y - 1);
     const adp = loadAdpRanks(y);
     const season = loadSeason(y);
-    const lastWeek = season.weeks.length ? season.weeks[season.weeks.length - 1] : null;
+    // a stagione aperta "fine anno" non esiste ancora
+    const lastWeek = !isOpen && season.weeks.length ? season.weeks[season.weeks.length - 1] : null;
+    const picksOut = isOpen ? openPicks : pickRows;
 
     for (const [raw, picks] of Object.entries(draft.teams || {})) {
         const k = keyOf(raw);
@@ -207,11 +237,13 @@ for (const y of years) {
             const r = roster.get(nm) || null;
             const a = adp.get(`${nm}|${p.position}`) || null;
             const pts = season.totals.has(nm) ? season.totals.get(nm) : null;
-            cov.picks++;
-            if (a) cov.adp++;
-            if (r) cov.roster++;
-            if (pts !== null) cov.pts++;
-            pickRows.push({
+            if (!isOpen) {
+                cov.picks++;
+                if (a) cov.adp++;
+                if (r) cov.roster++;
+                if (pts !== null) cov.pts++;
+            }
+            picksOut.push({
                 y, k,
                 pick: p.pick,
                 round: roundOf(p.pick, NUM_TEAMS),
@@ -229,7 +261,7 @@ for (const y of years) {
                 snapPrior: Number.isFinite(r?.snapPct) ? r.snapPct : null,
                 changedTeam: r?.draftClub && p.nfl_team ? r.draftClub !== p.nfl_team : null,
                 injWeeks: inj.get(nm) || 0,
-                injPrev: y > years[0] ? (injPrev.get(nm) || 0) : null,
+                injPrev: y > onDisk[0] ? (injPrev.get(nm) || 0) : null,
                 pts: pts === null ? null : Math.round(pts * 100) / 100,
                 heldW8: season.rosters[k]?.[8] ? season.rosters[k][8].has(nm) : null,
                 heldEnd: lastWeek && season.rosters[k]?.[lastWeek]
@@ -239,9 +271,10 @@ for (const y of years) {
     }
 
     // soglia annuale interna: la mediana dei punti delle pick dei primi 4 giri
-    bars[y] = median(pickRows.filter((r) => r.y === y && r.round <= 4 && r.pts !== null).map((r) => r.pts));
+    bars[y] = median(picksOut.filter((r) => r.y === y && r.round <= 4 && r.pts !== null).map((r) => r.pts));
 
     const moves = classifyMoves(season.rosters, season.meta, y);
+    if (isOpen) { openMoves.push(...moves); continue; }
     for (const m of moves) {
         cov.moves++;
         cov[m.kind]++;
@@ -540,6 +573,72 @@ for (const k of TEAM_KEY_LIST) {
         : 'nessuna corrispondenza'}`);
 }
 
+// ─── la stagione in corso ────────────────────────────────────────────────────
+//
+// Fuori dai test, per costruzione: qui si risponde solo a "quest'anno si sta
+// comportando come al solito?". Per ogni tratto: il valore della stagione,
+// lo z fra i quattro DI QUEST'ANNO (stessa centratura per stagione dei z di
+// carriera, quindi confrontabile col segno di quelli) e dove cade rispetto alle
+// SUE stagioni chiuse. I tratti di draft sono definitivi dal giorno del draft,
+// quelli di mercato si muovono ancora.
+let current = null;
+if (openYear && openPicks.length) {
+    const wp = weeksWithPoints(openYear);
+    const ctxOpen = { ...CTX, year: openYear, seasons: [openYear] };
+    const vals = {};
+    for (const t of TRAITS) {
+        vals[t.id] = {};
+        for (const k of TEAM_KEY_LIST) {
+            const rows = t.scope === 'draft'
+                ? [...realGroups[k].draft, ...openPicks.filter((r) => r.k === k)]
+                : [...realGroups[k].market, ...openMoves.filter((m) => m.k === k)];
+            let v = null;
+            try { v = t.fn(rows, ctxOpen); } catch { v = null; }
+            vals[t.id][k] = Number.isFinite(v) ? v : null;
+        }
+    }
+    const byManager = {};
+    for (const k of TEAM_KEY_LIST) byManager[k] = { nPicks: 0, nMoves: 0, traits: {} };
+    for (const t of TRAITS) {
+        const v = TEAM_KEY_LIST.map((k) => vals[t.id][k]).filter((x) => x !== null);
+        const mu = v.length > 1 ? mean(v) : null;
+        const sd = mu === null ? 0 : Math.sqrt(mean(v.map((x) => (x - mu) ** 2)));
+        for (const k of TEAM_KEY_LIST) {
+            const x = vals[t.id][k];
+            const past = observed[t.id].perYear[k];
+            const pv = years.map((y) => past[y]).filter((q) => q !== null);
+            byManager[k].traits[t.id] = {
+                raw: x,
+                z: x === null || !sd ? null : (x - mu) / sd,
+                // quante delle sue stagioni chiuse stanno sotto questo valore
+                below: x === null || !pv.length ? null : pv.filter((q) => q < x).length,
+                nPast: pv.length,
+            };
+        }
+    }
+    for (const k of TEAM_KEY_LIST) {
+        byManager[k].nPicks = openPicks.filter((r) => r.k === k).length;
+        byManager[k].nMoves = openMoves.filter((m) => m.k === k && m.kind === 'clean').length;
+    }
+    current = {
+        year: openYear,
+        weeksPlayed: wp.length,
+        regularWeeks: sbWeekOf(openYear) - 2,
+        adp: openPicks.some((r) => r.adpRank != null),
+        managers: byManager,
+        picks: openPicks.map((r) => ({
+            y: r.y, k: r.k, pick: r.pick, round: r.round, player: r.name, pos: r.pos, nfl: r.nfl,
+            exp: r.exp, rookie: r.rookie,
+        })),
+        moves: openMoves.map((m) => ({
+            y: m.y, k: m.k, week: m.week, player: m.name, pos: m.pos,
+            kind: m.kind, tenure: m.tenure, started: m.started, startedPts: m.startedPts,
+        })),
+    };
+    console.log(`\nstagione in corso ${openYear}: ${wp.length} giornate con punti, `
+        + `${openPicks.length} pick, ${openMoves.length} movimenti (fuori dai test)`);
+}
+
 // ─── scrittura ───────────────────────────────────────────────────────────────
 
 const out = {
@@ -571,6 +670,7 @@ const out = {
         z: zByTrait[t.id],
     })),
     managers,
+    current,
     picks: pickRows.map((r) => ({
         y: r.y, k: r.k, pick: r.pick, round: r.round, player: r.name, pos: r.pos, nfl: r.nfl,
         adp: r.adp, adpRank: r.adpRank, exp: r.exp, rookie: r.rookie, nflDraftNo: r.nflDraftNo,

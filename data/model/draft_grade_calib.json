@@ -1,6 +1,6 @@
 {
- "version": "draft-grade-1",
- "generatedAt": "2026-08-23T13:25:16.137Z",
+ "version": "draft-grade-2",
+ "generatedAt": "2026-12-19T06:51:48.518Z",
  "seasons": [
   "2019",
   "2020",
@@ -28,7 +28,7 @@
    "A-"
   ],
   [
-   57.7,
+   57.5,
    "B+"
   ],
   [
@@ -58,43 +58,127 @@
  ],
  "teamThresholds": [
   [
-   70.9,
+   78,
    "A+"
   ],
   [
-   67.1,
+   73.9,
    "A"
   ],
   [
-   63.7,
+   68,
    "A-"
   ],
   [
-   56.5,
+   65.9,
    "B+"
   ],
   [
-   46.8,
+   62.9,
    "B"
   ],
   [
-   44.7,
+   53.5,
    "B-"
   ],
   [
-   43,
+   49.4,
    "C+"
   ],
   [
-   36.9,
+   44.9,
    "C"
   ],
   [
-   34.8,
+   44.1,
    "C-"
   ],
   [
-   29.3,
+   40.5,
+   "D"
+  ]
+ ],
+ "decisionThresholds": [
+  [
+   78,
+   "A+"
+  ],
+  [
+   73.9,
+   "A"
+  ],
+  [
+   68,
+   "A-"
+  ],
+  [
+   65.9,
+   "B+"
+  ],
+  [
+   62.9,
+   "B"
+  ],
+  [
+   53.5,
+   "B-"
+  ],
+  [
+   49.4,
+   "C+"
+  ],
+  [
+   44.9,
+   "C"
+  ],
+  [
+   44.1,
+   "C-"
+  ],
+  [
+   40.5,
+   "D"
+  ]
+ ],
+ "rosterThresholds": [
+  [
+   79.2,
+   "A+"
+  ],
+  [
+   78.3,
+   "A"
+  ],
+  [
+   69.4,
+   "A-"
+  ],
+  [
+   58.1,
+   "B+"
+  ],
+  [
+   49,
+   "B"
+  ],
+  [
+   44,
+   "B-"
+  ],
+  [
+   40.1,
+   "C+"
+  ],
+  [
+   32.6,
+   "C"
+  ],
+  [
+   26.6,
+   "C-"
+  ],
+  [
+   15.7,
    "D"
   ]
  ],
@@ -102,54 +186,232 @@
   "picks": 420,
   "teams": 28
  },
+ "history": [
+  {
+   "y": 2019,
+   "k": "sommo",
+   "d": 65.9,
+   "r": 75.5
+  },
+  {
+   "y": 2019,
+   "k": "oscurus",
+   "d": 58.5,
+   "r": 40.5
+  },
+  {
+   "y": 2019,
+   "k": "lasers",
+   "d": 48.9,
+   "r": 51.4
+  },
+  {
+   "y": 2019,
+   "k": "capi",
+   "d": 44.1,
+   "r": 32.6
+  },
+  {
+   "y": 2020,
+   "k": "lasers",
+   "d": 46,
+   "r": 57.6
+  },
+  {
+   "y": 2020,
+   "k": "capi",
+   "d": 44.7,
+   "r": 48.4
+  },
+  {
+   "y": 2020,
+   "k": "oscurus",
+   "d": 40.9,
+   "r": 53.9
+  },
+  {
+   "y": 2020,
+   "k": "sommo",
+   "d": 40.5,
+   "r": 40
+  },
+  {
+   "y": 2021,
+   "k": "oscurus",
+   "d": 71.4,
+   "r": 69.4
+  },
+  {
+   "y": 2021,
+   "k": "capi",
+   "d": 67.5,
+   "r": 44
+  },
+  {
+   "y": 2021,
+   "k": "sommo",
+   "d": 65.6,
+   "r": 43.5
+  },
+  {
+   "y": 2021,
+   "k": "lasers",
+   "d": 60.3,
+   "r": 43.1
+  },
+  {
+   "y": 2022,
+   "k": "capi",
+   "d": 68,
+   "r": 80.6
+  },
+  {
+   "y": 2022,
+   "k": "lasers",
+   "d": 56.7,
+   "r": 44.2
+  },
+  {
+   "y": 2022,
+   "k": "oscurus",
+   "d": 53.5,
+   "r": 44.4
+  },
+  {
+   "y": 2022,
+   "k": "sommo",
+   "d": 50.7,
+   "r": 30.7
+  },
+  {
+   "y": 2023,
+   "k": "oscurus",
+   "d": 78,
+   "r": 79.2
+  },
+  {
+   "y": 2023,
+   "k": "lasers",
+   "d": 68.3,
+   "r": 58.1
+  },
+  {
+   "y": 2023,
+   "k": "sommo",
+   "d": 62.9,
+   "r": 36
+  },
+  {
+   "y": 2023,
+   "k": "capi",
+   "d": 52.4,
+   "r": 26.6
+  },
+  {
+   "y": 2024,
+   "k": "capi",
+   "d": 63.7,
+   "r": 78.3
+  },
+  {
+   "y": 2024,
+   "k": "oscurus",
+   "d": 63.1,
+   "r": 65.9
+  },
+  {
+   "y": 2024,
+   "k": "sommo",
+   "d": 49.4,
+   "r": 40.1
+  },
+  {
+   "y": 2024,
+   "k": "lasers",
+   "d": 44.9,
+   "r": 15.8
+  },
+  {
+   "y": 2025,
+   "k": "oscurus",
+   "d": 78,
+   "r": 69.7
+  },
+  {
+   "y": 2025,
+   "k": "sommo",
+   "d": 73.9,
+   "r": 65.5
+  },
+  {
+   "y": 2025,
+   "k": "capi",
+   "d": 66.4,
+   "r": 49
+  },
+  {
+   "y": 2025,
+   "k": "lasers",
+   "d": 51.7,
+   "r": 15.7
+  }
+ ],
  "backtest": {
   "perSeason": [
    {
     "year": 2019,
-    "gradeRho": -0.4,
-    "talentRho": -0.4,
-    "efficiencyRho": -0.8
+    "gradeRho": -0.8,
+    "talentRho": -0.8,
+    "efficiencyRho": -0.8,
+    "rosterRho": -0.4
    },
    {
     "year": 2020,
     "gradeRho": -0.4,
     "talentRho": -0.2,
-    "efficiencyRho": -0.4
+    "efficiencyRho": -0.4,
+    "rosterRho": -0.2
    },
    {
     "year": 2021,
     "gradeRho": 0.8,
     "talentRho": 0.8,
-    "efficiencyRho": 0.8
+    "efficiencyRho": 0.8,
+    "rosterRho": 0.8
    },
    {
     "year": 2022,
-    "gradeRho": 1,
-    "talentRho": 1,
-    "efficiencyRho": 0.8
+    "gradeRho": 0.8,
+    "talentRho": 0.8,
+    "efficiencyRho": 0.8,
+    "rosterRho": 1
    },
    {
     "year": 2023,
     "gradeRho": 0.2,
     "talentRho": 0.2,
-    "efficiencyRho": 0.4
+    "efficiencyRho": 0.4,
+    "rosterRho": 0.2
    },
    {
     "year": 2024,
     "gradeRho": 0.8,
     "talentRho": 0.8,
-    "efficiencyRho": 0.4
+    "efficiencyRho": 0.4,
+    "rosterRho": 0.8
    },
    {
     "year": 2025,
     "gradeRho": 1,
     "talentRho": 1,
-    "efficiencyRho": 0.8
+    "efficiencyRho": 0.8,
+    "rosterRho": 1
    }
   ],
-  "meanGradeRho": 0.429,
-  "meanTalentRho": 0.457,
+  "meanGradeRho": 0.343,
+  "meanTalentRho": 0.371,
   "meanEfficiencyRho": 0.286,
+  "meanRosterRho": 0.457,
   "positiveSeasons": "5/7"
  },
  "note": "Soglie = quantili empirici dei punteggi storici mappati sulla curva di voti (PICK_BANDS/TEAM_BANDS in build-draft-grade-calib.mjs). rho = Spearman entro-stagione contro i punti fatti reali in regular season; n=4 team/anno, segnale indicativo. Se meanGradeRho scende sotto meanTalentRho, rivedere i pesi in draft-grade.js."

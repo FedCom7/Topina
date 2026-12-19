@@ -70,10 +70,9 @@ const PICK_BANDS = [['F', 0.02], ['D', 0.05], ['C-', 0.08], ['C', 0.12], ['C+', 
 // così nessun draft cade sotto tutte le soglie. Una singola pick sprecata è una
 // F sensata, un intero draft di 15 pick praticamente mai.
 //
-// ATTENZIONE: da quando il talento è assoluto (quota del raggiungibile, vedi
-// CLAUDE.md 4-bis) il sito NON usa più queste soglie di squadra — usa il
-// righello fisso a fasce uguali di draft-grade.js. Restano qui come termine di
-// paragone: se un domani il voto tornasse relativo, sono già pronte.
+// Dal 2026-12-19 i voti di squadra sono DUE (Decisions e Roster, vedi
+// draft-grade.js) e tutti e due usano queste fasce, sui quantili dei draft
+// storici: il righello fisso dava A a tre squadre su quattro nel 2026.
 const TEAM_BANDS = [['D', 0.06], ['C-', 0.08], ['C', 0.11], ['C+', 0.14], ['B-', 0.16], ['B', 0.14], ['B+', 0.13], ['A-', 0.10], ['A', 0.05], ['A+', 0.03]];
 
 const quantile = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(p * (sorted.length - 1))))];
@@ -194,7 +193,7 @@ for (let y = from; y <= to; y++) if (loadDraft(y)) years.push(String(y));
 
 console.log(`Draft Grade — calibrazione su ${years.length} stagioni (${years[0]}-${years[years.length - 1]})`);
 
-const pickScores = [], teamScores = [], perSeason = [];
+const pickScores = [], teamScores = [], rosterScores = [], perSeason = [];
 const seasons = [];
 
 // PRIMA passata: punteggi grezzi con le soglie di default (le lettere non contano)
@@ -207,6 +206,7 @@ for (const year of years) {
     for (const k of dg.ranking) {
         const t = dg.byKey[k];
         teamScores.push(t.score);
+        rosterScores.push(t.roster.score);
         for (const r of t.picks) pickScores.push(r.score);
     }
     const real = realSeason(year);
@@ -219,6 +219,7 @@ for (const year of years) {
                 gradeRho: +spearman(keys.map(k => dg.byKey[k].score), pf).toFixed(3),
                 talentRho: +spearman(keys.map(k => dg.byKey[k].components.talent), pf).toFixed(3),
                 efficiencyRho: +spearman(keys.map(k => dg.byKey[k].components.efficiency), pf).toFixed(3),
+                rosterRho: +spearman(keys.map(k => dg.byKey[k].roster.rel), pf).toFixed(3),
             });
         }
     }
@@ -229,6 +230,7 @@ if (!pickScores.length) { console.error('Nessun dato: interrotto.'); process.exi
 
 const pickThresholds = thresholdsFrom(pickScores, PICK_BANDS);
 const teamThresholds = thresholdsFrom(teamScores, TEAM_BANDS);
+const rosterThresholds = thresholdsFrom(rosterScores, TEAM_BANDS);
 
 const mean = (a) => a.reduce((s, v) => s + v, 0) / (a.length || 1);
 const backtest = {
@@ -236,17 +238,26 @@ const backtest = {
     meanGradeRho: +mean(perSeason.map(s => s.gradeRho)).toFixed(3),
     meanTalentRho: +mean(perSeason.map(s => s.talentRho)).toFixed(3),
     meanEfficiencyRho: +mean(perSeason.map(s => s.efficiencyRho)).toFixed(3),
+    meanRosterRho: +mean(perSeason.map(s => s.rosterRho)).toFixed(3),
     positiveSeasons: `${perSeason.filter(s => s.gradeRho > 0).length}/${perSeason.length}`,
 };
 
 const out = {
-    version: 'draft-grade-1',
+    version: 'draft-grade-2',
     generatedAt: new Date().toISOString(),
     seasons: years,
     weights: { talent: TALENT_WEIGHT, efficiency: EFFICIENCY_WEIGHT },
     pickThresholds,
     teamThresholds,
+    // i due voti di squadra (draft-grade.js li legge con questi nomi)
+    decisionThresholds: teamThresholds,
+    rosterThresholds,
     sample: { picks: pickScores.length, teams: teamScores.length },
+    // ogni draft di squadra storico sui due assi: la pagina li mostra in
+    // grigio dietro a quelli dell'anno (d = decisions, r = roster, 0-100)
+    history: seasons.flatMap(({ year, dg }) => dg.ranking.map(k => ({
+        y: +year, k, d: dg.byKey[k].score, r: dg.byKey[k].roster.score,
+    }))),
     backtest,
     note: 'Soglie = quantili empirici dei punteggi storici mappati sulla curva di voti (PICK_BANDS/TEAM_BANDS in build-draft-grade-calib.mjs). rho = Spearman entro-stagione contro i punti fatti reali in regular season; n=4 team/anno, segnale indicativo. Se meanGradeRho scende sotto meanTalentRho, rivedere i pesi in draft-grade.js.',
 };
@@ -256,9 +267,11 @@ fs.mkdirSync(path.dirname(outFile), { recursive: true });
 fs.writeFileSync(outFile, JSON.stringify(out, null, 1));
 
 console.log(`\nSoglie pick:  ${pickThresholds.map(([s, l]) => `${l}≥${s}`).join('  ')}`);
-console.log(`Soglie team:  ${teamThresholds.map(([s, l]) => `${l}≥${s}`).join('  ')}`);
+console.log(`Soglie decisions: ${teamThresholds.map(([s, l]) => `${l}≥${s}`).join('  ')}`);
+console.log(`Soglie roster:    ${rosterThresholds.map(([s, l]) => `${l}≥${s}`).join('  ')}`);
 console.log(`\nBacktest contro i punti veri (ρ medio entro-stagione):`);
 console.log(`  voto finale  ${backtest.meanGradeRho >= 0 ? '+' : ''}${backtest.meanGradeRho}   (${backtest.positiveSeasons} stagioni positive)`);
 console.log(`  solo talento ${backtest.meanTalentRho >= 0 ? '+' : ''}${backtest.meanTalentRho}`);
 console.log(`  solo effic.  ${backtest.meanEfficiencyRho >= 0 ? '+' : ''}${backtest.meanEfficiencyRho}`);
+console.log(`  roster       ${backtest.meanRosterRho >= 0 ? '+' : ''}${backtest.meanRosterRho}`);
 console.log(`\n→ ${path.relative(ROOT, outFile)} (${pickScores.length} pick, ${teamScores.length} draft di squadra)`);

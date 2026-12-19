@@ -282,6 +282,16 @@ pulsante, la galleria di tutte le card ("All cards") e i **temi speciali**
 (Thanksgiving, Salute to Service, Crucial Catch, Playoffs, Super Bowl:
 `js/lab/home-themes.js`, `css/home-themes*.css`), che per ora vivono SOLO lì.
 
+Il sorvolo di Salute to Service sono un F-35B (capofila) e un CF-18 Hornet
+(gregario), SVG in `images/salute/` ricalcati da `scripts/salute/trace-jets.py`
+sulle tavole di profilo di FighterStudios (scelte dall'utente; non nel repo):
+in volo, cioè tettuccio chiuso, niente scaletta, carrello retratto, niente
+nastri e pannelli aperti, e SCARICHI (chiesto dall'utente): niente serbatoi,
+bombe, missili, pod del cannone, stiva dell'F-35 chiusa. Le tavole hanno il muso a SINISTRA e non si
+specchiano (le scritte si rovescerebbero): si rovescia la tela, e la
+formazione passa da destra a sinistra. Il punto `coda` di ogni aereo in
+`JETS` deve coincidere con quello che lo script stampa.
+
 ### Super Bowl · Pregame — l'intro della card della finale
 
 Nella settimana del Super Bowl la card "It all comes down to one night" sta
@@ -1614,8 +1624,41 @@ rigenerato dal giro completo di `build-nflverse.yml`).
    **peggiora le q di quelli già dentro** (BH su tutta la famiglia): dopo ogni
    aggiunta si rilegge il report per vedere se qualcosa è scivolato da
    `signature` a `differs`.
+9. **Le stagioni si leggono da disco** (`data/draft/` + `data/fantasy/`), non da
+   `SEASONS` di `scripts/lib/league.mjs`, che si ferma al 2025: per tutto il
+   2026 il file era rimasto ai sette anni chiusi senza che nessuno se ne
+   accorgesse (il giro del martedì girava, ma cambiava solo `generatedAt`, che
+   il commit scarta). **Test e archetipi solo sulle stagioni CHIUSE** (la
+   settimana del Super Bowl ha punti); quella in corso va in `current`, fuori
+   dai cancelli, e alimenta la card "Are they playing to type?"
+   (`js/ui/dna-season.js`, nelle due pagine): solo tratti `signature`,
+   verdetto sul SEGNO dello z di quest'anno contro quello di carriera, nessun
+   verdetto vicino a zero (|z| < 0.25). A Super Bowl giocato la stagione entra
+   da sola nei test al giro del martedì: le q e gli archetipi possono cambiare.
+10. Etichette dei tratti, archetipi e badge sono in inglese **nel catalogo**
+   (`manager-dna.js`) e arrivano alla pagina dal JSON: cambiandole si rilancia
+   il builder. Le frasi delle card che citano un tratto ("none of these
+   passes", "it does not repeat") si calcolano dal `tier`, non si scrivono.
 
-### Draft Grade — un voto solo, e deve restare uno
+### Draft Grade — due voti per squadra: Decisions e Roster on paper
+
+La pagina di lega (`#draftgrades`) è a grafici dal 2026-12-19:
+`js/ui/draft-grade-charts.js`. Pagelle coi due voti, poi un blocco per domanda
+(risposta calcolata + grafico + nota, come Draft Review): processo contro
+risultato con i draft storici in grigio, cosa permetteva il posto nello snake
+(`ceilingVOR` contro `starterVOR`), il board colorato pick per pick, il valore
+lasciato sul tavolo cumulato, il tempismo (sopravvivenza della pick), reach e
+steal contro l'ADP, le corse ai ruoli, la rosa per ruolo, il rischio dallo
+storico. **Solo informazioni del giorno del draft**: i punti veri stanno in
+Draft Review. In cima c'è la card riassuntiva di ogni squadra (i due voti, le
+quote, i reparti, miglior e peggior scelta, il pronostico), UNA alla volta:
+le pagelle (a misura piena, come prima: voti, frase, pronostico) fanno da
+linguette — sul telefono scorrono in riga — e si scorre fra le quattro (frecce,
+swipe, tastiera; `carosello`/`legaCarosello` in draftgrades.js). La squadra
+mostrata si ricorda nel ridisegno (`_carKey`). Il dettaglio completo resta
+la pagina squadra, a un clic dalla card. Gli SVG si disegnano sulla larghezza
+vera del blocco (misurata dopo il primo disegno) e si rifanno al
+ridimensionamento.
 
 Il motore è `js/data/draft-grade.js`. Sostituisce due motori precedenti che
 convivevano sulla stessa pagina (il "ratio vs slot atteso" e il Draft Score v2)
@@ -1625,9 +1668,20 @@ correlava con la stagione vera (ρ +0.03 e +0.11 contro i punti fatti).
 
 Regole da non violare aggiungendo roba a questa pagina:
 
-1. **Una sola cosa a schermo ha la forma "lettera".** Il voto. Tutto il resto —
-   talento, efficienza, resa di fine stagione, TSI, SOS+, risk — sono NUMERI.
-   L'ambiguità "quale voto guardo?" nasceva dall'avere più pagelle affiancate.
+1. **Due voti di squadra, con due NOMI, e nient'altro in forma di lettera**
+   (deciso con l'utente il 2026-12-19). **Decisions** = il punteggio di sempre
+   (`t.letter`/`t.grade`/`t.score`): quanto erano giuste le scelte DAL POSTO in
+   cui si pescava (quota del raggiungibile + voto delle pick). **Roster on
+   paper** (`t.roster`): quanto è forte sulla carta la formazione uscita, VOR
+   dei titolari contro la media di lega di quell'anno (`rosterIndex`: 50 =
+   media, ±1 punto = ±1%). Sono domande diverse: dalla 4ª posizione di uno
+   snake a 4 si può decidere bene e avere la rosa più corta (Capi 2026: B- / D).
+   Misurato 2019-2025: roster ρ +0.46 coi punti veri, decisions +0.34, e fra
+   loro la sola qualità delle pick correla appena (ρ 0.29). Tutto il resto —
+   talento, efficienza, TSI, SOS+, risk — resta NUMERO. Chi mostra un voto
+   solo (home, magazine, Draft Review, pagina squadra di Teams) mostra
+   Decisions: va scritto così, non "Draft Grade" generico, quando ci si mette
+   mano.
 2. **La pick si giudica sul contro-fattuale, non sullo slot.** Il valore
    catturato rispetto a quello che ti aspettava comunque al turno successivo.
    Baseline diverse (es. "l'N-esimo miglior valore del pool") reintroducono la
@@ -1645,10 +1699,17 @@ Regole da non violare aggiungendo roba a questa pagina:
    compreso): calibrare su una distribuzione diversa da quella votata sbaglia le
    lettere ai bordi. Stampa anche il backtest contro i punti veri — se
    `meanGradeRho` va sotto zero, il motore è rotto, non i pesi.
-   Le **squadre** no: `DEFAULT_TEAM_THRESHOLDS` è un righello **fisso a fasce
-   uguali** da 5 punti (D sotto 36 … A+ da 76), e `calib.teamThresholds` viene
-   ignorato di proposito — su una scala assoluta (punto 4-bis) tagliare per
-   quantili rimetterebbe il voto in balìa di com'erano gli altri tre quell'anno.
+   Anche i due voti di **squadra** sono quantili, ma di TUTTI i draft di
+   squadra delle stagioni chiuse (`decisionThresholds`, `rosterThresholds`, con
+   le fasce `TEAM_BANDS`; la D parte da zero: una squadra non prende F). Fino
+   al 2026-12 il righello di squadra era fisso a fasce di 5 punti (36 → 76):
+   nel 2026 le pick sono state le più efficienti dello storico e tre squadre su
+   quattro prendevano A — il voto non distingueva più. I quantili storici non
+   dipendono da com'erano gli altri tre QUELL'anno (l'obiezione che aveva
+   fatto scegliere il righello fisso), solo dallo storico. Il file porta anche
+   `history` (decisions/roster di ogni draft dal 2019) per lo scatter della
+   pagina. Si rigenera a mano a fine stagione: richiede rete (Sleeper), e in
+   locale `NODE_USE_ENV_PROXY=1`.
 4-bis. **Il talento è ASSOLUTO: quota del raggiungibile catturata.**
    `starterVOR / ceilingVOR`, dove il tetto è la miglior formazione titolare
    costruibile dai TUOI turni col board vero (`ceilingVOR` in `draft-grade.js`:

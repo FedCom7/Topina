@@ -94,22 +94,32 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /** Soglie di default: usate finché la calibrazione empirica non è disponibile. */
 const DEFAULT_PICK_THRESHOLDS = [[88, 'A+'], [78, 'A'], [70, 'A-'], [62, 'B+'], [55, 'B'], [48, 'B-'], [41, 'C+'], [34, 'C'], [26, 'C-'], [16, 'D']];
 /**
- * Righello di SQUADRA: fasce larghe uguali, cinque punti l'una, FISSE.
+ * Righelli di SQUADRA: due voti, due righelli (deciso con l'utente, 2026-12-19).
  *
- * Non sono quantili come quelle delle pick, e la differenza è voluta. Da quando
- * il talento è «quota del raggiungibile catturata» (vedi captureOf) il
- * punteggio ha due estremi con un significato: 0 = nove titolari da waiver e
- * ogni pick buttata, 100 = i nove migliori che il board consentiva e ogni pick
- * giocata al massimo. Su una scala così, tagliare per quantili rimetterebbe il
- * voto in balìa di com'erano gli ALTRI tre quell'anno — che è esattamente ciò
- * che si è tolto di mezzo.
+ *  - DECISIONS: il punteggio di sempre (quota del raggiungibile dai TUOI turni
+ *    + qualità delle singole pick). Misura il processo: dato il posto in cui
+ *    pescavi, hai scelto bene?
+ *  - ROSTER: quanto è forte sulla carta la rosa che ne è uscita, rispetto alla
+ *    media di lega di quell'anno (VOR dei titolari / media). Misura il
+ *    risultato: con la 4ª scelta di uno snake a 4 si può decidere tutto giusto
+ *    e avere comunque la rosa più corta.
  *
- * I bordi (36 → 76) coprono i 28 draft storici, misurati con
- * scripts/analyze-absolute-scale.mjs: min 40.3, mediana 60.3, max 78.0, e nove
- * lettere su dieci popolate. La D resta raggiungibile ma vuota nello storico:
- * un draft intero da 15 pick sotto il 36% del raggiungibile non è mai successo.
+ * Fino al 2026-12 il righello di squadra era a fasce FISSE (36 → 76): con le
+ * pick 2026 più efficienti di tutto lo storico, tre squadre su quattro
+ * prendevano A e il voto non distingueva più niente. Ora le soglie sono i
+ * QUANTILI di tutti i draft di squadra delle stagioni chiuse
+ * (build-draft-grade-calib.mjs → decisionThresholds / rosterThresholds):
+ * dipendono dallo storico, non da com'erano gli altri tre QUELL'anno.
+ * Questi default sono gli stessi numeri, per quando il file manca.
+ *
+ * Misurato su 2019-2025 (ρ Spearman entro-stagione contro i punti veri): roster
+ * +0.46, decisions +0.34; fra loro ρ 0.65 sul punteggio, 0.29 sulla sola
+ * qualità delle pick — due domande diverse, quindi due voti.
  */
-const DEFAULT_TEAM_THRESHOLDS = [[76, 'A+'], [71, 'A'], [66, 'A-'], [61, 'B+'], [56, 'B'], [51, 'B-'], [46, 'C+'], [41, 'C'], [36, 'C-'], [0, 'D']];
+const DEFAULT_TEAM_THRESHOLDS = [[78, 'A+'], [73.9, 'A'], [68, 'A-'], [65.9, 'B+'], [62.9, 'B'], [53.5, 'B-'], [49.4, 'C+'], [44.9, 'C'], [44.1, 'C-'], [0, 'D']];
+const DEFAULT_ROSTER_THRESHOLDS = [[79.2, 'A+'], [78.3, 'A'], [69.4, 'A-'], [58.1, 'B+'], [49, 'B'], [44, 'B-'], [40.1, 'C+'], [32.6, 'C'], [26.6, 'C-'], [0, 'D']];
+/** Rosa sulla carta: 50 = media di lega, ogni punto = 1% di valore titolare in più o in meno. */
+const rosterIndex = (rel) => clamp(50 + (rel - 1) * 100, 0, 100);
 export const TALENT_WEIGHT = 0.6;
 export const EFFICIENCY_WEIGHT = 0.4;
 
@@ -620,39 +630,31 @@ function pickWhy(r) {
  * che hanno buttato valore" nella stessa riga.
  */
 function teamWhy(t) {
-    const c = t.components;
-    const n = t.picks.length || 1;
-    const strong = t.picks.filter(r => r.score >= 65).length;
-    const weak = t.picks.filter(r => r.score < 35).length;
+    const c = t.components, R = t.roster;
+    const n = c.teams || 4;
+    const dRank = t.rank, rRank = R?.rank;
+    const slot = t.slot ? `from the #${t.slot} slot` : '';
+    const top = (r) => r === 1, last = (r) => r === n;
+    const strength = (r) => r === 1 ? 'the strongest' : r === n ? 'the weakest' : `the ${ordinal(r)} strongest`;
     const bits = [];
-
-    const goodTalent = c.talent >= 58, badTalent = c.talent <= 38;
-    const goodEff = c.efficiency >= 56, badEff = c.efficiency <= 40;
-    // Il talento è ASSOLUTO (quota del raggiungibile): "il più povero della
-    // lega" si può dire solo se lo è davvero, cioè se è ultimo nel rank.
-    // Prima la frase scattava sulla soglia e due squadre potevano essere
-    // entrambe "the thinnest roster in the league" nello stesso anno.
-    const pct = `${Math.round((c.capture ?? c.talent / 100) * 100)}%`;
-    const thin = c.talentRank === c.teams
-        ? 'the thinnest roster in the league'
-        : `a thin roster, ${pct} of what the board allowed`;
-
-    if (goodTalent && goodEff) bits.push(`The best of both: top talent collected, and a board played well enough to deserve it`);
-    else if (goodTalent && badEff) bits.push(`Plenty of talent on the roster, but very little of it came from outplaying the board`);
-    else if (goodTalent) bits.push(`Top-end talent collected, with a draft played straight down the middle`);
-    else if (badTalent && badEff) bits.push(`Wrong on both counts: ${thin}, and the board was rarely read right`);
-    else if (badTalent && goodEff) bits.push(`The picks were sharp one by one, but they add up to ${thin}`);
-    else if (badTalent) bits.push(`Solid process, thin result: ${thin}`);
-    else if (badEff) bits.push(`A draft that kept leaving value behind, slot after slot`);
-    else if (goodEff) bits.push(`A well-played draft that squeezed value out of most slots`);
-    else bits.push(`A middling draft: nothing broken, nothing decisive`);
-
-    if (strong) bits.push(`${strong} pick${strong > 1 ? 's' : ''} above the league's usual standard`);
-    if (weak >= n * 0.6) bits.push(`but most of the board went the other way`);
-    else if (weak) bits.push(`${weak} that gave value away`);
-    if (t.bestPick && t.bestPick.score >= 55) bits.push(`with ${t.bestPick.player} the best decision of the night`);
-    return bits.join(', ') + '.';
+    // la frase guida: processo e risultato, detti insieme e solo dai rank
+    if (rRank != null) {
+        if (top(dRank) && top(rRank)) bits.push(`The best decisions and the best roster on paper ${slot}`.trim());
+        else if (dRank <= 2 && rRank >= n - 1) bits.push(`Sharp decisions ${slot}, but they add up to ${last(rRank) ? 'the thinnest roster' : 'a roster below the league'} on paper`);
+        else if (dRank >= n - 1 && rRank <= 2) bits.push(`${top(rRank) ? 'The strongest roster on paper' : 'A roster above the league'}, built more by where the picks fell than by how they were used`);
+        else if (last(dRank) && last(rRank)) bits.push(`Last in decisions and the thinnest roster on paper ${slot}`.trim());
+        else if (dRank <= rRank) bits.push(`${dRank === 1 ? 'The best' : `The ${ordinal(dRank)} best`} decisions in the league ${slot}; on paper ${strength(rRank)} roster`);
+        else bits.push(`On paper ${strength(rRank)} roster, from the ${ordinal(dRank)} best decisions ${slot}`.trim());
+    }
+    const strong = t.picks.filter(r => r.score >= 70).length;
+    const weak = t.picks.filter(r => r.score < 30).length;
+    if (strong || weak) bits.push(`${strong} pick${strong === 1 ? '' : 's'} that beat the board, ${weak} that gave value away`);
+    const worst = t.worstPick;
+    if (t.bestPick && t.bestPick.score >= 60) bits.push(`best call: ${t.bestPick.player} at #${t.bestPick.pick}`);
+    if (worst && worst.score < 30 && worst.bestAlt) bits.push(`costliest: ${worst.player} at #${worst.pick} with ${worst.bestAlt.name} still there`);
+    return bits.join(' · ') + '.';
 }
+const ordinal = (n) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 
 /* ── Strategia di ruolo ────────────────────────────────────────── */
 
@@ -829,7 +831,11 @@ export function computeDraftGrade(grades, proj, opts = {}) {
     // le pick restano calibrate sui quantili (sono migliaia, e "questa scelta
     // rispetto a tutte le scelte mai fatte" è una domanda relativa per natura);
     // le SQUADRE no: il loro punteggio è assoluto, quindi righello fisso
-    const teamThr = DEFAULT_TEAM_THRESHOLDS;
+    // una SQUADRA non prende F: la D parte da zero (la soglia calibrata è il
+    // minimo storico, e un draft nuovo sotto quel minimo resta una D)
+    const floorD = (thr) => thr.map(([v, l]) => [l === 'D' ? 0 : v, l]);
+    const teamThr = floorD(calib?.decisionThresholds || DEFAULT_TEAM_THRESHOLDS);
+    const rosterThr = floorD(calib?.rosterThresholds || DEFAULT_ROSTER_THRESHOLDS);
 
     const allPicks = grades.flatMap(g => g.list).filter(p => p.value != null);
     if (!allPicks.length) return null;
@@ -993,6 +999,23 @@ export function computeDraftGrade(grades, proj, opts = {}) {
     };
     rankBy('talent'); rankBy('efficiency');
     for (const k of ranking) byKey[k].components.teams = ranking.length;
+
+    // ROSTER: la rosa sulla carta contro la media di lega di quell'anno
+    const meanVOR = leagueVOR / (ranking.length || 1);
+    for (const k of ranking) {
+        const rel = starterVORof[k] / (meanVOR || 1);
+        const score = rosterIndex(rel);
+        byKey[k].roster = {
+            rel: +rel.toFixed(3),
+            score: +score.toFixed(1),
+            letter: letterForScore(score, rosterThr),
+            grade: Math.round(displayScore(score, rosterThr)),
+        };
+    }
+    [...ranking].sort((a, b) => byKey[b].roster.rel - byKey[a].roster.rel)
+        .forEach((k, i) => { byKey[k].roster.rank = i + 1; });
+    // il posto nello snake: la prima pick dice da dove si partiva
+    for (const k of ranking) byKey[k].slot = byKey[k].picks[0]?.pick ?? null;
     // racconto e "why" DOPO i rank: le frasi "il migliore della lega" li leggono
     for (const k of ranking) { byKey[k].narrative = buildNarrative(byKey[k]); byKey[k].why = teamWhy(byKey[k]); }
 
@@ -1017,7 +1040,7 @@ export function computeDraftGrade(grades, proj, opts = {}) {
         weights: { talent: TALENT_WEIGHT, efficiency: EFFICIENCY_WEIGHT },
         // le soglie servono alla UI per DISEGNARE la scala delle lettere: senza,
         // "perché B+ e non A−" resta una cosa da prendere per buona
-        thresholds: { team: teamThr, pick: pickThr },
+        thresholds: { team: teamThr, roster: rosterThr, pick: pickThr },
         calibrated: !!calib,
     };
 }
