@@ -48,13 +48,13 @@ import { ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statRingHTML } from '../ui/stat-ring.js?v=1';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { montaLivello, effettoPer, sparaEffetto, fermaEffetti } from '../ui/live-fx.js?v=38';
-import { logoImg, pallaPossesso, campoHTML, tracceRecapSVG } from '../ui/field-strip.js?v=156';
-import { statoPartita } from '../data/campo-partita.js?v=14';
+import { logoImg, pallaPossesso, campoHTML, tracceRecapSVG } from '../ui/field-strip.js?v=157';
+import { statoPartita } from '../data/campo-partita.js?v=15';
 import { raceRecapSVG, secondiGiocati } from '../ui/race-recap.js?v=3';
 import {
     partiteDiNotte, eDiNotte, eFresca, costruisciSequenza, intreccia, giocateDeiMiei, eDecisiva, tempoDiGioco,
     fattoreSupplementari, segnalibro, segnaViste, segnaTentativo, valeTentare,
-} from '../data/night-recap.js?v=25';
+} from '../data/night-recap.js?v=26';
 import { ngsChartHTML, ngsLegendaHTML, ngsFasceHTML, bindNgsChart } from '../ui/ngs-chart.js?v=3';
 import { tieni as tieniSipario, rilascia } from '../ui/sipario.js?v=1';
 import { heroDaTuffo, tuffo } from '../ui/tuffo-lettera.js?v=1';

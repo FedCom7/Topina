@@ -2,7 +2,7 @@
  * Game Analysis — pagina analisi di un singolo matchup.
  * Route: #game/{year}/{week}/{indice matchup}
  *
- * Ordine: score bug → recap → testa a testa (formazioni) → come si è formato il
+ * Ordine: score bug → testa a testa (formazioni) → recap → come si è formato il
  * margine (dumbbell slot per slot) → punto a punto nel weekend → ogni giocatore
  * rispetto alla sua media → squadra contro squadra → punti lasciati in
  * panchina → forma delle due squadre.
@@ -115,6 +115,7 @@ export async function initGame() {
         <div class="section-inner gb-page">
             <a class="gb-back" href="#game-center"><span aria-hidden="true">←</span> Game Center</a>
             ${scoreBugHTML(m, weekLabel, year, anyLive, daGiocare)}
+            ${outcomeHTML(m, liveNow, injuryMap)}
             ${anyLive || daGiocare ? '' : articleHTML(article, weekLabel)}
             ${daGiocare ? `
             <div class="mosaic-card mc-wide gb-card mc-in">
@@ -123,7 +124,6 @@ export async function initGame() {
                 <p class="mc-body">The recap, the difference makers and the player notes
                    show up once the matchup is over.</p>
             </div>` : ''}
-            ${outcomeHTML(m, liveNow, injuryMap)}
             ${finita ? marginCardHTML(m, dm, bundle, ranks) : ''}
             <div class="mosaic-card mc-wide gb-card mc-in" id="gb-chart-card">
                 <span class="mc-kicker">Weekend trend</span>

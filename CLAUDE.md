@@ -1152,7 +1152,12 @@ prima apertura, coreografia dei cartoncini. Nato nel banco
 `preview-gamecenter-3d.html` (locale, nel .gitignore). Sul telefono il campo
 sta PIATTO, parallelo allo schermo (`--k: 0` nella media query, chiesto
 dall'utente): l'inclinazione e' `--tilt * --k`, quindi resta piatto anche
-durante l'intro.
+durante l'intro. Nel tema chiaro la tribuna sfuma verso il BIANCO invece che
+verso il nero (`uChiaro` e `luce()` nei tre fragment shader, ridisegno al
+cambio di `data-theme`; la tribuna CSS di ripiego sfuma in trasparenza). Allo
+stesso modo, nel chiaro, lo stadio spento o che si accende parte sbiadito e
+non buio: velo `.g3-notte` bianco, filtri a opacita' invece che a luminosita',
+spalti che entrano dopo l'inno solo in dissolvenza.
 
 1. **Si carica solo entrando nel Game Center** (import dinamico in
    `initGameCenter`), e la prima giornata aspetta il modulo con un tetto di 3 s
@@ -1163,9 +1168,15 @@ durante l'intro.
    vale solo per gli elementi che costruisce lui (`.gc3d-on`, `.gc3d-plane`,
    `.g3-*`), e `avvolgi()` cerca SOLO dentro `#gc-matchup-grid` — Live, home e
    pagina partita hanno lo stesso campo e non vanno toccati.
-3. **Su desktop una partita alla volta** (barra `.g3-partite` nella riga di
-   settimana e anno): due stadi in pagina raddoppiavano la memoria video. La
-   folla WebGL di una partita non vista non si costruisce (~40 MB a card).
+3. **Una partita alla volta, anche sul telefono** (barra `.g3-partite` nella
+   riga di settimana e anno; sul telefono una riga sua sotto): due stadi in
+   pagina raddoppiavano la memoria video. La folla WebGL di una partita non
+   vista non si costruisce (~40 MB a card). Si cambia anche con lo swipe
+   sulla card (`bindTabSwipe` di `tab-swipe.js`, la card entra dal lato
+   giusto: `data-verso`). A ogni giornata nuova si riparte dalla prima card,
+   che e' quella della squadra del cuore (game-center.js la mette in cima).
+   L'intro parte solo sulla partita a schermo: su quella nascosta restava a
+   meta' e `adatta()` non la misurava mai.
 4. **Coreografia**: il tasto "Choreography" (in basso a destra, solo desktop)
    alza UNA coreografia per dieci secondi (`DUR_TASTO`), la successiva a ogni
    pressione, e toglie il tabellone finche' i cartoncini sono su; ripremuto li
@@ -1182,7 +1193,28 @@ durante l'intro.
    ruotate (a sinistra dal basso in su, a destra dall'alto in giu'). Parola
    principale nell'anello basso, la prima parola o le figure in quello alto
    (`PAROLE_LATI` = [alto, basso]).
-6. **Rivalita'** (`tipo: 'rivale'`): se l'avversario di oggi e' quello contro
+6. **Settimane future e preparazione del campo.** Il selettore arriva fino
+   al Super Bowl (" · upcoming"): le giornate non giocate sono card
+   `.gc-futura` coi playoff proiettati dalla classifica di oggi
+   (`preparaFutura`). `showMatchups` scrive su `#gc-matchup-grid` il
+   `data-kickoff` = prima partita NFL della giornata (`primoKickoff`, il
+   Thursday Night), e `statoCantiere` in gc-stadio.js ne ricava la fase
+   (`ORE`): oltre 7 giorni prato e end zone senza colore col trattorino;
+   da 7 giorni a 1 l'imbianchino dipinge end zone, nomi e loghi un pezzo
+   alla volta; il giorno prima le lampade per l'erba; 6 ore prima gli
+   idranti (gocce in 3D vero su una parabola, le file a bordo campo a mezzo
+   cerchio verso l'interno); nelle ultime 3 ore lo stadio si accende e si
+   riempie, e negli ultimi 25 minuti (`ORE.bandiera`) la bandiera e' gia'
+   stesa sul campo. Al kickoff parte l'intro, e alla fine dell'inno la
+   bandiera non svanisce: la si raccoglie da un lato lungo (il bordo
+   lontano attraversa il campo ondeggiando, la stoffa si ammucchia sul lato
+   vicino: uniform `r` dello shader di `telo()`, `INTRO.racc`), poi il
+   fascio sparisce. **I titolari entrano solo al kickoff** (`g3-prato` li nasconde
+   restando nel layout). A pagina aperta la giornata si ridisegna da sola
+   al cambio di fase (`prossimoCambio`, riclicca la week scelta), ogni 10
+   minuti durante l'apertura. Nel banco `?ore=` forza le ore al kickoff
+   (`window.__gc3dOre`) e `?week=` la giornata.
+7. **Rivalita'** (`tipo: 'rivale'`): se l'avversario di oggi e' quello contro
    cui la squadra di casa ha la percentuale migliore (`preda`: sfotto') o
    peggiore (`bestia`: sfida), su tutte le stagioni fino alla giornata
    guardata (`rivalita()`, playoff compresi, almeno 4 partite). Col tasto alla

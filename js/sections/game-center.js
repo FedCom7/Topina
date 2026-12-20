@@ -1,7 +1,7 @@
-import { fetchFantasyData, fetchDraftData, getWeekCount, weeksWithPending, displayName, teamNameHTML, SEASONS, SEASONS_DESC, CURRENT_SEASON, getSeasonConfig, getSuperBowlMatchup } from '../data.js?v=599';
-import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=181';
+import { fetchFantasyData, fetchDraftData, getWeekCount, weeksWithPending, displayName, teamNameHTML, SEASONS, SEASONS_DESC, CURRENT_SEASON, getSeasonConfig, getSuperBowlMatchup, processStandings } from '../data.js?v=599';
+import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
-import { getWeekSchedule } from '../data/nfl-schedule.js?v=559';
+import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=559';
 import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=538';
 import { TEAMS } from './team.js?v=927';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
@@ -16,6 +16,10 @@ let currentData = null;
 let currentYear = CURRENT_SEASON;
 let currentWeek = 1;
 let settimanePendenti = new Set();
+// La giornata aperta della stagione in corso: quelle dopo sono FUTURE (vedi
+// preparaFutura). Sulle stagioni chiuse resta a Infinity e non ce n'e' nessuna.
+let apertaFino = Infinity;
+const futura = (w) => String(currentYear) === String(CURRENT_SEASON) && Number(w) > apertaFino;
 let loaded = false;
 // Lo stadio 3D (js/ui/gc-stadio.js): parte all'apertura del Game Center e si
 // aspetta prima di mettere in pagina la prima giornata (con un tetto), cosi'
@@ -98,6 +102,7 @@ function isSuperBowl(m) {
  *  TUTTE le sue partite — là si giocano solo le semifinali, non c'è una
  *  finalina da distinguere come nella settimana del Super Bowl. */
 function faseDi(m) {
+    if (m.futura) return m.fase || '';
     if (isSuperBowl(m)) return 'sb';
     if (Number(currentWeek) === getSeasonConfig(currentYear).playoffWeek) return 'playoff';
     return '';
@@ -128,7 +133,7 @@ function teamScoreHTML(t) {
 export async function initGameCenter() {
     if (loaded) return;
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=4')
+    stadio = import('../ui/gc-stadio.js?v=5')
         .then(m => m.montaStadio())
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
@@ -164,6 +169,7 @@ async function loadYear(year) {
     settimanePendenti = new Set(Object.keys(letti?.pendingWeeks || {}));
     if (!currentData?.weeks) {
         grid.innerHTML = `<div class="empty-state"><p class="empty-state-text">No data for the ${year} season</p></div>`;
+        apertaFino = Infinity;
         renderPickRow();
         return;
     }
@@ -172,6 +178,7 @@ async function loadYear(year) {
     // scraper carica anche la PROSSIMA, con le sole proiezioni, e a giornata in
     // corso quella e' una partita che non e' ancora stata giocata da nessuno.
     const maxWeek = ultimaSettimanaVisibile(getWeekCount(currentData));
+    apertaFino = String(year) === String(CURRENT_SEASON) ? maxWeek : Infinity;
     // Sulla stagione in corso si apre sulla giornata APERTA, non sull'ultima
     // archiviata: il giovedi' e la domenica i punti di quella settimana su
     // Firebase sono ancora zeri (li scrive l'Action il martedi'), e cercare
@@ -300,8 +307,13 @@ function renderPickRow(maxWeek) {
     if (maxWeek) {
         // Dalla piu' recente in giu', come gli anni: si apre sulla giornata
         // in corso e da li' si guarda indietro.
+        // Sulla stagione in corso il selettore arriva fino al Super Bowl: le
+        // giornate ancora da giocare ci sono, con lo stadio spento (si apre
+        // comunque su quella in corso)
+        const fine = String(currentYear) === String(CURRENT_SEASON)
+            ? Math.max(maxWeek, getSeasonConfig(currentYear).superBowlWeek) : maxWeek;
         const weekItems = [];
-        for (let w = maxWeek; w >= 1; w--) weekItems.push({ value: String(w), label: weekLabel(w) });
+        for (let w = fine; w >= 1; w--) weekItems.push({ value: String(w), label: weekLabel(w) + (futura(w) ? ' · upcoming' : '') });
         const weekIdx = weekItems.findIndex(it => it.value === String(currentWeek));
         weekHtml = pickDropdownHTML('week', weekItems, weekIdx);
     }
@@ -350,10 +362,17 @@ async function showMatchups({ refresh = true } = {}) {
 
     // I punti veri PRIMA di disegnare: così non si vede la giornata a zero e
     // poi di colpo con i punteggi. Sulle settimane chiuse non parte nulla.
-    if (refresh) await refreshOpenWeek();
+    // Una giornata futura non ha punti: solo le due squadre di ogni sfida.
+    if (futura(currentWeek)) await preparaFutura(currentWeek);
+    else if (refresh) await refreshOpenWeek();
+
+    // l'ora del primo kickoff della giornata: lo stadio (gc-stadio.js) ci
+    // prepara il campo nei giorni prima e lo apre piano piano nelle ultime ore
+    const kickoff = await primoKickoff(currentWeek);
 
     const holder = document.createElement('div');
     if (!renderMatchups(holder)) {           // stato vuoto: niente da attendere
+        grid.dataset.kickoff = kickoff || '';
         grid.replaceChildren(...holder.childNodes);
         return;
     }
@@ -365,7 +384,63 @@ async function showMatchups({ refresh = true } = {}) {
         attendi(READY_TIMEOUT_MS),
     ]);
     if (stadio) await Promise.race([stadio, attendi(STADIO_TIMEOUT_MS)]);
+    grid.dataset.kickoff = kickoff || '';
     grid.replaceChildren(...holder.childNodes);
+}
+
+/**
+ * Il kickoff della prima partita NFL della giornata (di solito il Thursday
+ * Night), solo per quella in corso e le future della stagione corrente: sulle
+ * giornate chiuse la partita c'e' gia' stata. Una richiesta per giornata nella
+ * sessione, e non si aspetta ESPN oltre due secondi: senza orario lo stadio
+ * resta quello di sempre.
+ */
+const kickoffMemo = new Map();
+async function primoKickoff(w) {
+    if (String(currentYear) !== String(CURRENT_SEASON) || Number(w) < apertaFino) return null;
+    const k = `${currentYear}-${w}`;
+    if (!kickoffMemo.has(k)) {
+        kickoffMemo.set(k, getWeekGames(Number(currentYear), Number(w))
+            .then(s => s?.games?.[0]?.date || null).catch(() => null));
+    }
+    return Promise.race([kickoffMemo.get(k), attendi(2000).then(() => null)]);
+}
+
+/**
+ * Una giornata ancora da giocare. Su Firebase non c'e' (l'Action pubblica solo
+ * la prossima, a giornata chiusa): le sfide vengono dal calendario della lega
+ * su ESPN. Quelle dei playoff ESPN le crea solo a regular season finita, quindi
+ * fino ad allora si mostrano come se la stagione finisse OGGI, sulla classifica
+ * delle giornate chiuse: ai playoff 1a-4a e 2a-3a (verificato 2022-2025), al
+ * Super Bowl 1a-2a la finale e 3a-4a la finalina. Il banner lo dichiara.
+ * Niente giocatori: in campo ci sono i giardinieri (gc-stadio.js).
+ */
+async function preparaFutura(w) {
+    const k = String(w);
+    if (currentData.weeks[k]?.futura) return;
+    const cfg = getSeasonConfig(currentYear);
+    const vuota = (name) => ({ name, score: '–', starters: [], bench: [] });
+    let sfide = [];
+    try {
+        sfide = (await fetchSeasonSchedule(currentYear)).filter(m => m.week === Number(w))
+            .map(m => ({ team1: vuota(m.home), team2: vuota(m.away), winner: 'UNDECIDED', futura: true,
+                fase: w === cfg.playoffWeek ? 'playoff' : '' }));
+    } catch (e) {
+        console.warn('[game-center] calendario ESPN non raggiungibile:', e.message);
+    }
+    if (!sfide.length && (w === cfg.playoffWeek || w === cfg.superBowlWeek)) {
+        const chiuse = Object.fromEntries(Object.entries(currentData.weeks).filter(([n]) => Number(n) < apertaFino));
+        const ord = processStandings({ weeks: chiuse }, currentYear).map(t => t.name);
+        if (ord.length >= 4) {
+            const coppie = w === cfg.playoffWeek
+                ? [[ord[0], ord[3], 'playoff'], [ord[1], ord[2], 'playoff']]
+                : [[ord[0], ord[1], 'sb'], [ord[2], ord[3], '']];
+            sfide = coppie.map(([a, b, fase]) => ({ team1: vuota(a), team2: vuota(b), winner: 'UNDECIDED', futura: true, proiezione: true, fase }));
+        }
+    }
+    // la settimana puo' essere cambiata mentre si aspettava
+    if (String(w) !== String(currentWeek)) return;
+    currentData.weeks[k] = { matchups: sfide, futura: true };
 }
 
 /** Scrive le card in `grid`. Torna false se ha scritto uno stato vuoto. */
@@ -375,6 +450,7 @@ function renderMatchups(grid) {
         grid.innerHTML = `<div class="empty-state"><p class="empty-state-text">No matchups for ${weekLabel(currentWeek)}</p></div>`;
         return false;
     }
+    if (weekData.futura) return renderFutura(grid, weekData.matchups);
 
     // Le rose che ESPN mostra prima del draft sono segnaposto: nessuno le ha
     // scelte, e verranno sostituite di sana pianta. Meglio dirlo che mostrarle.
@@ -485,6 +561,54 @@ function renderMatchups(grid) {
         </div>`;
     }).join('');
 
+    return true;
+}
+
+/**
+ * Le card di una giornata futura: banner senza punteggi e senza link (non c'e'
+ * niente da analizzare), con quello che e' ("Upcoming" o, per playoff e Super
+ * Bowl ancora da decidere, "If the season ended today"), e il campo vuoto. La
+ * classe `gc-futura` dice allo stadio 3D di spegnere le luci.
+ */
+function renderFutura(grid, sfide) {
+    const mia = squadraPreferita();
+    const diMia = (m) => TEAM_KEYS[displayName(m.team1?.name)] === mia || TEAM_KEYS[displayName(m.team2?.name)] === mia;
+    const lista = mia ? [...sfide].sort((a, b) => (diMia(b) ? 1 : 0) - (diMia(a) ? 1 : 0)) : sfide;
+    grid.innerHTML = lista.map((m, i) => {
+        const logo1 = TEAM_LOGOS[displayName(m.team1.name)] || 'images/nfl_logo.png';
+        const logo2 = TEAM_LOGOS[displayName(m.team2.name)] || 'images/nfl_logo.png';
+        const c1 = TEAMS[TEAM_KEYS[displayName(m.team1.name)]]?.color || 'var(--accent-red)';
+        const c2 = TEAMS[TEAM_KEYS[displayName(m.team2.name)]]?.color || 'var(--accent-blue)';
+        const nota = m.proiezione ? (m.fase === 'sb' ? 'Final, if the season ended today'
+            : m.fase === 'playoff' ? 'If the season ended today' : 'Third place, if the season ended today') : 'Upcoming';
+        return `
+        <div class="matchup-card gc-futura" style="animation-delay:${i * 80}ms">
+            <div class="gc-banner gc-banner--muto" style="--tc1:${c1};--tc2:${c2}">
+                <img class="gc-banner-wm gc-banner-wm-l" src="${logo1}" alt="" aria-hidden="true">
+                <img class="gc-banner-wm gc-banner-wm-r" src="${logo2}" alt="" aria-hidden="true">
+                <div class="gc-banner-inner">
+                    <div class="gc-banner-side">
+                        <span class="gc-banner-name">${teamNameHTML(m.team1.name)}</span>
+                    </div>
+                    <span class="gc-banner-score">–</span>
+                    <div class="gc-banner-mid">
+                        <span class="gc-banner-vs">vs</span>
+                        <span class="gc-banner-futura">${nota}</span>
+                    </div>
+                    <span class="gc-banner-score">–</span>
+                    <div class="gc-banner-side gc-banner-side-r">
+                        <span class="gc-banner-name">${teamNameHTML(m.team2.name)}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="matchup-field-horizontal">
+                <span class="field-team-label field-team-label-top">${teamNameHTML(m.team1.name)}</span>
+                ${campoSVG(m, m.fase || '')}
+                <div class="field-overlay"><div class="formations-area"></div></div>
+                <span class="field-team-label field-team-label-bottom">${teamNameHTML(m.team2.name)}</span>
+            </div>
+        </div>`;
+    }).join('');
     return true;
 }
 

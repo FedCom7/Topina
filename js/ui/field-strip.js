@@ -1024,6 +1024,11 @@ export function tracceDrive(giocate, possesso) {
  * `fst-*` sono scritte lì).
  */
 export function scorebugHTML(s) {
+    // acceso: in partita chi ha la palla, a partita finita chi ha vinto (a
+    // pari tutti e due). Col solo possesso restava acceso chi aveva avuto
+    // l'ultima palla, spesso chi aveva perso (CHI-BUF 2026, W15)
+    const fine = s.stato === 'post', pa = Number(s.away.score) || 0, ph = Number(s.home.score) || 0;
+    const acceso = (lato) => fine ? (lato === 'away' ? pa >= ph : ph >= pa) : s.possesso === lato;
     return `
         <div class="fst-bug">
             <div class="fst-lato">
@@ -1031,9 +1036,9 @@ export function scorebugHTML(s) {
                 <span class="fst-abbr">${esc(s.away.abbr)}</span>
                 ${s.stato === 'in' && s.possesso === 'away' ? pallaPossesso() : ''}
             </div>
-            ${punteggio(s.away, s.possesso === 'away')}
+            ${punteggio(s.away, acceso('away'))}
             <div class="fst-mid">${situazione(s)}</div>
-            ${punteggio(s.home, s.possesso === 'home')}
+            ${punteggio(s.home, acceso('home'))}
             <div class="fst-lato fst-lato--r">
                 ${logoImg(s.home)}
                 <span class="fst-abbr">${esc(s.home.abbr)}</span>

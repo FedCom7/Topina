@@ -1214,15 +1214,17 @@ function luci(svg) {
     const n = ++nLuci, x0 = 165, y0 = 242, w = 2097, h = 1240;
     const pozza = (cx, cy, r, a) => `<radialGradient id="g3l${n}-${cx}-${cy}" cx="${cx}" cy="${cy}" r="${r}" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="#fff6dc" stop-opacity="${a}"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>`;
-    // quattro torri ai lati lunghi, fuori campo: la luce piu' forte
-    // vicino alle laterali, il centro un po' meno, gli angoli in ombra
-    const fonti = [[700, 120, 1050, .34], [1730, 120, 1050, .34], [700, 1600, 1050, .26], [1730, 1600, 1050, .26]];
+    // quattro torri ai lati lunghi piu' una luce larga al centro: il
+    // campo e' illuminato TUTTO allo stesso modo, appena piu' scuro
+    // solo negli angoli (prima erano pozze, e la meta' vicina restava
+    // in ombra)
+    const fonti = [[700, 120, 1500, .24], [1730, 120, 1500, .24], [700, 1600, 1500, .24], [1730, 1600, 1500, .24], [1215, 862, 1300, .16]];
     svg.insertAdjacentHTML('beforeend', `<g class="gc3d-luci">
         <defs>
             <clipPath id="g3c${n}"><rect x="${x0}" y="${y0}" width="${w}" height="${h}"/></clipPath>
             ${fonti.map(([cx, cy, r, a]) => pozza(cx, cy, r, a)).join('')}
             <radialGradient id="g3v${n}" cx="1215" cy="862" r="1250" gradientUnits="userSpaceOnUse">
-                <stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+                <stop offset=".7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></radialGradient>
         </defs>
         <g clip-path="url(#g3c${n})">
             <g style="mix-blend-mode:screen">${fonti.map(([cx, cy]) => `<rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#g3l${n}-${cx}-${cy})"/>`).join('')}</g>
@@ -1400,9 +1402,490 @@ function semi(seed) {
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
 }
-function bordoCampo(sq, { svgs, file }) {
+/* ---- il telefono: le sideline viste dall'alto ----
+   Sul telefono il campo e' piatto e niente sta in piedi: la gente a
+   bordo campo si disegna dall'alto (spalle nel colore della maglia,
+   testa o casco), con le panchine e l'area della squadra fra le due
+   linee delle 25. Due SVG ai lati del campo, nel piano, che escono
+   dalla card (il campo non si stringe per loro). Coordinate: la
+   lunghezza e' quella del campo (2432 come la viewBox), la
+   larghezza 232 con il bordo del campo a x = 232 (a destra si
+   specchia). In alto c'e' la squadra di sq[0], a destra sul telefono. */
+const PELLE = ['#f1c9a5', '#e0ac7e', '#c68b59', '#8d5524', '#5c3a1e', '#3b2617'];
+function sidelineAlto(sq, vuoto) {
+    const lato = (T, seme, destra) => {
+        const r = semi(seme);
+        const tra = (a, b) => a + r() * (b - a);
+        const uno = (arr) => arr[Math.floor(r() * arr.length)];
+        const W = 232, LINEA = 207, Y0 = 790, Y1 = 1636;
+        let s = '';
+        // una persona dall'alto: spalle (ellisse lungo il campo), testa
+        // verso il campo; casco = testa nel colore con la griglia
+        const persona = (x, y, o) => {
+            // a schermo un'unita' e' ~0,2 px: piu' piccole sarebbero puntini
+            const rot = o.rot ?? tra(-25, 25), k = 1.5 * (o.sc || 1);
+            let p = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${k.toFixed(2)})">`;
+            p += `<ellipse cx="-1" cy="0" rx="12.5" ry="20.5" fill="#000" opacity=".28" transform="translate(3 3)"/>`;
+            p += `<ellipse cx="-1" cy="0" rx="11" ry="19" fill="${o.maglia}"/>`;
+            if (o.numero) p += `<rect x="-6" y="-7" width="5" height="14" rx="2" fill="${o.seconda}" opacity=".85"/>`;
+            if (o.casco) {
+                p += `<circle cx="3" cy="0" r="9" fill="${o.casco}"/><path d="M8 -6 Q13 0 8 6" fill="none" stroke="#c9ccd2" stroke-width="2.4"/>`;
+                p += `<rect x="-6" y="-1.6" width="14" height="3.2" fill="${o.seconda}" opacity=".9"/>`;
+            } else {
+                p += `<circle cx="2" cy="0" r="8" fill="${o.pelle || uno(PELLE)}"/>`;
+                if (o.capello) p += `<circle cx="1" cy="0" r="8.4" fill="${o.capello}"/><rect x="5" y="-7" width="7" height="14" rx="3" fill="${o.capello}"/>`;
+                else p += `<path d="M-6 -6 A8 8 0 0 0 -6 6 Z" fill="#1d1712" opacity=".9"/>`;
+                if (o.cuffie) p += `<path d="M2 -9 A9 9 0 0 1 2 9" fill="none" stroke="#111" stroke-width="2.6"/>`;
+            }
+            return p + '</g>';
+        };
+        // la fascia di gioco e l'area della squadra, nella tinta della squadra
+        // sotto tutto l'erba sintetica della sideline, piu' scura del campo
+        s += `<rect x="0" y="250" width="${W}" height="1932" rx="30" fill="#1e3424" opacity=".75"/>`;
+        s += `<rect x="0" y="${Y0}" width="${LINEA - 10}" height="${Y1 - Y0}" fill="${T.maglia}" opacity=".16"/>`;
+        s += `<path d="M0 ${Y0} H${LINEA - 10} V${Y1} H0" fill="none" stroke="#f2f2f2" stroke-width="3.5" stroke-dasharray="14 10" opacity=".8"/>`;
+        // le panchine: tre moduli, schienale verso fuori
+        const PB = [[880, 1060], [1110, 1320], [1370, 1550]];
+        PB.forEach(([a, b]) => {
+            s += `<rect x="12" y="${a + 3}" width="34" height="${b - a}" rx="6" fill="#000" opacity=".3"/>`;
+            s += `<rect x="8" y="${a}" width="34" height="${b - a}" rx="6" fill="#2c3038"/>`;
+            s += `<rect x="8" y="${a}" width="9" height="${b - a}" rx="4" fill="${T.terza || '#15171b'}"/>`;
+            s += `<line x1="22" y1="${a + 8}" x2="22" y2="${b - 8}" stroke="#454b55" stroke-width="2"/>`;
+        });
+        const out = [];
+        const numeri = () => 1 + Math.floor(r() * 98);
+        const gioc = (x, y, o = {}) => out.push([x, y, { maglia: T.maglia, seconda: T.seconda, numero: numeri(), casco: r() < .45 ? T.maglia : null, ...o }]);
+        // seduti in panchina, con dei posti vuoti
+        PB.forEach(([a, b]) => { for (let y = a + 30; y < b - 20; y += 58) if (r() > .2) gioc(32, y + tra(-4, 4), { rot: tra(-8, 8), sc: .92 }); });
+        // in piedi davanti alla panchina: la sideline di una partita e'
+        // piena, tre file lasche lungo tutta l'area
+        [78, 118, 158, 190].forEach((x, fila) => {
+            for (let y = Y0 + 40; y < Y1 - 30; y += tra(52, 92)) if (r() > .18 + fila * .1) gioc(x + tra(-8, 8), y);
+        });
+        // lo staff: allenatori con le cuffie vicino alla linea
+        out.push([162, tra(1150, 1300), { maglia: T.seconda === '#ffffff' ? '#1b1d22' : T.seconda, seconda: T.maglia, cuffie: true, capello: T.maglia, sc: 1.05 }]);
+        out.push([150, tra(960, 1080), { maglia: '#1b1d22', seconda: T.maglia, cuffie: true }]);
+        out.push([148, tra(1420, 1560), { maglia: T.maglia, seconda: T.seconda, cuffie: true }]);
+        out.push([95, tra(840, 900), { maglia: '#f4f4f4', seconda: T.maglia }]);
+        // fuori dall'area: fotografi e addetti sparsi
+        for (let k = 0; k < 16; k++) {
+            let y; do y = tra(200, 2230); while (y > Y0 - 50 && y < Y1 + 50);
+            out.push([tra(110, 190), y, { maglia: uno(['#202227', '#2b2e35', '#3a3d44', '#d8dade']), seconda: '#888', sc: .92 }]);
+        }
+        // i bidoni del Gatorade e il tavolo
+        // stadio chiuso: restano area e panchine
+        if (vuoto) out.length = 0;
+        else [[60, Y0 + 26], [60, Y1 - 26]].forEach(([x, y]) => {
+            s += `<circle cx="${x + 2}" cy="${y + 2}" r="13" fill="#000" opacity=".3"/><circle cx="${x}" cy="${y}" r="13" fill="#ff7a1a"/><circle cx="${x}" cy="${y}" r="7" fill="#ffb066"/>`;
+        });
+        if (!vuoto) s += `<rect x="54" y="${Y0 + 50}" width="20" height="70" rx="3" fill="#d9dbe0"/>`;
+        // prima chi sta piu' lontano dal campo: chi e' davanti copre chi e' dietro
+        out.sort((a, b) => a[0] - b[0]).forEach(([x, y, o]) => { s += persona(x, y, o); });
+        const flip = destra ? ` transform="translate(${W} 0) scale(-1 1)"` : '';
+        return `<svg class="g3-side g3-side--${destra ? 'r' : 'l'}" viewBox="0 0 ${W} 2432" aria-hidden="true"><g${flip}>${s}</g></svg>`;
+    };
+    const def = { maglia: '#7d8590', seconda: '#ffffff', terza: '#15171b' };
+    return lato(sq[1] || def, 4211, false) + lato(sq[0] || def, 1777, true);
+}
+/* La settimana prima della partita lo stadio si PREPARA, e quanto e'
+   preparato lo dice il tempo che manca al primo kickoff della
+   giornata (data-kickoff sulla griglia, da game-center.js):
+   - piu' di 7 giorni: niente vernice (end zone d'erba, niente nomi
+     ne' loghi), solo il trattorino che taglia il prato;
+   - da 7 giorni a 1: l'imbianchino dipinge end zone, nomi e loghi,
+     un pezzo dopo l'altro, e il giorno prima e' tutto finito;
+   - l'ultimo giorno: le lampade che tengono verde l'erba;
+   - da 6 a 3 ore prima: gli idranti bagnano il campo;
+   - le ultime 3 ore: lo stadio si allestisce piano piano, luci che
+     salgono, gente in tribuna e a bordo campo;
+   - dal kickoff: lo stadio di sempre.
+   Fino alle ultime 3 ore lo stadio e' chiuso: luci spente, tribune e
+   sideline vuote (restano le panchine), niente inno ne' coreografie.
+   Vale per le settimane future (senza giocatori) e per quella in
+   corso fino al primo kickoff (coi giocatori schierati: lampade solo
+   nelle end zone, niente trattorino). */
+const ORE = { pittura: 168, finita: 24, idranti: 6, apertura: 3, bandiera: 25 / 60 };
+function oreAlKickoff(f) {
+    if (typeof window.__gc3dOre === 'number') return window.__gc3dOre;   // il banco
+    const k = Date.parse(f.closest('#gc-matchup-grid')?.dataset.kickoff || '');
+    return Number.isFinite(k) ? (k - Date.now()) / 36e5 : null;
+}
+/* A pagina aperta il cantiere va avanti da solo: al prossimo cambio
+   di fase (lampade, idranti, apertura, kickoff) la giornata si
+   ridisegna, riscegliendo la week gia' scelta; durante l'apertura
+   ogni dieci minuti, perche' lo stadio si riempie piano. Al kickoff
+   escono i titolari. Il banco (ore forzate) non ha orologio. */
+let giroCantiere = null;
+function prossimoCambio() {
+    clearTimeout(giroCantiere);
+    if (typeof window.__gc3dOre === 'number') return;
+    const ore = [...document.querySelectorAll('.matchup-field-horizontal.gc3d-on')]
+        .map(f => f._cant ? oreAlKickoff(f) : null).filter(o => o != null && o > 0);
+    if (!ore.length) return;
+    const o = Math.min(...ore);
+    let fra = o - Math.max(0, ...[ORE.pittura, ORE.finita, ORE.idranti, ORE.apertura, ORE.bandiera].filter(s => s < o));
+    if (o <= ORE.apertura) fra = Math.min(fra, 1 / 6);
+    giroCantiere = setTimeout(() => {
+        document.querySelector('#gc-pick-row [data-pick-id="week"] .pick-dd-item.is-on')?.click();
+    }, fra * 36e5 + 1500);
+}
+function statoCantiere(ore, futura) {
+    // senza orario: una settimana futura resta chiusa e dipinta
+    if (ore == null) return futura ? { fase: 'chiuso', vernice: 1, q: 0 } : null;
+    if (ore <= 0) return null;
+    if (ore > ORE.pittura) return { fase: 'nulla', vernice: 0, q: 0 };
+    if (ore > ORE.finita) return { fase: 'pittura', vernice: (ORE.pittura - ore) / (ORE.pittura - ORE.finita), q: 0 };
+    if (ore > ORE.idranti) return { fase: 'lampade', vernice: 1, q: 0 };
+    if (ore > ORE.apertura) return { fase: 'idranti', vernice: 1, q: 0 };
+    // negli ultimi 25 minuti la bandiera e' gia' stesa sul campo
+    return { fase: 'apertura', vernice: 1, q: (ORE.apertura - ore) / ORE.apertura, bandiera: ore <= ORE.bandiera };
+}
+/* Il trattorino va avanti e indietro su due corsie e a ogni fine
+   corsa fa un'inversione a U su un arco. Disegnato in piano, girarlo
+   specchiandolo mostrava che era piatto: ha CINQUE disegni (fianco,
+   tre quarti davanti, fronte, tre quarti dietro, spalle; specchiati
+   fanno le otto direzioni) e lungo l'arco passa dall'uno all'altro
+   ogni 45 gradi, come gli sprite dei videogiochi. Sul telefono, dove
+   il campo e' piatto, e' disegnato dall'alto e ruota davvero.
+   x, y = dove parte (y = la corsia di andata), dx = quanto corre,
+   dy = lo scarto della corsia di ritorno (= diametro della curva),
+   dur = secondi per giro, via = a che punto del giro si comincia */
+const TRATTORINO = { x: 430, y: 640, dx: 1560, dy: 100, dur: 60, via: -6 };
+const GD = (() => {
+    const B = '#f3f4f6', BO = '#c3c8d0', NERO = '#1b1c20', LUCIDO = '#4a4e57', SCURO = '#2a2c31', TELAIO = '#34373e';
+    const POLO = '#3f7d4f', CAP = '#2b5a39', CUFFIE = '#ff8a1f', TUTA = '#3a4656', RUOTA = '#0e0f11', MOZZO = '#8d939b', PIATTO = '#3b3f46';
+    const t = (d, col, w) => `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const osso = (d, w, col = B) => t(d, BO, w + 1.4) + t(d, col, w);
+    const mano = (x, y) => `<circle cx="${x}" cy="${y}" r="3.6" fill="${B}" stroke="${BO}" stroke-width=".9"/>`;
+    const lampeggia = (x, y, r) => `<circle class="g3-gd-lamp" cx="${x}" cy="${y}" r="${r}" fill="#ffb020"/>`;
+    const faro = (x, y) => `<circle cx="${x}" cy="${y}" r="7" fill="#fff3c4" opacity=".3"/><circle cx="${x}" cy="${y}" r="3" fill="#fff3c4"/>`;
+    // la testa di profilo: berretto con la visiera in avanti e le cuffie antirumore
+    const testa = (x, y) => `<circle cx="${x}" cy="${y}" r="8.5" fill="${B}" stroke="${BO}" stroke-width="1.2"/>`
+        + `<path d="M${x - 8.5} ${y - 1} A8.5 8.5 0 0 1 ${x + 8.5} ${y - 1} Z" fill="${CAP}"/>`
+        + `<path d="M${x + 6} ${y - 3} H${x + 15} Q${x + 16} ${y - 1} ${x + 13} ${y} H${x + 6} Z" fill="${CAP}"/>`
+        + `<circle cx="${x - 1}" cy="${y + 1.5}" r="3.4" fill="${CUFFIE}"/>`;
+    // la testa di fronte e di spalle: le cuffie ai due lati, archetto sopra
+    const testaDritta = (x, y, fronte) => `<circle cx="${x}" cy="${y}" r="8.5" fill="${B}" stroke="${BO}" stroke-width="1.2"/>`
+        + `<path d="M${x - 8.5} ${y - 1} A8.5 8.5 0 0 1 ${x + 8.5} ${y - 1} Z" fill="${CAP}"/>`
+        + (fronte ? `<ellipse cx="${x}" cy="${y - .5}" rx="8" ry="2.4" fill="${CAP}"/>` : `<path d="M${x - 8.5} ${y - 1} Q${x} ${y + 4} ${x + 8.5} ${y - 1}" fill="${CAP}"/><rect x="${x - 3}" y="${y - 1}" width="6" height="2.4" rx="1.2" fill="${B}"/>`)
+        + t(`M${x - 8.6} ${y + 1} A8.8 9 0 0 1 ${x + 8.6} ${y + 1}`, '#1d1f24', 1.6)
+        + `<rect x="${x - 11.4}" y="${y - 2}" width="4.4" height="7" rx="2" fill="${CUFFIE}"/><rect x="${x + 7}" y="${y - 2}" width="4.4" height="7" rx="2" fill="${CUFFIE}"/>`;
+    // dall'alto: spalle, braccia, berretto con visiera, cuffie
+    const dallAlto = (x, y, mani) => `<ellipse cx="${x}" cy="${y}" rx="9" ry="14" fill="${POLO}"/>`
+        + mani.map(([a, b, dx = 15]) => osso(`M${x + 2} ${y + a} L${x + dx} ${y + b}`, 4)).join('')
+        + `<circle cx="${x + 1}" cy="${y}" r="7" fill="${CAP}"/><rect x="${x + 5}" y="${y - 4}" width="6" height="8" rx="3" fill="${CAP}"/>`
+        + `<circle cx="${x + 1}" cy="${y - 7.5}" r="2.6" fill="${CUFFIE}"/><circle cx="${x + 1}" cy="${y + 7.5}" r="2.6" fill="${CUFFIE}"/>`;
+    const svg = (cls, w, h, s) => `<svg class="${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${s}</svg>`;
+    const faretto = (x) => `<rect x="${x - 3.5}" y="5" width="7" height="5" rx="2" fill="#ffb020"/>${lampeggia(x, 7.5, 6)}`;
+    // di fianco, verso destra
+    const fianco = svg('g3-gd-fianco', 120, 90, `
+        <ellipse cx="62" cy="86.5" rx="50" ry="3.2" fill="#000" opacity=".35"/>
+        ${t('M16 62 V14 Q16 10 20 10 H23', TELAIO, 3.2)}${faretto(21.5)}
+        <rect x="19" y="31" width="7" height="22" rx="3.5" fill="${SCURO}"/>
+        <rect x="30" y="73" width="60" height="9" rx="3" fill="${PIATTO}"/>
+        <circle cx="31" cy="72" r="14" fill="${RUOTA}"/><circle cx="31" cy="72" r="5.5" fill="${MOZZO}"/>
+        <circle cx="97" cy="78" r="8" fill="${RUOTA}"/><circle cx="97" cy="78" r="3.2" fill="${MOZZO}"/>
+        ${t('M15 70 A16 16 0 0 1 47 70', NERO, 6)}
+        <path d="M44 61 H62 V72 H46 Z" fill="${NERO}"/>
+        <path d="M60 52 L98 54 Q109 56 111 65 V71 Q104 70 99 72 H60 Z" fill="${NERO}"/>
+        ${t('M63 55 L96 57', LUCIDO, 2)}${t('M18 63 A14 14 0 0 1 30 55', LUCIDO, 1.4)}
+        <rect x="68" y="60" width="18" height="6" rx="2" fill="${LUCIDO}" opacity=".6"/>
+        ${faro(108.5, 61.5)}
+        <path d="M22 51 H46 Q48 51 48 54 V56 H22 Z" fill="${SCURO}"/>
+        <path d="M29 50 Q27 33 33 24 Q37 21 42 22 Q48 24 47 34 L45 50 Z" fill="${POLO}" stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+        ${osso('M37 49 L56 50', 9, TUTA)}${osso('M56 50 L61 66', 8, TUTA)}
+        <ellipse cx="63.5" cy="67" rx="5.5" ry="3" fill="#2b2017"/>
+        ${t('M66 54 L59 39', TELAIO, 3)}${t('M53 41 L64 35', TELAIO, 3.2)}
+        ${osso('M41 27 L49 38', 6.5)}${t('M41 27 L44.5 32', POLO, 8.4)}${osso('M49 38 L57 37', 6)}${mano(57, 37)}
+        ${testa(40, 14)}`);
+    // tre quarti davanti, verso destra e verso la camera
+    const tqf = svg('g3-gd-tqf', 120, 90, `
+        <ellipse cx="62" cy="86.5" rx="46" ry="3.4" fill="#000" opacity=".35"/>
+        ${t('M22 60 V14 Q22 10 26 10 H38 Q42 10 42 14 V54', TELAIO, 3.2)}${faretto(32)}
+        <ellipse cx="50" cy="66" rx="7" ry="12" fill="${RUOTA}"/>
+        <rect x="24" y="31" width="13" height="22" rx="4" fill="${SCURO}"/>
+        <ellipse cx="28" cy="70" rx="10" ry="15" fill="${RUOTA}"/><ellipse cx="28" cy="70" rx="4" ry="5.5" fill="${MOZZO}"/>
+        <path d="M34 74 L92 72 L102 80 L40 84 Z" fill="${PIATTO}"/>
+        ${t('M17 68 A12 15 0 0 1 39 66', NERO, 5.5)}
+        <path d="M38 60 L62 58 L62 73 L40 74 Z" fill="${NERO}"/>
+        <ellipse cx="100" cy="77" rx="4" ry="6.5" fill="${RUOTA}"/>
+        <path d="M60 52 L86 54 L88 72 L62 73 Z" fill="${NERO}"/>
+        <path d="M86 54 L103 60 L103 74 L88 72 Z" fill="${SCURO}"/>
+        ${t('M62 53 L86 55 L102 60.5', LUCIDO, 1.6)}
+        <path d="M90 61 L100 64.5 L100 70 L90 68 Z" fill="${NERO}" opacity=".7"/>
+        ${faro(89.5, 59.5)}${faro(101, 63.5)}
+        <ellipse cx="80" cy="79" rx="5" ry="7.5" fill="${RUOTA}"/>
+        <path d="M26 51 H46 L48 55 H28 Z" fill="${SCURO}"/>
+        ${osso('M47 50 L62 54 L66 68', 8, '#2c3644')}
+        <path d="M32 50 Q30 33 36 24 Q40 21 46 22 Q52 25 51 35 L49 50 Z" fill="${POLO}" stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+        ${osso('M41 49 L57 52', 9, TUTA)}${osso('M57 52 L61 67', 8, TUTA)}<ellipse cx="63" cy="68" rx="5.5" ry="3" fill="#2b2017"/>
+        ${t('M68 55 L62 41', TELAIO, 3)}<ellipse cx="62" cy="40" rx="7" ry="2.6" fill="none" stroke="${TELAIO}" stroke-width="2.6" transform="rotate(-12 62 40)"/>
+        ${osso('M50 27 L57 36', 6, '#e1e4e8')}${osso('M57 36 L64 38', 5.5, '#e1e4e8')}
+        ${osso('M43 27 L49 38', 6.5)}${t('M43 27 L46 32', POLO, 8.4)}${osso('M49 38 L59 41', 6)}${mano(59, 41)}
+        <circle cx="43" cy="14" r="8.5" fill="${B}" stroke="${BO}" stroke-width="1.2"/>
+        <path d="M34.5 13 A8.5 8.5 0 0 1 51.5 13 Z" fill="${CAP}"/><path d="M46 11 Q53 11 57 15 Q53 17 46 14 Z" fill="${CAP}"/>
+        ${t('M35 15 A8.6 9 0 0 1 49 8', '#1d1f24', 1.6)}<rect x="36" y="12" width="4.4" height="7" rx="2" fill="${CUFFIE}"/>`);
+    // di fronte (in mezzo alla curva verso la camera)
+    const fronte = svg('g3-gd-fronte', 120, 90, `
+        <ellipse cx="60" cy="86.5" rx="40" ry="3.2" fill="#000" opacity=".35"/>
+        ${t('M38 58 V14 Q38 10 42 10 H78 Q82 10 82 14 V58', TELAIO, 3.2)}${faretto(60)}
+        <rect x="24" y="57" width="13" height="29" rx="5" fill="${RUOTA}"/><rect x="83" y="57" width="13" height="29" rx="5" fill="${RUOTA}"/>
+        <rect x="47" y="30" width="26" height="22" rx="5" fill="${SCURO}"/>
+        <path d="M48 52 Q46 34 52 26 H68 Q74 34 72 52 Z" fill="${POLO}" stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+        ${osso('M52 30 L50 43', 6.5)}${osso('M68 30 L70 43', 6.5)}${t('M52 30 L51.3 35', POLO, 8.4)}${t('M68 30 L68.7 35', POLO, 8.4)}
+        ${testaDritta(60, 16, true)}
+        ${osso('M53 52 L52 58 L51 70', 8, TUTA)}${osso('M67 52 L68 58 L69 70', 8, TUTA)}
+        <ellipse cx="60" cy="46" rx="10" ry="3" fill="none" stroke="${TELAIO}" stroke-width="2.6"/>${mano(51, 45)}${mano(69, 45)}
+        <rect x="27" y="74" width="66" height="8" rx="3" fill="${PIATTO}"/>
+        <rect x="34" y="71" width="8" height="15" rx="3" fill="${RUOTA}"/><rect x="78" y="71" width="8" height="15" rx="3" fill="${RUOTA}"/>
+        <path d="M45 52 H75 Q80 52 80 58 V75 H40 V58 Q40 52 45 52 Z" fill="${NERO}"/>
+        ${t('M46 54.5 H74', LUCIDO, 1.6)}
+        <rect x="50" y="59" width="20" height="11" rx="2" fill="${SCURO}"/>${t('M52 62 H68 M52 65 H68 M52 68 H68', LUCIDO, .9)}
+        ${faro(45, 63)}${faro(75, 63)}`);
+    // tre quarti dietro, verso sinistra e lontano dalla camera
+    const tqr = svg('g3-gd-tqr', 120, 90, `
+        <ellipse cx="58" cy="86.5" rx="46" ry="3.4" fill="#000" opacity=".35"/>
+        <path d="M14 57 L40 53 L58 55 L58 67 L18 70 Z" fill="${NERO}"/>${t('M16 58 L40 54 L57 56', LUCIDO, 1.6)}
+        <ellipse cx="22" cy="72" rx="5" ry="7" fill="${RUOTA}"/>
+        <ellipse cx="54" cy="68" rx="8" ry="13" fill="${RUOTA}"/>
+        <path d="M20 76 L84 74 L94 82 L26 85 Z" fill="${PIATTO}"/>
+        <ellipse cx="38" cy="79" rx="5" ry="7.5" fill="${RUOTA}"/>
+        ${osso('M60 30 L52 40', 6.5)}${t('M60 30 L57.5 34', POLO, 8.4)}
+        <path d="M56 52 Q54 34 60 26 H72 Q78 34 76 52 Z" fill="${POLO}" stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+        ${t('M66 28 V44', 'rgba(0,0,0,.18)', 1.4)}
+        <circle cx="65" cy="16" r="8.5" fill="${B}" stroke="${BO}" stroke-width="1.2"/>
+        <path d="M56.5 15 A8.5 8.5 0 0 1 73.5 15 Q66 21 56.5 15 Z" fill="${CAP}"/>
+        ${t('M57 17 A8.6 9 0 0 1 73 15', '#1d1f24', 1.6)}<rect x="70.5" y="13" width="4.4" height="7" rx="2" fill="${CUFFIE}"/>
+        <rect x="56" y="38" width="22" height="18" rx="5" fill="${SCURO}"/>
+        <path d="M52 56 H94 L96 78 H54 Z" fill="${NERO}"/>${t('M54 58.5 H93', LUCIDO, 1.4)}
+        <rect x="85" y="61" width="7" height="4" rx="1.5" fill="#d63a2e"/><rect x="57" y="61" width="6" height="4" rx="1.5" fill="#d63a2e"/>
+        <ellipse cx="96" cy="70" rx="10" ry="15" fill="${RUOTA}"/><ellipse cx="96" cy="70" rx="4" ry="5.5" fill="${MOZZO}"/>
+        ${t('M85 64 A11 14 0 0 1 106 65', NERO, 5)}
+        ${t('M58 60 V14 Q58 10 62 10 H86 Q90 10 90 14 V62', TELAIO, 3.2)}${faretto(74)}`);
+    // di spalle (in mezzo alla curva lontano dalla camera)
+    const retro = svg('g3-gd-retro', 120, 90, `
+        <ellipse cx="60" cy="86.5" rx="40" ry="3.2" fill="#000" opacity=".35"/>
+        <rect x="27" y="74" width="66" height="8" rx="3" fill="${PIATTO}"/>
+        <path d="M45 46 H75 Q78 46 78 50 V56 H42 V50 Q42 46 45 46 Z" fill="${NERO}"/>
+        <path d="M48 52 Q46 34 52 26 H68 Q74 34 72 52 Z" fill="${POLO}" stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+        ${t('M60 28 V44', 'rgba(0,0,0,.18)', 1.4)}
+        ${osso('M52 30 L48 42', 6.5)}${osso('M68 30 L72 42', 6.5)}${t('M52 30 L50.6 35', POLO, 8.4)}${t('M68 30 L69.4 35', POLO, 8.4)}
+        ${testaDritta(60, 16, false)}
+        <rect x="46" y="38" width="28" height="18" rx="5" fill="${SCURO}"/>
+        <path d="M36 56 H84 V77 H36 Z" fill="${NERO}"/>${t('M38 58.5 H82', LUCIDO, 1.4)}
+        <rect x="39" y="61" width="7" height="4" rx="1.5" fill="#d63a2e"/><rect x="74" y="61" width="7" height="4" rx="1.5" fill="#d63a2e"/>
+        <rect x="20" y="55" width="17" height="31" rx="6" fill="${RUOTA}"/><rect x="83" y="55" width="17" height="31" rx="6" fill="${RUOTA}"/>
+        ${t('M19 60 Q28 50 38 60', NERO, 5)}${t('M82 60 Q92 50 101 60', NERO, 5)}
+        ${t('M36 62 V14 Q36 10 40 10 H80 Q84 10 84 14 V62', TELAIO, 3.2)}${faretto(60)}`);
+    const alto = svg('', 130, 76, `
+        <rect x="15" y="11" width="108" height="64" rx="10" fill="#000" opacity=".3"/>
+        <rect x="44" y="4" width="44" height="68" rx="10" fill="${PIATTO}"/>
+        <rect x="18" y="8" width="26" height="12" rx="5" fill="${RUOTA}"/><rect x="18" y="56" width="26" height="12" rx="5" fill="${RUOTA}"/>
+        <rect x="92" y="16" width="14" height="8" rx="3" fill="${RUOTA}"/><rect x="92" y="52" width="14" height="8" rx="3" fill="${RUOTA}"/>
+        <path d="M20 22 H96 Q118 24 120 38 Q118 52 96 54 H20 Q16 54 16 50 V26 Q16 22 20 22 Z" fill="${NERO}"/>
+        <rect x="80" y="30" width="34" height="16" rx="6" fill="${SCURO}"/>${t('M84 33 H110', LUCIDO, 1.4)}
+        <circle cx="118" cy="30" r="2.4" fill="#fff3c4"/><circle cx="118" cy="46" r="2.4" fill="#fff3c4"/>
+        <rect x="26" y="28" width="18" height="20" rx="5" fill="${SCURO}"/>
+        <rect x="19" y="18" width="4" height="40" rx="2" fill="${TELAIO}"/>
+        ${lampeggia(21, 38, 3.4)}
+        <circle cx="56" cy="38" r="6" fill="none" stroke="${TELAIO}" stroke-width="2.6"/>
+        ${dallAlto(38, 38, [[-9, -4], [9, 4]])}`);
+    // l'imbianchino: rullo sull'asta, secchio della vernice ai piedi
+    const pittoreLato = (ink) => svg('', 100, 90, `
+        <ellipse cx="50" cy="86.5" rx="36" ry="3" fill="#000" opacity=".35"/>
+        <path d="M12 72 H28 L26.5 86 H13.5 Z" fill="#c9ccd2"/><ellipse cx="20" cy="72" rx="8" ry="2.2" fill="${ink}"/>
+        ${osso('M42 55 L48 84', 8, '#2c3644')}<ellipse cx="51" cy="84.5" rx="5.5" ry="2.8" fill="#2b2017"/>
+        ${osso('M42 55 L38 70 L36 84', 8.6, TUTA)}<ellipse cx="39" cy="84.5" rx="5.5" ry="2.8" fill="#2b2017"/>
+        <path d="M34 56 Q31 38 38 30 Q42 27 47 28 Q53 30 52 40 L50 56 Z" fill="${POLO}" stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+        ${t('M50 42 L86 83', TELAIO, 2.4)}
+        <rect x="80" y="81" width="15" height="6" rx="3" fill="${ink}" transform="rotate(42 87.5 84)"/>
+        ${osso('M47 32 L51 43', 6.5)}${t('M47 32 L48.6 36.5', POLO, 8.4)}${osso('M51 43 L56 48', 6)}${mano(56, 48)}${mano(50, 42)}
+        ${testa(44, 20)}`);
+    const pittoreAlto = (ink) => svg('', 100, 56, `
+        <circle cx="16" cy="44" r="7" fill="#c9ccd2"/><circle cx="16" cy="44" r="5" fill="${ink}"/>
+        ${t('M44 28 L82 28', TELAIO, 2.4)}
+        <rect x="80" y="19" width="7" height="18" rx="3" fill="${ink}"/>
+        ${dallAlto(34, 28, [[-8, -2, 13], [8, 2, 13]])}`);
+    /* La rampa di lampade per l'erba: un traliccio su due cavalletti
+       con le ruote, le lampade sotto. Lunga L unita'. */
+    const nLampade = (L) => Math.max(3, Math.round((L - 80) / 28));
+    const rampaLato = (L) => {
+        const n = nLampade(L), passo = (L - 80) / (n - 1);
+        let lampade = '';
+        for (let k = 0; k < n; k++) {
+            const x = 40 + k * passo;
+            lampade += `<path d="M${x.toFixed(1)} 36 L${(x - 24).toFixed(1)} 86 L${(x + 24).toFixed(1)} 86 Z" fill="#ffb35c" opacity=".09"/>`
+                + `<ellipse cx="${x.toFixed(1)}" cy="38" rx="14" ry="5" fill="#ffb35c" opacity=".4"/><rect x="${(x - 9).toFixed(1)}" y="31" width="18" height="6" rx="2" fill="#ffe2b0"/>`;
+        }
+        let zig = 'M24 24';
+        for (let x = 36; x <= L - 24; x += 12) zig += ` L${x} ${(x / 12) % 2 ? 29 : 24}`;
+        return svg('', L, 90, `
+            <rect x="6" y="84" width="${L - 12}" height="4" rx="2" fill="#000" opacity=".3"/>
+            ${lampade}
+            ${t(`M14 86 L30 20 L46 86 M${L - 46} 86 L${L - 30} 20 L${L - 14} 86`, '#8d939b', 4)}
+            <rect x="24" y="16" width="${L - 48}" height="8" fill="#9aa0a8"/><rect x="24" y="28" width="${L - 48}" height="3" fill="#7d838b"/>
+            ${t(zig, '#7d838b', 1.5)}
+            ${[14, 46, L - 46, L - 14].map(x => `<circle cx="${x}" cy="84" r="3.5" fill="${RUOTA}"/>`).join('')}`);
+    };
+    const rampaAlto = (L) => svg('', L, 60, `
+        <rect x="8" y="8" width="22" height="44" rx="4" fill="#5d636b"/><rect x="${L - 30}" y="8" width="22" height="44" rx="4" fill="#5d636b"/>
+        <rect x="18" y="24" width="${L - 36}" height="12" rx="3" fill="#9aa0a8"/>
+        ${Array.from({ length: nLampade(L) }, (_, k) => `<circle cx="${(40 + k * (L - 80) / (nLampade(L) - 1)).toFixed(1)}" cy="30" r="4" fill="#ffe2b0"/>`).join('')}`);
+    return { fianco, tqf, fronte, tqr, retro, alto, pittoreLato, pittoreAlto, rampaLato, rampaAlto, faro: [56, 240, 92, .42] };
+})();
+/* La vernice del campo, a quota p (0..1): i lavori in fila sono end
+   zone di sinistra (il colore, poi il nome), end zone di destra,
+   marchio a meta' campo e i due loghi sulle 25; ognuno vale uguale.
+   Un lavoro non cominciato non c'e' (sotto le end zone l'erba), uno
+   finito resta com'e', quello in corso e' tagliato a un bordo
+   irregolare, come le passate di rullo, col tracciato tratteggiato
+   dove la vernice non e' ancora arrivata. Il taglio e' in
+   objectBoundingBox: non serve misurare niente, e anche la card
+   nascosta (dove getBBox darebbe zero) viene giusta.
+   Restituisce dove sta il bordo, per metterci l'imbianchino. */
+let nCantieri = 0;
+const EZ_GEO = { y0: 276, y1: 1448, w: 189, goal: [388, 2039], grass: ['#90b070', '#306040'] };
+function cantiere(svg, p) {
+    if (p >= 1) return null;
+    const testi = [...svg.querySelectorAll(':scope > text')];
+    const nomeSx = testi.find(t => /rotate\(-90/.test(t.getAttribute('transform') || ''));
+    const nomeDx = testi.find(t => /rotate\(90/.test(t.getAttribute('transform') || ''));
+    const lavori = [];
+    [[nomeSx, -1], [nomeDx, 1]].forEach(([nome, verso]) => {
+        const ez = nome?.previousElementSibling;
+        if (ez?.tagName === 'rect') lavori.push({ el: ez, tipo: 'ez', verso });
+        if (nome) lavori.push({ el: nome, tipo: 'nome', verso });
+    });
+    // i loghi: i figli del gruppo della vernice; prima il marchio a meta' campo
+    const gLoghi = svg.querySelector(':scope > g[opacity]:not([class])');
+    const loghi = gLoghi ? [...gLoghi.children] : [];
+    const YD = (EZ_GEO.goal[1] - EZ_GEO.goal[0]) / 100, cy = (EZ_GEO.y0 + EZ_GEO.y1) / 2;
+    const meta = { cx: (EZ_GEO.goal[0] + EZ_GEO.goal[1]) / 2, w: 14 * YD };
+    const geo = loghi.length === 3
+        ? [{ cx: EZ_GEO.goal[0] + 25 * YD, w: 16 * YD }, { cx: EZ_GEO.goal[1] - 25 * YD, w: 16 * YD }, meta]
+        : loghi.map(() => meta);
+    const ordine = loghi.length === 3 ? [2, 0, 1] : loghi.map((_, i) => i);
+    ordine.forEach(i => lavori.push({ el: loghi[i], tipo: 'logo', geo: geo[i] }));
+    // l'erba sotto le end zone: due strisce da 5 iarde, a continuare il taglio del campo
+    [nomeSx, nomeDx].forEach((nome, lato) => {
+        const ez = nome?.previousElementSibling;
+        if (ez?.tagName !== 'rect') return;
+        const x0 = +ez.getAttribute('x'), w = EZ_GEO.w / 2;
+        const [chiara, scura] = EZ_GEO.grass;
+        const strisce = lato ? [[x0, scura], [x0 + w, chiara]] : [[x0, chiara], [x0 + w, scura]];
+        ez.insertAdjacentHTML('beforebegin', strisce.map(([x, c]) => `<rect x="${x}" y="${EZ_GEO.y0}" width="${w}" height="${EZ_GEO.y1 - EZ_GEO.y0}" fill="${c}"/>`).join(''));
+    });
+    const N = lavori.length;
+    let pittore = null;
+    lavori.forEach((l, i) => {
+        const f = Math.min(1, Math.max(0, p * N - i));
+        if (f >= 1) return;
+        if (f <= 0) { l.el.style.display = 'none'; return; }
+        const id = `g3cant${++nCantieri}`;
+        // il bordo della vernice: morbido e irregolare
+        const onda = (k) => .012 * Math.sin(k * 1.3) + .006 * Math.sin(k * 3.7 + 1);
+        let d;
+        if (l.tipo === 'ez') {      // il colore va da una sideline all'altra
+            d = 'M-.1 -.1 H1.1';
+            for (let k = 20; k >= 0; k--) d += ` L${(k / 20).toFixed(2)} ${(f + onda(k)).toFixed(4)}`;
+            d += ' L-.1 -.1 Z';
+        } else {                    // nomi e loghi da un capo all'altro
+            d = 'M-.1 -.1';
+            for (let k = 0; k <= 30; k++) d += ` L${(f + onda(k)).toFixed(4)} ${(k / 30).toFixed(3)}`;
+            d += ' L-.1 1.1 Z';
+        }
+        l.el.insertAdjacentHTML('beforebegin', `<clipPath id="${id}" clipPathUnits="objectBoundingBox"><path d="${d}"/></clipPath>`);
+        l.el.setAttribute('clip-path', `url(#${id})`);
+        // il tracciato: il contorno tratteggiato di quello che manca
+        const fs = parseFloat(l.el.style.fontSize) || 100;
+        if (l.tipo !== 'logo') {
+            const guida = l.el.cloneNode(true);
+            guida.removeAttribute('clip-path');
+            guida.setAttribute('fill', 'none');
+            guida.style.fill = 'none';
+            guida.style.stroke = l.tipo === 'nome' ? (l.el.style.fill || '#fff') : '#e9e6da';
+            guida.setAttribute('stroke-width', l.tipo === 'nome' ? (fs * .025).toFixed(1) : '4');
+            guida.setAttribute('stroke-dasharray', l.tipo === 'nome' ? `${(fs * .07).toFixed(1)} ${(fs * .05).toFixed(1)}` : '16 12');
+            guida.setAttribute('opacity', '.5');
+            l.el.before(guida);
+        }
+        // dove sta l'imbianchino: sul bordo della vernice
+        if (l.tipo === 'ez') {
+            const x0 = +l.el.getAttribute('x');
+            pittore = { x: x0 + EZ_GEO.w * .5, y: EZ_GEO.y0 + f * (EZ_GEO.y1 - EZ_GEO.y0), ink: l.el.getAttribute('fill') || '#ccc' };
+        } else if (l.tipo === 'nome') {
+            const cx = +l.el.getAttribute('x'), cyT = +l.el.getAttribute('y');
+            const w = l.el.textContent.length * fs * .747, b = cx - w / 2 + f * w;
+            // ruotata di -90 (sinistra) o +90 (destra) attorno a (cx, cy)
+            pittore = { x: cx - l.verso * fs * .12, y: cyT + l.verso * (b - cx) - l.verso * fs * .1, ink: l.el.style.fill || '#fff' };
+        } else {
+            pittore = { x: l.geo.cx - l.geo.w / 2 + f * l.geo.w, y: cy + 70, ink: '#e9e6da' };
+        }
+    });
+    return pittore;
+}
+/* I lavori sul campo, nel livello delle porte: trattorino (settimane
+   future, finche' c'e' da tagliare), imbianchino, lampade per l'erba,
+   idranti. Ognuno ha il disegno in piedi (desktop) e quello
+   dall'alto (telefono). */
+function lavoriCampo(f, pittore) {
+    const c = f._cant;
+    let h = '';
+    // il prato si taglia finche' si dipinge, anche sulla settimana in
+    // corso: prima del kickoff i titolari non sono in campo (g3-prato)
+    if (['nulla', 'pittura', 'chiuso'].includes(c.fase)) {
+        const g = TRATTORINO, [fx, fw, fh, fa] = GD.faro;
+        h += `<div class="g3-gd" style="left:${U(g.x)};top:${U(g.y)};--dx:${g.dx};--dy:${g.dy};--gd-dur:${g.dur}s;--gd-via:${g.via}s">`
+            + `<div class="g3-gd-dir"><i class="g3-gd-faro" style="left:${U(fx)};top:${U(-fh / 2)};width:${U(fw)};height:${U(fh)};--fa:${fa}"></i>`
+            + `<div class="g3-gd-alto" style="left:${U(-65)};top:${U(-38)};width:${U(130)};height:${U(76)}">${GD.alto}</div></div>`
+            + `<div class="g3-gd-lato" style="left:${U(-55)};top:calc(-1 * ${UZ(82)});width:${U(110)};height:${UZ(82)}">${GD.fianco}${GD.tqf}${GD.fronte}${GD.tqr}${GD.retro}</div></div>`;
+    }
+    if (c.fase === 'pittura' && pittore) h += `<div class="g3-gd-pt" style="left:${U(pittore.x)};top:${U(pittore.y)}">`
+        + `<div class="g3-gd-alto" style="left:${U(-75)};top:${U(-42)};width:${U(150)};height:${U(84)};transform:rotate(-90deg)">${GD.pittoreAlto(pittore.ink)}</div>`
+        + `<div class="g3-gd-lato" style="left:${U(-48)};top:calc(-1 * ${UZ(86)});width:${U(96)};height:${UZ(86)}">${GD.pittoreLato(pittore.ink)}</div></div>`;
+    if (c.fase === 'lampade') {
+        // tutto il campo: i titolari entrano solo al kickoff
+        const rampe = [470, 860, 1250].flatMap(y => [620, 1213, 1806].map(x => [x, y, 400]));
+        rampe.forEach(([x, y, L]) => {
+            h += `<div class="g3-gd-pt" style="left:${U(x)};top:${U(y)}">`
+                + `<i class="g3-rampa-luce" style="left:${U(-L * .55)};top:${U(-90)};width:${U(L * 1.1)};height:${U(180)}"></i>`
+                + `<div class="g3-gd-alto" style="left:${U(-L / 2)};top:${U(-30)};width:${U(L)};height:${U(60)}">${GD.rampaAlto(L)}</div>`
+                + `<div class="g3-gd-lato" style="left:${U(-L / 2)};top:calc(-1 * ${UZ(90)});width:${U(L)};height:${UZ(90)}">${GD.rampaLato(L)}</div></div>`;
+        });
+    }
+    if (c.fase === 'idranti') {
+        /* tre file da tre, grandi: il getto lungo (gittata 310, colmo
+           110) e il ventaglio corto che il martelletto stacca vicino
+           alla testa */
+        /* Non un filo ma uno spruzzo: ogni goccia ha la sua gittata, il
+           suo colmo e uno scarto di lato (--sl, col quadrato del volo: il
+           filo esce compatto e si apre ricadendo). Verso
+           la camera o di schiena una parabola sola si legge come una
+           riga; il ventaglio di gocce invece ha sempre una larghezza. */
+        const rg = semi(5113);
+        const getto = (n, sd, sh, sv, sz, ap) => Array.from({ length: n }, (_, i) =>
+            `<i class="g3-sp-goccia" style="--sd:${(sd * (.86 + rg() * .22)).toFixed(0)};--sh:${(sh * (.8 + rg() * .4)).toFixed(0)};--sl:${((rg() * 2 - 1) * ap).toFixed(0)};--sv:${sv}s;--sz:${(sz * (.75 + rg() * .5)).toFixed(1)};animation-delay:${(-i * sv / n).toFixed(3)}s"><i class="g3-sp-faccia"></i></i>`).join('');
+        const GOCCE = getto(34, 310, 110, 2.1, 14, 80) + getto(12, 130, 42, 1.3, 10, 40);
+        let k = 0;
+        // [y, arco]: la fila di mezzo gira tutta, quelle a bordo campo
+        // solo verso l'interno, o bagnerebbero panchine e tribune
+        [[480, 5, 175, 8], [860, -95, 265, 14], [1240, 185, 355, 8]].forEach(([y, a0, a1, dur]) => [700, 1213, 1726].forEach(x => {
+            // il bagnato delle file a bordo campo sta verso l'interno
+            const mezzo = a1 - a0 < 360, oy = mezzo ? (a0 < 90 ? 150 : -150) : 0, rb = mezzo ? 250 : 310;
+            h += `<div class="g3-gd-pt" style="left:${U(x)};top:${U(y)};--sp-a0:${a0}deg;--sp-a1:${a1}deg;--sp-dur:${dur}s;--sp-via:${(-((k++ * 1.37) % dur)).toFixed(2)}s">`
+                + `<i class="g3-sp-bagnato" style="left:${U(-rb)};top:${U(oy - rb)};width:${U(2 * rb)};height:${U(2 * rb)}"></i>`
+                + `<div class="g3-sp-testa">${GOCCE}`
+                + `<i class="g3-sp-nebbia" style="left:${U(230)};top:${U(-70)};width:${U(160)};height:${U(140)}"></i></div>`
+                + `<i class="g3-gd-lato g3-sp-ugello" style="left:${U(-6)};top:calc(-1 * ${UZ(22)});width:${U(12)};height:${UZ(22)}"></i></div>`;
+        }));
+    }
+    return h ? `<div class="g3-giardini">${h}</div>` : '';
+}
+function bordoCampo(sq, { svgs, file }, riemp = 1) {
     const out = [];
-    const fig = (x, y, o, sc = 1) => out.push({ x, y, o, sc });
+    // riemp < 1: lo stadio si sta riempiendo, a bordo campo c'e' solo una parte della gente
+    const rq = semi(4243);
+    const fig = (x, y, o, sc = 1) => { if (riemp < 1 && rq() > riemp) return; out.push({ x, y, o, sc }); };
     [-1, 1].forEach((v, lato) => {
         const r = semi(lato ? 917 : 331);
         const tra = (a, b) => a + r() * (b - a);
@@ -1926,6 +2409,7 @@ async function nastro(f) {
     const firma = nomi.join('|') + punti.join('|');
     if (f._nastro === firma) return;
     barraPartite();
+    if (f._vuoto || f._riemp < .5) return;   // stadio chiuso: la striscia LED resta spenta
     if (f._coro) return;              // durante i cartelli la striscia canta: si rifa' alla fine
     f._nastro = firma;
     const pezzi = [];
@@ -2029,8 +2513,9 @@ const VS_STR = `#version 300 es
 // materiali: 0 cemento, 1 corridoio, 2 fascia LED, 3 bordo del tetto
 const FS_STR = (A) => `#version 300 es
     precision highp float;
-    uniform sampler2D uNastro; uniform float uNastroW; uniform vec3 uLed; uniform vec4 uVeli[6]; uniform int uNVeli;
+    uniform sampler2D uNastro; uniform float uNastroW; uniform vec3 uLed; uniform vec4 uVeli[6]; uniform int uNVeli; uniform float uChiaro;
     in vec3 vCol; in vec4 vInfo; out vec4 o;
+    vec3 luce(vec3 c, float l) { return uChiaro > .5 ? mix(c, vec3(1.0), 1.0 - l) : c * l; }
     float veli() { for (int i = 0; i < 6; i++) { if (i >= uNVeli) break; vec4 r = uVeli[i];
         if (gl_FragCoord.x > r.x && gl_FragCoord.x < r.z && gl_FragCoord.y > r.y && gl_FragCoord.y < r.w) return .16; } return 1.0; }
     float luci(float s, float vz, float passo, float y0, float r) { vec2 q = vec2((fract(s / passo) - .5) * passo, vz - y0); return smoothstep(r, r * .45, length(q)); }
@@ -2051,7 +2536,7 @@ const FS_STR = (A) => `#version 300 es
             c = mix(c, vec3(1., .965, .85), luci(s, vz, 46., ${(A.hT * .3).toFixed(2)}, 4.));
         }
         float a = veli();
-        o = vec4(c * lu * a, a);
+        o = vec4(luce(c, lu) * a, a);
     }`;
 const VS_TIF = `#version 300 es
     uniform mat4 uM; uniform vec2 uO; uniform vec2 uU; uniform vec2 uOff; uniform vec2 uSize; uniform float uK;
@@ -2070,15 +2555,16 @@ const VS_TIF = `#version 300 es
     }`;
 const FS_TIF = `#version 300 es
     precision highp float;
-    uniform sampler2D uAtl; uniform vec4 uVeli[6]; uniform int uNVeli;
+    uniform sampler2D uAtl; uniform vec4 uVeli[6]; uniform int uNVeli; uniform float uChiaro;
     in vec2 vUV; in float vLuce; out vec4 o;
+    vec3 luce(vec3 c, float l) { return uChiaro > .5 ? mix(c, vec3(1.0), 1.0 - l) : c * l; }
     float veli() { for (int i = 0; i < 6; i++) { if (i >= uNVeli) break; vec4 r = uVeli[i];
         if (gl_FragCoord.x > r.x && gl_FragCoord.x < r.z && gl_FragCoord.y > r.y && gl_FragCoord.y < r.w) return .16; } return 1.0; }
     void main() {
         vec4 t = texture(uAtl, vUV);
         if (t.a < .5) discard;
         float a = veli();
-        o = vec4(t.rgb / t.a * vLuce * a, a);
+        o = vec4(luce(t.rgb / t.a, vLuce) * a, a);
     }`;
 /* La coreografia: ogni tifoso di casa alza un cartoncino sopra la
    testa, che copre la sua figura (stessa profondita', disegnato
@@ -2140,7 +2626,8 @@ const VS_CRT = `#version 300 es
     }`;
 const FS_CRT = `#version 300 es
     precision highp float;
-    uniform sampler2D uMos; uniform sampler2D uLati; uniform vec4 uVeli[6]; uniform int uNVeli;
+    uniform sampler2D uMos; uniform sampler2D uLati; uniform vec4 uVeli[6]; uniform int uNVeli; uniform float uChiaro;
+    vec3 luce(vec3 c, float l) { return uChiaro > .5 ? mix(c, vec3(1.0), 1.0 - l) : c * l; }
     in vec2 vL; in vec2 vUV; flat in float vGrp; in float vLuce; in float vCaso; in float vGiro; out vec4 o;
     float veli() { for (int i = 0; i < 6; i++) { if (i >= uNVeli) break; vec4 r = uVeli[i];
         if (gl_FragCoord.x > r.x && gl_FragCoord.x < r.z && gl_FragCoord.y > r.y && gl_FragCoord.y < r.w) return .16; } return 1.0; }
@@ -2150,7 +2637,7 @@ const FS_CRT = `#version 300 es
         if (vL.y > .9) c = mix(c, vec3(1.0), .14);      // il filo di luce in cima
         if (vL.x < .05 || vL.x > .95) c *= .7;           // lo stacco fra due cartoncini
         float a = veli();
-        o = vec4(min(c, 1.0) * vLuce * a, a);
+        o = vec4(luce(min(c, 1.0), vLuce) * a, a);
     }`;
 
 function programma(gl, vs, fs) {
@@ -2222,7 +2709,7 @@ function strutturaU() {
 }
 
 // i tifosi: uno per posto, lungo ogni fila della U
-function tifosiU(r, nF, nL, nO) {
+function tifosiU(r, nF, nL, nO, riemp = 1) {
     const A = ANELLI, { file, prof, alza, file2, prof2, alza2, L, R, T, raggio } = TRIB;
     const out = [], yS = T + raggio;
     const cella = (i) => { const c = i % 32, rr = Math.floor(i / 32); return [c * CELLA[0] / 2048, rr * CELLA[1] / 512, (c + 1) * CELLA[0] / 2048, (rr + 1) * CELLA[1] / 512]; };
@@ -2243,7 +2730,7 @@ function tifosiU(r, nF, nL, nO) {
             const st = STAZIONI[i], p = puntoU(st, d), ds = Math.hypot(p.x - pr.x, p.y - pr.y);
             for (let t = avanzo; t < ds; t += 6.6 + (r() - .5) * 1.6) {
                 const x = pr.x + (p.x - pr.x) * t / ds, y = pr.y + (p.y - pr.y) * t / ds;
-                if (r() < .06) continue;                  // un posto vuoto
+                if (r() < 1 - .94 * riemp) continue;      // un posto vuoto (e prima del kickoff molti di piu')
                 const lu = luce * sfumaY(y);
                 if (lu < .03) continue;
                 // di profilo dove la fila corre verso la camera (lati e
@@ -2308,7 +2795,7 @@ async function follaGL(f, sq) {
     const A = ANELLI;
     const pS = programma(gl, VS_STR, FS_STR({ hC: A.zC - A.z1, hF: A.z2 + 3 - A.zC, hT: A.zT - A.zE }));
     const pT = programma(gl, VS_TIF, FS_TIF), pC = programma(gl, VS_CRT, FS_CRT);
-    const S = strutturaU(), T_ = tifosiU(r, fronte.length, lato.length, osp.length);
+    const S = strutturaU(), T_ = f._vuoto ? new Float32Array(0) : tifosiU(r, fronte.length, lato.length, osp.length, f._riemp);
 
     // gradinate
     const vaoS = gl.createVertexArray(); gl.bindVertexArray(vaoS);
@@ -2565,6 +3052,8 @@ function disegnaFolla(f) {
         gl.uniform2f(gl.getUniformLocation(p, 'uSize'), box[2], box[3]);
         gl.uniform4fv(gl.getUniformLocation(p, 'uVeli'), veli);
         gl.uniform1i(gl.getUniformLocation(p, 'uNVeli'), Math.min(6, G.veli.length));
+        // tema chiaro: la tribuna sfuma verso il bianco della pagina, non verso il nero
+        gl.uniform1f(gl.getUniformLocation(p, 'uChiaro'), root.dataset.theme === 'light' ? 1 : 0);
     };
     comuni(G.pS);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.nastro);
@@ -2658,7 +3147,10 @@ async function popola(f) {
     f._pop = true;
     f._casa = (sq[1] || sq[0])?.key;
     const om = { svgs: [], file: [] };
-    porte.insertAdjacentHTML('afterbegin', bordoCampo(sq, om));
+    // stadio chiuso (settimana da giocare): a bordo campo nessuno
+    if (!f._vuoto) porte.insertAdjacentHTML('afterbegin', bordoCampo(sq, om, f._riemp));
+    // le sideline dall'alto per il telefono (sul desktop non si vedono)
+    porte.closest('.gc3d-plane')?.insertAdjacentHTML('beforeend', sidelineAlto(sq, f._vuoto));
     f._om = om;           // le bitmap le fa figureBordo, a card in vista
     // la folla in un canvas solo, costruito quando la card arriva a
     // schermo (accendiGL, da inVista); senza WebGL2 lo stadio a piani CSS
@@ -2753,7 +3245,7 @@ function arco(slot) {
    La bandiera copre il campo quasi da una linea di meta all'altra
    (finisce a mezza iarda), come negli stadi durante l'inno. Unita'
    della viewBox del campo (2432x1760). */
-const INTRO = { da: 75, attesa: 1600, discesa: 3600, pausa: 500, via: 900 };
+const INTRO = { da: 75, attesa: 1600, discesa: 3600, pausa: 500, racc: 2800, via: 700 };
 const BAND = { x: 397, y: 392, w: 1632, h: 940 };
 let bandieraImg = null;
 function bandiera() {
@@ -2788,12 +3280,16 @@ function bandiera() {
    vicino ai bordi, dove le mani scuotono. Un punto sollevato sale sullo
    schermo (la camera guarda dall'alto e da davanti) e la luce si
    calcola sulla pendenza: chiaro dove la stoffa guarda in alto,
-   scuro nelle conche. Senza WebGL resta la bandiera ferma. */
+   scuro nelle conche. La stoffa e' OPACA (chiesto dall'utente:
+   lucida sembrava plastica): luce diffusa e basta, niente che
+   superi il colore vero, conche poco profonde e la trama del
+   tessuto. Senza WebGL resta la bandiera ferma. */
 const VS = `
     attribute vec2 a;
-    uniform float t, hf, pad, ht, amp;
+    uniform float t, hf, pad, ht, amp, r;
     varying vec2 vUv;
     varying float vL;
+    varying float vH;
     const float PI = 3.14159265;
     float m(float i, float j, vec2 p) { return sin(i * PI * p.x) * sin(j * PI * p.y); }
     float H(vec2 p) {
@@ -2814,9 +3310,30 @@ const VS = `
         float hy = (H(a + vec2(0.0, e)) - H(a - vec2(0.0, e))) / (2.0 * e);
         vec3 n = normalize(vec3(-hx * 0.07, -hy * 0.12, 1.0));
         vec3 L = normalize(vec3(-0.35, -0.55, 0.75));
-        vL = clamp(1.0 + 1.9 * (dot(n, L) - L.z), 0.58, 1.24);
+        // cotone: la luce gira poco fra creste e conche (sfumature forti e lisce
+        // fanno raso), e non supera mai il colore vero
+        vL = clamp(0.95 + 0.5 * (dot(n, L) - L.z), 0.84, 0.97);
         vUv = a;
-        float py = pad + a.y * hf - h * amp;
+        // la raccolta (r da 0 a 1): il bordo lontano attraversa il telo
+        // fino al lato lungo vicino, non al passo (ondeggia lungo x), e la
+        // stoffa gia' raccolta si ammucchia davanti a lui in un fascio
+        // che si alza e fa pieghe; il resto del telo resta dov'e'
+        float y = a.y;
+        if (r > 0.0) {
+            float on = sin(PI * r);
+            float e = clamp(r * 1.06 - 0.03 + on * (0.05 * sin(a.x * 8.0 + r * 4.0) + 0.025 * sin(a.x * 21.0 - r * 6.0)), 0.0, 1.0);
+            if (a.y < e) {
+                float s = a.y / max(e, 0.0001);
+                float b = 0.02 + 0.06 * e;
+                y = e - b * (1.0 - s);
+                h = (0.25 + 1.05 * e) * (0.45 + 0.55 * sin(s * PI)) * (0.8 + 0.2 * sin(a.y * 140.0 + a.x * 9.0));
+                vL *= 0.8 + 0.2 * abs(sin(a.y * 110.0 + a.x * 4.0));
+            } else {
+                h *= 1.0 - 0.6 * smoothstep(0.0, 0.25, r);
+            }
+        }
+        vH = h;
+        float py = pad + y * hf - h * amp;
         gl_Position = vec4(a.x * 2.0 - 1.0, 1.0 - 2.0 * py / ht, 0.0, 1.0);
     }`;
 const FS = `
@@ -2824,7 +3341,55 @@ const FS = `
     uniform sampler2D tx;
     varying vec2 vUv;
     varying float vL;
-    void main() { gl_FragColor = vec4(texture2D(tx, vUv).rgb * vL, 1.0); }`;
+    uniform vec2 trama;
+    varying float vH;
+    float r(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    float rumore(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(r(i), r(i + vec2(1.0, 0.0)), f.x), mix(r(i + vec2(0.0, 1.0)), r(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    // una piega da magazzino: chiara da un lato, scura dall'altro
+    float piega(float v, float n) {
+        float q = fract(v * n);
+        float d = min(q, 1.0 - q);
+        return (q < 0.5 ? -1.0 : 1.0) * (1.0 - smoothstep(0.0, 0.05, d));
+    }
+    void main() {
+        // il bordo non e' dritto: cede fra una mano e l'altra (18 sui
+        // lati lunghi, 10 su quelli corti), e si arriccia un po'
+        const float PI = 3.14159265;
+        // il cedimento cambia da una mano all'altra (rumore lento), cosi'
+        // non diventa una mantovana di teatro
+        float vx = 0.4 + 0.9 * rumore(vec2(vUv.x * 7.0, vUv.y > 0.5 ? 3.0 : 9.0));
+        float vy = 0.4 + 0.9 * rumore(vec2(vUv.x > 0.5 ? 5.0 : 1.0, vUv.y * 5.0));
+        float sx = 0.008 * vx * pow(1.0 - abs(sin(PI * vUv.x * 18.0)), 1.6) + 0.003 * rumore(vUv * vec2(70.0, 2.0));
+        float sy = 0.007 * vy * pow(1.0 - abs(sin(PI * vUv.y * 10.0)), 1.6) + 0.003 * rumore(vUv * vec2(2.0, 50.0));
+        float dy = min(vUv.y, 1.0 - vUv.y) - sx;
+        float dx = min(vUv.x, 1.0 - vUv.x) - sy * 0.62;
+        if (dy < 0.0 || dx < 0.0) discard;
+        vec2 uv = vUv;
+        vec3 c = texture2D(tx, uv).rgb;
+        // l'orlo: una fascia piu' scura lungo tutto il bordo
+        float orlo = smoothstep(0.0, 0.009, min(dy, dx * 1.6));
+        c *= 0.8 + 0.2 * orlo;
+        // le pieghe della bandiera ripiegata (6 x 4), e grinze sparse
+        float pg = piega(vUv.x, 6.0) * 0.045 + piega(vUv.y, 4.0) * 0.035;
+        float gr = (rumore(vUv * vec2(9.0, 6.0)) - 0.5) * 0.08 + (rumore(vUv * vec2(26.0, 17.0)) - 0.5) * 0.04;
+        c *= 1.0 + pg + gr;
+        // le conche prendono meno luce delle creste
+        c *= 0.93 + 0.07 * smoothstep(-1.6, 1.6, vH);
+        // un filo meno sature e meno brillanti: il cotone non e' un pixel
+        c = mix(c, vec3(dot(c, vec3(.3, .59, .11))), .14) * .9;
+        // niente bianco pieno: il bianco della stoffa e' avorio
+        c = min(c, vec3(.86, .84, .8));
+        // trama: fili alterni in orizzontale e in verticale + grana
+        vec2 q = vUv * trama;
+        float tes = .5 + .5 * sin(q.x * 3.14159) * sin(q.y * 3.14159);
+        float g = r(floor(q * .5));
+        c *= .93 + .07 * tes + .05 * (g - .5);
+        gl_FragColor = vec4(c * vL, 1.0);
+    }`;
 function telo(cv) {
     const img = bandiera();
     const el = cv.parentElement;
@@ -2837,6 +3402,9 @@ function telo(cv) {
     const src = document.createElement('canvas');
     src.width = W; src.height = H;
     const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // la raccolta la chiede l'intro: da quel momento r va da 0 a 1 in dur ms
+    let racc = null;
+    cv._raccogli = (dur) => { racc = { t0: performance.now(), dur }; };
     // senza multisample: il telo e' una texture morbida, e col 4x a 2000 px
     // il solo buffer pesava ~45 MB per card
     const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
@@ -2883,7 +3451,9 @@ function telo(cv) {
         gl.uniform1f(u('pad'), pad);
         gl.uniform1f(u('ht'), H + 2 * pad);
         gl.uniform1f(u('amp'), H * .036);
-        const ut = u('t');
+        // un filo ogni ~2 px di tela
+        gl.uniform2f(u('trama'), W / 2, H / 2);
+        const ut = u('t'), ur = u('r');
         gl.viewport(0, 0, W, H + 2 * pad);
         gl.clearColor(0, 0, 0, 0);
         let t0 = null;
@@ -2892,8 +3462,12 @@ function telo(cv) {
                 gl.getExtension('WEBGL_lose_context')?.loseContext();
                 return;
             }
+            // nascosta (l'altra partita): niente disegno, il giro resta
+            if (!cv.getClientRects().length) { requestAnimationFrame(disegna); return; }
             if (t0 == null) t0 = now;
             gl.uniform1f(ut, (now - t0) / 1000);
+            const k = racc ? Math.min(1, Math.max(0, (now - racc.t0) / racc.dur)) : 0;
+            gl.uniform1f(ur, k * k * (3 - 2 * k));
             gl.clear(gl.COLOR_BUFFER_BIT);
             gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_SHORT, 0);
             if (!fermo) requestAnimationFrame(disegna);
@@ -2914,7 +3488,7 @@ function cerimonia(porte) {
 const inIntro = new WeakSet();
 let introFatta = false;
 function intro(f) {
-    if (!root.classList.contains('gc3d')) return;
+    if (!root.classList.contains('gc3d') || f._cant) return;
     const porte = f.querySelector('.gc3d-porte');
     if (!porte) return;
     f.getAnimations().forEach(a => a.cancel());
@@ -2941,9 +3515,12 @@ function intro(f) {
     // quando la discesa e' DAVVERO finita, non a orologio: se la pagina
     // e' lenta l'animazione resta indietro, e misurare il campo ancora
     // inclinato lo sistemava fuori posto
-    const tVia = INTRO.pausa;
+    // la bandiera si raccoglie da un lato lungo (raccolta in telo()) e,
+    // ridotta a un fascio, sparisce
+    const tVia = INTRO.pausa + INTRO.racc;
     f._g3t = [];
     discesa.finished.then(() => { f._g3t = [
+        setTimeout(() => porte.querySelector('.g3-telo')?._raccogli?.(INTRO.racc), INTRO.pausa),
         setTimeout(() => f.classList.add('gc3d-intro-via'), tVia),
         setTimeout(() => {
             porte.querySelector('.g3-cerimonia')?.remove();
@@ -2954,7 +3531,10 @@ function intro(f) {
             if (f._gl) {
                 f._gl.buio = false;
                 statoFolla(f);
-                f._gl.cv.animate([{ opacity: 0, filter: 'brightness(.2)' }, { opacity: 1, filter: 'brightness(1)' }], { duration: 1600, easing: 'ease-out' });
+                // nel tema chiaro gli spalti escono dal bianco della pagina, non dal buio
+                const chiaro = root.dataset.theme === 'light';
+                f._gl.cv.animate(chiaro ? [{ opacity: 0 }, { opacity: 1 }]
+                    : [{ opacity: 0, filter: 'brightness(.2)' }, { opacity: 1, filter: 'brightness(1)' }], { duration: 1600, easing: 'ease-out' });
             }
         }, tVia + INTRO.via),
         setTimeout(() => {
@@ -3061,7 +3641,7 @@ let tAuto = 0;
 const programmaAuto = (ms) => { clearTimeout(tAuto); tAuto = setTimeout(autoTifo, ms); };
 async function aggiornaTasto() {
     const f = campoScelto();
-    const ok = !!(f?._gl && root.classList.contains('gc3d') && !telefono.matches && f.getClientRects().length);
+    const ok = !!(f?._gl && !f._cant && root.classList.contains('gc3d') && !telefono.matches && f.getClientRects().length);
     tasto.hidden = !ok;
     if (ok && !tAuto) programmaAuto(AUTO_PRIMA);
     if (!ok || tasto.classList.contains('is-via')) return;
@@ -3120,7 +3700,10 @@ function autoTifo() {
     spettacolo(f, AUTO_QUANTI);
 }
 
-let sceltaIdx = 0;
+let sceltaIdx = 0, chiaveGiornata = '';
+// lo swipe e' quello delle pagine a tab (soglie e "il gesto e' di qualcun altro")
+const SWIPE = import('./tab-swipe.js?v=1').catch(() => null);
+const sceltoIn = (id) => document.querySelector(`#gc-pick-row [data-pick-id="${id}"] .pick-dd-item.is-on`)?.dataset.value || '';
 const esc = (t) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function barraPartite() {
     const grid = document.getElementById('gc-matchup-grid');
@@ -3139,7 +3722,21 @@ function barraPartite() {
     }
     const riga = document.getElementById('gc-pick-row');
     if (riga && bar.parentNode !== riga) riga.prepend(bar);
+    // giornata nuova: si riparte dalla prima card, quella della squadra del
+    // cuore (game-center.js la mette in cima). Lo stesso ridisegno della
+    // stessa giornata (punti dal vivo, prossimoCambio) tiene la scelta
+    const chiave = [sceltoIn('year'), sceltoIn('week'), ...carte.map(c => [...c.querySelectorAll('.gc-banner-name')].map(e => e.textContent.trim()).join('-'))].join('|');
+    if (chiave !== chiaveGiornata) { chiaveGiornata = chiave; sceltaIdx = 0; delete grid.dataset.verso; }
     if (sceltaIdx >= carte.length) sceltaIdx = 0;
+    if (!grid._swipe) {
+        grid._swipe = true;
+        SWIPE.then(m => m?.bindTabSwipe(grid, (dir) => {
+            if (!grid.classList.contains('g3-sola')) return;
+            const n = grid.querySelectorAll(':scope > .matchup-card').length;
+            const j = sceltaIdx + dir;
+            if (j >= 0 && j < n) mostraPartita(j);
+        }));
+    }
     const html = carte.map((c, i) => {
         const ban = c.querySelector('.gc-banner');
         // nome corto = la prima parola ("Capi dei Pianeti" -> "Capi")
@@ -3150,12 +3747,16 @@ function barraPartite() {
             <img src="${lg[0] || ''}" alt=""><span class="g3-pn">${n[0] || ''}</span><small>vs</small><span class="g3-pn">${n[1] || ''}</span><img src="${lg[1] || ''}" alt=""></button>`;
     }).join('');
     if (bar.innerHTML !== html) bar.innerHTML = html;
+    // la scelta sempre in vista, se la barra scorre (telefono stretto)
+    SWIPE.then(m => m?.centerActiveTab(bar, bar.querySelector('[aria-pressed="true"]')));
     grid.classList.add('g3-sola');
     carte.forEach((c, i) => c.classList.toggle('g3-scelta', i === sceltaIdx));
     aggiornaTasto();
 }
 function mostraPartita(i) {
     if (i === sceltaIdx) return;
+    // la card entra dal lato verso cui si va, come sfogliando
+    document.getElementById('gc-matchup-grid').dataset.verso = i > sceltaIdx ? 'avanti' : 'indietro';
     sceltaIdx = i;
     barraPartite();
     const f = document.querySelectorAll('#gc-matchup-grid > .matchup-card')[i]?.querySelector('.matchup-field-horizontal.gc3d-on');
@@ -3192,8 +3793,26 @@ function avvolgi() {
         plane.append(svg, overlay);
         luci(svg);
         arrotonda(svg);
-        overlay.insertAdjacentHTML('beforebegin', `<div class="gc3d-porte">${panche()}${porta('left')}${porta('right')}</div>`);
+        // la settimana prima della partita: il campo in preparazione,
+        // lo stadio chiuso e poi, nelle ultime ore, acceso piano piano
+        f._futura = !!f.closest('.gc-futura');
+        f._cant = statoCantiere(oreAlKickoff(f), f._futura);
+        const q = f._cant ? f._cant.q : 1;
+        f._vuoto = !!f._cant && f._cant.fase !== 'apertura';
+        f._riemp = q;
+        f.classList.toggle('g3-vuoto', f._vuoto);
+        f.classList.toggle('g3-apre', f._cant?.fase === 'apertura');
+        // fino al kickoff della giornata (il Thursday Night) il campo
+        // e' dei giardinieri: i titolari entrano quando si gioca
+        f.classList.toggle('g3-prato', !!f._cant);
+        f.style.setProperty('--q', q.toFixed(3));
+        // il velo della notte e' DENTRO lo SVG: sul telefono lo SVG e' ruotato e ritagliato
+        if (q < 1) svg.insertAdjacentHTML('beforeend', `<rect class="g3-notte" x="-50" y="-50" width="2532" height="1860" fill="#040a18" opacity="${(.72 * (1 - q)).toFixed(3)}"/>`);
+        const pittore = f._cant ? cantiere(svg, f._cant.vernice) : null;
+        overlay.insertAdjacentHTML('beforebegin', `<div class="gc3d-porte">${panche()}${porta('left')}${porta('right')}${f._cant ? lavoriCampo(f, pittore) : ''}</div>`);
         plane.insertAdjacentHTML('beforebegin', '<div class="gc3d-fasci"></div>');
+        // 25 minuti al kickoff: la bandiera stesa aspetta l'inno
+        if (f._cant?.bandiera) cerimonia(f.querySelector('.gc3d-porte'));
         f.classList.add('gc3d-on');
         const cardF = f.closest('.matchup-card');
         if (cardF) osservaVeli.observe(cardF);
@@ -3203,12 +3822,18 @@ function avvolgi() {
     });
     barraPartite();
     adattaTutti();
+    if (nuovi.length) prossimoCambio();
     // la partita nascosta si prepara dopo l'intro, a pagina ferma
     if (nuovi.length) setTimeout(preparaAltre, introFatta ? 1500 : 12000);
     // l'intro va alla prima apertura; poi si rivede col tasto
-    if (nuovi.length && !introFatta) {
+    // (non sulle settimane da giocare: lo stadio e' chiuso), e solo sulla
+    // partita a schermo: su quella nascosta l'intro restava a meta' e,
+    // finche' e' in corso, adatta() non la misura — mostrandola dopo, il
+    // campo era senza misure e finiva sopra l'intestazione
+    const pieni = nuovi.filter(f => !f._cant && f.getClientRects().length);
+    if (pieni.length && !introFatta) {
         introFatta = true;
-        nuovi.forEach(intro);
+        pieni.forEach(intro);
     }
 }
 
@@ -3222,6 +3847,10 @@ telefono.addEventListener('change', () => { document.querySelectorAll('.matchup-
 function adatta(f) {
     const plane = f.querySelector('.gc3d-plane');
     if (!plane || inIntro.has(f)) return;
+    // nascosto (un'altra sezione aperta, l'altra partita): misurato adesso
+    // darebbe tutto a zero, e tornando il campo restava schiacciato in cima.
+    // Si tengono le misure di prima; mostrandolo si rimisura
+    if (!f.getClientRects().length) return;
     f.style.height = '';
     plane.style.height = '';
     plane.style.setProperty('--su', '0px');
@@ -3255,6 +3884,8 @@ const adattaTutti = () => {
     ff.forEach(adatta);
 };
 addEventListener('resize', adattaTutti);
+// cambiando tema la folla si ridisegna (la sfumatura va verso il fondo della pagina)
+new MutationObserver(adattaTutti).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 // le foto arrivano dopo: la sagoma ha misura fissa, ma il nome no
 document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') adattaTutti(); }, true);
 
@@ -3264,6 +3895,9 @@ addEventListener('hashchange', () => requestAnimationFrame(() => {
     const f = campoScelto();
     if (f?._gl && !f.getClientRects().length && tasto.classList.contains('is-via')) abbassaGL(f);
     aggiornaTasto();
+    // rientrando (dall'analisi di una partita, da un'altra sezione) il campo
+    // si rimisura: mentre era nascosto la finestra puo' aver cambiato misura
+    if (document.getElementById('gc-matchup-grid')?.getClientRects().length) adattaTutti();
 }));
 
 /* Lo chiama game-center.js. Le card possono essere gia' in pagina (il modulo
