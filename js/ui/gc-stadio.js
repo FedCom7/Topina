@@ -7,11 +7,15 @@
    con la bandiera alla prima apertura e la coreografia dei cartoncini.
 
    Su desktop si vede una partita alla volta, scelta dalla barra nella riga di
-   settimana e anno. Il tasto "Choreography" in basso a destra fa partire tutte
-   le coreografie una dopo l'altra (e toglie il tabellone finche' i cartoncini
-   sono su); restando nel Game Center ne parte un pezzo da solo, col tabellone
-   al suo posto. Se la squadra di casa e' ultima col record negativo, alla
-   giornata guardata, le coreografie diventano protesta contro l'allenatore.
+   settimana e anno. Il tasto "Choreography" in basso a destra alza una
+   coreografia per dieci secondi, la successiva a ogni pressione, e toglie il
+   tabellone finche' i cartoncini sono su; restando nel Game Center ne parte
+   un pezzo da solo, col tabellone al suo posto. Se la squadra di casa e'
+   ultima col record negativo, alla giornata guardata, le coreografie
+   diventano protesta contro l'allenatore. Contro l'avversario che ha battuto
+   di piu' (o di meno) ogni tanto arriva lo sfotto' (o la sfida).
+   Le scritte delle curve dietro le porte si leggono dal campo, come un tifo
+   vero: dalla telecamera si vedono ruotate.
 
    Nato nel banco di prova preview-gamecenter-3d.html (locale, nel
    .gitignore). Il CSS sta in fondo a main.css ("Game Center 3D").
@@ -503,15 +507,14 @@ function scrivi(cx, testo, x, y, w, h, col, bordo) {
 const rett = (cx, col, x, y, w, h) => { cx.fillStyle = col; cx.fillRect(x, y, w, h); };
 // fra i colori dati, quello che si stacca di piu' dal fondo
 const staccato = (fondo, ...cc) => cc.reduce((a, b) => Math.abs(luminanza(b) - luminanza(fondo)) > Math.abs(luminanza(a) - luminanza(fondo)) ? b : a);
-/* I disegni dei cartelli. Dalla camera della tribuna di fronte si vedono
-   solo due fasce: le sette file piu' basse, sotto al tabellone (0-6), e
-   qualche fila dell'anello alto (29-35, coperte in parte dalle pillole
-   delle partite). Misurato col disegno a righe numerate. Una scritta in
-   un carattere vero alta sette file diventava una macchia: qui le
-   scritte sono a PIXEL, un cartoncino per pixel, col pixel largo fino a
-   quattro cartoncini (in altezza una fila vale circa tre posti). Il resto
-   del disegno riempie anche le file sotto al tabellone: la camera non le
-   vede, ma i tifosi alzano il cartoncino lo stesso.
+/* I disegni dei cartelli. Col tasto il tabellone sparisce e la tribuna di
+   fronte si vede tutta: l'anello basso (file 0-23) porta la scritta
+   principale, grande quanto ci sta (Z.titolo, fino a 21 file), l'anello
+   alto (28-41, la cima spesso fuori finestra) una seconda scritta o le
+   figure. Le scritte sono a PIXEL, un cartoncino per pixel: in un
+   carattere vero diventavano macchie (in altezza una fila vale circa
+   tre posti). Partita da sola la coreografia lascia il tabellone, che
+   copre il centro dell'anello basso: e' il prezzo del punteggio a vista.
    S = { c1, c2, c3, nome, corto, key, logo, punti, avanti }. */
 const RIGHE_CRT = 24 + 4 + 14;      // = TRIB.file + FILE_CRT.gap + TRIB.file2
 const AR = 19 / 6.6;                // una fila e' alta quasi tre posti
@@ -564,6 +567,53 @@ function righello(cx, W, H) {
             }
             return { p, da, a: da + l * p };
         },
+        /* la scritta GRANDE dell'anello basso (file r0..r1): una riga, o
+           due se cosi' viene piu' grande (una stringa con spazi si spezza
+           da sola; un array e' gia' diviso). Pixel alti pr file (1-3) e
+           larghi p posti: quadrati quando p = pr * AR, stretti fino a meta'
+           se la riga e' lunga. fondo = riquadro dietro tutto il blocco. */
+        titolo(righe, col, { r0 = 1, r1 = 22, x0 = 0, x1 = W, fondo, gap = 1 } = {}) {
+            const alto = r1 - r0 + 1, largo = x1 - x0 - 8;
+            const combo = (n) => n === 0 ? [[]] : combo(n - 1).flatMap(c => [1, 2, 3].map(v => [...c, v]));
+            const prova = (rr) => {
+                const lt = rr.map(t => Z.larghezza(t.toUpperCase()));
+                let best = null;
+                for (const prs of combo(rr.length)) {
+                    const h = prs.reduce((s, pr) => s + 7 * pr, 0) + gap * (prs.length - 1);
+                    // la riga grande e' l'ultima: la parola che conta (COACH, CAPI, TEAM...)
+                    if (h > alto || prs.at(-1) < Math.max(...prs)) continue;
+                    const ps = prs.map((pr, i) => Math.min(Math.round(pr * AR), Math.floor(largo / lt[i])));
+                    if (ps.some((p, i) => p < 1 || (prs[i] > 1 && p < prs[i] * AR * .5))) continue;
+                    const area = prs.reduce((s, pr, i) => s + 7 * pr * ps[i] * lt[i], 0);
+                    if (!best || area > best.area) best = { prs, ps, h, area, rr, lt };
+                }
+                return best;
+            };
+            let best = prova(Array.isArray(righe) ? righe : [righe]);
+            if (!Array.isArray(righe) && righe.includes(' ')) {
+                const parole = righe.split(' ');
+                for (let i = 1; i < parole.length; i++) {
+                    const b = prova([parole.slice(0, i).join(' '), parole.slice(i).join(' ')]);
+                    if (b && (!best || b.area > best.area * 1.1)) best = b;
+                }
+            }
+            if (!best) return Z.scritta([].concat(righe).join(' '), r0, col, { x0, x1, fondo });
+            // dall'alto in basso, centrato in altezza
+            let cima = r1 - Math.floor((alto - best.h) / 2);
+            const pezzi = best.rr.map((t, i) => {
+                const pr = best.prs[i], p = best.ps[i], l = best.lt[i], rb = cima - 7 * pr + 1;
+                cima = rb - 1 - gap;
+                return { t, pr, p, l, rb, da: Math.round(x0 + (x1 - x0 - l * p) / 2) };
+            });
+            const da = Math.min(...pezzi.map(q => q.da)), a = Math.max(...pezzi.map(q => q.da + q.l * q.p));
+            if (fondo) {
+                const m = Math.max(...pezzi.map(q => q.p)) * 2;
+                const rT = Math.min(r1 + 1, pezzi[0].rb + 7 * pezzi[0].pr), rB = Math.max(r0 - 1, pezzi.at(-1).rb - 1);
+                cx.fillStyle = fondo; cx.fillRect(da - m, y(rT), a - da + 2 * m, y(rB - 1) - y(rT));
+            }
+            pezzi.forEach(q => Z.scritta(q.t, q.rb, col, { x0: q.da, x1: q.da + q.l * q.p, p: q.p, pr: q.pr }));
+            return { da, a, pezzi };
+        },
     };
     return Z;
 }
@@ -609,12 +659,12 @@ const MOTIVI = {
         rett(cx, S.c2, 0, 0, W, H);
         cx.fillStyle = BIANCO;
         for (let i = 0; i < 110; i++) cx.fillRect((i * 97) % W, (i * 53) % H, 1, 1);
-        [[.12, 32, 7], [.38, 31, 5], [.64, 33, 8], [.9, 31, 6], [.25, 16, 14], [.75, 18, 18]].forEach(([fx, r, rr]) => {
+        [[.12, 32, 7], [.38, 31, 5], [.64, 33, 8], [.9, 31, 6], [.065, 12, 12], [.935, 14, 13]].forEach(([fx, r, rr]) => {
             const x = fx * W, yy = Z.y(r) + Z.hr / 2;
             cx.fillStyle = S.c1; cx.beginPath(); cx.arc(x, yy, rr, 0, 7); cx.fill();
             cx.strokeStyle = BIANCO; cx.lineWidth = 2.5; cx.beginPath(); cx.ellipse(x, yy, rr * 1.9, rr * .42, -.25, 0, 7); cx.stroke();
         });
-        Z.scritta('RULE THE GALAXY', 0, BIANCO, { fondo: S.c2 });
+        Z.titolo('RULE THE GALAXY', BIANCO, { fondo: S.c2, x0: 34, x1: W - 34 });
     },
     lasers(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
@@ -622,7 +672,7 @@ const MOTIVI = {
             cx.strokeStyle = i % 3 ? S.c1 : BIANCO; cx.lineWidth = 5;
             cx.beginPath(); cx.moveTo(i % 2 ? 0 : W, H); cx.lineTo(W * i / 15, 0); cx.stroke();
         }
-        Z.scritta('LIGHT \'EM UP', 0, S.c1, { fondo: NERO });
+        Z.titolo('LIGHT \'EM UP', S.c1, { fondo: NERO });
     },
     oscurus(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
@@ -633,95 +683,100 @@ const MOTIVI = {
             cx.fillStyle = NERO; cx.beginPath(); cx.arc(x + r * .45, yy - r * .25, r * .85, 0, 7); cx.fill();
         };
         for (let x = 14; x < W; x += 36) luna(x, Z.y(32) + Z.hr / 2, 8);
-        luna(W * .3, Z.y(17), 20); luna(W * .72, Z.y(15), 16);
-        Z.scritta('FEAR THE DARK', 0, S.c2, { fondo: NERO });
+        luna(W * .06, Z.y(13), 13); luna(W * .94, Z.y(11), 12);
+        Z.titolo('FEAR THE DARK', S.c2, { fondo: NERO, x0: 34, x1: W - 34 });
     },
     sommo(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
         tappeto(Z, W, FIG.corona, 3, 34, [BIANCO, S.c2]);
-        Z.scritta('BOW TO THE KING', 0, BIANCO, { fondo: S.c1 });
+        Z.titolo('BOW TO THE KING', BIANCO, { fondo: S.c1 });
     },
 };
 const CARTELLI = [
     /* --- il tifo --- */
     { id: 'nome', nome: 'Name', disegna(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
-        Z.file(8, 27, S.c3);
-        Z.scritta(S.nome, 0, chiaro(S));
+        Z.file(0, 0, S.c3); Z.file(23, 23, S.c3);
+        Z.titolo(S.nome, chiaro(S));
         Z.scritta(`GO ${S.corto}`, 29, chiaro(S));
     } },
     { id: 'scacchi', nome: 'Checkered', coro: 'DEFENSE', disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => par(x / 21) ^ par((r + .5) / 7) ? S.c1 : S.c2);
-        Z.scritta('DEFENSE', 0, staccato(S.c3, S.c1, S.c2, BIANCO), { fondo: S.c3 });
+        Z.titolo('DEFENSE', staccato(S.c3, S.c1, S.c2, BIANCO), { fondo: S.c3 });
     } },
     { id: 'motivo', nome: 'Team motif', disegna(cx, W, H, S, Z) {
         (MOTIVI[S.key] || MOTIVI.sommo)(cx, W, H, S, Z);
     } },
     { id: 'strisce', nome: 'Stripes', disegna(cx, W, H, S, Z) {
         strisce(cx, W, H, [S.c1, S.c2, S.c3]);
-        Z.scritta(S.nome, 0, chiaro(S), { fondo: S.c1 });
+        Z.titolo(S.nome, chiaro(S), { fondo: S.c1 });
     } },
     { id: 'dfence', nome: 'D-fence', coro: 'D-FENCE', disegna(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
-        Z.file(8, 27, S.c2);
-        const col = chiaro(S), picchetto = ['010', '111', '111', '111', '111', '111', '111'], nP = 10, wF = nP * 8 - 2;
-        for (const r0 of [0, 29]) {
-            let x = Math.round((W - (20 + 12 + wF)) / 2);
-            Z.figura(glifo('D'), x, r0, 4, col);
-            x += 32;
-            for (let i = 0; i < nP; i++) Z.figura(picchetto, x + i * 8, r0, 2, col);
+        Z.file(0, 23, S.c2);
+        const col = chiaro(S), picchetto = ['010', '111', '111', '111', '111', '111', '111'];
+        // la D e il recinto: picchetti larghi tre pixel con uno di spazio, due traverse
+        const recinto = (r0, pr, pD, p, nP, col) => {
+            const wD = 5 * pD, wF = nP * 4 * p - p;
+            let x = Math.round((W - (wD + 3 * p + wF)) / 2);
+            Z.figura(glifo('D'), x, r0, pD, col, pr);
+            x += wD + 3 * p;
+            for (let i = 0; i < nP; i++) Z.figura(picchetto, x + i * 4 * p, r0, p, col, pr);
             cx.fillStyle = col;
-            [1, 4].forEach(r => cx.fillRect(x, Z.y(r0 + r), wF, Z.hr));      // le traverse
-        }
+            [1, 4].forEach(k => { const rb = r0 + k * pr, rt = rb + pr - 1; cx.fillRect(x, Z.y(rt), wF, Z.y(rb - 1) - Z.y(rt)); });
+        };
+        recinto(1, 3, 8, 4, 10, staccato(S.c2, S.c1, S.c3, BIANCO));
+        recinto(29, 1, 4, 2, 10, col);
     } },
     { id: 'raggi', nome: 'Sunburst', disegna(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
-        const ox = W / 2, oy = Z.y(18), R = W;
+        const ox = W / 2, oy = Z.y(12), R = W;
         cx.fillStyle = S.c2;
         for (let i = 0; i < 28; i += 2) {
             const a0 = i / 28 * Math.PI * 2, a1 = (i + 1) / 28 * Math.PI * 2;
             cx.beginPath(); cx.moveTo(ox, oy); cx.lineTo(ox + Math.cos(a0) * R, oy + Math.sin(a0) * R); cx.lineTo(ox + Math.cos(a1) * R, oy + Math.sin(a1) * R); cx.fill();
         }
-        Z.scritta(`${S.corto} NATION`, 0, chiaro(S), { fondo: S.c1 });
+        Z.titolo(`${S.corto} NATION`, chiaro(S), { fondo: S.c1 });
     } },
     { id: 'letsgo', nome: 'Let\'s go', disegna(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
-        Z.file(0, 20, S.c2);
-        Z.scritta(`LET'S GO ${S.corto}`, 0, staccato(S.c2, S.c1, S.c3, BIANCO));
+        Z.file(0, 23, S.c2);
+        Z.titolo(`LET'S GO ${S.corto}`, staccato(S.c2, S.c1, S.c3, BIANCO));
         Z.scritta('LET\'S GO', 29, chiaro(S));
     } },
-    { id: 'stelle', nome: 'Stars', disegna(cx, W, H, S, Z) {
+    { id: 'stelle', nome: 'Stars', figura: 'stella', disegna(cx, W, H, S, Z) {
         const fondo = scuroDi(S);
         rett(cx, fondo, 0, 0, W, H);
         tappeto(Z, W, FIG.stella, 2, 28, [BIANCO, BIANCO, staccato(fondo, S.c1, S.c2)]);
-        Z.scritta(`${S.corto} ALL-STARS`, 0, BIANCO, { fondo });
+        Z.titolo(`${S.corto} ALL-STARS`, BIANCO, { fondo });
     } },
     { id: 'punteggio', nome: 'Scoreboard', coro: 'SCOREBOARD', quando: (S) => S.avanti, disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
-        Z.file(8, 27, S.c1);
+        Z.file(0, 0, S.c1); Z.file(23, 23, S.c1);
         const col = staccato(NERO, S.c1, S.c2, BIANCO);
-        Z.scritta(`${S.punti?.[0] ?? '0'}-${S.punti?.[1] ?? '0'}`, 0, col);
+        Z.titolo(`${S.punti?.[0] ?? '0'}-${S.punti?.[1] ?? '0'}`, col);
         Z.scritta('SCOREBOARD', 29, col);
     } },
     { id: 'onda', nome: 'Wave', disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => r < 20 + Math.sin(x / W * Math.PI * 6) * 13 ? S.c3 : S.c1);
-        Z.scritta(`#1 ${S.corto}`, 0, staccato(S.c2, S.c1, S.c3, BIANCO), { fondo: S.c2 });
+        Z.titolo(`#1 ${S.corto}`, staccato(S.c2, S.c1, S.c3, BIANCO), { fondo: S.c2 });
     } },
-    { id: 'numero1', nome: 'Foam finger', coro: 'WE\'RE #1', disegna(cx, W, H, S, Z) {
+    { id: 'numero1', nome: 'Foam finger', coro: 'WE\'RE #1', figura: 'manone', disegna(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
-        Z.file(8, 27, S.c2);
-        const col = chiaro(S), s = Z.scritta('WE\'RE #1', 0, col, { x0: 40, x1: W - 40 });
-        Z.figura(FIG.manone, s.da - 33, 0, 3, col); Z.figura(FIG.manone, s.a + 12, 0, 3, col);
-        for (let x = 8; x < W - 21; x += 34) Z.figura(FIG.manone, x, 29, 3, col);
+        Z.file(0, 23, S.c2);
+        const col = staccato(S.c2, S.c1, S.c3, BIANCO);
+        Z.titolo('WE\'RE #1', col, { x0: 46, x1: W - 46 });
+        Z.figura(FIG.manone, 5, 1, 5, col, 3); Z.figura(FIG.manone, W - 40, 1, 5, col, 3);
+        for (let x = 8; x < W - 21; x += 34) Z.figura(FIG.manone, x, 29, 3, chiaro(S));
     } },
     { id: 'bandiera', nome: 'Flag', disegna(cx, W, H, S, Z) {
-        Z.file(0, 13, S.c2); Z.file(14, 27, BIANCO); Z.file(28, 41, S.c1);
-        Z.scritta(`HOME OF THE ${S.corto}`, 0, staccato(S.c2, S.c1, S.c3, NERO));
+        Z.file(0, 23, S.c2); Z.file(24, 27, BIANCO); Z.file(28, 41, S.c1);
+        Z.titolo(['HOME OF THE', S.corto], staccato(S.c2, S.c1, S.c3, BIANCO));
         for (let x = 8; x < W - 21; x += 28) Z.figura(FIG.stella, x, 29, 3, staccato(S.c1, BIANCO, NERO, S.c2));
     } },
     { id: 'frecce', nome: 'Chevrons', disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => par((r * AR - Math.abs((x % 48) - 24)) / 12) ? S.c1 : S.c2);
-        Z.scritta('MOVE THE CHAINS', 0, staccato(S.c3, S.c1, S.c2, BIANCO), { fondo: S.c3 });
+        Z.titolo(['MOVE THE', 'CHAINS'], staccato(S.c3, S.c1, S.c2, BIANCO), { fondo: S.c3 });
     } },
     { id: 'fiamme', nome: 'Flames', disegna(cx, W, H, S, Z) {
         const fondo = scuroDi(S), alt = staccato(S.c1, S.c2, S.c3, BIANCO);
@@ -729,22 +784,24 @@ const CARTELLI = [
             const h = 25 + 7 * Math.sin(x * .09) + 5 * Math.sin(x * .23 + 1) + 3 * Math.sin(x * .61 + 2);
             return r < h * .55 ? S.c1 : r < h * .8 ? alt : r < h ? S.c1 : fondo;
         });
-        Z.scritta('ON FIRE', 0, alt === BIANCO ? fondo : BIANCO, { fondo: S.c1 });
+        Z.titolo('ON FIRE', alt === BIANCO ? fondo : BIANCO, { fondo: S.c1 });
     } },
     { id: 'logo', nome: 'Logo', disegna(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
-        Z.file(8, 27, S.c3);
-        const l = 7 * Z.hr, s = Z.scritta(S.corto, 0, chiaro(S), { x0: 50, x1: W - 50 });
-        logoIn(cx, S, s.da - l - 12, Z.y(6), l); logoIn(cx, S, s.a + 12, Z.y(6), l);
-        for (let x = 6; x < W - l; x += l * 1.8) logoIn(cx, S, x, Z.y(35), l);
+        Z.file(0, 23, S.c3);
+        const l = Math.round(21 * Z.hr);
+        logoIn(cx, S, 6, Z.y(21), l); logoIn(cx, S, W - 6 - l, Z.y(21), l);
+        Z.titolo(S.corto, staccato(S.c3, S.c1, S.c2, BIANCO), { x0: l + 10, x1: W - l - 10 });
+        const l2 = 7 * Z.hr;
+        for (let x = 6; x < W - l2; x += l2 * 1.8) logoIn(cx, S, x, Z.y(35), l2);
     } },
     { id: 'bersaglio', nome: 'Target', disegna(cx, W, H, S, Z) {
-        campo(cx, W, H, (x, r) => par(Math.hypot(x - W / 2, (r - 17) * AR) / 16) ? S.c1 : BIANCO);
-        Z.scritta(S.nome, 0, chiaro(S), { fondo: S.c1 });
+        campo(cx, W, H, (x, r) => par(Math.hypot(x - W / 2, (r - 12) * AR) / 16) ? S.c1 : BIANCO);
+        Z.titolo(S.nome, chiaro(S), { fondo: S.c1 });
     } },
     { id: 'lega', nome: 'Topina League', coro: 'TOPINA LEAGUE', disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => par((r + .5) / 2) ? S.c1 : S.c2);
-        Z.scritta('TOPINA LEAGUE', 0, BIANCO, { fondo: NERO });
+        Z.titolo('TOPINA LEAGUE', BIANCO, { fondo: NERO });
         Z.scritta(S.corto, 29, BIANCO, { fondo: NERO });
     } },
     { id: 'fulmine', nome: 'Bolt', disegna(cx, W, H, S, Z) {
@@ -753,19 +810,19 @@ const CARTELLI = [
         cx.beginPath(); pt.forEach(([x, yy], i) => cx[i ? 'lineTo' : 'moveTo'](x * W, yy * H)); cx.closePath();
         cx.fillStyle = S.c2; cx.fill();
         cx.strokeStyle = BIANCO; cx.lineWidth = 4; cx.stroke();
-        Z.scritta('ELECTRIC', 0, chiaro(S), { fondo: S.c1 });
+        Z.titolo('ELECTRIC', chiaro(S), { fondo: S.c1 });
     } },
-    { id: 'trofeo', nome: 'Trophy', disegna(cx, W, H, S, Z) {
+    { id: 'trofeo', nome: 'Trophy', figura: 'trofeo', disegna(cx, W, H, S, Z) {
         const fondo = scuroDi(S), col = staccato(fondo, S.c1, S.c2, BIANCO);
         rett(cx, fondo, 0, 0, W, H);
-        Z.file(14, 20, S.c1);
-        Z.scritta('SUPER BOWL BOUND', 0, BIANCO);
+        Z.file(0, 0, S.c1); Z.file(23, 23, S.c1);
+        Z.titolo('SUPER BOWL BOUND', BIANCO);
         for (let x = 8; x < W - 21; x += 30) Z.figura(FIG.trofeo, x, 29, 3, col);
     } },
-    { id: 'cuore', nome: 'Hearts', disegna(cx, W, H, S, Z) {
+    { id: 'cuore', nome: 'Hearts', figura: 'cuore', disegna(cx, W, H, S, Z) {
         rett(cx, BIANCO, 0, 0, W, H);
         tappeto(Z, W, FIG.cuore, 3, 32, [S.c1]);
-        Z.scritta(`WE * ${S.corto}`, 0, S.c1, { fondo: BIANCO });
+        Z.titolo(`WE * ${S.corto}`, S.c1, { fondo: BIANCO });
     } },
     { id: 'rombi', nome: 'Argyle', disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => {
@@ -773,11 +830,11 @@ const CARTELLI = [
             if (u - Math.floor(u) < .07 || v - Math.floor(v) < .07) return BIANCO;
             return par(u) ^ par(v) ? S.c1 : S.c2;
         });
-        Z.scritta(S.nome, 0, chiaro(S), { fondo: S.c1 });
+        Z.titolo(S.nome, chiaro(S), { fondo: S.c1 });
     } },
     { id: 'casa', nome: 'Our house', disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => x / W + r / RIGHE_CRT * .5 < .75 ? S.c1 : S.c2);
-        Z.scritta('OUR HOUSE', 0, BIANCO, { fondo: NERO });
+        Z.titolo('OUR HOUSE', BIANCO, { fondo: NERO });
         Z.scritta(S.corto, 29, BIANCO, { fondo: NERO });
     } },
 
@@ -785,134 +842,302 @@ const CARTELLI = [
        prendono con l'allenatore. coro = la scritta sulla striscia LED --- */
     { id: 'licenzia', nome: 'Fire the coach', tipo: 'protesta', coro: 'FIRE THE COACH', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
-        campo(cx, W, H, (x, r) => r > 9 && r < 26 && r < 17 + 5 * Math.sin(x * .13) + 3 * Math.sin(x * .41) ? ROSSO : NERO);
-        Z.file(7, 7, ROSSO); Z.file(28, 28, ROSSO);
-        Z.scritta('FIRE THE COACH', 0, BIANCO);
+        campo(cx, W, H, (x, r) => r < 23 && r < 7 + 5 * Math.sin(x * .13) + 3 * Math.sin(x * .41) ? ROSSO : NERO);
+        Z.file(28, 28, ROSSO);
+        Z.titolo(['FIRE THE', 'COACH'], BIANCO, { fondo: NERO });
         Z.scritta('FIRE THE COACH', 29, ROSSO);
     } },
-    { id: 'boo', nome: 'Boo', tipo: 'protesta', coro: 'BOOOOOO', pal: PROTESTA, mono: () => BIANCO, disegna(cx, W, H, S, Z) {
+    { id: 'boo', nome: 'Boo', tipo: 'protesta', coro: 'BOOOOOO', pal: PROTESTA, mono: () => BIANCO, figura: 'giu', disegna(cx, W, H, S, Z) {
         rett(cx, BIANCO, 0, 0, W, H);
-        const s = Z.scritta('BOOOO', 0, NERO, { x0: 50, x1: W - 50 });
-        Z.figura(FIG.giu, s.da - 40, 0, 4, ROSSO); Z.figura(FIG.giu, s.a + 12, 0, 4, ROSSO);
+        Z.titolo('BOOOO', NERO, { x0: 44, x1: W - 44 });
+        Z.figura(FIG.giu, 4, 1, 5, ROSSO, 3); Z.figura(FIG.giu, W - 39, 1, 5, ROSSO, 3);
         for (let x = 6; x < W - 28; x += 40) Z.figura(FIG.giu, x, 29, 4, ROSSO);
     } },
-    { id: 'chi', nome: 'Who drafted this?', tipo: 'protesta', coro: 'WHO DRAFTED THIS?', pal: PROTESTA, mono: () => BIANCO, disegna(cx, W, H, S, Z) {
+    { id: 'chi', nome: 'Who drafted this?', tipo: 'protesta', coro: 'WHO DRAFTED THIS?', pal: PROTESTA, mono: () => BIANCO, figura: glifo('?'), disegna(cx, W, H, S, Z) {
         rett(cx, BIANCO, 0, 0, W, H);
         tappeto(Z, W, glifo('?'), 3, 30, [ROSSO, NERO]);
-        Z.scritta('WHO DRAFTED THIS?', 0, NERO, { fondo: BIANCO });
+        Z.titolo(['WHO', 'DRAFTED THIS?'], NERO, { fondo: BIANCO });
     } },
-    { id: 'sacchetti', nome: 'Paper bags', tipo: 'protesta', coro: 'PUT A BAG ON IT', pal: PROTESTA, mono: () => BIANCO, disegna(cx, W, H, S, Z) {
+    { id: 'sacchetti', nome: 'Paper bags', tipo: 'protesta', coro: 'PUT A BAG ON IT', pal: PROTESTA, mono: () => BIANCO, figura: 'sacchetto', disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
         tappeto(Z, W, FIG.sacchetto, 2, 18, [BIANCO]);
-        Z.scritta('NO COMMENT', 0, BIANCO, { fondo: NERO, x0: 50, x1: W - 50 });
+        Z.titolo('NO COMMENT', BIANCO, { fondo: NERO });
     } },
-    { id: 'vendi', nome: 'Sell the team', tipo: 'protesta', coro: 'SELL THE TEAM', pal: PROTESTA, disegna(cx, W, H, S, Z) {
+    { id: 'vendi', nome: 'Sell the team', tipo: 'protesta', coro: 'SELL THE TEAM', pal: PROTESTA, figura: glifo('$'), disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
         tappeto(Z, W, glifo('$'), 2, 24, [BIANCO, ROSSO]);
-        Z.scritta('SELL THE TEAM', 0, ROSSO, { fondo: BIANCO });
+        Z.titolo(['SELL THE', 'TEAM'], ROSSO, { fondo: BIANCO });
     } },
     { id: 'sveglia', nome: 'Wake up', tipo: 'protesta', coro: 'WAKE UP', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => par((r * AR + Math.abs((x % 30) - 15)) / 10) ? ROSSO : NERO);
-        Z.scritta('WAKE UP COACH', 0, BIANCO, { fondo: NERO });
+        Z.titolo(['WAKE UP', 'COACH'], BIANCO, { fondo: NERO });
         Z.scritta('ZZZ', 29, BIANCO, { fondo: NERO });
     } },
-    { id: 'fuori', nome: 'Coach out', tipo: 'protesta', coro: 'COACH OUT', pal: PROTESTA, disegna(cx, W, H, S, Z) {
+    { id: 'fuori', nome: 'Coach out', tipo: 'protesta', coro: 'COACH OUT', pal: PROTESTA, figura: 'freccia', disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
-        const s = Z.scritta('COACH OUT', 0, BIANCO, { x0: 0, x1: W - 40 });
-        Z.figura(FIG.freccia, s.a + 10, 0, 4, ROSSO);
+        const s = Z.titolo('COACH OUT', BIANCO, { x1: W - 52 });
+        Z.figura(FIG.freccia, Math.min(W - 46, s.a + 10), 1, 6, ROSSO, 3);
         for (let x = 8; x < W - 21; x += 32) Z.figura(FIG.freccia, x, 29, 3, ROSSO);
     } },
     { id: 'waiver', nome: 'Check the waivers', tipo: 'protesta', coro: 'CHECK THE WAIVERS', pal: PROTESTA, mono: () => BIANCO, disegna(cx, W, H, S, Z) {
         // un foglio a righe, col margine rosso
         campo(cx, W, H, (x, r) => x > 18 && x < 21 ? ROSSO : Math.round(r) % 3 === 0 ? NERO : BIANCO);
-        Z.scritta('CHECK THE WAIVERS', 0, NERO, { fondo: BIANCO, x0: 24 });
+        Z.titolo(['CHECK THE', 'WAIVERS'], NERO, { fondo: BIANCO, x0: 24 });
         Z.scritta('ANYONE?', 29, ROSSO, { fondo: BIANCO, x0: 24 });
     } },
     { id: 'lavoro', nome: 'Do your job', tipo: 'protesta', coro: 'DO YOUR JOB', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         strisce(cx, W, H, [NERO, ROSSO], H * .22);
-        Z.scritta('DO YOUR JOB', 0, BIANCO, { fondo: NERO });
+        Z.titolo(['DO YOUR', 'JOB'], BIANCO, { fondo: NERO });
         Z.scritta('DO YOUR JOB', 29, BIANCO, { fondo: NERO });
     } },
-    { id: 'rimborso', nome: 'Refund', tipo: 'protesta', coro: 'WE WANT A REFUND', pal: PROTESTA, disegna(cx, W, H, S, Z) {
+    { id: 'rimborso', nome: 'Refund', tipo: 'protesta', coro: 'WE WANT A REFUND', pal: PROTESTA, figura: 'biglietto', disegna(cx, W, H, S, Z) {
         rett(cx, ROSSO, 0, 0, W, H);
         tappeto(Z, W, FIG.biglietto, 2, 30, [BIANCO]);
-        Z.scritta('WE WANT A REFUND', 0, BIANCO, { fondo: ROSSO });
+        Z.titolo(['WE WANT A', 'REFUND'], BIANCO, { fondo: ROSSO });
     } },
     { id: 'panchina', nome: 'Bench the coach', tipo: 'protesta', coro: 'BENCH THE COACH', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
-        Z.file(8, 27, S.c1);
-        Z.scritta('BENCH THE COACH', 0, BIANCO);
+        Z.file(0, 0, S.c1); Z.file(23, 23, S.c1);
+        Z.titolo(['BENCH THE', 'COACH'], BIANCO);
         Z.scritta('BENCH HIM', 29, ROSSO);
     } },
     { id: 'tank', nome: 'Tank', tipo: 'protesta', coro: 'TANK FOR PICK #1', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => par(x / 12) ^ par((r + .5) / 4) ? NERO : ROSSO);
-        Z.scritta('TANK FOR PICK #1', 0, BIANCO, { fondo: NERO });
+        Z.titolo(['TANK FOR', 'PICK #1'], BIANCO, { fondo: NERO });
         Z.scritta('#1 PICK', 29, BIANCO, { fondo: NERO });
     } },
 ];
 const tipoDi = (d) => d.tipo || 'tifo';
-// le parole dei lati dietro le porte, disegno per disegno ('*' e' il cuore)
+/* Le parole dei lati dietro le porte, disegno per disegno: [anello alto,
+   anello basso]. Si leggono dal CAMPO, come una scritta vera in curva:
+   corrono lungo la tribuna, col piede verso il campo e la testa verso le
+   file alte. Quella in basso e' la principale (alta fino a 21 file),
+   quella in alto la introduce; '' in alto = la figura del disegno in
+   fila. '*' e' il cuore. */
 const PAROLE_LATI = {
-    scacchi: ['DEF', 'ENSE'], dfence: ['DEF', 'ENSE'], letsgo: ['LETS', 'GO'], stelle: ['ALL', 'STAR'],
-    punteggio: ['WE', 'LEAD'], onda: ['#1', '#1'], numero1: ['WE', 'ARE', '#1'], bandiera: ['HOME'],
-    frecce: ['MOVE', 'IT'], fiamme: ['HOT', 'HOT'], lega: ['TOP', 'INA'], fulmine: ['ZAP'],
-    trofeo: ['WIN', 'IT'], cuore: ['*', 'LOVE'], casa: ['OUR', 'HOME'],
-    motivo: (S) => ({ capi: ['RULE'], lasers: ['ZAP'], oscurus: ['DARK'], sommo: ['KING'] })[S.key] || ['GO'],
-    licenzia: ['FIRE', 'HIM'], boo: ['BOO', 'BOO'], chi: ['WHO', '???'], sacchetti: ['BAGS'],
-    vendi: ['SELL', '$$$'], sveglia: ['WAKE', 'UP'], fuori: ['OUT', 'OUT'], waiver: ['CUT', 'HIM'],
-    lavoro: ['DO', 'YOUR', 'JOB'], rimborso: ['$$$', 'BACK'], panchina: ['BYE', 'BYE'], tank: ['TANK'],
+    scacchi: ['GO', 'DEFENSE'], dfence: ['GO', 'DEFENSE'], letsgo: (S) => ['LET\'S GO', S.corto], stelle: ['ALL', 'STARS'],
+    punteggio: ['WE', 'LEAD'], onda: ['WE ARE', '#1'], numero1: ['WE\'RE', '#1'], bandiera: (S) => ['HOME OF THE', S.corto],
+    frecce: ['MOVE THE', 'CHAINS'], fiamme: ['ON', 'FIRE'], lega: ['TOPINA', 'LEAGUE'], fulmine: ['', 'ZAP!'],
+    trofeo: ['', 'WIN IT'], cuore: (S) => ['WE *', S.corto], casa: ['OUR', 'HOUSE'],
+    motivo: (S) => ({ capi: ['RULE THE', 'GALAXY'], lasers: ['LIGHT', '\'EM UP'], oscurus: ['FEAR THE', 'DARK'], sommo: ['BOW TO THE', 'KING'] })[S.key] || ['GO', S.corto],
+    licenzia: ['FIRE THE', 'COACH'], boo: ['', 'BOOOO'], chi: ['WHO', 'DRAFTED?'], sacchetti: ['NO', 'COMMENT'],
+    vendi: ['SELL THE', 'TEAM'], sveglia: ['WAKE UP', 'COACH'], fuori: ['COACH', 'OUT'], waiver: ['CHECK THE', 'WAIVERS'],
+    lavoro: ['DO YOUR', 'JOB'], rimborso: ['WE WANT A', 'REFUND'], panchina: ['BENCH', 'HIM'], tank: ['TANK FOR', '#1 PICK'],
 };
 CARTELLI.forEach(d => { if (PAROLE_LATI[d.id]) d.lato = PAROLE_LATI[d.id]; });
-/* I lati dietro le porte, se il disegno non ne ha uno suo: fasce di tre
-   file nei due colori del disegno (continuano nelle curve) e una parola
-   grande lungo il lato, nella parte che la camera vede (il 20% verso la
-   camera sfuma nel nero). d.lato = la parola; null = solo fasce. */
+/* --- Le rivalita'. Ogni tanto, se l'avversario di oggi e' quello che la
+   squadra di casa ha battuto di PIU' (ruolo 'preda'), la curva lo
+   sfotte; se e' quello che ha battuto di MENO ('bestia', la bestia
+   nera), lo sfida. Lo storico e' di tutte le stagioni fino alla
+   giornata guardata (rivalita() nella scena). S.avv = l'avversario
+   (stessa forma di S), S.riv = { w, l, t } della squadra di casa contro
+   di lui. contro = il disegno e' solo per quell'avversario: ogni
+   squadra ha il suo sfotto' e la sua sfida, sul suo marchio (le
+   batterie dei Lasers, il buio di Oscurus, la corona di Sommo, lo
+   spazio dei Capi). --- */
+const RIV = (S) => S.riv || { w: 0, l: 0, t: 0 };
+const recordRiv = (S) => { const r = RIV(S); return `${r.w}-${r.l}${r.t ? `-${r.t}` : ''}`; };
+const AVV = (S) => S.avv || { corto: 'THEM', nome: 'THEM', c1: ROSSO, c2: NERO, c3: BIANCO };
+const PAL_RIV = (S) => [S.c1, S.c2, S.c3, BIANCO, NERO, AVV(S).c1, ROSSO];
+Object.assign(FIG, {
+    batteria: ['11111111110', '10000000010', '10000000011', '10000000011', '10000000011', '10000000010', '11111111110'],
+    carica: ['00000000000', '01000000000', '01000000000', '01000000000', '01000000000', '01000000000', '00000000000'],
+    luna: ['0011100', '0110000', '1100000', '1100000', '1100000', '0110000', '0011100'],
+    pianeta: ['0000111000', '0001111100', '0011111110', '1111111111', '0011111110', '0001111100', '0000111000'],
+    sole: ['1001001', '0101010', '0011100', '1111111', '0011100', '0101010', '1001001'],
+    coronaGiu: [...FIG.corona].reverse(),
+});
+// una fila di figure nell'anello alto, alternate e centrate
+function filaFigure(Z, W, figs, colori, { r0 = 29, p = 3, gap = 14 } = {}) {
+    const larghe = figs.map(f => f[0].length * p);
+    const passo = Math.max(...larghe) + gap, n = Math.floor((W - 8 + gap) / passo);
+    let x = Math.round((W - (n * passo - gap)) / 2);
+    for (let i = 0; i < n; i++, x += passo) {
+        const k = i % figs.length;
+        Z.figura(figs[k], x + Math.round((passo - gap - larghe[k]) / 2), r0, p, colori[i % colori.length]);
+    }
+}
+// la batteria scarica: il contorno e una tacca rossa
+function batterie(Z, W, col, carica = true) {
+    filaFigure(Z, W, [FIG.batteria], [col], { p: 3, gap: 16 });
+    if (carica) filaFigure(Z, W, [FIG.carica], [ROSSO], { p: 3, gap: 16 });
+}
+const cielo = (cx, W, H, fondo) => {
+    rett(cx, fondo, 0, 0, W, H);
+    cx.fillStyle = BIANCO;
+    for (let i = 0; i < 120; i++) cx.fillRect((i * 97) % W, (i * 53) % H, 1, 1);
+};
+CARTELLI.push(
+    /* lo sfotto': contro chi si batte sempre */
+    { id: 'papa', nome: 'Who\'s your daddy', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
+        coro: (S) => `${AVV(S).corto}  WHO'S YOUR DADDY?`, lato: ['WHO\'S YOUR', 'DADDY'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, S.c1, 0, 0, W, H);
+            Z.file(0, 23, NERO);
+            Z.titolo(['WHO\'S YOUR', 'DADDY?'], BIANCO);
+            Z.scritta(`${S.corto} ${recordRiv(S)} ${AVV(S).corto}`, 29, chiaro(S));
+        } },
+    { id: 'possesso', nome: 'We own you', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
+        coro: (S) => `WE OWN ${AVV(S).corto}  ${recordRiv(S)}`, lato: (S) => ['WE OWN', AVV(S).corto],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, S.c1, 0, 0, W, H);
+            Z.file(0, 23, S.c2);
+            Z.titolo(['WE OWN', AVV(S).corto], staccato(S.c2, S.c1, S.c3, BIANCO));
+            // le tacche delle vittorie, a gruppi di cinque: la quinta in rosso
+            Z.file(28, 41, NERO);
+            const w = Math.min(RIV(S).w, 40), gruppi = Math.ceil(w / 5), p = 3;
+            let x = Math.round((W - (gruppi * (5 * 2 * p) + (gruppi - 1) * 3 * p)) / 2);
+            for (let i = 0; i < w; i++) {
+                const k = i % 5;
+                if (k === 0 && i) x += 3 * p;
+                Z.figura(['1', '1', '1', '1', '1', '1', '1'], x, 29, p, k === 4 ? ROSSO : BIANCO);
+                x += 2 * p;
+            }
+        } },
+    { id: 'sfotto-lasers', contro: 'lasers', nome: 'Low battery', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
+        coro: 'LASERS  LOW BATTERY', lato: ['JUST', 'POINTERS'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            Z.file(0, 0, AVV(S).c1); Z.file(23, 23, AVV(S).c1);
+            Z.titolo(['LASERS', 'LOW BATTERY'], BIANCO);
+            batterie(Z, W, BIANCO);
+        } },
+    { id: 'sfotto-oscurus', contro: 'oscurus', nome: 'Night night', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
+        coro: 'NIGHT NIGHT OSCURUS', lato: ['NIGHT', 'NIGHT'],
+        disegna(cx, W, H, S, Z) {
+            cielo(cx, W, H, NERO);
+            Z.titolo(['NIGHT NIGHT', 'OSCURUS'], BIANCO, { fondo: NERO });
+            filaFigure(Z, W, [FIG.luna, glifo('Z'), glifo('Z')], [AVV(S).c1, BIANCO, BIANCO]);
+        } },
+    { id: 'sfotto-sommo', contro: 'sommo', nome: 'So-so', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
+        coro: 'SOMMO? SO-SO', lato: ['KING OF', 'NOTHING'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, S.c1, 0, 0, W, H);
+            Z.file(0, 23, BIANCO);
+            Z.titolo(['SOMMO?', 'SO-SO'], AVV(S).c1);
+            filaFigure(Z, W, [FIG.coronaGiu], [BIANCO, NERO]);
+        } },
+    { id: 'sfotto-capi', contro: 'capi', nome: 'Lost in space', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
+        coro: 'CAPI  LOST IN SPACE', lato: ['LOST IN', 'SPACE'],
+        disegna(cx, W, H, S, Z) {
+            cielo(cx, W, H, NERO);
+            Z.titolo(['LOST IN', 'SPACE'], BIANCO, { fondo: NERO });
+            Z.scritta('HOUSTON WE HAVE A PROBLEM', 29, AVV(S).c1, { fondo: NERO });
+        } },
+    /* la sfida: contro la bestia nera */
+    { id: 'rivincita', nome: 'Not this time', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
+        coro: (S) => `NOT THIS TIME ${AVV(S).corto}`, lato: ['PAY', 'BACK'],
+        disegna(cx, W, H, S, Z) {
+            strisce(cx, W, H, [S.c1, NERO], H * .3);
+            Z.titolo(['NOT', 'THIS TIME'], BIANCO, { fondo: NERO });
+            Z.scritta('PAYBACK TIME', 29, BIANCO, { fondo: NERO });
+        } },
+    { id: 'sfida-lasers', contro: 'lasers', nome: 'Unplug the Lasers', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
+        coro: 'UNPLUG THE LASERS', lato: ['CUT THE', 'POWER'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, S.c1, 0, 0, W, H);
+            Z.file(0, 23, NERO);
+            Z.titolo(['UNPLUG', 'THE LASERS'], BIANCO);
+            Z.file(28, 41, NERO);
+            batterie(Z, W, AVV(S).c1, false);
+        } },
+    { id: 'sfida-oscurus', contro: 'oscurus', nome: 'Lights on', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
+        coro: 'TURN ON THE LIGHTS', lato: ['LIGHTS', 'ON'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, BIANCO, 0, 0, W, H);
+            Z.titolo(['TURN ON', 'THE LIGHTS'], NERO);
+            filaFigure(Z, W, [FIG.sole], [S.c1]);
+        } },
+    { id: 'sfida-sommo', contro: 'sommo', nome: 'Dethrone the king', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
+        coro: 'DETHRONE THE KING', lato: ['NO MORE', 'KINGS'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, S.c1, 0, 0, W, H);
+            Z.file(0, 23, NERO);
+            Z.titolo(['DETHRONE', 'THE KING'], BIANCO);
+            filaFigure(Z, W, [FIG.corona, FIG.giu], [AVV(S).c1, BIANCO]);
+        } },
+    { id: 'sfida-capi', contro: 'capi', nome: 'Back to Earth', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
+        coro: 'BACK TO EARTH CAPI', lato: ['CRASH', 'LAND'],
+        disegna(cx, W, H, S, Z) {
+            cielo(cx, W, H, NERO);
+            Z.titolo(['BACK TO', 'EARTH'], BIANCO, { fondo: NERO });
+            filaFigure(Z, W, [FIG.pianeta, FIG.giu], [AVV(S).c1, BIANCO]);
+        } },
+);
 const LATO_W = Math.round((1760 - 96 - 210) / 6.6);     // posti lungo un lato: (TRIB.giu - TRIB.T - TRIB.raggio) / 6.6
+// una scritta a pixel come bitmap: sette stringhe di 0/1
+function bitmapTesto(testo) {
+    const righe = Array.from({ length: 7 }, () => '');
+    for (const ch of testo.toUpperCase()) {
+        const g = FONT5[ch] ? glifo(ch) : null;
+        for (let i = 0; i < 7; i++) righe[i] += g ? g[i] + '0' : '0000';
+    }
+    return righe.map(r => r.slice(0, -1));
+}
 /* Il righello dei lati. Il canvas ha in larghezza le file (meta'
    sinistra per il lato sinistro, destra per il destro) e in altezza i
-   posti, dalla curva (in cima) verso la camera. Le scritte stanno
-   DRITTE e si leggono da sinistra a destra attraverso le file: lungo il
-   lato la prospettiva schiaccia tutto, e una parola scritta in quel
-   verso diventava una pila di righe. Un pixel = una fila di larghezza e
-   pq posti di altezza: nell'anello basso (24 file) ci stanno quattro
-   lettere, quindi parole corte, una sotto l'altra. */
+   posti, dalla curva (in cima) verso la camera. Le scritte si leggono
+   dal campo: il piede della lettera sulla fila piu' bassa, la riga che
+   corre lungo la tribuna. Per chi sta in campo e guarda la curva di
+   sinistra la lettura va dalla camera verso la curva, su quella di
+   destra al contrario. Un pixel = pr file x pq posti. */
 function righelloLati(cx, H) {
     const T = RIGHE_CRT;
-    // la colonna della fila r: a sinistra la lettura va verso il campo (r scende)
-    const col = (sx, r) => sx ? T - 1 - r : T + r;
     const Z = {
         H,
-        fila(r, c) { cx.fillStyle = c; cx.fillRect(col(true, r), 0, 1, H); cx.fillRect(col(false, r), 0, 1, H); },
-        // la scritta fra le file r0..r1, dal posto y0 in giu'
-        scritta(testo, r0, r1, y0, c, { pq = 5, fondo } = {}) {
-            const t = testo.toUpperCase(), l = [...t].reduce((s, ch) => s + (FONT5[ch] ? 6 : 4), -1);
-            [true, false].forEach(sx => {
-                const x0 = sx ? col(true, r1) : col(false, r0);
-                let x = x0 + Math.round((r1 - r0 + 1 - l) / 2);
-                if (fondo) { cx.fillStyle = fondo; cx.fillRect(x - 1, y0 - pq, l + 2, 9 * pq); }
-                cx.fillStyle = c;
-                for (const ch of t) {
-                    if (FONT5[ch]) glifo(ch).forEach((rg, i) => [...rg].forEach((b, j) => { if (b === '1') cx.fillRect(x + j, y0 + i * pq, 1, pq); }));
-                    x += FONT5[ch] ? 6 : 4;
-                }
+        fila(r, c) { cx.fillStyle = c; cx.fillRect(T - 1 - r, 0, 1, H); cx.fillRect(T + r, 0, 1, H); },
+        // un rettangolo pieno: file r0..r1, posti y0..y1, su tutti e due i lati
+        riquadro(r0, r1, y0, y1, c) { cx.fillStyle = c; cx.fillRect(T - 1 - r1, y0, r1 - r0 + 1, y1 - y0); cx.fillRect(T + r0, y0, r1 - r0 + 1, y1 - y0); },
+        // una bitmap (righe dall'alto) fra le file rA..rB, centrata fra i posti y0..y1
+        bitmap(bmp, rA, rB, y0, y1, c, pr, pq, fondo) {
+            const nR = bmp.length, L = bmp[0].length, tot = L * pq;
+            const ya = y0 + Math.round((y1 - y0 - tot) / 2), yb = ya + tot;
+            const rTop = rB - Math.floor((rB - rA + 1 - nR * pr) / 2);
+            if (fondo) Z.riquadro(rA, rB, Math.max(0, ya - 2 * pq), Math.min(H, yb + 2 * pq), fondo);
+            cx.fillStyle = c;
+            bmp.forEach((rg, gy) => {
+                const hi = rTop - gy * pr, lo = hi - pr + 1;
+                [...rg].forEach((b, gx) => {
+                    if (b !== '1') return;
+                    cx.fillRect(T + lo, ya + gx * pq, pr, pq);             // destra: dalla curva verso la camera
+                    cx.fillRect(T - 1 - hi, yb - (gx + 1) * pq, pr, pq);    // sinistra: dalla camera verso la curva
+                });
             });
+        },
+        // la scritta piu' grande che ci sta: pixel alti pr file (fra quelli dati),
+        // larghi fino a un quadrato (pr * AR posti), stretti fino a meta'
+        testo(t, rA, rB, y0, y1, c, fondo, prs) {
+            const bmp = bitmapTesto(t), L = bmp[0].length;
+            for (const pr of prs) {
+                if (7 * pr > rB - rA + 1) continue;
+                const pq = Math.min(Math.round(pr * AR), Math.floor((y1 - y0) / (L + 4)));
+                if (pq >= Math.max(1, pr * AR * .5) || pr === 1) return Z.bitmap(bmp, rA, rB, y0, y1, c, pr, Math.max(1, pq), fondo);
+            }
         },
     };
     return Z;
 }
 /* I lati dietro le porte, se il disegno non ne ha uno suo: fasce di tre
-   file nei due colori del disegno (continuano nelle curve) e parole corte
-   una sotto l'altra, nella parte che la camera vede. d.lato = le righe
-   (al massimo quattro lettere l'una); [] = solo fasce. */
+   file nei due colori del disegno (restano alle due estremita' e negli
+   archi), la parola principale nell'anello basso e la prima parola, o
+   la figura del disegno in fila, in quello alto. */
 const lineeLato = (d, S) => d.lato ? (typeof d.lato === 'function' ? d.lato(S) : d.lato)
-    : tipoDi(d) === 'protesta' ? [] : ['GO', S.corto.length <= 4 ? S.corto : '#1'];
+    : tipoDi(d) === 'protesta' ? ['', 'BOO'] : ['GO', S.corto];
 function latiBase(cx, W, H, S, Z, d) {
     const pr = tipoDi(d) === 'protesta';
     const a = d.mono ? d.mono(S) : pr ? NERO : S.c1;
     const b = pr ? (a === NERO ? ROSSO : NERO) : staccato(a, S.c2, S.c3, BIANCO);
     for (let r = 0; r < RIGHE_CRT; r++) Z.fila(r, Math.floor(r / 3) % 2 ? b : a);
-    const pq = 5;
-    lineeLato(d, S).forEach((t, k) => Z.scritta(t, 0, 23, Math.round(H * .1) + k * 9 * pq, b, { pq, fondo: a }));
+    const [alto, basso] = lineeLato(d, S);
+    const y0 = Math.round(H * .04), y1 = Math.round(H * .92);
+    if (basso) Z.testo(basso, 0, 23, y0, y1, b, a, [3, 2, 1]);
+    if (alto) Z.testo(alto, 28, 41, y0, y1, b, a, [2, 1]);
+    else {
+        const fig = Array.isArray(d.figura) ? d.figura : FIG[d.figura] || (pr ? FIG.giu : FIG.stella);
+        const pq = 5, w = fig[0].length, n = Math.max(1, Math.floor(((y1 - y0) / pq + 4) / (w + 4)));
+        const bmp = fig.map(rg => Array.from({ length: n }, () => rg).join('0000'));
+        Z.bitmap(bmp, 28, 41, y0, y1, b, 2, pq, a);
+    }
 }
 const tavolozza = (d, S) => (d.pal ? d.pal(S) : [S.c1, S.c2, S.c3, BIANCO, NERO]);
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -979,6 +1204,7 @@ function nastroLed(pezzi, righe = 14, passo = 5) {
 const inBlob = (cv) => new Promise(ok => cv.toBlob(b => ok(b ? URL.createObjectURL(b) : ''), 'image/png'));
 
 
+
 /* Le luci stanno DENTRO lo SVG del campo, tagliate sul rettangolo di
    gioco (piu' il contorno chiaro): fuori dal campo non c'e' niente da
    illuminare, e sul telefono, dove lo SVG e' ruotato, girano con lui.
@@ -1003,6 +1229,21 @@ function luci(svg) {
             <rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="url(#g3v${n})"/>
         </g>
     </g>`);
+}
+
+/* La linea di limite attorno al campo con gli angoli TONDI, col raggio
+   della curva dello stadio (TRIB.raggio). Le misure sono quelle di
+   cornice() in field-gc-svg.js (BOX, APRON e i 96 di margine, la zona
+   panchine al 30% con lo scalino di 40): se cambiano la', vanno cambiate
+   qui. Sta qui e non la' perche' il raggio e' quello dello stadio: il
+   campo del Live e della home, senza tribune, resta col tracciato dritto. */
+function arrotonda(svg) {
+    const p = svg.querySelector('path[stroke-dasharray="18 16"]');
+    if (!p) return;
+    const x0 = 69, y0 = 146, x1 = 2358, y1 = 1578, r = 210, sp = 40;
+    const m = (x0 + x1) / 2, z = (x1 - x0) * .3 / 2, a = `A ${r} ${r} 0 0 1`;
+    p.setAttribute('d', `M ${x0} ${y0 + r} ${a} ${x0 + r} ${y0} H ${m - z} l ${sp} ${-sp} H ${m + z - sp} l ${sp} ${sp} H ${x1 - r} ${a} ${x1} ${y0 + r}`
+        + ` V ${y1 - r} ${a} ${x1 - r} ${y1} H ${m + z} l ${-sp} ${sp} H ${m - z + sp} l ${-sp} ${-sp} H ${x0 + r} ${a} ${x0} ${y1 - r} Z`);
 }
 
 /* Le porte in piedi, nelle misure di pali() in field-gc-svg.js
@@ -2183,7 +2424,9 @@ async function alzaGL(f, ids, eventi = {}) {
     const nMax = Math.max(1, Math.floor(G.gl.getParameter(G.gl.MAX_TEXTURE_SIZE) / LATO_W));
     const dd = ids.map(id => CARTELLI.find(c => c.id === id)).filter(Boolean).slice(0, nMax);
     if (!dd.length) return false;
-    const S = Object.assign(await squadraCartelli(key, await PAL), punteggio(f));
+    const riv = await rivalita(f);
+    const S = Object.assign(await squadraCartelli(key, await PAL), punteggio(f), { riv });
+    if (riv.avv) S.avv = await squadraCartelli(riv.avv, await PAL);
     const tele = dd.map(d => disegnoTribuna(d, S));
     const img = document.createElement('canvas');
     img.width = tele[0].width; img.height = tele[0].height * dd.length;
@@ -2210,7 +2453,7 @@ async function alzaGL(f, ids, eventi = {}) {
         .forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
     il.width = il.height = 0;
 
-    const giro = { t0: performance.now(), n: dd.length, dur: durataCrt(dd.length), eventi };
+    const giro = { t0: performance.now(), n: dd.length, dur: eventi.dur || durataCrt(dd.length), eventi };
     const prima = G.cartelli;
     G.cartelli = giro;
     prima?.eventi?.fine?.();
@@ -2260,7 +2503,7 @@ function punteggio(f) {
 // il coro sulla striscia LED finche' i cartelli sono su
 function coro(f, dd, S) {
     const protesta = dd.some(d => tipoDi(d) === 'protesta');
-    const testi = [...new Set(dd.map(d => d.coro || `LET'S GO ${S.corto}`))];
+    const testi = [...new Set(dd.map(d => (typeof d.coro === 'function' ? d.coro(S) : d.coro) || `LET'S GO ${S.corto}`))];
     const pezzi = [];
     for (let g = 0; g < 2; g++) testi.forEach(t => pezzi.push({ t: `   ${t}   `, c: protesta ? '#ff453a' : (S.luce || '#ffffff') }, { t: '◆', c: protesta ? '#ffffff' : '#ffb020' }));
     f._coro = true;
@@ -2728,17 +2971,19 @@ function intro(f) {
    partita si prepara quando la pagina e' ferma (atlante, buffer,
    figure a bordo campo): passandoci, c'e' solo da disegnarla. */
 /* Il tasto dei tifosi, in basso a destra: c'e' solo dove c'e' la
-   folla (desktop, col WebGL). Una pressione fa partire lo spettacolo:
-   tutte le coreografie una dopo l'altra, coi cartoncini sempre su,
-   ripartendo ogni volta da dove si era rimasti; ripremendolo i
-   cartoncini si abbassano. Se si resta nel Game Center, ogni tanto ne
+   folla (desktop, col WebGL). Una pressione alza UNA coreografia per
+   dieci secondi (DUR_TASTO), la successiva a ogni pressione;
+   ripremendolo i cartoncini si abbassano. Contro la preda o la bestia
+   nera, alla seconda pressione e poi una volta su tre, la rivalita'. Se si resta nel Game Center, ogni tanto ne
    parte un pezzo da solo (tre disegni).
    Le coreografie diventano protesta contro l'allenatore quando la
    squadra di casa ha il record negativo ED e' ultima in classifica,
    alla giornata che si sta guardando (la classifica del sito,
-   processStandings). Nel banco l'umore si puo' forzare (gc3dUmore). */
+   processStandings). Nel banco di prova l'umore si puo' forzare. */
 let umoreForzato = 'auto';
-const giriCrt = { tifo: 0, protesta: 0 };
+const giriCrt = { tifo: 0, protesta: 0, rivale: 0 };
+const DUR_TASTO = 10;      // secondi di una coreografia chiesta col tasto
+let premuti = 0;
 const AUTO_PRIMA = 60e3, AUTO_POI = 4 * 60e3, AUTO_QUANTI = 3;
 const DATI = import('../data.js?v=599');      // la stessa ?v= del Game Center: un modulo solo, una cache sola
 const tasto = document.createElement('button');
@@ -2771,6 +3016,47 @@ async function umore(f) {
     })().catch(() => 'tifo'));
     return umori.get(firma);
 }
+/* Lo storico della squadra di casa contro l'avversario di oggi: tutte
+   le partite (playoff compresi) di tutte le stagioni, fino alla
+   giornata guardata. ruolo = 'preda' se e' l'avversario contro cui
+   ha la percentuale migliore, 'bestia' se la peggiore (servono
+   almeno quattro partite con almeno due avversari), se no null. */
+const SIGLE = ['capi', 'lasers', 'oscurus', 'sommo'];
+const rivali = new Map();
+async function rivalita(f) {
+    const key = f._casa, avv = (f._sq || []).find(q => q && q.key !== key)?.key;
+    const anno = Number(scelto('year')), sett = Number(scelto('week')) || 99;
+    const vuoto = { avv, ruolo: null, w: 0, l: 0, t: 0 };
+    if (!key || !avv || !anno) return vuoto;
+    const firma = `${anno}|${sett}|${key}|${avv}`;
+    if (!rivali.has(firma)) rivali.set(firma, (async () => {
+        const { fetchFantasyData, displayName, SEASONS } = await DATI;
+        const sigla = (n) => n && SIGLE.find(k => displayName(n).toLowerCase().includes(k));
+        const conti = {};
+        const stagioni = SEASONS.filter(y => Number(y) <= anno);
+        const tutti = await Promise.all(stagioni.map(y => fetchFantasyData(y).catch(() => null)));
+        tutti.forEach((dati, i) => {
+            const y = Number(stagioni[i]);
+            for (const [w, wk] of Object.entries(dati?.weeks || {})) {
+                if (y === anno && Number(w) >= sett) continue;
+                for (const m of wk?.matchups || []) {
+                    const a = sigla(m.team1?.name), b = sigla(m.team2?.name);
+                    const s1 = parseFloat(m.team1?.score || 0), s2 = parseFloat(m.team2?.score || 0);
+                    if (!a || !b || (s1 === 0 && s2 === 0) || (a !== key && b !== key)) continue;
+                    const [suo, mio, lui] = a === key ? [b, s1, s2] : [a, s2, s1];
+                    const c = conti[suo] ||= { w: 0, l: 0, t: 0 };
+                    if (mio > lui) c.w++; else if (mio < lui) c.l++; else c.t++;
+                }
+            }
+        });
+        const pct = (c) => (c.w + c.t / 2) / Math.max(1, c.w + c.l + c.t);
+        const ordine = Object.entries(conti).filter(([, c]) => c.w + c.l + c.t >= 4)
+            .sort((x, y) => pct(y[1]) - pct(x[1]) || y[1].w - x[1].w);
+        const ruolo = ordine.length < 2 ? null : ordine[0][0] === avv ? 'preda' : ordine.at(-1)[0] === avv ? 'bestia' : null;
+        return { avv, ruolo, ...(conti[avv] || { w: 0, l: 0, t: 0 }) };
+    })().catch(() => vuoto));
+    return rivali.get(firma);
+}
 let tAuto = 0;
 const programmaAuto = (ms) => { clearTimeout(tAuto); tAuto = setTimeout(autoTifo, ms); };
 async function aggiornaTasto() {
@@ -2795,17 +3081,25 @@ function fineTasto() {
     aggiornaTasto();
 }
 // quanti = quante coreografie (Infinity = tutte)
-async function spettacolo(f, quanti, svela = false) {
+async function spettacolo(f, quanti, svela = false, dur = 0) {
     const tipo = await umore(f), S = punteggio(f);
     const giro = CARTELLI.filter(d => tipoDi(d) === tipo && (!d.quando || d.quando(S)));
     const n = Math.min(quanti, giro.length);
     const ids = Array.from({ length: n }, (_, i) => giro[(giriCrt[tipo] + i) % giro.length].id);
     giriCrt[tipo] = (giriCrt[tipo] + n) % giro.length;
+    // contro la preda o la bestia nera, ogni tanto, la rivalita': col tasto
+    // alla seconda pressione e poi una ogni tre, da sola una per giro.
+    // In protesta no: la curva ce l'ha con l'allenatore, non con loro
+    const riv = tipo === 'tifo' ? await rivalita(f) : null;
+    const derby = riv?.ruolo ? CARTELLI.filter(d => tipoDi(d) === 'rivale' && d.ruolo === riv.ruolo && (!d.contro || d.contro === riv.avv)) : [];
+    if (derby.length && (quanti > 1 || premuti++ % 3 === 1)) {
+        ids[Math.min(1, ids.length - 1)] = derby[giriCrt.rivale++ % derby.length].id;
+    }
     tasto.classList.add('is-via');
     tasto.setAttribute('aria-busy', 'true');
     tasto.title = 'Press again to lower the cards';
     const ok = await alzaGL(f, ids, {
-        svela,
+        svela, dur,
         avanza: (x) => tasto.style.setProperty('--g3p', x.toFixed(3)),
         fine: () => { fineTasto(); programmaAuto(AUTO_POI); },
     });
@@ -2815,7 +3109,7 @@ tasto.addEventListener('click', () => {
     const f = campoScelto();
     if (!f?._gl) return;
     if (tasto.classList.contains('is-via')) { abbassaGL(f); return; }
-    spettacolo(f, Infinity, true);
+    spettacolo(f, 1, true, DUR_TASTO);
 });
 // da solo: solo a scheda visibile, stadio a schermo, niente in corso,
 // e mai con le animazioni ridotte
@@ -2895,6 +3189,7 @@ function avvolgi() {
         svg.before(plane);
         plane.append(svg, overlay);
         luci(svg);
+        arrotonda(svg);
         overlay.insertAdjacentHTML('beforebegin', `<div class="gc3d-porte">${panche()}${porta('left')}${porta('right')}</div>`);
         plane.insertAdjacentHTML('beforebegin', '<div class="gc3d-fasci"></div>');
         f.classList.add('gc3d-on');

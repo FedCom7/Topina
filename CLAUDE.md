@@ -1138,13 +1138,27 @@ prima apertura, coreografia dei cartoncini. Nato nel banco
    settimana e anno): due stadi in pagina raddoppiavano la memoria video. La
    folla WebGL di una partita non vista non si costruisce (~40 MB a card).
 4. **Coreografia**: il tasto "Choreography" (in basso a destra, solo desktop)
-   manda tutte le coreografie in fila e toglie il tabellone finche' i
-   cartoncini sono su; ripremuto li abbassa. Restando nel Game Center ne parte
+   alza UNA coreografia per dieci secondi (`DUR_TASTO`), la successiva a ogni
+   pressione, e toglie il tabellone finche' i cartoncini sono su; ripremuto li
+   abbassa. Per questo i disegni usano tutto l'anello basso di fronte
+   (`Z.titolo`, scritta fino a 21 file, la riga grande e' sempre l'ultima:
+   la parola che conta). Restando nel Game Center ne parte
    un pezzo da solo dopo un minuto, poi ogni quattro, **col tabellone al suo
    posto** (chiesto dall'utente). Se la squadra di casa e' ULTIMA col record
    negativo alla giornata guardata (`processStandings`), le coreografie
    diventano protesta contro l'allenatore. Uscendo dalla sezione il tasto
    sparisce e i cartoncini si abbassano.
+5. **Le curve dietro le porte si leggono dal CAMPO** (chiesto dall'utente):
+   lettere lungo la tribuna, piede verso il campo; dalla telecamera sono
+   ruotate (a sinistra dal basso in su, a destra dall'alto in giu'). Parola
+   principale nell'anello basso, la prima parola o le figure in quello alto
+   (`PAROLE_LATI` = [alto, basso]).
+6. **Rivalita'** (`tipo: 'rivale'`): se l'avversario di oggi e' quello contro
+   cui la squadra di casa ha la percentuale migliore (`preda`: sfotto') o
+   peggiore (`bestia`: sfida), su tutte le stagioni fino alla giornata
+   guardata (`rivalita()`, playoff compresi, almeno 4 partite). Col tasto alla
+   seconda pressione e poi una su tre; mai in protesta. Ogni avversario ha il
+   suo sfotto' e la sua sfida (`contro`).
 
 ### Game Day ha un'icona sua sulla schermata Home
 
