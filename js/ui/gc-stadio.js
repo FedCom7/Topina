@@ -3142,10 +3142,12 @@ function barraPartite() {
     if (sceltaIdx >= carte.length) sceltaIdx = 0;
     const html = carte.map((c, i) => {
         const ban = c.querySelector('.gc-banner');
-        const n = [...c.querySelectorAll('.gc-banner-name')].map(e => esc(e.textContent.trim()));
-        const p = [...c.querySelectorAll('.gc-banner-score')].map(e => esc(e.textContent.trim()));
-        return `<button type="button" class="g3-partita" data-i="${i}" aria-pressed="${i === sceltaIdx}" style="--tc1:${ban?.style.getPropertyValue('--tc1') || '#888'};--tc2:${ban?.style.getPropertyValue('--tc2') || '#888'}">
-            <i style="background:var(--tc1)"></i><span class="g3-pn">${n[0] || ''}</span><b>${p[0] || ''}</b><small>–</small><b>${p[1] || ''}</b><span class="g3-pn">${n[1] || ''}</span><i style="background:var(--tc2)"></i></button>`;
+        // nome corto = la prima parola ("Capi dei Pianeti" -> "Capi")
+        const n = [...c.querySelectorAll('.gc-banner-name')].map(e => esc(e.textContent.trim().split(/\s+/)[0]));
+        const nl = [...c.querySelectorAll('.gc-banner-name')].map(e => esc(e.textContent.trim()));
+        const lg = [...c.querySelectorAll('.gc-banner-wm')].map(e => esc(e.getAttribute('src') || ''));
+        return `<button type="button" class="g3-partita" data-i="${i}" aria-pressed="${i === sceltaIdx}" aria-label="${nl[0] || ''} vs ${nl[1] || ''}" title="${nl[0] || ''} vs ${nl[1] || ''}" style="--tc1:${ban?.style.getPropertyValue('--tc1') || '#888'};--tc2:${ban?.style.getPropertyValue('--tc2') || '#888'}">
+            <img src="${lg[0] || ''}" alt=""><span class="g3-pn">${n[0] || ''}</span><small>vs</small><span class="g3-pn">${n[1] || ''}</span><img src="${lg[1] || ''}" alt=""></button>`;
     }).join('');
     if (bar.innerHTML !== html) bar.innerHTML = html;
     grid.classList.add('g3-sola');

@@ -41018,17 +41018,18 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
 @keyframes g3Appare { from { opacity: 0; } to { opacity: 1; } }
 .g3-partita {
     display: grid;
-    grid-template-columns: auto auto auto auto auto auto auto;
+    grid-template-columns: auto auto auto auto auto;
     align-items: center;
-    gap: 7px;
+    gap: 6px;
     flex: none;
-    padding: 7px 14px;
+    padding: 4px 11px 4px 5px;
     border: 1px solid rgba(255, 255, 255, .12);
     border-radius: 999px;
     background: rgba(12, 12, 14, .82);
     color: var(--text-secondary, #a9abb3);
     font: inherit;
-    font-size: .88rem;
+    font-size: .8rem;
+    font-weight: 600;
     cursor: pointer;
     transition: border-color .2s, color .2s, background .2s;
 }
@@ -41039,11 +41040,11 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
     border-color: color-mix(in srgb, var(--tc2) 70%, transparent);
     background: linear-gradient(90deg, color-mix(in srgb, var(--tc1) 18%, transparent), transparent 40%, transparent 60%, color-mix(in srgb, var(--tc2) 18%, transparent));
 }
-.g3-partita i { width: 10px; height: 10px; border-radius: 50%; }
-.g3-partita .g3-pn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.g3-partita .g3-pn { max-width: 150px; }
-.g3-partita b { font-variant-numeric: tabular-nums; font-weight: 700; }
-.g3-partita small { opacity: .5; }
+/* solo loghi e nome corto: il punteggio sta gia' nel tabellone */
+.g3-partita img { width: 22px; height: 22px; object-fit: contain; }
+.g3-partita img:last-child { margin-right: -6px; }
+.g3-partita .g3-pn { white-space: nowrap; }
+.g3-partita small { opacity: .45; font-size: .72rem; font-weight: 400; }
 
 /* Il tasto dei tifosi: in basso a destra, nel colore della squadra di
    casa; rosso quando la squadra perde e il tifo diventa protesta. Mentre
