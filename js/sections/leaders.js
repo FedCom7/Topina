@@ -24,6 +24,7 @@ import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
 import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=19';
 import { getSeasonStats, getWeekStats, sommaGiornate, normName } from '../data/projections.js?v=638';
+import { conPuntiDifese } from '../data/punti-difesa.js?v=1';
 import {
     buildSeasonModel, fmt, headshotImg, posBadge,
     hydrateImages, limitedRows, toggleExtraRows, playerSeasonDrill,
@@ -46,10 +47,10 @@ const ULTIME = [1, 2, 3, 4, 5];
 // ("nome|ruolo"), `scegli` dice quale dei due posti si sta riempiendo.
 let confronto = { attivo: false, a: null, b: null, scegli: null, cerca: '' };
 
-// DEF resta fuori: Sleeper non pubblica le fasce di punti/yard subiti che il
-// nostro punteggio usa per le difese, quindi il loro totale sarebbe un numero
-// inventato. I kicker invece sono coperti.
-const RUOLI = ['QB', 'RB', 'WR', 'TE', 'K'];
+// Le difese ci sono: i loro punti li calcola `punti-difesa.js` dalle fasce di
+// punti concessi che Sleeper manda (quante partite in ogni fascia), valide
+// anche sommate sulle ultime N partite.
+const RUOLI = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 const VISIBILI = 25;
 
 // I filtri della pagina Players (ruolo e "Available"): li condivide con la
@@ -268,6 +269,13 @@ function statLine(e) {
             if (r.fgm_50p) p.push(`${n(r.fgm_50p)} from 50+`);
             return p.join(' · ');
         }
+        case 'DEF': {
+            const gp = e.gp || 0, mediaSub = gp ? (r.pts_allow || 0) / gp : null;
+            const p = [`${n(r.sack)} sack`, `${n(r.int)} INT`, `${n(r.fum_rec)} FR`];
+            if (r.def_td || r.def_st_td) p.push(`${n((r.def_td || 0) + (r.def_st_td || 0))} TD`);
+            if (mediaSub != null) p.push(`${fmt(mediaSub, 1)} pts allowed/g`);
+            return p.join(' · ');
+        }
         default: return '';
     }
 }
@@ -385,7 +393,7 @@ function finestraUltime(n) {
             ? { ...somma, name: base.name, playerId: base.playerId ?? somma.playerId, team: base.team || somma.team, gp: prese.length }
             : { ...somma, gp: prese.length });
     }
-    return out;
+    return conPuntiDifese(out);
 }
 
 function listaHTML(lista, roseIdx) {
@@ -429,7 +437,7 @@ async function load() {
     }
     const giornate = await giornateNonArchiviate(anno, model, vive);
     if (String(currentYear) !== String(anno)) return;
-    stato = { anno, stats, model, vive, giornate, roseIdx: indiceRose(model, vive) };
+    stato = { anno, stats: conPuntiDifese(stats), model, vive, giornate, roseIdx: indiceRose(model, vive) };
     render();
 }
 
@@ -455,7 +463,9 @@ function render() {
        "Points per game" is total points divided by games played, for everyone with at least one game.
        "Last N games" counts each player's own last N games played — bye weeks and games missed don't count,
        so the window can reach further back for someone who was out.
-       Defenses are under All stats: their points come from a separate calculation that only works on season totals.</p>
+       Defenses are scored with the league's rules too: sacks, turnovers and touchdowns, plus the points-allowed
+       tier of each game — rebuilt from how many games ended in each tier, so they can come out a couple of points
+       under the official number, never over.</p>
     <p class="an-footnote ld-legend">In the week-by-week detail, <sup>*</sup> marks weeks no team in the league
        had him: those points are calculated from real NFL stats with our scoring, not a league number.
        <sup class="an-live-mark">●</sup> marks a week still being played or not yet on file: the points are live
@@ -744,6 +754,13 @@ const RIGHE_RUOLO = {
         { k: 'xp', label: 'Extra points', v: (e) => e.xpm || 0, dec: 0 },
     ],
 };
+RIGHE_RUOLO.DEF = [
+    { k: 'sack', label: 'Sacks', v: (e) => e.raw?.sack || 0, dec: 0 },
+    { k: 'dint', label: 'Interceptions', v: (e) => e.raw?.int || 0, dec: 0 },
+    { k: 'frec', label: 'Fumble recoveries', v: (e) => e.raw?.fum_rec || 0, dec: 0 },
+    { k: 'dtd', label: 'Defensive TD', v: (e) => (e.raw?.def_td || 0) + (e.raw?.def_st_td || 0), dec: 0 },
+    { k: 'pa', label: 'Points allowed per game', v: (e) => pct(e.raw?.pts_allow || 0, e.gp || 0), dec: 1, basso: true },
+];
 RIGHE_RUOLO.TE = RIGHE_RUOLO.WR;
 
 /** Una riga a specchio: valore di A, etichetta con la barra, valore di B. */

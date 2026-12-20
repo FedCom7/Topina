@@ -31,7 +31,7 @@ import { initGame } from './sections/game.js?v=910';
 import { initAnalysis } from './sections/analysis.js?v=977';
 import { initWaivers } from './sections/waivers.js?v=209';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
-import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=25';
+import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=26';
 
 import { initMagazine } from './sections/magazine.js?v=873';
 import { initLive } from './sections/live.js?v=1242';

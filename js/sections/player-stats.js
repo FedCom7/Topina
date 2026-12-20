@@ -44,11 +44,11 @@ import {
     nuoviFiltri, ruoloValido, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa, pallinoRosa,
 } from '../ui/filtri-giocatori.js?v=19';
 import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=977';
-import { roseDellaLega } from './leaders.js?v=218';
-import { finestraStagione } from './player-trends.js?v=76';
-import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=66';
+import { roseDellaLega } from './leaders.js?v=219';
+import { finestraStagione } from './player-trends.js?v=77';
+import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=67';
 import { partite, lineeTitolari } from '../data/player-trends.js?v=11';
-import { LEAGUE_SCORING, scoreProjectedStats } from '../data/scoring.js?v=594';
+import { puntiDifesa } from '../data/punti-difesa.js?v=1';
 import {
     tassiLega, tdAttesi, puntiAttesi, costanza, calendario, alberi, MISURE_ALBERO,
 } from '../data/player-signals.js?v=8';
@@ -269,37 +269,6 @@ const num = (v) => (v == null || Number.isNaN(Number(v)) ? null : Number(v));
  */
 const conta = (v) => num(v) ?? 0;
 
-/*
- * I punti di lega di una difesa.
- *
- * Il pezzo difficile sono i punti concessi, che il regolamento paga a fasce
- * PARTITA PER PARTITA: il totale di stagione non basta a ricostruirli. Sleeper
- * pero' nella riga stagionale dice quante partite sono finite in ogni fascia
- * (`pts_allow_1_6`, `pts_allow_21_27`…), e le sue fasce sono esattamente le
- * nostre. Quindi: partite nella fascia × punti della fascia, piu' sack,
- * intercetti, fumble recuperati, TD, safety.
- *
- * Validato settimana per settimana sulle difese in rosa nel 2025: 55 su 58
- * uguali al centesimo ai punti ufficiali della lega. Le altre tre sono tutte
- * 2 punti SOTTO — un'azione che la lega conta e Sleeper non registra — quindi
- * il numero puo' solo sottostimare, e di poco.
- */
-const FASCE_SLEEPER = ['pts_allow_0', 'pts_allow_1_6', 'pts_allow_7_13', 'pts_allow_14_20',
-    'pts_allow_21_27', 'pts_allow_28_34', 'pts_allow_35p'];
-
-function puntiDifesa(r) {
-    const S = LEAGUE_SCORING;
-    // Le fasce del regolamento, nello stesso ordine di quelle di Sleeper. Se un
-    // giorno il regolamento ne cambiasse il numero, l'abbinamento salterebbe:
-    // meglio nessun numero che uno sbagliato.
-    const fasce = S.def_pts_allowed_tiers || [];
-    if (fasce.length !== FASCE_SLEEPER.length) return null;
-    let p = FASCE_SLEEPER.reduce((acc, k, i) => acc + conta(r[k]) * fasce[i][1], 0);
-    p += conta(r.sack) * S.sack + conta(r.int) * S.def_int + conta(r.fum_rec) * S.fum_rec
-        + conta(r.def_td) * S.def_td + conta(r.def_st_td) * S.def_ret_td
-        + conta(r.safe) * S.safety + conta(r.def_2pt) * S.def_two_pt_ret;
-    return +p.toFixed(1);
-}
 const div = (a, b) => (a != null && b ? a / b : null);
 const somma = (...v) => (v.some(x => x != null) ? v.reduce((s, x) => s + (x || 0), 0) : null);
 

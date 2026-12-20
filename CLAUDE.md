@@ -1400,6 +1400,14 @@ esiste più come pagina, i suoi blocchi sono divisi per argomento.
   Depth charts, Starters & schedule, Who gets the ball, Offenses.
 - I vecchi indirizzi `#playerstats` e `#offenses` funzionano ancora: stanno in
   `data-route` di index.html (più prefissi separati da spazi) e in `alias`.
+- **Le difese stanno anche in Players (Ranking)**, filtro "DEF" e dentro "All
+  positions" (chiesto dall'utente, 2026-12-20). I punti di lega li calcola
+  `js/data/punti-difesa.js` (partite per fascia di punti concessi × punti della
+  fascia + sack, intercetti, fumble, TD, safety), la stessa funzione di All
+  stats: vale sulla stagione, sulla giornata e sulla somma delle ultime N, per
+  questo "Last N games" funziona anche per loro. Possono sottostimare di un paio
+  di punti, mai sovrastimare (la nota della pagina lo dice). Compare ha le sue
+  righe (sack, intercetti, fumble, TD, punti concessi a partita: meno e' meglio).
 - **Filtri in un posto solo** (`js/ui/filtri-giocatori.js`): ruolo e
   "Available" sono di pagina e passano da una vista all'altra. Anche la
   targhetta e il pallino della squadra di lega stanno lì. Numeri: sempre `fmt`.
