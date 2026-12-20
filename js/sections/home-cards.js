@@ -22,6 +22,7 @@ import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import { TEAM_KEYS, TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
 import { seasonStarted, weeklyStandings } from '../data/season-story.js?v=47';
 import { fetchLeagueWeek, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
+import { getWeekSchedule } from '../data/nfl-schedule.js?v=559';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { revealOnScroll } from '../utils/motion.js?v=3';
@@ -99,6 +100,17 @@ export function startersOf(team) {
     }));
 }
 
+/**
+ * Il tabellone NFL della giornata per `fetchLeagueWeek`: senza, nessun
+ * giocatore risulta "in campo" (lo stato della partita viene da qui) e la
+ * probabilità di vittoria non si può calcolare. Ha un tetto suo: se ESPN non
+ * risponde in fretta si va avanti senza, invece di perdere la lega intera.
+ */
+export async function tabelloneNfl(week) {
+    try { return (await withTimeout(getWeekSchedule(CURRENT_SEASON, week), 3000)) || new Map(); }
+    catch { return new Map(); }
+}
+
 export async function loadAll() {
     const league = await getLeagueData();
     const season = [...league.seasons].reverse().find(seasonStarted) || league.seasons.at(-1);
@@ -111,7 +123,7 @@ export async function loadAll() {
     let live = null;
     if (String(CURRENT_SEASON) === year || !season.complete) {
         try {
-            const r = await withTimeout(fetchLeagueWeek(CURRENT_SEASON), 7000);
+            const r = await withTimeout(fetchLeagueWeek(CURRENT_SEASON, null, tabelloneNfl), 7000);
             if (r?.drafted && r.matchups?.length) live = r;
         } catch (e) { console.warn('[lab] ESPN non raggiungibile:', e.message); }
     }
@@ -601,7 +613,7 @@ export function xrayRowsHTML(m) {
     const max = Math.max(10, ...m.rows.flatMap(r => [r.pa?.pts || 0, r.pb?.pts || 0, r.pa?.proj || 0, r.pb?.proj || 0]));
     const side = (p, cls) => p ? `
         <span class="hl-xr-p ${cls}${daGiocare(p) ? ' is-proj' : ''}"${daGiocare(p) ? ' title="Projected: not played yet"' : ''}>
-            <span class="hl-xr-name">${esc(lastName(p.name))}</span>
+            <span class="hl-xr-name">${p.state === 'in' ? '<i class="hl-xr-live" title="Playing now"></i>' : ''}${esc(lastName(p.name))}</span>
             <span class="hl-xr-pts">${f1(val(p))}</span>
             <span class="hl-xr-bar"><i style="--w:${(val(p) / max) * 100}%"></i>${p.proj != null && !daGiocare(p) ? `<u style="--w:${(p.proj / max) * 100}%"></u>` : ''}</span>
         </span>` : `<span class="hl-xr-p ${cls}"></span>`;

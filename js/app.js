@@ -2,7 +2,7 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=54';
+import { initHomeV2 } from './sections/home-v2.js?v=58';
 import { initGameCenter } from './sections/game-center.js?v=932';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=855';

@@ -36,11 +36,11 @@ import { revealOnScroll } from '../utils/motion.js?v=3';
 import { accorpa } from '../data/waiver-moves.js?v=88';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import {
-    loadAll, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
+    loadAll, tabelloneNfl, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=35';
+} from './home-cards.js?v=36';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -130,8 +130,9 @@ function rotator(root, { ms = 9000, onChange, manual = false } = {}) {
  * posto con lo scroll; i punteggi contano fino al valore vero.
  *
  * Sotto: i nove titolari di ogni parte come pallini (giocato / in campo / da
- * giocare), i migliori marcatori con la foto, lo X-ray ruolo contro ruolo e,
- * in fondo, record e risultato della giornata prima di ognuna delle due.
+ * giocare), i migliori marcatori con la foto (prima che giochino, i migliori
+ * proiettati), lo X-ray ruolo contro ruolo e, in fondo, lo scontro diretto
+ * (stagione e di sempre) con record e ultime due partite di ognuna.
  */
 function recordOf(D, k) {
     const reg = D.cfg?.regularSeasonWeeks || 99;
@@ -144,8 +145,6 @@ function recordOf(D, k) {
 function gcBlocks(D) {
     const duels = heroDuels(D);
     const X = xrayData(D);
-    const lastDiff = D.live && D.live.week !== D.lastWeek;
-    const lastPairs = lastDiff ? pairsOfWeek(D.season, D.lastWeek) : [];
     return duels.map((d, gi) => {
         const m = X.list.find(x => (x.a === d.a && x.b === d.b) || (x.a === d.b && x.b === d.a));
         // lo X-ray può avere le squadre al contrario: lo si riallinea alla sfida
@@ -171,20 +170,27 @@ function gcBlocks(D) {
             return `<span class="hv2-gc-pips" style="${teamVars(k)}">${list.map(x => `<i class="is-${st(x)}" title="${esc(x.name)}"></i>`).join('')}<small>${done}/${list.length} played</small></span>`;
         };
         const best = (list) => [...list].sort((x, y) => y.pts - x.pts)[0];
-        const gun = (x, k, side) => x && x.pts > 0 ? `
-            <a class="hv2-gc-gun hv2-gc-gun--${side}" ${playerHref(x, D.year) ? `href="${playerHref(x, D.year)}"` : ''} style="${teamVars(k)}">
+        // Chi non ha ancora nessuno a referto mostra il migliore PROIETTATO, e
+        // senza nemmeno quello una sagoma vuota: le due card restano allineate.
+        const gun = (list, k, side) => {
+            const top = best(list);
+            const proj = !(top && top.pts > 0);
+            const x = proj ? [...list].filter(p => p.proj > 0).sort((p, q) => q.proj - p.proj)[0] : top;
+            if (!x) return `
+            <span class="hv2-gc-gun hv2-gc-gun--${side} is-empty" style="${teamVars(k)}">
+                <img class="hv2-gc-gun-img" src="images/fallback-player.svg" alt="">
+                <span><small>Top projected</small><b>—</b></span>
+                <em>—</em>
+            </span>`;
+            const h = playerHref(x, D.year);
+            return `
+            <a class="hv2-gc-gun hv2-gc-gun--${side}${proj ? ' is-proj' : ''}" ${h ? `href="${h}"` : ''} style="${teamVars(k)}">
                 ${headshot(x, 'hv2-gc-gun-img')}
-                <span><small>Top scorer</small><b>${esc(x.name)}</b>${posTag(x.pos)}</span>
-                <em>${f1(x.pts)}</em>
-            </a>` : '<span></span>';
-        const won = (side) => mm ? mm.rows.filter(r => (r[side === 'a' ? 'pa' : 'pb']?.pts || 0) > (r[side === 'a' ? 'pb' : 'pa']?.pts || 0)).length : 0;
-        const lastOf = (k) => {
-            const lp = lastPairs.find(x => x.a === k || x.b === k);
-            if (!lp) return '';
-            const mine = lp.a === k ? lp.sa : lp.sb, opp = lp.a === k ? lp.sb : lp.sa, o = lp.a === k ? lp.b : lp.a;
-            const r = mine > opp ? 'W' : mine < opp ? 'L' : 'T';
-            return `<span class="hv2-gc-last is-${r}"><b>${r}</b> W${D.lastWeek} · ${f1(mine)}–${f1(opp)} vs ${T[o].abbr}</span>`;
+                <span><small>${x.state === 'in' ? '<i class="hl-xr-live" title="Playing now"></i>' : ''}${proj ? 'Top projected' : 'Top scorer'}</small><b>${esc(x.name)}</b>${posTag(x.pos)}</span>
+                <em>${f1(proj ? x.proj : x.pts)}</em>
+            </a>`;
         };
+        const won = (side) => mm ? mm.rows.filter(r => (r[side === 'a' ? 'pa' : 'pb']?.pts || 0) > (r[side === 'a' ? 'pb' : 'pa']?.pts || 0)).length : 0;
         const side = (k, score, proj, s) => `
             <div class="hv2-gc-team hv2-gc-team--${s}${d.state !== 'pre' && ((s === 'a' && A < B) || (s === 'b' && B < A)) ? ' is-trail' : ''}">
                 <span class="hv2-gc-id">${logoImg(k, 'hv2-gc-logo')}<span><b>${T[k].abbr}</b><small>${esc(T[k].name)}</small></span></span>
@@ -212,16 +218,106 @@ function gcBlocks(D) {
                 ${sa.length ? `<div class="hv2-gc-pipsrow">${pips(sa, d.a)}${pips(sb, d.b)}</div>` : ''}
             </div>
             <div class="hv2-gc-body">
-                ${mm ? `<div class="hv2-gc-guns">${gun(best(sa), d.a, 'a')}${gun(best(sb), d.b, 'b')}</div>
-                <div class="hl-xr hv2-gc-xr">${xrayRowsHTML(mm)}</div>` : ''}
-                <footer class="hv2-gc-foot">
-                    <span style="${teamVars(d.a)}"><em>${recordOf(D, d.a)}</em>${lastOf(d.a)}</span>
-                    <a class="mc-cta" href="#game-center">Game Center <span aria-hidden="true">→</span></a>
-                    <span style="${teamVars(d.b)}"><em>${recordOf(D, d.b)}</em>${lastOf(d.b)}</span>
-                </footer>
+                <div class="hv2-gc-guns">${gun(sa, d.a, 'a')}${gun(sb, d.b, 'b')}</div>
+                ${mm ? `<div class="hl-xr hv2-gc-xr">${xrayRowsHTML(mm)}</div>` : ''}
+                ${gcFootHTML(D, d)}
             </div>
         </article>`;
     });
+}
+
+/**
+ * Le partite giocate di una squadra (regular season e playoff) in una
+ * stagione, senza la giornata ancora aperta della sfida in corso: Firebase
+ * porta solo giornate chiuse, ma se la sfida non è finale la si esclude
+ * comunque, così un dato a metà non diventa un risultato.
+ */
+function playedGames(D, s, k, d) {
+    const t = s.perTeam[k];
+    if (!t) return [];
+    const open = String(s.year) === String(D.year) && d.state !== 'final';
+    return [...t.games.map(g => ({ ...g, po: false })), ...(t.playoffGames || []).map(g => ({ ...g, po: true }))]
+        .filter(g => (g.pts > 0 || g.oppPts > 0) && !(open && g.week === d.week))
+        .map(g => ({ ...g, y: s.year }))
+        .sort((x, y) => x.week - y.week);
+}
+
+/**
+ * Il piede del blocco. In alto lo scontro diretto di QUEST'ANNO a quadratini,
+ * come nella pagina squadra (uno per sfida: giocata, in corso, in
+ * calendario) — tutti gli anni a pallini non ci stavano più già dopo otto
+ * stagioni. Sotto il conto di sempre, regular season e playoff separati.
+ * Poi, per ognuna delle due, il record della stagione e le ultime cinque.
+ * Bordo oro = partita di playoff, ovunque.
+ */
+function gcFootHTML(D, d) {
+    const { a, b } = d;
+    const meet = D.league.seasons.flatMap(s => playedGames(D, s, a, d).filter(g => g.opp === b));
+    const res = (g) => g.pts > g.oppPts ? 'a' : g.pts < g.oppPts ? 'b' : 't';
+    const tally = (list) => ({ a: list.filter(g => res(g) === 'a').length, b: list.filter(g => res(g) === 'b').length, t: list.filter(g => res(g) === 't').length });
+    const now = meet.filter(g => String(g.y) === String(D.year));
+    const yr = tally(now);
+    const reg = tally(meet.filter(g => !g.po)), po = tally(meet.filter(g => g.po));
+    const nPo = po.a + po.b + po.t;
+    const tie = (t) => t ? `–${t}` : '';
+    const pair = (r) => `<span class="hv2-gc-at-n"><b style="color:var(--ca)">${r.a}</b>–<b style="color:var(--cb)">${r.b}</b>${tie(r.t)}</span>`;
+
+    // i quadratini della stagione: giocate, quella di questa settimana, e le
+    // sfide ancora in calendario (regular season: i playoff non si sanno)
+    const chips = now.map(g => {
+        const r = res(g), k = r === 'a' ? a : r === 'b' ? b : null;
+        const tip = `W${g.week}${g.po ? ' · playoffs' : ''} · ${T[a].abbr} ${f1(g.pts)}–${f1(g.oppPts)} ${T[b].abbr}`;
+        return `<span class="hv2-gc-sq${g.po ? ' is-po' : ''}" style="--c:${k ? T[k].bright : '#9ca3af'}" title="${esc(tip)}"><b>${k ? T[k].abbr : 'TIE'}</b><small>W${g.week}</small></span>`;
+    });
+    const seen = new Set(now.map(g => g.week));
+    const todo = [];
+    for (let w = 1; w <= (D.cfg?.regularSeasonWeeks || 0); w++) if (!D.played.includes(w)) todo.push(w);
+    const future = todo.map((w, i) => ({ w, pairs: D.sched?.weeks?.[i] || [] }))
+        .filter(x => x.w === d.week || x.pairs.some(([p, q]) => (p === a && q === b) || (p === b && q === a)));
+    if (!seen.has(d.week) && !future.some(x => x.w === d.week)) future.unshift({ w: d.week });
+    future.filter(x => !seen.has(x.w)).sort((x, y) => x.w - y.w).forEach(x => {
+        const cur = x.w === d.week;
+        const lab = !cur ? '·' : d.state === 'live' ? 'Live' : d.state === 'final' ? 'Final' : 'Now';
+        const po = x.w > (D.cfg?.regularSeasonWeeks || 99);
+        chips.push(`<span class="hv2-gc-sq is-todo${cur ? ` is-cur is-${d.state}` : ''}${po ? ' is-po' : ''}" title="${esc(`Week ${x.w} · ${cur ? 'this week' : 'scheduled'}`)}"><b>${lab}</b><small>W${x.w}</small></span>`);
+    });
+
+    const form = (k) => {
+        const last = playedGames(D, D.season, k, d).slice(-5);
+        if (!last.length) return '<span class="hv2-gc-f5 is-empty">No games yet</span>';
+        return `<span class="hv2-gc-f5">${last.map(g => {
+            const r = g.pts > g.oppPts ? 'W' : g.pts < g.oppPts ? 'L' : 'T';
+            const tip = `W${g.week}${g.po ? ' · playoffs' : ''} · ${r} ${f1(g.pts)}–${f1(g.oppPts)} vs ${T[g.opp]?.abbr || ''}`;
+            return `<i class="is-${r}${g.po ? ' is-po' : ''}" title="${esc(tip)}"></i>`;
+        }).join('')}<small>last ${last.length}</small></span>`;
+    };
+    const teamCol = (k) => `
+        <span class="hv2-gc-rec" style="${teamVars(k)}">
+            <small>${D.year} record</small><em>${recordOf(D, k)}</em>${form(k)}
+        </span>`;
+
+    return `
+    <footer class="hv2-gc-foot">
+        <div class="hv2-gc-h2h" style="--ca:${T[a].bright};--cb:${T[b].bright}">
+            <div class="hv2-gc-h2h-head">
+                <b class="hv2-gc-h2h-n hv2-gc-h2h-n--a">${yr.a}</b>
+                <span class="hv2-gc-h2h-mid">
+                    <small>Head to head · ${D.year}</small>
+                    <span class="hv2-gc-sqs">${chips.join('')}</span>
+                </span>
+                <b class="hv2-gc-h2h-n hv2-gc-h2h-n--b">${yr.b}</b>
+            </div>
+            <div class="hv2-gc-alltime">
+                <span><small>All-time · regular season</small>${pair(reg)}</span>
+                ${nPo ? `<span class="is-po"><small>All-time · playoffs</small>${pair(po)}</span>` : ''}
+            </div>
+        </div>
+        <div class="hv2-gc-recs">
+            ${teamCol(a)}
+            <a class="mc-cta" href="#game-center">Game Center <span aria-hidden="true">→</span></a>
+            ${teamCol(b)}
+        </div>
+    </footer>`;
 }
 
 /**
@@ -234,6 +330,87 @@ function gcKicker(D, week) {
     if (week === reg + 1) return `Playoffs · Week ${week}`;
     if (week >= reg + 2) return `Championship week · Week ${week}`;
     return `Game Center · Week ${week}`;
+}
+
+/*
+ * Il Game Center della home segue la giornata DAL VIVO, con lo stesso ritmo
+ * del Live: un giro ogni 30 s se un titolare è in campo, ogni minuto a
+ * ridosso di un kickoff, se no si dorme fino al prossimo (al massimo mezz'ora,
+ * e ogni tre minuti se il tabellone NFL non dice niente). A giornata chiusa ci
+ * si ferma. Solo con la home a schermo e la scheda visibile: tornandoci, se
+ * l'ultimo giro è vecchio si riparte subito.
+ */
+function liveGC(D, mosaic) {
+    if (!D.live || !mosaic.querySelector('.hv2-gc')) return;
+    let timer = null, last = Date.now(), busy = false;
+    const starters = () => D.live.matchups.flatMap(m => [...startersOf(m.team1), ...startersOf(m.team2)]);
+    const nextDelay = () => {
+        const st = starters();
+        if (st.some(p => p.state === 'in')) return 30e3;
+        const now = Date.now();
+        const k = st.filter(p => p.state !== 'post' && !p.started).map(p => Date.parse(p.kickoff)).filter(t => t > 0).sort((x, y) => x - y)[0];
+        if (k) return k - now < 10 * 60e3 ? 60e3 : Math.min(k - now - 5 * 60e3, 30 * 60e3);
+        return heroDuels(D).every(d => d.state === 'final') ? null : 3 * 60e3;
+    };
+    const visible = () => !document.hidden && mosaic.isConnected && /^#?(home)?$/.test(location.hash.split('?')[0]);
+    const plan = () => {
+        clearTimeout(timer);
+        const ms = nextDelay();
+        if (ms != null) timer = setTimeout(giro, Math.max(15e3, ms));
+    };
+    const giro = async () => {
+        if (!visible()) return;   // riparte da visibilitychange / hashchange
+        busy = true;
+        try {
+            const r = await fetchLeagueWeek(CURRENT_SEASON, D.live.week, tabelloneNfl);
+            if (r?.matchups?.length) { D.live = r; aggiornaGC(D, mosaic); }
+        } catch (e) { console.warn('[home] giro live fallito:', e.message); }
+        last = Date.now(); busy = false;
+        plan();
+    };
+    const riprendi = () => {
+        if (!visible() || busy) return;
+        if (Date.now() - last > 30e3) giro(); else plan();
+    };
+    document.addEventListener('visibilitychange', riprendi);
+    window.addEventListener('hashchange', riprendi);
+    plan();
+}
+
+/**
+ * Ridisegna i blocchi del Game Center coi dati nuovi senza rifare la card:
+ * restano `--sp`/`--in` dello scroll e le classi di entrata, si sostituiscono
+ * palco e corpo. Le foto già arrivate si riportano per nome (niente lampo
+ * della sagoma) e i punteggi salgono dal numero a schermo al nuovo.
+ */
+function aggiornaGC(D, mosaic) {
+    gcBlocks(D).forEach((html, gi) => {
+        const old = mosaic.querySelector(`#hv2-gc-${gi}`);
+        const t = document.createElement('template');
+        t.innerHTML = html.trim();
+        const nu = t.content.firstElementChild;
+        if (!old || !nu || old.dataset.a !== nu.dataset.a || old.dataset.b !== nu.dataset.b) return;
+        const foto = new Map([...old.querySelectorAll('img[data-n]')].map(i => [i.dataset.n, i.src]));
+        nu.querySelectorAll('img[data-hs]').forEach(i => {
+            const src = foto.get(i.dataset.n);
+            if (src && !src.endsWith('fallback-player.svg')) { i.src = src; i.removeAttribute('data-hs'); }
+        });
+        const prima = [...old.querySelectorAll('.hv2-gc-num')].map(n => parseFloat(n.textContent) || 0);
+        ['.hv2-gc-stage', '.hv2-gc-body'].forEach(sel => old.querySelector(sel)?.replaceWith(nu.querySelector(sel)));
+        old.dataset.state = nu.dataset.state;
+        ['--p', '--card-glow'].forEach(v => old.style.setProperty(v, nu.style.getPropertyValue(v)));
+        const nums = [...old.querySelectorAll('.hv2-gc-num')];
+        if (!reduced() && nums.some((n, i) => Math.abs(+n.dataset.to - prima[i]) > 0.005)) {
+            const t0 = performance.now(), dur = 900;
+            const step = (now) => {
+                const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+                nums.forEach((n, i) => { n.textContent = f1(prima[i] + (+n.dataset.to - prima[i]) * e); });
+                if (k < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        }
+        hydrateHeadshots(old, D.year);
+    });
 }
 
 /** I punteggi del palco contano fino al valore vero quando il blocco entra. */
@@ -746,6 +923,7 @@ async function monta(root, status) {
     hydrateHeadshots(mosaic, D.year);
     revealOnScroll(mosaic, { selector: '.hv2-new', onReveal: (el) => el.classList.add('hl-in') });
     scrollFX(mosaic);
+    liveGC(D, mosaic);
     // la finale si apre col pregame: inno, flyover, zoom sul campo
     const sb = keep.superBowl;
     if (sb?.isConnected && T[sb.dataset.sbA] && T[sb.dataset.sbB]) {
