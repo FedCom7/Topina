@@ -38928,7 +38928,9 @@ html[data-theme="light"] #stats .st-ruolo-pill:not(.active) { color: color-mix(i
     padding: 0;
     gap: 0;
     --seam: calc(50% + (var(--p, 50%) - 50%) * var(--in, 1));
-    --tilt: 9%;
+    /* NON --tilt: il Game Center 3D la registra come <angle> (@property) e
+       qui un 9% diventava 50deg — taglio e chip sparivano (2026-12-20) */
+    --gc-cut: 9%;
 }
 
 .hv2-gc-stage {
@@ -38957,7 +38959,7 @@ html[data-theme="light"] #stats .st-ruolo-pill:not(.active) { color: color-mix(i
     background:
         radial-gradient(120% 90% at 0% 30%, color-mix(in srgb, var(--a-tc) 85%, transparent), transparent 70%),
         linear-gradient(200deg, var(--a-ti), #050608);
-    clip-path: polygon(0 0, calc(var(--seam) + var(--tilt)) 0, calc(var(--seam) - var(--tilt)) 100%, 0 100%);
+    clip-path: polygon(0 0, calc(var(--seam) + var(--gc-cut)) 0, calc(var(--seam) - var(--gc-cut)) 100%, 0 100%);
 }
 
 /* il logo gigante, tagliato dal bordo e dal taglio; scorre piano con lo scroll */
@@ -38982,8 +38984,8 @@ html[data-theme="light"] #stats .st-ruolo-pill:not(.active) { color: color-mix(i
     inset: 0;
     z-index: -1;
     background: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.35));
-    clip-path: polygon(calc(var(--seam) + var(--tilt) - 1.5px) 0, calc(var(--seam) + var(--tilt) + 1.5px) 0,
-                       calc(var(--seam) - var(--tilt) + 1.5px) 100%, calc(var(--seam) - var(--tilt) - 1.5px) 100%);
+    clip-path: polygon(calc(var(--seam) + var(--gc-cut) - 1.5px) 0, calc(var(--seam) + var(--gc-cut) + 1.5px) 0,
+                       calc(var(--seam) - var(--gc-cut) + 1.5px) 100%, calc(var(--seam) - var(--gc-cut) - 1.5px) 100%);
     opacity: 0.85;
 }
 .hv2-gc[data-state="live"] .hv2-gc-seam { animation: hv2-seam 2.4s ease-in-out infinite; }
@@ -39079,7 +39081,7 @@ html[data-theme="light"] #stats .st-ruolo-pill:not(.active) { color: color-mix(i
 .hv2-gc-chip {
     position: absolute;
     top: 52px;
-    left: calc(var(--seam) + var(--tilt) * 0.62);
+    left: calc(var(--seam) + var(--gc-cut) * 0.62);
     translate: -50% 0;
     display: grid;
     justify-items: center;
