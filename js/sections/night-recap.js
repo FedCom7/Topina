@@ -57,7 +57,7 @@ import {
 } from '../data/night-recap.js?v=26';
 import { ngsChartHTML, ngsLegendaHTML, ngsFasceHTML, bindNgsChart } from '../ui/ngs-chart.js?v=3';
 import { tieni as tieniSipario, rilascia } from '../ui/sipario.js?v=1';
-import { heroDaTuffo, tuffo } from '../ui/tuffo-lettera.js?v=1';
+import { heroDaTuffo, tuffo } from '../ui/tuffo-lettera.js?v=2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

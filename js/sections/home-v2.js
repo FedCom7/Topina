@@ -27,7 +27,7 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1179';
+import { initHome } from './home.js?v=1180';
 import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=6';
 import { rilasciato } from '../ui/sipario.js?v=1';
 import { montaPregame } from '../ui/sb-pregame.js?v=18';
@@ -42,7 +42,7 @@ import {
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=36';
+} from './home-cards.js?v=37';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -768,9 +768,34 @@ let avviata = false;
  * Lo scheletro non e' un `.loading-state`: il sipario della pagina
  * (`rilasciaQuandoPronta`) guarda quelli, e su questo aspetterebbe se stesso.
  */
+/*
+ * Lo scheletro si COSTRUISCE (bordo, riempimento, testi, pillole: CSS "La home
+ * si costruisce", e la barra in alto): la home vera aspetta che abbia finito,
+ * anche se e' pronta prima, o la costruzione si interromperebbe a meta'. Si
+ * aspettano le animazioni che finiscono (non il respiro, che e' infinito),
+ * con un tetto se qualcosa si incastra.
+ */
+async function costruito(wrap) {
+    // solo quelle a schermo: le card piu' in basso finiscono dopo, e non si vedono
+    const aSchermo = (a) => {
+        const el = a.effect?.target;
+        const r = (el?.closest?.('.mosaic-card') || el)?.getBoundingClientRect?.();
+        return !r || r.top < innerHeight;
+    };
+    const finite = (el) => el ? el.getAnimations({ subtree: true })
+        .filter(a => Number.isFinite(a.effect?.getComputedTiming?.().endTime) && aSchermo(a)) : [];
+    const tutte = [...finite(wrap), ...finite(document.querySelector('.navbar'))];
+    if (!tutte.length) return;
+    await Promise.race([
+        Promise.allSettled(tutte.map(a => a.finished)),
+        new Promise(r => setTimeout(r, 5000)),
+    ]);
+}
+
 /** Scopre la home vera al posto dello scheletro e mette a fuoco le card a schermo. */
 async function scopri(section, sk, { tieni = false } = {}) {
     await Promise.all([rilasciato('nr'), rilasciato('wr')]);
+    await costruito(sk.wrap);
     section.classList.remove('hv2-wait');
     // (il replay e' entrato dalla lettera: lo scheletro non c'e' piu' da mostrare)
     const tuffata = !!sk.wrap.querySelector('.sk-hero-card.sk-riempi');
@@ -817,7 +842,7 @@ export async function initHomeV2(root = null, status = null, opz = {}) {
 }
 
 async function monta(root, status) {
-    const [, D] = await Promise.all([initHome(), loadAll()]);
+    const [, D] = await Promise.all([initHome({ v2: true }), loadAll()]);
     status && (status.textContent = `New home · season ${D.year} · last closed week ${D.lastWeek} · live: ${D.live ? `ESPN week ${D.live.week}` : 'not available'}`);
 
     const mosaic = root.querySelector('#home-showcase .mosaic');
@@ -861,6 +886,9 @@ async function monta(root, status) {
         foot: wp.live && topPerformers(D)[0] ? potwHTML(topPerformers(D)[0], D.lastWeek) : '' });
     const mvpBoard = (o = {}) => boardList({ id: 'hv2-mvp', kicker: 'Topina Honors', title: 'The MVP race', list: mvp, year: D.year, sub: 'season pts', cta: 'The finalists', href: '#honors', glow: '#d4af37', ...o });
     const gc = () => gcBlocks(D);
+    // Una card i cui dati arrivano dopo: se ci sono gia' si stampa, se no un
+    // segnaposto invisibile tiene il suo posto nella scaletta (`arrivi`).
+    const piuTardi = (nome, html) => html ?? `<template data-dopo="${nome}"></template>`;
 
     /*
      * Una scaletta per fase, con la stessa domanda di home.js (MOSAIC) ma il
@@ -886,7 +914,7 @@ async function monta(root, status) {
             hero,
             ...gc(),
             top(), mvpBoard(),
-            waiverHTML(D),
+            piuTardi('waivers', D.waivers ? waiverHTML(D) : null),
             keep.standings, keep.numbers,
             formHTML(D), factsHTML(D),
             heatHTML(D), posHTML(D),
@@ -973,7 +1001,30 @@ async function monta(root, status) {
         });
     }
     jumbotron(hero, sb, D);
+    arrivi(mosaic, D);
     return { phase, year: D.year };
+}
+
+/*
+ * Le card che arrivano dopo la home (il mercato: vedi loadAll). Entrano al
+ * posto del loro segnaposto e si comportano come le altre: compaiono quando
+ * si scorre fin li', con le foto. Se i dati non arrivano, la card non c'e'.
+ */
+function arrivi(mosaic, D) {
+    const posto = mosaic.querySelector('template[data-dopo="waivers"]');
+    if (!posto) return;
+    D.waiversP.then(() => {
+        const html = D.waivers ? waiverHTML(D) : '';
+        if (!posto.isConnected) return;
+        if (!html) { posto.remove(); return; }
+        const t = document.createElement('template');
+        t.innerHTML = html.trim();
+        const card = t.content.firstElementChild;
+        posto.replaceWith(card);
+        card.setAttribute('data-sfx', '');
+        hydrateHeadshots(card, D.year);
+        revealOnScroll(card.parentElement, { selector: `#${card.id}`, onReveal: (el) => el.classList.add('hl-in') });
+    });
 }
 
 /**

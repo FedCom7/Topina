@@ -405,7 +405,28 @@ export function corseDaEspn(perTx, priorita = () => null) {
  * le corse di waiver con anche le richieste fallite, per la vista a blocco.
  * @returns {Promise<{mosse: Array, corse: Array, fonte: 'espn'|'rose'}>}
  */
-export async function getWaiverMoves(year) {
+/*
+ * Una richiesta sola per stagione, condivisa: la home la chiedeva due volte
+ * (home.js e home-cards.js) e ogni volta partivano una ventina di richieste
+ * ESPN (`fetchTransactions` legge settimana per settimana) piu' il listone
+ * dei giocatori da 630 KB. In cache va la PROMESSA, cosi' anche chi chiede
+ * mentre la prima e' in volo si aggancia a lei. Due minuti, poi si rilegge:
+ * il mercato cambia durante la settimana.
+ */
+const MEMO_MS = 2 * 60 * 1000;
+const memo = new Map();
+
+export function getWaiverMoves(year) {
+    const k = String(year);
+    const c = memo.get(k);
+    if (c && Date.now() - c.t < MEMO_MS) return c.p;
+    const p = leggiMosse(year);
+    memo.set(k, { p, t: Date.now() });
+    p.catch(() => memo.delete(k));
+    return p;
+}
+
+async function leggiMosse(year) {
     // ESPN prima: se ha le transazioni vere sono meglio di qualunque
     // ricostruzione, perché portano il giorno e il tipo dichiarato.
     try {

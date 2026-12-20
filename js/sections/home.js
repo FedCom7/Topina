@@ -71,9 +71,19 @@ let initialized = false;
 const fmtPts = (n) => n.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export async function initHome() {
+/*
+ * `opz.v2`: chiamata da home-v2.js, che di queste card ne butta via cinque
+ * (sfide, risultati, prestazioni, mercato, corsa all'MVP) per mettere le sue.
+ * Le quattro che leggono la rete qui non si costruiscono nemmeno: erano
+ * richieste ESPN — il mercato da solo una ventina — che la home aspettava
+ * prima di comparire, per card che nessuno avrebbe visto.
+ */
+let perV2 = false;
+
+export async function initHome(opz = {}) {
     if (initialized) return;
     initialized = true;
+    perV2 = !!opz.v2;
 
     const wrap = document.getElementById('home-showcase');
     if (!wrap) return;
@@ -1098,6 +1108,7 @@ function bugsDaEspn(matchups) {
  * risultati, che a quel punto È il tabellone.
  */
 async function cardLiveMatchups({ season }, span = 'wide') {
+    if (perV2) return '';   // la sostituisce home-v2
     const live = await liveWeekBugs(season);
     if (!live) return '';
     return card({
@@ -1157,6 +1168,7 @@ function lastWeekBugs({ season, phase }) {
  * sfide, e in due card affiancate si vedrebbero due volte. Vince quella viva.
  */
 async function cardLastResults(ctx) {
+    if (perV2) return '';   // la sostituisce home-v2
     let last = lastWeekBugs(ctx);
     // Giornata chiusa ma non ancora archiviata: i punteggi finali da ESPN.
     if (!last && ctx.phase.type === 'REGULAR_SEASON' && ctx.phase.week) {
@@ -1197,6 +1209,7 @@ async function cardLastResults(ctx) {
 const WV_GROUPS = 6;
 
 async function cardWaivers({ season, phase }) {
+    if (perV2) return '';   // la sostituisce home-v2
     const { mosse, corse } = await getWaiverMoves(season.year).catch(() => ({ mosse: [], corse: [] }));
     // la giornata chiusa della fase, non l'archivio: il martedi' mattina
     // Firebase e' ancora indietro di una e mostrava il mercato della settimana prima
@@ -1525,6 +1538,7 @@ async function prestazioniSettimana(season, week) {
 }
 
 async function railTopPerformances({ season, phase }) {
+    if (perV2) return '';   // la sostituisce home-v2
     const { perf, live } = await prestazioniSettimana(season, phase.week);
     if (!perf.length) return '';
     // Foto in cima, poi il numero, poi "nome + ruolo" e sotto la squadra.

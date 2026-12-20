@@ -119,30 +119,36 @@ export async function loadAll() {
     const lastWeek = played.at(-1) || 1;
     const cfg = getSeasonConfig(year);
 
+    // Tutto quello che serve dopo la lega parte INSIEME: prima andavano in
+    // fila (ESPN, poi la calibrazione, poi Firebase, poi premi e DNA, poi il
+    // calendario) e la home aspettava la somma dei tempi invece del piu' lungo.
     // La giornata ESPN in corso (solo stagione corrente). Se non arriva, null.
-    let live = null;
-    if (String(CURRENT_SEASON) === year || !season.complete) {
-        try {
-            const r = await withTimeout(fetchLeagueWeek(CURRENT_SEASON, null, tabelloneNfl), 7000);
-            if (r?.drafted && r.matchups?.length) live = r;
-        } catch (e) { console.warn('[lab] ESPN non raggiungibile:', e.message); }
-    }
-    const calib = live ? await getWinProbCalib().catch(() => null) : null;
+    const liveP = (String(CURRENT_SEASON) === year || !season.complete)
+        ? withTimeout(fetchLeagueWeek(CURRENT_SEASON, null, tabelloneNfl), 7000)
+            .then(r => (r?.drafted && r.matchups?.length) ? r : null)
+            .catch(e => { console.warn('[lab] ESPN non raggiungibile:', e.message); return null; })
+        : Promise.resolve(null);
+    const calibP = liveP.then(l => l ? getWinProbCalib().catch(() => null) : null);
+    const fantasyP = fetchFantasyData(year).catch(() => null);
 
-    const fantasy = await fetchFantasyData(year).catch(() => null);
-    const archiveWeek = fantasy?.weeks?.[String(lastWeek)]?.matchups || [];
+    // Il mercato NON si aspetta: sono una ventina di richieste ESPN per una
+    // card che sta sotto la prima schermata. Parte subito, e home-v2 la mette
+    // al suo posto quando arriva (`D.waiversP`); `D.waivers` resta null fino
+    // ad allora.
+    const waiversP = withTimeout(getWaiverMoves(year), 15000).catch(() => null);
+    const base = { league, season, year, played, lastWeek, cfg };
+    const schedP = season.complete ? Promise.resolve({ weeks: [], source: 'complete' }) : remainingSchedule(base);
 
-    // I dati delle card nuove: premi (classifica MVP, efficienza delle
-    // formazioni), Manager DNA, mercato. Ognuno può mancare senza fermare il
-    // resto: la card che lo usa semplicemente non compare.
-    const [bundle, dna, waivers] = await Promise.all([
+    const [live, calib, fantasy, bundle, dna, sched] = await Promise.all([
+        liveP, calibP, fantasyP,
         getHonorsBundle(year).catch(() => null),
         getManagerDNA().catch(() => null),
-        withTimeout(getWaiverMoves(year), 9000).catch(() => null),
+        schedP,
     ]);
+    const archiveWeek = fantasy?.weeks?.[String(lastWeek)]?.matchups || [];
 
-    const D = { league, season, year, played, lastWeek, cfg, live, calib, fantasy, archiveWeek, bundle, dna, waivers };
-    D.sched = season.complete ? { weeks: [], source: 'complete' } : await remainingSchedule(D);
+    const D = { ...base, live, calib, fantasy, archiveWeek, bundle, dna, sched, waivers: null, waiversP };
+    waiversP.then(w => { D.waivers = w; });
     return D;
 }
 

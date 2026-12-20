@@ -15,7 +15,8 @@
  *    livello `fixed` in cima a tutto. La copia porta TUTTI gli stili calcolati
  *    dell'originale (`copiaStili`), cosi' segue da sola il tema — Natale, i
  *    temi speciali del banco — senza conoscerli.
- *  - IL PUNTO in cui si entra e' il piu' interno della prima lettera,
+ *  - IL PUNTO in cui si entra e' il piu' interno della G di LEAGUE (scelta
+ *    dall'utente; prima era la L),
  *    cercato pixel per pixel su un canvas col font vero (`cuoreLettera`):
  *    entrando sul bordo si vedrebbe a meta' corsa il nero accanto alla lettera.
  *    Il punto scivola anche verso il centro dello schermo mentre si avvicina.
@@ -53,15 +54,19 @@ function copiaStili(da, a) {
 }
 
 /**
- * Il punto piu' interno della prima lettera di `parola`, in coordinate di
- * schermo, con la sua distanza dal bordo della lettera (px).
+ * Il punto piu' interno della lettera `quale` di `parola` (la prima se non
+ * c'e'), in coordinate di schermo, con la sua distanza dal bordo (px).
  */
-function cuoreLettera(parola) {
+function cuoreLettera(parola, quale = '') {
     const nodo = [...parola.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
     const r0 = parola.getBoundingClientRect();
-    const ripiego = { x: r0.left + r0.width * 0.06, y: r0.top + r0.height * 0.5, d: Math.max(4, r0.height * 0.08) };
-    if (!nodo) return ripiego;
-    const inizio = nodo.textContent.search(/\S/);
+    if (!nodo) return { x: r0.left + r0.width * 0.06, y: r0.top + r0.height * 0.5, d: Math.max(4, r0.height * 0.08) };
+    const testo = nodo.textContent;
+    const cercata = quale ? testo.toUpperCase().indexOf(quale.toUpperCase()) : -1;
+    const inizio = cercata >= 0 ? cercata : testo.search(/\S/);
+    // ripiego: a meta' altezza, all'inizio della lettera scelta
+    const quota = testo.trim().length ? (inizio - testo.search(/\S/) + 0.25) / testo.trim().length : 0.06;
+    const ripiego = { x: r0.left + r0.width * quota, y: r0.top + r0.height * 0.5, d: Math.max(4, r0.height * 0.08) };
     const rg = document.createRange();
     rg.setStart(nodo, inizio);
     rg.setEnd(nodo, inizio + 1);
@@ -125,7 +130,7 @@ export async function tuffo(hero, testi = {}) {
 
     // 2. la copia, sopra tutto, esattamente dov'e' l'originale
     const rW = wm.getBoundingClientRect();
-    const cuore = cuoreLettera(league);
+    const cuore = cuoreLettera(league, 'G');
     const livello = document.createElement('div');
     livello.className = 'tuffo';
     livello.setAttribute('aria-hidden', 'true');

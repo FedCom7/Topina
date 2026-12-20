@@ -2,7 +2,7 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=62';
+import { initHomeV2 } from './sections/home-v2.js?v=63';
 import { initGameCenter } from './sections/game-center.js?v=934';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=855';
@@ -35,7 +35,7 @@ import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js
 
 import { initMagazine } from './sections/magazine.js?v=873';
 import { initLive } from './sections/live.js?v=1242';
-import { avviaNightRecap } from './sections/night-recap.js?v=64';
+import { avviaNightRecap } from './sections/night-recap.js?v=65';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=16';
 import { initNavbar } from './ui/navbar.js?v=764';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';

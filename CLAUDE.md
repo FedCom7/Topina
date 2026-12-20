@@ -296,8 +296,19 @@ home-v2 la aggancia per titolo ("The All-Pro Team").
   sue animazioni sono `backwards`: un clip-path rimasto taglierebbe i menu).
   Poi le card, una dopo l'altra: il bordo si traccia (`.sk-filo`), il velo
   (`.sk-velo`) scopre il riempimento, poi i testi, per ultime le pillole.
+  **La home vera aspetta che la costruzione delle card A SCHERMO sia finita**
+  (`costruito` in home-v2.js, tetto 5 s), anche se e' pronta prima: le card
+  piu' in basso finiscono quando nessuno le guarda.
+- **I dati della home partono insieme** (`loadAll` in home-cards.js: ESPN,
+  calibrazione, Firebase, premi, DNA e calendario in parallelo dopo la lega)
+  e il **mercato non si aspetta**: la card Waiver wire entra dopo, al posto di
+  un `<template data-dopo>` (`arrivi`). `getWaiverMoves` tiene la promessa
+  per due minuti: la home lo chiedeva due volte, una ventina di richieste ESPN
+  ciascuna. home.js, chiamata con `{ v2: true }`, non costruisce le quattro
+  card che home-v2 butta via (sfide, risultati, prestazioni, mercato). Prima
+  la home compariva a 6-8 s, ora a 3,5.
 - **Se c'e' un Night Recap** e sotto c'e' lo scheletro, al replay si entra
-  DENTRO la L di LEAGUE (`js/ui/tuffo-lettera.js`, chiamato da `riproduci`):
+  DENTRO la G di LEAGUE (`js/ui/tuffo-lettera.js`, chiamato da `riproduci`):
   la copia della scritta con gli stili calcolati sopra tutto, il punto piu'
   interno della lettera cercato sul canvas, lo schermo che diventa del
   colore della scritta (segue il tema da solo), i titoli del replay — mai il
