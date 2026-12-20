@@ -57,13 +57,13 @@
             if (m === 11 || (m === 0 && d.getDate() === 1)) document.documentElement.classList.add('natale');
         })();
     </script>
-    <!-- Il sipario d'apertura (#sipario, in testa al body) si accende qui. Lo
-         tengono Night Recap e Final Whistle (solo per chi ha una squadra del
-         cuore) e la prima pagina, e si abbassa una volta sola: vedi
-         js/ui/sipario.js. Fuori dalla home e' il caricamento a pagina piena
-         per tutti (l'allenamento, js/ui/loading-practice.js); sulla home non
-         si vede (`sipario-home`): li' fa da sipario lo scheletro della home,
-         che sa gia' com'e' fatta la pagina. -->
+    <!-- Il sipario d'apertura (#sipario, in testa al body) si accende qui, per
+         chi ha una squadra del cuore: e' l'unico per cui possono partire Night
+         Recap e Final Whistle. Lo tengono loro e la prima pagina, e si abbassa
+         una volta sola: vedi js/ui/sipario.js. Fuori dalla home mostra
+         l'allenamento (js/ui/loading-practice.js); sulla home non si vede
+         (`sipario-home`): li' fa da sipario lo scheletro della home. Per gli
+         altri il caricamento e' quello della pagina (js/ui/carica-pagina.js). -->
     <script>
         (function () {
             var h = (location.hash || '').replace(/^#/, '');
@@ -72,7 +72,7 @@
             try { cuore = !!localStorage.getItem('topina-team'); } catch (e) { }
             var c = document.documentElement.classList;
             if (home) c.add('sipario-home');
-            if (cuore || !home) c.add('sipario-su');
+            if (cuore) c.add('sipario-su');
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -80,7 +80,15 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1564">
+    <link rel="stylesheet" href="css/main.css?v=1565">
+    <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
+         scaricano SUBITO, non quando il parser arriva in fondo al body:
+         senza, a cache vuota il sipario restava nero per un secondo. -->
+    <link rel="modulepreload" href="js/ui/loading-practice.js?v=2">
+    <link rel="modulepreload" href="js/ui/skeleton.js?v=3">
+    <link rel="modulepreload" href="js/utils/storage.js?v=20">
+    <link rel="modulepreload" href="js/ui/spinner.js?v=13">
+    <link rel="modulepreload" href="js/utils/route.js?v=4">
 </head>
 
 <body>
@@ -714,7 +722,7 @@
     </script>
     <script type="module">
         import { startLoadingArt } from './js/ui/spinner.js?v=13';
-        import { startPracticeLoaders } from './js/ui/loading-practice.js?v=1';
+        import { startPracticeLoaders } from './js/ui/loading-practice.js?v=2';
         import { scheletroHome } from './js/ui/skeleton.js?v=3';
         import { sectionIdFor, activateSection } from './js/utils/route.js?v=4';
         // Si accende SUBITO la sezione giusta. Senza, resta acceso #home —
@@ -735,7 +743,7 @@
         startPracticeLoaders();
         if (sez === 'home') scheletroHome(document.getElementById('home'));
     </script>
-    <script type="module" src="js/app.js?v=1686"></script>
+    <script type="module" src="js/app.js?v=1688"></script>
 
 </body>
 

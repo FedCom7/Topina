@@ -295,11 +295,19 @@ home-v2 la aggancia per titolo ("The All-Pro Team").
   colore della scritta (segue il tema da solo), i titoli del replay — mai il
   punteggio — e il colore che si apre sulla scena. Banco: Home card lab →
   Loading → Replay intro.
-- **Altre pagine**: l'allenamento pregame a tutto schermo
-  (`js/ui/loading-practice.js`) nel sipario d'apertura e, cambiando pagina,
-  sotto il menu (`js/ui/carica-pagina.js`): solo per i `.loading-state`
-  scritti in index.html (marcati `ls-pagina`), solo dopo 300 ms, tetto 10 s.
-  Gli spinner dentro card e schede restano spinner.
+- **Altre pagine**: l'allenamento pregame (`js/ui/loading-practice.js`) NELLA
+  pagina, al posto dello spinner: sotto titolo e selettori, alto fino al
+  fondo dello schermo; su desktop largo quanto il riquadro del contenuto (a
+  destra del titolo verticale), sul telefono da bordo a bordo
+  (`js/ui/carica-pagina.js`). Un velo a tutto
+  schermo sopra la pagina e' stato provato e scartato dall'utente. Quale
+  `.loading-state` e' della pagina si decide dalla MISURA (largo almeno il 60%
+  della sezione, sopra al massimo titolo e selettori), non da chi lo scrive:
+  quasi tutte le sezioni lo scrivono in JS. Un MutationObserver lo trasforma
+  (`ls-pagina`) prima che si disegni. Gli spinner dentro card e schede, o
+  sotto un contenuto gia' pronto, restano spinner. Il sipario d'apertura (solo
+  per chi ha una squadra del cuore) mostra l'allenamento fuori dalla home. I
+  moduli dei caricamenti sono in `modulepreload` nel `<head>`.
 
 Il banco di prova è `preview-home-lab.html`: la stessa home con le fasi a
 pulsante, la galleria di tutte le card ("All cards") e i **temi speciali**

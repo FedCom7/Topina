@@ -45724,20 +45724,23 @@ html.gc3d .gc3d-fasci {
 .sipario .tl-practice--sipario { position: absolute; inset: 0; height: auto; min-height: 0; }
 .sipario-su.sipario-home .sipario { display: none; }
 
-/* Fra una pagina e l'altra (js/ui/carica-pagina.js): sotto il menu, sopra la
-   pagina che sta caricando. */
-.carica-pagina {
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: var(--nav-height);
-    bottom: 0;
-    z-index: 900;
-    background: var(--bg-primary);
-    animation: carica-pagina-in .2s ease both;
-}
-.carica-pagina .tl-practice { position: absolute; inset: 0; height: auto; min-height: 0; }
-@keyframes carica-pagina-in { from { opacity: 0; } }
+/* Gli omini dell'allenamento entrano in dissolvenza appena disegnati (la
+   partita a 22, tl-game, si monta da se'). */
+.tl-practice:not(.tl-game) .tl-practice-svg { opacity: 0; transition: opacity .45s ease; }
+.tl-practice.is-pronto .tl-practice-svg { opacity: 1; }
+
+/* Lo scheletro della home entra in dissolvenza, e lo spinner che index.html
+   scrive nella home (prima che arrivi lo scheletro) non si vede mai. */
+.hv2-skel { animation: sk-entra .45s ease both; }
+@keyframes sk-entra { from { opacity: 0; } }
+#home-showcase > .loading-state { visibility: hidden; }
+
+/* Lo spinner di una pagina intera diventa l'allenamento, nello stesso punto
+   della pagina (js/ui/carica-pagina.js): largo quanto lo schermo e alto fino
+   al fondo — misure e spostamento a sinistra li scrive lo script. */
+.loading-state.ls-pagina { display: block; padding: 0; gap: 0; }
+.loading-state.ls-pagina > :not(.tl-practice) { display: none; }
+.loading-state.ls-pagina > .tl-practice { min-height: 0; max-width: none; }
 
 /* Il tuffo nella lettera (js/ui/tuffo-lettera.js): la copia della scritta
    sopra tutto, anche sopra la scena del Night Recap (4000) che intanto si

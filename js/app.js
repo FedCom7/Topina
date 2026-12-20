@@ -40,8 +40,8 @@ import { avviaEsitoSettimana } from './sections/week-result.js?v=16';
 import { initNavbar } from './ui/navbar.js?v=764';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
-import { startPracticeLoaders } from './ui/loading-practice.js?v=1';
-import { marcaCaricamenti, caricaPagina } from './ui/carica-pagina.js?v=1';
+import { startPracticeLoaders } from './ui/loading-practice.js?v=2';
+import { marcaCaricamenti, caricaPagina } from './ui/carica-pagina.js?v=4';
 import { tieni as tieniSipario, rilasciaQuandoPronta } from './ui/sipario.js?v=1';
 import { controllaApertura, siGiocaOra } from './utils/apertura-live.js?v=5';
 import { sectionIdFor, activateSection } from './utils/route.js?v=4';
@@ -202,7 +202,7 @@ function navigate() {
         SECTIONS[active]?.();
     }
 
-    // la pagina intera che carica: l'allenamento a tutto schermo (non sulla home)
+    // la pagina intera che carica: l'allenamento al posto dello spinner (non sulla home)
     caricaPagina(document.getElementById(sezId));
 
     // Scroll to top

@@ -1135,7 +1135,7 @@ function monta(root) {
     if (root.dataset.tpOn || root.classList.contains('tl-game')) return;
     root.dataset.tpOn = '1';
     let vive = costruisci(root);
-    let t0 = performance.now(), base = 1.2, rate = 1, fermo = false, raf = 0;
+    let t0 = performance.now(), base = 1.2, rate = 1, fermo = false, raf = 0, inPausa = false;
     const ridotto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const disegna = (t) => { for (const v of vive) v.aggiorna(t + v.off); };
@@ -1144,6 +1144,9 @@ function monta(root) {
         raf = 0;
         if (!root.isConnected) { ro.disconnect(); return; }
         if (fermo) return;
+        // nascosto (il sipario sulla home): fermo finche' non riprende misura,
+        // e lo riaccende il ResizeObserver
+        if (!root.offsetWidth) { inPausa = true; return; }
         disegna(ora());
         raf = requestAnimationFrame(giro);
     }
@@ -1156,6 +1159,7 @@ function monta(root) {
         ultima = m;
         vive = costruisci(root);
         disegna(ora());
+        if (inPausa && !fermo && !raf) { inPausa = false; raf = requestAnimationFrame(giro); }
     });
     ro.observe(root);
 
@@ -1169,6 +1173,8 @@ function monta(root) {
     };
 
     disegna(base);
+    // gli omini entrano in dissolvenza: niente scena che compare di colpo
+    requestAnimationFrame(() => root.classList.add('is-pronto'));
     if (ridotto) { fermo = true; return; }
     raf = requestAnimationFrame(giro);
 }
