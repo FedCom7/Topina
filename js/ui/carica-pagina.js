@@ -1,26 +1,68 @@
 /**
- * Topina League — il caricamento delle pagine intere: l'allenamento NELLA pagina.
+ * Topina League — il caricamento delle pagine intere: UNA azione, in mezzo.
  *
  * Una sezione che carica mostra un `.loading-state` (spinner e "Loading...").
- * Su una pagina intera quello spinner e' un francobollo in mezzo al nero: al
- * suo posto, nello stesso punto della pagina — sotto titolo e selettori, che
- * restano dove sono — l'allenamento pregame (js/ui/loading-practice.js), alto
- * fino al fondo dello schermo: su desktop largo quanto il riquadro del
- * contenuto (a destra del titolo verticale), sul telefono da bordo a bordo.
+ * Su una pagina intera al posto dello spinner va UNA scena sola, nel mezzo
+ * dello spazio che resta sotto titolo e selettori (alto fino al fondo dello
+ * schermo), scelta a caso ogni volta fra:
+ *   - le due storiche degli spinner (js/ui/spinner.js): `run`, `pass`;
+ *   - le postazioni dell'allenamento (js/ui/loading-practice.js), una alla
+ *     volta: route, punt, fg, linea, db, catch, ladder.
+ * Mai la stessa due volte di fila.
  *
- * Provato prima come velo a tutto schermo sopra la pagina: scartato
- * dall'utente (2026-12-20), gli omini devono stare nella pagina come stava lo
- * spinner.
+ * Storia, perche' non si rifaccia: l'allenamento a tutto schermo come velo
+ * sopra la pagina e' stato scartato, poi quello stesso allenamento NELLA
+ * pagina (tutte le postazioni insieme) — l'utente ha chiesto di tornare
+ * all'azione singola in centro, alternando (2026-12-20).
  *
  * Quale `.loading-state` e' "della pagina" si decide dalla MISURA, non da chi
  * lo scrive: quasi tutte le sezioni scrivono il loro con innerHTML appena
- * aperte (misurato su 18 pagine). Conta se e' largo quanto la pagina (almeno
- * il 60% della sezione) e sopra di lui ci sono al massimo titolo e selettori
- * (320 px); quelli dentro una card, una scheda o sotto un contenuto gia'
- * pronto restano spinner. Un MutationObserver lo trasforma prima che il
- * browser lo disegni, quindi lo spinner vecchio non si vede mai.
+ * aperte. Conta se e' largo quanto la pagina (almeno il 60% della sezione) e
+ * sopra di lui ci sono al massimo titolo e selettori (320 px); quelli dentro
+ * una card, una scheda o sotto un contenuto gia' pronto restano spinner. Un
+ * MutationObserver lo trasforma prima che il browser lo disegni.
  */
-import { practiceLoader } from './loading-practice.js?v=2';
+import { practiceStation, practiceStations, startPracticeLoaders } from './loading-practice.js?v=2';
+import { startLoadingArt } from './spinner.js?v=13';
+
+const STORICHE = ['run', 'pass'];
+// px per unita' del disegno: gli omini alti quanto quelli degli spinner
+const SCALA = 1.15;
+
+let ultima = '';
+/** Una scena a caso, mai quella di prima. */
+function sorteggia() {
+    const tutte = [...STORICHE, ...practiceStations()];
+    const scelte = tutte.filter(n => n !== ultima);
+    ultima = scelte[Math.floor(Math.random() * scelte.length)];
+    return ultima;
+}
+
+/** Il markup della scena: lo spinner storico o una postazione sola. */
+function scena(nome) {
+    return STORICHE.includes(nome)
+        ? `<div class="spinner ls-azione" data-art="${nome}"></div>`
+        : practiceStation(nome).replace('class="tl-practice tl-practice--one"', 'class="tl-practice tl-practice--one ls-azione"');
+}
+
+/** Monta la scena dentro `box` al posto del suo spinner (o in testa). */
+export function mettiAzione(box, nome = sorteggia()) {
+    const vecchia = box.querySelector(':scope > .spinner, :scope > .ls-azione, :scope > .tl-practice');
+    const t = document.createElement('template');
+    t.innerHTML = scena(nome).trim();
+    const nuova = t.content.firstElementChild;
+    if (vecchia) vecchia.replaceWith(nuova); else box.prepend(nuova);
+    // le due scene si disegnano da se': qui solo subito, prima del prossimo fotogramma
+    if (STORICHE.includes(nome)) startLoadingArt();
+    else {
+        startPracticeLoaders();
+        // la postazione si misura dal suo viewBox: omini della stessa misura
+        // degli spinner, mai piu' larga dello schermo
+        const vb = nuova.querySelector('svg')?.viewBox?.baseVal;
+        if (vb?.width) nuova.style.width = `min(${Math.round(vb.width * SCALA)}px, 92vw)`;
+    }
+    return nuova;
+}
 
 /** Lo spinner `ls` e' quello della pagina? (solo nella sezione aperta, non sulla home) */
 function diPagina(ls) {
@@ -32,24 +74,17 @@ function diPagina(ls) {
     return r.width >= rs.width * 0.6 && r.top - Math.max(rs.top, 0) < 320;
 }
 
-/** Il campo largo quanto lo schermo e alto fino al fondo, da dove sta lo spinner. */
+/** Alto fino al fondo della prima schermata: la scena sta nel mezzo di quello spazio. */
 function misura(ls) {
-    const campo = ls.querySelector(':scope > .tl-practice');
-    if (!campo) return;
     const r = ls.getBoundingClientRect();
-    // su desktop dentro il riquadro del contenuto (a destra del titolo
-    // verticale delle pagine che lo hanno), sul telefono da bordo a bordo
-    const telefono = matchMedia('(max-width: 768px)').matches;
-    campo.style.width = telefono ? `${document.documentElement.clientWidth}px` : '100%';
-    campo.style.marginLeft = telefono ? `${-r.left}px` : '0';
-    // fino al fondo della prima schermata (la pagina si apre in cima)
-    campo.style.height = `${Math.max(360, innerHeight - (r.top + scrollY))}px`;
+    ls.style.minHeight = `${Math.max(320, innerHeight - (r.top + scrollY))}px`;
 }
 
 function trasforma(ls) {
-    const testo = ls.querySelector('p')?.textContent?.trim().replace(/\.{2,}$|…$/, '') || 'Loading';
     ls.classList.add('ls-pagina');
-    ls.insertAdjacentHTML('beforeend', practiceLoader(testo));
+    // sotto il sipario d'apertura la stessa scena: quando si abbassa non cambia niente
+    const sip = document.querySelector('.sipario-su #sipario .ls-azione');
+    mettiAzione(ls, sip ? (sip.dataset.art || sip.dataset.only) : undefined);
     misura(ls);
 }
 

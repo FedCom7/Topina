@@ -42617,7 +42617,6 @@ html.gc3d .g3-apre .gc3d-fasci {
 /* Il sipario d'apertura fuori dalla home e' l'allenamento a schermo pieno
    (js/ui/loading-practice.js); sulla home non si vede: li' fa da sipario lo
    scheletro (js/ui/skeleton.js, montato da index.html e da home-v2.js). */
-.sipario .tl-practice--sipario { position: absolute; inset: 0; height: auto; min-height: 0; }
 .sipario-su.sipario-home .sipario { display: none; }
 
 /* Gli omini dell'allenamento entrano in dissolvenza appena disegnati (la
@@ -42748,12 +42747,15 @@ html.apertura-nero:not(.apertura-luce).natale body::before { visibility: hidden;
 }
 #home-showcase > .loading-state { visibility: hidden; }
 
-/* Lo spinner di una pagina intera diventa l'allenamento, nello stesso punto
-   della pagina (js/ui/carica-pagina.js): largo quanto lo schermo e alto fino
-   al fondo — misure e spostamento a sinistra li scrive lo script. */
-.loading-state.ls-pagina { display: block; padding: 0; gap: 0; }
-.loading-state.ls-pagina > :not(.tl-practice) { display: none; }
-.loading-state.ls-pagina > .tl-practice { min-height: 0; max-width: none; }
+/* Lo spinner di una pagina intera diventa UNA scena a caso (le due storiche
+   o una postazione dell'allenamento: js/ui/carica-pagina.js), in mezzo allo
+   spazio sotto titolo e selettori — l'altezza la scrive lo script. La
+   postazione ha la larghezza del suo disegno, la scritta sotto. */
+.loading-state.ls-pagina { padding: 24px; box-sizing: border-box; }
+.ls-azione.tl-practice { flex: none; max-width: 92vw; overflow: visible; }
+/* nel sipario d'apertura (fuori dalla home) la stessa scena, al centro */
+.sipario-azione { display: flex; flex-direction: column; align-items: center; gap: 16px; color: var(--text-muted); }
+.sipario-azione > p { margin: 0; }
 
 /* Il tuffo nella lettera (js/ui/tuffo-lettera.js): la copia della scritta
    sopra tutto, anche sopra la scena del Night Recap (4000) che intanto si

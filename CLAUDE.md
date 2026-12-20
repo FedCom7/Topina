@@ -314,19 +314,22 @@ home-v2 la aggancia per titolo ("The All-Pro Team").
   colore della scritta (segue il tema da solo), i titoli del replay — mai il
   punteggio — e il colore che si apre sulla scena. Banco: Home card lab →
   Loading → Replay intro.
-- **Altre pagine**: l'allenamento pregame (`js/ui/loading-practice.js`) NELLA
-  pagina, al posto dello spinner: sotto titolo e selettori, alto fino al
-  fondo dello schermo; su desktop largo quanto il riquadro del contenuto (a
-  destra del titolo verticale), sul telefono da bordo a bordo
-  (`js/ui/carica-pagina.js`). Un velo a tutto
-  schermo sopra la pagina e' stato provato e scartato dall'utente. Quale
-  `.loading-state` e' della pagina si decide dalla MISURA (largo almeno il 60%
-  della sezione, sopra al massimo titolo e selettori), non da chi lo scrive:
-  quasi tutte le sezioni lo scrivono in JS. Un MutationObserver lo trasforma
-  (`ls-pagina`) prima che si disegni. Gli spinner dentro card e schede, o
-  sotto un contenuto gia' pronto, restano spinner. Il sipario d'apertura (solo
-  per chi ha una squadra del cuore) mostra l'allenamento fuori dalla home. I
-  moduli dei caricamenti sono in `modulepreload` nel `<head>`.
+- **Altre pagine**: UNA scena sola al posto dello spinner, in mezzo allo
+  spazio sotto titolo e selettori (alto fino al fondo dello schermo), scelta
+  a caso a ogni caricamento fra le due storiche degli spinner (`run`, `pass`)
+  e le sette postazioni dell'allenamento prese una alla volta
+  (`practiceStation`), mai la stessa due volte di fila
+  (`js/ui/carica-pagina.js`). Scartati dall'utente, in quest'ordine:
+  l'allenamento a tutto schermo come velo sopra la pagina, poi lo stesso
+  allenamento con tutte le postazioni NELLA pagina. Quale `.loading-state` e'
+  della pagina si decide dalla MISURA (largo almeno il 60% della sezione,
+  sopra al massimo titolo e selettori), non da chi lo scrive: quasi tutte le
+  sezioni lo scrivono in JS. Un MutationObserver lo trasforma (`ls-pagina`)
+  prima che si disegni. Gli spinner dentro card e schede, o sotto un
+  contenuto gia' pronto, restano spinner. Il sipario d'apertura (solo per chi
+  ha una squadra del cuore) mostra fuori dalla home la stessa scena che c'e'
+  sotto nella pagina, cosi' quando si abbassa non cambia niente. I moduli dei
+  caricamenti sono in `modulepreload` nel `<head>`.
 
 Il banco di prova è `preview-home-lab.html`: la stessa home con le fasi a
 pulsante, la galleria di tutte le card ("All cards") e i **temi speciali**

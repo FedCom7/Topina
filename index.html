@@ -61,7 +61,7 @@
          chi ha una squadra del cuore: e' l'unico per cui possono partire Night
          Recap e Final Whistle. Lo tengono loro e la prima pagina, e si abbassa
          una volta sola: vedi js/ui/sipario.js. Fuori dalla home mostra
-         l'allenamento (js/ui/loading-practice.js); sulla home non si vede
+         una scena sola, a caso (js/ui/carica-pagina.js); sulla home non si vede
          (`sipario-home`): li' fa da sipario lo scheletro della home. Per gli
          altri il caricamento e' quello della pagina (js/ui/carica-pagina.js). -->
     <script>
@@ -90,7 +90,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1568">
+    <link rel="stylesheet" href="css/main.css?v=1569">
     <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
          scaricano SUBITO, non quando il parser arriva in fondo al body:
          senza, a cache vuota il sipario restava nero per un secondo. -->
@@ -99,6 +99,7 @@
     <link rel="modulepreload" href="js/utils/storage.js?v=20">
     <link rel="modulepreload" href="js/ui/spinner.js?v=13">
     <link rel="modulepreload" href="js/utils/route.js?v=4">
+    <link rel="modulepreload" href="js/ui/carica-pagina.js?v=5">
 </head>
 
 <body>
@@ -107,9 +108,9 @@
          Recap, Final Whistle e la pagina non hanno deciso (js/ui/sipario.js).
          Si vede solo con `sipario-su` sull'html. -->
     <div id="sipario" class="sipario" role="status" aria-label="Loading">
-        <div class="tl-practice tl-practice--sipario">
-            <svg class="tl-practice-svg" aria-hidden="true" focusable="false"></svg>
-            <p class="tl-practice-label">Loading</p>
+        <!-- la scena la sceglie js/ui/carica-pagina.js (una sola, a caso) -->
+        <div class="sipario-azione">
+            <p>Loading...</p>
         </div>
     </div>
 
@@ -734,6 +735,7 @@
         import { startLoadingArt } from './js/ui/spinner.js?v=13';
         import { startPracticeLoaders } from './js/ui/loading-practice.js?v=2';
         import { scheletroHome } from './js/ui/skeleton.js?v=6';
+        import { mettiAzione, marcaCaricamenti, caricaPagina } from './js/ui/carica-pagina.js?v=5';
         import { sectionIdFor, activateSection } from './js/utils/route.js?v=4';
         // Si accende SUBITO la sezione giusta. Senza, resta acceso #home —
         // che qui nasce `active` — e per mezzo secondo si vede il "Loading..."
@@ -752,8 +754,14 @@
         // quando arriva app.js (home-v2.js riprende lo scheletro gia' stampato).
         startPracticeLoaders();
         if (sez === 'home') scheletroHome(document.getElementById('home'));
+        // fuori dalla home: una scena sola, a caso, nel sipario e nella pagina
+        else {
+            mettiAzione(document.querySelector('#sipario .sipario-azione'));
+            marcaCaricamenti();
+            caricaPagina(document.getElementById(sez));
+        }
     </script>
-    <script type="module" src="js/app.js?v=1693"></script>
+    <script type="module" src="js/app.js?v=1694"></script>
 
 </body>
 
