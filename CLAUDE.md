@@ -288,6 +288,11 @@ home-v2 la aggancia per titolo ("The All-Pro Team").
   si scopre solo quando Night Recap e Final Whistle hanno lasciato il
   sipario (`scopri` in home-v2, `rilasciato('nr'|'wr')`). Non e' un
   `.loading-state`, o il sipario della pagina aspetterebbe se stesso.
+  Aprendo il sito sulla home lo schermo parte dal colore della pagina (nero,
+  bianco nel tema chiaro: `apertura-nero` dal `<head>`, tolto da
+  `apriDaNero` in skeleton.js; da solo dopo 2,5 s) e le card si COSTRUISCONO
+  dal fondo, una dopo l'altra: il bordo si traccia (`.sk-filo`), il velo
+  (`.sk-velo`) scopre il riempimento, poi i testi, per ultime le pillole.
 - **Se c'e' un Night Recap** e sotto c'e' lo scheletro, al replay si entra
   DENTRO la L di LEAGUE (`js/ui/tuffo-lettera.js`, chiamato da `riproduci`):
   la copia della scritta con gli stili calcolati sopra tutto, il punto piu'

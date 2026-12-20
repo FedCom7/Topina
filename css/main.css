@@ -42625,10 +42625,85 @@ html.gc3d .g3-apre .gc3d-fasci {
 .tl-practice:not(.tl-game) .tl-practice-svg { opacity: 0; transition: opacity .45s ease; }
 .tl-practice.is-pronto .tl-practice-svg { opacity: 1; }
 
-/* Lo scheletro della home entra in dissolvenza, e lo spinner che index.html
-   scrive nella home (prima che arrivi lo scheletro) non si vede mai. */
-.hv2-skel { animation: sk-entra .45s ease both; }
-@keyframes sk-entra { from { opacity: 0; } }
+/* Lo spinner che index.html scrive nella home (prima che arrivi lo
+   scheletro) non si vede mai. */
+/* Aprendo il sito sulla home lo schermo parte dal colore della pagina — nero
+   nel tema scuro, bianco nel chiaro — (classe `apertura-nero`, dal <head>) e
+   la barra compare quando lo scheletro e' stampato (`apertura-luce`, da
+   skeleton.js). Se lo scheletro non arriva, si apre da solo dopo 2,5 s. */
+html.apertura-nero::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    background: var(--bg-primary);
+    pointer-events: none;
+    animation: ap-luce .5s ease-out 2.5s forwards;
+}
+html.apertura-nero.apertura-luce::after { animation-delay: 0s; }
+@keyframes ap-luce { to { opacity: 0; visibility: hidden; } }
+
+/* ── La home si costruisce dal fondo ──────────────────────────────────────
+   Card per card (in fila, `--card-i`): il bordo si TRACCIA tutt'intorno
+   (`.sk-filo`, un anello mascherato da un cono che gira), poi il velo del
+   colore della pagina (`.sk-velo`) se ne va e scopre il riempimento, poi
+   compaiono i testi e per ultime le pillole. Il bordo vero della card resta
+   spento: e' il filo a farne le veci. */
+@property --sk-giro { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.hv2-skel :is(.sk-card, .sk-hero-card:not(.sk-riempi)) {
+    --sk-t: calc(.12s + min(var(--card-i, 0), 8) * .14s);
+    border-color: transparent;
+    animation: sk-ombra .6s ease-out calc(var(--sk-t) + .55s) both;
+}
+.hv2-skel .sk-card {
+    animation:
+        sk-ombra .6s ease-out calc(var(--sk-t) + .55s) both,
+        sk-respiro 2.4s ease-in-out calc(var(--card-i, 0) * -0.3s) infinite;
+}
+@keyframes sk-ombra { from { box-shadow: none; } }
+/* all'arrivo dei dati l'hero torna quello vero (sk-riempi): via filo e velo */
+.hv2-skel .sk-riempi > :is(.sk-velo, .sk-filo) { display: none; }
+.sk-velo, .sk-filo {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+}
+.sk-velo {
+    z-index: 2;
+    background: var(--bg-primary);
+    animation: sk-scopri .55s ease-out calc(var(--sk-t) + .55s) both;
+}
+@keyframes sk-scopri { to { opacity: 0; } }
+.sk-filo {
+    z-index: 3;
+    border: 1px solid var(--bg-glass-border);
+    -webkit-mask: conic-gradient(from -40deg, #000 var(--sk-giro), transparent 0);
+    mask: conic-gradient(from -40deg, #000 var(--sk-giro), transparent 0);
+    animation: sk-traccia .75s cubic-bezier(.45, 0, .25, 1) var(--sk-t) both;
+}
+/* mentre si traccia il filo e' acceso, poi si posa sul tono del bordo */
+@keyframes sk-traccia {
+    from { --sk-giro: 0deg; border-color: color-mix(in srgb, var(--text-primary) 55%, transparent); }
+    80% { --sk-giro: 360deg; border-color: color-mix(in srgb, var(--text-primary) 45%, transparent); }
+    to { --sk-giro: 360deg; }
+}
+/* i testi, poi le pillole */
+.hv2-skel .sk-card > :is(.mc-title, .sk-body, .sk-stage),
+.hv2-skel .sk-hero-card:not(.sk-riempi) :is(.mc-wordmark, .mc-tagline) {
+    animation: sk-compare .45s ease-out calc(var(--sk-t) + .9s) both;
+}
+.hv2-skel .sk-card > .sk-cta,
+.hv2-skel .sk-hero-card:not(.sk-riempi) .mc-pill {
+    animation: sk-pillola .45s cubic-bezier(.2, .8, .3, 1.2) calc(var(--sk-t) + 1.15s) both;
+}
+@keyframes sk-pillola { from { opacity: 0; transform: scale(.85); } }
+@media (prefers-reduced-motion: reduce) {
+    html.apertura-nero::after, .sk-velo { display: none; }
+    .sk-filo { -webkit-mask: none; mask: none; animation: none; }
+    .hv2-skel :is(.sk-card, .sk-hero-card),
+    .hv2-skel :is(.sk-card, .sk-hero-card) * { animation: none; }
+}
 #home-showcase > .loading-state { visibility: hidden; }
 
 /* Lo spinner di una pagina intera diventa l'allenamento, nello stesso punto

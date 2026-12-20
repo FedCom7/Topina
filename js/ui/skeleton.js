@@ -33,6 +33,11 @@ const PASSO_MS = 70;        // fra una card e la successiva, mettendosi a fuoco
 /** Una barra al posto di un testo. `w` in em, cosi' segue il corpo del testo che sostituisce. */
 const bar = (w, cls = '') => `<span class="sk${cls ? ' ' + cls : ''}" style="width:${w}em"></span>`;
 
+/* Le card della home si COSTRUISCONO dal fondo (CSS "La home si costruisce"):
+   il filo del bordo che si traccia, il velo del colore della pagina che se ne
+   va scoprendo il riempimento, poi testi e pillole. */
+const COSTRUZIONE = '<i class="sk-velo" aria-hidden="true"></i><i class="sk-filo" aria-hidden="true"></i>';
+
 const TIPI = {
     /* Standings: quattro card, seed a sinistra e a destra. I numeri 1-4 si
        sanno gia' e si mostrano (spenti): sono la struttura, non il dato. */
@@ -94,7 +99,7 @@ const TIPI = {
             // l'hero e' sempre lo stesso: si disegna davvero, a contorno — la
             // card, la scritta (anche LEAGUE solo col filo) e la pillola della
             // settimana vuota, larga come l'ultima volta. All'arrivo si riempie.
-            if (k === 'hero') return `<article class="mosaic-card mc-in mc-hero sk-hero-card" style="--card-i:${i};height:${h}px" aria-hidden="true">
+            if (k === 'hero') return `<article class="mosaic-card mc-in mc-hero sk-hero-card" style="--card-i:${i};height:${h}px" aria-hidden="true">${COSTRUZIONE}
                 <div class="mc-hero-content">
                     <span class="mc-pill sk-vuoto"${w ? ` style="width:${w}px"` : ''}>Season 2026 · Week 14</span>
                     <div class="mc-wordmark">
@@ -107,7 +112,7 @@ const TIPI = {
             // le card altissime sono quelle del Game Center: in cima il campo
             const campo = h > 800 ? Math.round(h / 3) : 0;
             const n = Math.max(1, Math.min(14, Math.floor((h - campo - 150) / 34)));
-            return `<article class="mosaic-card mc-in mc-${k} sk-card" style="--card-i:${i};height:${h}px">
+            return `<article class="mosaic-card mc-in mc-${k} sk-card" style="--card-i:${i};height:${h}px">${COSTRUZIONE}
                 ${campo ? `<span class="sk sk-stage" style="height:${campo}px"></span>` : ''}
                 <h2 class="mc-title">${bar(k === 'wide' ? 14 : 10, 'sk-title')}</h2>
                 <div class="mc-body sk-body">${righe(n, k === 'wide' ? 30 : 18)}</div>
@@ -178,7 +183,19 @@ export function scheletroHome(section, fase) {
         wrap.innerHTML = skeleton('home', { forma: salvata?.length ? salvata : formaHome(fase || 'REGULAR_SEASON') });
         section.prepend(wrap);
     }
+    apriDaNero();
     return { wrap, fase, t0: Number(wrap.dataset.t0) || performance.now() };
+}
+
+/* Il velo nero d'apertura (index.html, `apertura-nero`) si dirada quando lo
+   scheletro e' a schermo: al fotogramma dopo, cosi' sotto c'e' gia'. */
+function apriDaNero() {
+    const c = document.documentElement.classList;
+    if (!c.contains('apertura-nero') || c.contains('apertura-luce')) return;
+    requestAnimationFrame(() => {
+        c.add('apertura-luce');
+        setTimeout(() => c.remove('apertura-nero', 'apertura-luce'), 1400);
+    });
 }
 
 /** Salva la forma della home vera (a schermo) per lo scheletro della prossima volta. */

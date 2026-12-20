@@ -28,7 +28,7 @@
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
 import { initHome } from './home.js?v=1179';
-import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=3';
+import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=5';
 import { rilasciato } from '../ui/sipario.js?v=1';
 import { montaPregame } from '../ui/sb-pregame.js?v=18';
 import { montaJumbotron } from '../ui/sb-jumbotron.js?v=3';
