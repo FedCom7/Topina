@@ -65,6 +65,8 @@ const FAMILIES = [
     { current: 'topina_pbp_v1_',       stale: /^topina_pbp_v\d+_/,        tier: 1 },
     { current: 'topina_livesnap_v1_',  stale: /^topina_livesnap_v\d+_/,   tier: 0 },
     { current: 'topina_apertura_v1',   stale: /^topina_apertura_v\d+$/,   tier: 0 },
+    // la forma della home all'ultima visita, per lo scheletro (home-v2.js)
+    { current: 'topina_homeforma_v1',  stale: /^topina_homeforma_v\d+/,   tier: 0 },
     { current: 'topina_pweek_v3_',     stale: /^topina_pweek_v\d+_/,      tier: 2 },
     { current: 'topina_pseason_v3_',   stale: /^topina_pseason_v\d+_/,    tier: 2 },
     { current: 'topina_pinfo_v1_',     stale: /^topina_pinfo_v\d+_/,      tier: 2 },

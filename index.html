@@ -57,19 +57,30 @@
             if (m === 11 || (m === 0 && d.getDate() === 1)) document.documentElement.classList.add('natale');
         })();
     </script>
-    <!-- Il sipario d'apertura (#sipario, in testa al body) si accende qui, per
-         chi ha una squadra del cuore: e' l'unico per cui possono partire Night
-         Recap e Final Whistle. Lo tengono loro e la prima pagina, e si abbassa
-         una volta sola: vedi js/ui/sipario.js. -->
+    <!-- Il sipario d'apertura (#sipario, in testa al body) si accende qui. Lo
+         tengono Night Recap e Final Whistle (solo per chi ha una squadra del
+         cuore) e la prima pagina, e si abbassa una volta sola: vedi
+         js/ui/sipario.js. Fuori dalla home e' il caricamento a pagina piena
+         per tutti (l'allenamento, js/ui/loading-practice.js); sulla home non
+         si vede (`sipario-home`): li' fa da sipario lo scheletro della home,
+         che sa gia' com'e' fatta la pagina. -->
     <script>
-        try { if (localStorage.getItem('topina-team')) document.documentElement.classList.add('sipario-su'); } catch (e) { }
+        (function () {
+            var h = (location.hash || '').replace(/^#/, '');
+            var home = !h || h === 'home';
+            var cuore = false;
+            try { cuore = !!localStorage.getItem('topina-team'); } catch (e) { }
+            var c = document.documentElement.classList;
+            if (home) c.add('sipario-home');
+            if (cuore || !home) c.add('sipario-su');
+        })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1562">
+    <link rel="stylesheet" href="css/main.css?v=1563">
 </head>
 
 <body>
@@ -78,9 +89,9 @@
          Recap, Final Whistle e la pagina non hanno deciso (js/ui/sipario.js).
          Si vede solo con `sipario-su` sull'html. -->
     <div id="sipario" class="sipario" role="status" aria-label="Loading">
-        <div class="loading-state">
-            <div class="spinner"></div>
-            <p>Loading...</p>
+        <div class="tl-practice tl-practice--sipario">
+            <svg class="tl-practice-svg" aria-hidden="true" focusable="false"></svg>
+            <p class="tl-practice-label">Loading</p>
         </div>
     </div>
 
@@ -703,6 +714,8 @@
     </script>
     <script type="module">
         import { startLoadingArt } from './js/ui/spinner.js?v=13';
+        import { startPracticeLoaders } from './js/ui/loading-practice.js?v=1';
+        import { scheletroHome } from './js/ui/skeleton.js?v=3';
         import { sectionIdFor, activateSection } from './js/utils/route.js?v=4';
         // Si accende SUBITO la sezione giusta. Senza, resta acceso #home —
         // che qui nasce `active` — e per mezzo secondo si vede il "Loading..."
@@ -717,8 +730,12 @@
         // partisse l'animazione. La scena la disegna sempre lo stesso modulo,
         // qui solo prima.
         startLoadingArt();
+        // L'allenamento del sipario, e sulla home lo scheletro: subito, non
+        // quando arriva app.js (home-v2.js riprende lo scheletro gia' stampato).
+        startPracticeLoaders();
+        if (sez === 'home') scheletroHome(document.getElementById('home'));
     </script>
-    <script type="module" src="js/app.js?v=1684"></script>
+    <script type="module" src="js/app.js?v=1685"></script>
 
 </body>
 

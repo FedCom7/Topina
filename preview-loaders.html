@@ -20,8 +20,9 @@
         uno bisognerebbe rallentare la rete e sperare di beccarlo.
 
         NIENTE COPIE
-        Le scene arrivano da js/ui/spinner.js e js/ui/loading-page.js, e lo
-        stile da css/main.css: gli stessi file che usa il sito. Quello che si
+        Le scene arrivano da js/ui/spinner.js, js/ui/loading-page.js,
+        js/ui/loading-practice.js (l'allenamento pregame), js/ui/loading-game.js (la partita) e js/ui/skeleton.js
+        (lo scheletro delle pagine), e lo stile da css/main.css: gli stessi file che usa il sito. Quello che si
         aggiusta qui e' aggiustato anche la'. Due copie divergono alla prima
         correzione fatta da una parte sola — e' la stessa regola di
         preview-stickers.html.
@@ -177,6 +178,25 @@
             border-radius: 10px;
             background: var(--lab-panel);
         }
+
+        /* l'allenamento: una finestra grande quanto uno schermo vero, e un
+           telefono. La misura conta: la disposizione si fa sulla misura. */
+        .lab-practice-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+        .lab-screen { flex: 1 1 760px; height: 78vh; min-height: 520px; border: 1px dashed var(--lab-border); border-radius: 10px; overflow: hidden; background: var(--bg-primary); }
+        .lab-phone { flex: 0 0 390px; height: 760px; border: 1px dashed var(--lab-border); border-radius: 28px; overflow: hidden; background: var(--bg-primary); }
+        .lab-screen .tl-practice, .lab-phone .tl-practice { height: 100%; min-height: 0; }
+        .lab-stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+        .lab-stations .lab-card { align-items: stretch; }
+        .lab-stations .tl-practice--one .tl-practice-svg { height: 190px; }
+        .lab-games { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+        .lab-games .tl-game { height: 300px; min-height: 0; border: 1px solid var(--border-subtle, #333); border-radius: 12px; }
+
+        /* lo scheletro: una finestra larga quanto la pagina vera */
+        .lab-skel { border: 1px dashed var(--lab-border); border-radius: 10px; background: var(--bg-primary); padding: 24px; margin-bottom: 16px; }
+        .lab-skel .section-inner { max-width: 1100px; margin: 0 auto; }
+        .lab-skel-home { padding: 0; overflow: hidden; }
+        .lab-skel-home iframe { display: block; width: 100%; height: 860px; border: 0; }
+        .lab-btn { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--lab-border); background: var(--lab-panel); color: var(--lab-fg); cursor: pointer; }
     </style>
 </head>
 
@@ -194,7 +214,8 @@
         <a href="preview-home-lab.html">Home card lab</a> ·
         <a href="index.html">Real site</a>
     </p>
-    <p class="lab-sub">Le scene vere di <code>js/ui/spinner.js</code> e <code>js/ui/loading-page.js</code>
+    <p class="lab-sub">Le scene vere di <code>js/ui/spinner.js</code>, <code>js/ui/loading-page.js</code>,
+        <code>js/ui/loading-practice.js</code> e <code>js/ui/skeleton.js</code>
         con il CSS vero di <code>css/main.css</code>. Non ci sono copie: quello che si aggiusta qui
         e' aggiustato anche nel sito. Salva nell'editor e guarda qui — la pagina si riaggiorna da sola.</p>
 
@@ -213,6 +234,53 @@
     <div class="lab-row" id="row-zoom2" style="margin-top:16px"></div>
     <div class="lab-row" id="row-zoom4" style="margin-top:16px"></div>
 
+
+    <h2>Pagina piena · l'allenamento pregame</h2>
+    <p class="lab-sub">Per le sezioni che si aprono vuote e di cui non si conosce ancora la forma. Tutti i reparti
+        alla loro postazione, sparsi su tutto lo schermo: tre QB a turno con la fila dei ricevitori, punt e
+        returner, field goal con snapper e holder, OL contro DL, DB in backpedal, la scaletta dei RB, i due QB
+        che si passano la palla con un WR accanto. I QB hanno la maglia rossa. La disposizione si rifà sulla misura della finestra:
+        allargala o stringila e cambia. A sinistra uno schermo, a destra un telefono.</p>
+    <div class="lab-practice-row">
+        <div class="lab-screen" id="practice-screen"></div>
+        <div class="lab-phone" id="practice-phone"></div>
+    </div>
+    <h2>Le postazioni, una per una</h2>
+    <div class="lab-stations" id="practice-stations"></div>
+
+    <h2>Pagina piena · la partita, 22 in campo</h2>
+    <p class="lab-sub">Seconda versione: lo stesso stile su una partita vera, ripresa di lato come in TV, con la camera
+        che segue la palla. È un drive continuo: kickoff della blu, poi l'oro attacca (passaggio, corsa, punt), poi la
+        blu (passaggio, corsa, punt), e da capo. Fra un'azione e l'altra si rialzano, vanno ognuno al suo huddle
+        (l'attacco dietro la nuova linea di scrimmage, la difesa davanti), lo rompono e si schierano dove è finita
+        l'azione prima; la linea del primo down si sposta solo quando la si passa. Un giro dura circa 80 secondi; da
+        dove farlo partire sul sito lo decidiamo dopo. Blu = squadra che attacca verso destra, oro verso sinistra. I blocchi sono veri: la linea si mette fra il suo uomo e
+        il QB (o il returner) e cede un passo alla volta, chi è bloccato spinge piano; il QB arretra guardando la
+        difesa e si gira solo dopo la consegna al RB. Sotto, le quattro giocate una per una.</p>
+    <div class="lab-practice-row">
+        <div class="lab-screen" id="game-screen"></div>
+        <div class="lab-phone" id="game-phone"></div>
+    </div>
+    <div class="lab-games" id="game-plays"></div>
+
+    <h2>Pagina con struttura nota · lo scheletro</h2>
+    <p class="lab-sub">Per le pagine che hanno sempre la stessa forma. Lo scheletro usa le classi vere delle card
+        (<code>js/ui/skeleton.js</code>): stesse misure, nessun salto. Quando la sezione scrive il contenuto, le card
+        si mettono a fuoco al loro posto, una dopo l'altra. Il contenuto che arriva qui è finto (dati d'esempio);
+        scheletro e messa a fuoco sono quelli veri. Sopra c'è la <strong>home</strong>, quella vera coi dati veri
+        (il <a href="preview-home-lab.html?loading=skel">Home card lab</a> in un riquadro): lo scheletro è il calco
+        dell'ultima visita, o la forma tipica della fase alla prima; l'attesa qui sotto vale solo per il Game Center,
+        la home ci mette quello che ci mette.</p>
+    <div class="lab-bar" style="position:static">
+        <button class="lab-btn" id="skel-go">Ricarica</button>
+        <label>attesa <input type="range" id="skel-wait" min="200" max="5000" step="100" value="1800">
+            <code id="skel-waitv">1.8 s</code></label>
+        <label><input type="checkbox" id="skel-hold"> resta sullo scheletro</label>
+    </div>
+    <!-- la home vera (il banco della home, dentro un iframe) che carica con lo scheletro -->
+    <div class="lab-skel lab-skel-home"><iframe id="skel-home" title="Home with the skeleton"></iframe></div>
+    <div class="lab-skel"><div class="section-inner"><div class="matchup-grid" id="skel-gc"></div></div></div>
+
     <h2>Pagina piena · la lavagna tattica</h2>
     <p class="lab-sub">Per tutte le sezioni. A ogni caricamento ne esce una a caso: qui ci sono tutte.
         Personnel e formazione in alto a sinistra, la difesa col suo fronte e la sua copertura.
@@ -228,7 +296,7 @@
     <script type="module">
         /* I tre file sorvegliati. Sono gli stessi che carica il sito: se il
            banco ne tenesse una copia, la copia divergerebbe. */
-        const WATCH = ['css/main.css', 'js/ui/spinner.js', 'js/ui/loading-page.js'];
+        const WATCH = ['css/main.css', 'js/ui/spinner.js', 'js/ui/loading-page.js', 'js/ui/loading-practice.js', 'js/ui/loading-game.js', 'js/ui/skeleton.js'];
 
         const TEAMS = [
             ['Team%20Logo/team_oscurus_transparent.png', '#800020', 'Oscurus'],
@@ -268,10 +336,80 @@
             $('row-page').innerHTML = TEAMS.map(([logo, col, nome]) =>
                 `<div>${page.teamLoader(logo, col, `Opening the ${nome} vault`)}</div>`).join('');
 
+            // l'allenamento: il modulo vero, montato dal suo osservatore
+            practice = await import(`./js/ui/loading-practice.js?lab=${t}`);
+            $('practice-screen').innerHTML = practice.practiceLoader('Loading Standings');
+            $('practice-phone').innerHTML = practice.practiceLoader('Loading Standings');
+            $('practice-stations').innerHTML = practice.practiceStations().map(n =>
+                `<div class="lab-card">${practice.practiceStation(n)}<div class="lab-name">${n}</div></div>`).join('');
+            // montate SUBITO, prima che gli osservatori (che girano dopo) le
+            // vedano: dopo una reimportazione c'e' ancora quello del modulo vecchio
+            practice.startPracticeLoaders();
+
+            // la partita
+            const game = await import(`./js/ui/loading-game.js?lab=${t}`);
+            $('game-screen').innerHTML = game.gameLoader('Loading Standings');
+            $('game-phone').innerHTML = game.gameLoader('Loading Standings');
+            $('game-plays').innerHTML = game.gamePlays().map(n =>
+                `<div class="lab-card">${game.gamePlay(n)}<div class="lab-name">${n}</div></div>`).join('');
+            game.startGameLoaders();
+
+            skel = await import(`./js/ui/skeleton.js?lab=${t}`);
+            skel.startSkeletons();
+            caricaScheletri();
+
             // il modulo vero riempie gli spinner, con lo stesso osservatore del sito
             spinner.startLoadingArt();
             setTimeout(applica, 60);
         }
+
+
+        /* ── lo scheletro ──────────────────────────────────────────────── */
+        let practice = null, skel = null, timer = 0;
+        const SQUADRE = [
+            ['oscurus', 'Oscurus', '#800020', 9, 5, '1.712', '1.508', 'W3'],
+            ['sommo', 'Sommo', '#1c4750', 8, 6, '1.689', '1.590', 'W1'],
+            ['capi', 'Capi dei Pianeti', '#FF6600', 7, 7, '1.640', '1.655', 'L2'],
+            ['lasers', 'Lasers', '#D4AF37', 4, 10, '1.498', '1.786', 'L4'],
+        ];
+        const logo = (k) => `Team%20Logo/team_${k}_transparent.png`;
+        // contenuto FINTO con le classi vere, per vedere la messa a fuoco
+        function finteGC() {
+            const coppie = [[SQUADRE[0], SQUADRE[2], 'C.D.P_OSCURUS', '118.40', '104.26'], [SQUADRE[1], SQUADRE[3], 'LASERS_SOMMO', '131.02', '97.88']];
+            return coppie.map(([a, b, img, s1, s2], i) => `
+                <div class="matchup-card" data-idx="${i}">
+                    <div class="gc-banner gc-banner--muto" style="--tc1:${a[2]};--tc2:${b[2]}">
+                        <img class="gc-banner-wm gc-banner-wm-l" src="${logo(a[0])}" alt="">
+                        <img class="gc-banner-wm gc-banner-wm-r" src="${logo(b[0])}" alt="">
+                        <div class="gc-banner-inner">
+                            <div class="gc-banner-side"><span class="gc-banner-name">${a[1]}</span></div>
+                            <span class="gc-banner-score winner">${s1}</span>
+                            <div class="gc-banner-mid"><span class="gc-banner-vs">vs</span></div>
+                            <span class="gc-banner-score">${s2}</span>
+                            <div class="gc-banner-side gc-banner-side-r"><span class="gc-banner-name">${b[1]}</span></div>
+                        </div>
+                    </div>
+                    <div class="matchup-field-horizontal"><img class="field-bg" src="Wallpapers/GameCenterHorizontal_${img}.png" alt=""></div>
+                    <div class="field-bottom-row">
+                        <div class="bench-half bench-left"><span class="bench-label">${a[1]}</span></div>
+                        <div class="bench-half bench-right"><span class="bench-label">${b[1]}</span></div>
+                    </div>
+                </div>`).join('');
+        }
+        function caricaScheletri() {
+            if (!skel) return;
+            clearTimeout(timer);
+            $('skel-home').src = `preview-home-lab.html?embed=1&phase=REGULAR_SEASON&theme=none&loading=${$('skel-hold').checked ? 'hold' : 'skel'}&t=${Date.now()}`;
+            $('skel-gc').innerHTML = skel.skeleton('game-center');
+            if ($('skel-hold').checked) return;
+            timer = setTimeout(() => {
+                // come fanno le sezioni: innerHTML sopra lo scheletro, e basta
+                $('skel-gc').innerHTML = finteGC();
+            }, Number($('skel-wait').value));
+        }
+        $('skel-go').addEventListener('click', caricaScheletri);
+        $('skel-hold').addEventListener('change', caricaScheletri);
+        $('skel-wait').addEventListener('input', (e) => { $('skel-waitv').textContent = (e.target.value / 1000).toFixed(1) + ' s'; });
 
         /* Fermo immagine, scorrimento del ciclo e velocita'.
            Si fanno con la Web Animations API e non con `animation-play-state`
@@ -286,6 +424,14 @@
             const rate = Number($('speed').value) / 100;
             $('scrubv').textContent = pct + '%';
             $('speedv').textContent = rate.toFixed(2) + '×';
+            // l'allenamento non e' CSS: lo scorrimento va sul suo orologio
+            // (12 s di scena per l'allenamento; la partita dichiara la sua `durata`)
+            for (const el of document.querySelectorAll('.tl-practice')) {
+                const c = el.__practice;
+                if (!c) continue;
+                c.velocita(rate);
+                if ($('freeze').checked) { c.pausa(); c.vai((c.durata || 12) * pct / 100); } else c.play();
+            }
             for (const a of animazioni()) {
                 a.playbackRate = rate;
                 if ($('freeze').checked) {

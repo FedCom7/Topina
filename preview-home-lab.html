@@ -41,7 +41,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1562">
+    <link rel="stylesheet" href="css/main.css?v=1561">
     <link rel="stylesheet" href="css/home-themes.css?v=12">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=1">
     <style>
@@ -290,6 +290,12 @@
             <button type="button" data-phase="SB_WEEK">SB week</button>
             <button type="button" data-phase="OFFSEASON">Offseason</button>
         </div>
+        <div class="lab-group" data-home-only>
+            <span>Loading</span>
+            <button type="button" data-loading-pick="" title="The mosaic's shape, then each card comes into focus">Skeleton</button>
+            <button type="button" data-loading-pick="hold" title="Stays on the skeleton">Skeleton · hold</button>
+            <button type="button" data-loading-pick="tuffo" title="With a Night Recap to watch: into the LEAGUE letter, then the replay titles (sample texts)">Replay intro</button>
+        </div>
         <div class="lab-group" data-theme-group>
             <span>Theme</span>
             <button type="button" data-theme-pick="auto" title="By date and phase, as the site will do">Auto</button>
@@ -318,8 +324,9 @@
 
     <script type="module">
         import { initHomeLab } from './js/sections/home-cards.js?v=36';
-        import { initHomeV2 } from './js/sections/home-v2.js?v=58';
+        import { initHomeV2 } from './js/sections/home-v2.js?v=59';
         import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=19';
+        import { heroDaTuffo, tuffo } from './js/ui/tuffo-lettera.js?v=1';
 
         // Due viste: "New home" (la struttura proposta: la home vera
         // rimaneggiata, js/sections/home-v2.js) e "All cards" (la galleria del lab).
@@ -350,6 +357,8 @@
         const themeQ = TEMI[q.get('theme')] || q.get('theme') === 'auto' ? q.get('theme') : 'auto';
         pick('data-phase', 'phase', phaseQ);
         pick('data-theme-pick', 'theme', themeQ);
+        const loadingQ = q.get('loading') || '';
+        pick('data-loading-pick', 'loading', loadingQ);
 
         const status = document.getElementById('lab-status');
         const accendi = (ctx = {}) => {
@@ -362,8 +371,28 @@
         const scopri = () => document.documentElement.classList.remove('lab-wait');
         setTimeout(scopri, 15000);
 
+        /* Lo scheletro della home lo mette home-v2 (come sul sito). "hold" lo
+           tiene a schermo; "Replay intro" ci si tuffa dentro come quando c'e'
+           un Night Recap da vedere, con titoli d'esempio, poi torna indietro. */
+        async function provaTuffo() {
+            const hero = heroDaTuffo();
+            if (!hero) { status.textContent += ' · replay intro: no skeleton hero on screen (or reduced motion)'; return; }
+            const t = await tuffo(hero, {
+                kicker: 'Night Recap · Week 15',
+                titolo: 'Thursday Night',
+                righe: ['<span><b>LAR</b> at <b>SEA</b></span><small>2 of your starters</small>'],
+                piede: 'Every play of yours, again',
+            });
+            setTimeout(() => t.annulla(), 2500);
+        }
+
         if (view === 'cards') { scopri(); initHomeLab(); accendi(); }
-        else initHomeV2(document.getElementById('lab-root'), status)
+        else (() => {
+            const avvio = initHomeV2(document.getElementById('lab-root'), status,
+                { fase: phaseQ || '', tieni: loadingQ === 'hold' || loadingQ === 'tuffo' });
+            scopri();   // lo scheletro si vede subito
+            return avvio;
+        })()
             .then((ctx) => {
                 // SB week sulla stagione in corso prima dei playoff: la finale
                 // non c'è ancora, quindi niente card né pregame. Si ricarica
@@ -374,6 +403,7 @@
                     location.replace(u.toString());
                     return;
                 }
+                if (loadingQ === 'tuffo') setTimeout(provaTuffo, 600);
                 return accendi(ctx);
             })
             .catch(e => { console.error(e); status.textContent = `Error: ${e.message}`; })

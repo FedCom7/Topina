@@ -28,6 +28,8 @@
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
 import { initHome } from './home.js?v=1179';
+import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=3';
+import { rilasciato } from '../ui/sipario.js?v=1';
 import { montaPregame } from '../ui/sb-pregame.js?v=18';
 import { montaJumbotron } from '../ui/sb-jumbotron.js?v=3';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
@@ -749,7 +751,44 @@ let avviata = false;
  * intorno: lì si costruisce la sezione da zero. Sul sito si usa #home di
  * index.html.
  */
-export async function initHomeV2(root = null, status = null) {
+/*
+ * LO SCHELETRO. Al posto del "Loading..." la home com'e' fatta: il mosaico
+ * card per card con la sua altezza e l'hero gia' disegnato a contorno
+ * (js/ui/skeleton.js). La forma e' il calco dell'ultima visita su questo
+ * schermo (`topina_homeforma_v1`), o quella tipica della fase. Sul sito lo
+ * stampa gia' lo script in fondo a index.html, prima che arrivi app.js;
+ * `scheletroHome` lo riprende se c'e'.
+ *
+ * Sulla home lo scheletro FA DA SIPARIO: quello condiviso (ui/sipario.js) qui
+ * non si vede (`sipario-home`), e la home vera si scopre solo quando Night
+ * Recap e Final Whistle hanno lasciato il sipario — il punteggio non deve
+ * comparire prima che abbiano deciso. Se un replay c'e', ci si arriva
+ * entrando nella scritta LEAGUE dello scheletro (js/ui/tuffo-lettera.js).
+ *
+ * Lo scheletro non e' un `.loading-state`: il sipario della pagina
+ * (`rilasciaQuandoPronta`) guarda quelli, e su questo aspetterebbe se stesso.
+ */
+/** Scopre la home vera al posto dello scheletro e mette a fuoco le card a schermo. */
+async function scopri(section, sk, { tieni = false } = {}) {
+    await Promise.all([rilasciato('nr'), rilasciato('wr')]);
+    section.classList.remove('hv2-wait');
+    // (il replay e' entrato dalla lettera: lo scheletro non c'e' piu' da mostrare)
+    const tuffata = !!sk.wrap.querySelector('.sk-hero-card.sk-riempi');
+    sk.wrap.remove();
+    const mosaic = section.querySelector('#home-showcase .mosaic');
+    salvaFormaHome(mosaic, sk.fase);
+    if (tieni) { section.classList.add('hv2-wait'); section.prepend(sk.wrap); return; }
+    if (!mosaic || tuffata || performance.now() - sk.t0 < 160) return;
+    const aSchermo = [...mosaic.children].filter(c => c.classList.contains('mosaic-card') && c.getBoundingClientRect().top < innerHeight);
+    aSchermo.forEach(c => c.classList.add('mc-in'));
+    mettiAFuoco(aSchermo);
+}
+
+/**
+ * `opz.fase` (banco di prova): la forma tipica e la chiave del calco di quella
+ * fase. `opz.tieni`: lo scheletro resta a schermo (per guardarlo).
+ */
+export async function initHomeV2(root = null, status = null, opz = {}) {
     if (avviata) return null;
     avviata = true;
     if (root) {
@@ -761,10 +800,11 @@ export async function initHomeV2(root = null, status = null) {
     const section = root ? root.querySelector('#home') : document.getElementById('home');
     if (!section) return null;
     section.classList.add('hv2', 'hv2-wait');
-    // il caricamento resta a schermo (e tiene il sipario) finché il mosaico
-    // non è rimaneggiato: quello di home.js intanto è nascosto
-    section.insertAdjacentHTML('afterbegin', '<div class="loading-state hv2-loading"><div class="spinner"></div><p>Loading...</p></div>');
-    const fine = () => { section.classList.remove('hv2-wait'); section.querySelector('.hv2-loading')?.remove(); };
+    // lo scheletro resta a schermo finché il mosaico non è rimaneggiato (e
+    // finché Night Recap e Final Whistle non hanno deciso): quello di home.js
+    // intanto è nascosto
+    const sk = scheletroHome(section, opz.fase);
+    const fine = () => scopri(section, sk, { tieni: opz.tieni });
     try {
         return await monta(section, status);
     } catch (e) {
@@ -772,7 +812,7 @@ export async function initHomeV2(root = null, status = null) {
         console.error('Home v2:', e);
         return null;
     } finally {
-        fine();
+        await fine();
     }
 }
 

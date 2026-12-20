@@ -2,7 +2,7 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=58';
+import { initHomeV2 } from './sections/home-v2.js?v=59';
 import { initGameCenter } from './sections/game-center.js?v=932';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=855';
@@ -35,11 +35,13 @@ import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js
 
 import { initMagazine } from './sections/magazine.js?v=873';
 import { initLive } from './sections/live.js?v=1241';
-import { avviaNightRecap } from './sections/night-recap.js?v=62';
+import { avviaNightRecap } from './sections/night-recap.js?v=63';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=16';
 import { initNavbar } from './ui/navbar.js?v=764';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
+import { startPracticeLoaders } from './ui/loading-practice.js?v=1';
+import { marcaCaricamenti, caricaPagina } from './ui/carica-pagina.js?v=1';
 import { tieni as tieniSipario, rilasciaQuandoPronta } from './ui/sipario.js?v=1';
 import { controllaApertura, siGiocaOra } from './utils/apertura-live.js?v=5';
 import { sectionIdFor, activateSection } from './utils/route.js?v=4';
@@ -159,7 +161,10 @@ function navigate() {
     const isNflHonors = active.startsWith('nfl-honors');
     // La mappa hash -> sezione sta in js/utils/route.js, non qui: la usa anche
     // il caricamento a pagina piena in index.html, che gira prima di app.js.
-    activateSection(sectionIdFor(active));
+    const sezId = sectionIdFor(active);
+    activateSection(sezId);
+    // sulla home il sipario non si vede: li' fa da sipario lo scheletro
+    document.documentElement.classList.toggle('sipario-home', sezId === 'home');
     // Game Day ha una barra sua: titolo della giornata al posto di impostazioni
     // e ricerca (vedi `.pg-gameday` in main.css). Fuori di li' si toglie.
     // Sull'html e non sul body: al caricamento la mette gia' l'head.
@@ -196,6 +201,9 @@ function navigate() {
     } else {
         SECTIONS[active]?.();
     }
+
+    // la pagina intera che carica: l'allenamento a tutto schermo (non sulla home)
+    caricaPagina(document.getElementById(sezId));
 
     // Scroll to top
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -248,6 +256,8 @@ function boot() {
     initNavbar();
     startAutoAbbr();
     startLoadingArt();
+    startPracticeLoaders();
+    marcaCaricamenti();
     /*
      * Mentre si gioca, aprendo l'app si va sul Live (utils/apertura-live.js).
      * Si decide prima di disegnare, o la home lampeggerebbe e partirebbero i

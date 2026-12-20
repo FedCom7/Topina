@@ -57,6 +57,7 @@ import {
 } from '../data/night-recap.js?v=25';
 import { ngsChartHTML, ngsLegendaHTML, ngsFasceHTML, bindNgsChart } from '../ui/ngs-chart.js?v=3';
 import { tieni as tieniSipario, rilascia } from '../ui/sipario.js?v=1';
+import { heroDaTuffo, tuffo } from '../ui/tuffo-lettera.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -478,8 +479,47 @@ function sfidaDi(capitoli) {
     };
 }
 
-/** Il replay dall'inizio: un capitolo per partita. */
+/**
+ * I titoli che compaiono dentro la lettera (vedi `riproduci`): che notte era,
+ * quali partite, quanti titolari ci giocavano. MAI il punteggio — tutta la
+ * suspense del replay sta nel non saperlo ancora.
+ */
+export function titoliTuffo(capitoli) {
+    const c0 = capitoli[0];
+    const giorno = c0?.partita?.start
+        ? new Date(c0.partita.start).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/New_York' })
+        : '';
+    const suo = c0?.lato === 'suo';
+    return {
+        kicker: `Night Recap${c0?.week ? ` · Week ${c0.week}` : ''}`,
+        titolo: giorno ? `${giorno} Night` : 'Last night',
+        righe: capitoli.map(c => {
+            const n = c.titolari?.length || 0;
+            return `<span><b>${esc(c.partita.away)}</b> at <b>${esc(c.partita.home)}</b></span><small>${n} ${suo ? 'opponent' : 'of your'} starter${n === 1 ? '' : 's'}</small>`;
+        }),
+        piede: suo ? 'Opponent watch' : 'Every play of yours, again',
+    };
+}
+
+/**
+ * Il replay dall'inizio: un capitolo per partita.
+ *
+ * Se sotto c'e' la home che carica (lo scheletro, con l'hero a contorno), al
+ * replay ci si arriva ENTRANDO nella scritta LEAGUE (js/ui/tuffo-lettera.js):
+ * lo schermo diventa del suo colore, compaiono i titoli, e il colore si apre
+ * sulla scena montata intanto sotto. Su ogni altra pagina, o con le
+ * animazioni ridotte, il replay parte come sempre. Il sipario resta tenuto
+ * per tutto il tuffo: sotto, la home non si scopre.
+ */
 function riproduci(capitoli, daSegnare, prossimaFine = 0, opz = {}) {
+    const hero = opz.manuale || opz.senzaTuffo ? null : heroDaTuffo();
+    if (!hero) return riproduciOra(capitoli, daSegnare, prossimaFine, opz);
+    tuffo(hero, titoliTuffo(capitoli))
+        .then((t) => { riproduciOra(capitoli, daSegnare, prossimaFine, opz); t.esci(); })
+        .catch((e) => { console.warn('[night-recap] tuffo:', e?.message || e); riproduciOra(capitoli, daSegnare, prossimaFine, opz); });
+}
+
+function riproduciOra(capitoli, daSegnare, prossimaFine = 0, opz = {}) {
     /*
      * Le partite della notte si vedono INSIEME, non una dopo l'altra: un
      * pannello per gara, impilati, e una linea del tempo sola che le fa

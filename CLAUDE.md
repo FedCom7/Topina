@@ -265,8 +265,8 @@ rivalità, dinastia…). Il CSS è in fondo a main.css, prefissi `hl-` e `hv2-`.
    `monta`). Cambiando un titolo in home.js la card non si aggancia più: non
    sparisce, finisce subito dopo il blocco della fase, fuori posto.
 2. **Il mosaico di home.js resta nascosto finché non è rimaneggiato**
-   (`.hv2-wait`, con un `.loading-state` al suo posto che tiene anche il
-   sipario). Se le card nuove falliscono resta la home di home.js, completa.
+   (`.hv2-wait`, con lo SCHELETRO al suo posto: vedi "Caricamenti" sotto).
+   Se le card nuove falliscono resta la home di home.js, completa.
 3. **home-v2 importa home.js con una `?v=` sola**: app.js non lo importa più.
    Una seconda `?v=` caricherebbe il modulo due volte, con due `initialized`.
 4. Le card compaiono entrando a schermo: una foto a pagina intera in headless
@@ -276,6 +276,30 @@ Nella SB week l'All-Pro non è più un campo ma l'annuncio alla NFL
 (`cardAllProField` in home.js, CSS `.apx-*`): testata, First e Second Team in
 figurine sul colore della squadra NFL, striscia della squadra di lega in fondo.
 home-v2 la aggancia per titolo ("The All-Pro Team").
+
+### Caricamenti — scheletro sulla home, allenamento altrove
+
+- **Home**: lo scheletro della pagina (`scheletroHome` in
+  `js/ui/skeleton.js`), stampato dallo script in fondo a index.html prima
+  che arrivi app.js e ripreso da home-v2. Mosaico card per card con
+  l'altezza del calco dell'ultima visita (`topina_homeforma_v1`, in
+  storage.js), l'hero disegnato a contorno; all'arrivo LEAGUE si riempie e
+  le card si mettono a fuoco. **Lo scheletro fa da sipario**: la home vera
+  si scopre solo quando Night Recap e Final Whistle hanno lasciato il
+  sipario (`scopri` in home-v2, `rilasciato('nr'|'wr')`). Non e' un
+  `.loading-state`, o il sipario della pagina aspetterebbe se stesso.
+- **Se c'e' un Night Recap** e sotto c'e' lo scheletro, al replay si entra
+  DENTRO la L di LEAGUE (`js/ui/tuffo-lettera.js`, chiamato da `riproduci`):
+  la copia della scritta con gli stili calcolati sopra tutto, il punto piu'
+  interno della lettera cercato sul canvas, lo schermo che diventa del
+  colore della scritta (segue il tema da solo), i titoli del replay — mai il
+  punteggio — e il colore che si apre sulla scena. Banco: Home card lab →
+  Loading → Replay intro.
+- **Altre pagine**: l'allenamento pregame a tutto schermo
+  (`js/ui/loading-practice.js`) nel sipario d'apertura e, cambiando pagina,
+  sotto il menu (`js/ui/carica-pagina.js`): solo per i `.loading-state`
+  scritti in index.html (marcati `ls-pagina`), solo dopo 300 ms, tetto 10 s.
+  Gli spinner dentro card e schede restano spinner.
 
 Il banco di prova è `preview-home-lab.html`: la stessa home con le fasi a
 pulsante, la galleria di tutte le card ("All cards") e i **temi speciali**
@@ -1090,7 +1114,9 @@ Fuochi per chi vince, pioggia sul vetro per chi perde. Due file: i conti in
 
    **Il sipario e' UNO solo** (`js/ui/sipario.js`), scritto in index.html e
    acceso dal `<head>` (classe `sipario-su`) per chi ha una squadra del
-   cuore: c'e' dal primo istante, non da quando arriva app.js. Lo tengono
+   cuore, e per tutti aprendo una pagina che non sia la home: c'e' dal primo
+   istante, non da quando arriva app.js. Sulla home non si vede
+   (`sipario-home`): li' fa da sipario lo scheletro (vedi "Caricamenti"). Lo tengono
    `nr`, `wr` e `pagina` (boot, finche' la sezione aperta non ha piu'
    `.loading-state`, tetto 8 s) e si abbassa quando l'ha lasciato l'ultimo.
    Le scene si montano SOPRA (3980 il sipario) e solo dopo lo lasciano.
