@@ -40991,3 +40991,854 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
 .da-pie-h:hover::after, .is-dragging .da-pie-h::after { opacity: 1; }
 .da-pie small::after { content: ' · drag the dividers'; opacity: .6; }
 @media (max-width: 760px) { .da-trow > .da-eb { grid-column: 1 / -1; grid-row: 2; } .da-vs { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+/* ================= Game Center 3D: lo stadio =================
+   Campo sdraiato in prospettiva, giocatori in piedi, panchine, porte e
+   gente a bordo campo, la folla delle tribune (WebGL), il nastro LED e la
+   coreografia dei cartoncini. Lo script e' js/ui/gc-stadio.js, che mette
+   `gc3d` e `in-piedi` sull'<html> quando il Game Center si apre: tutto qui
+   sotto vale solo per gli elementi che costruisce lui (.gc3d-on, .gc3d-plane,
+   .g3-*), quindi le altre pagine col campo non cambiano. */
+/* Una partita alla volta su desktop: due stadi in pagina costavano il
+   doppio di memoria e uno scatto a ogni passaggio. Sul telefono (niente
+   spalti) e sul sito di oggi restano tutte in colonna. */
+.g3-partite { display: none; }
+@media (min-width: 769px) {
+    /* nella riga di settimana e anno: sopra il campo c'e' la tribuna */
+    .gc3d .g3-partite {
+        display: flex;
+        gap: 8px;
+        margin-right: auto;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .gc3d #gc-matchup-grid.g3-sola > .matchup-card:not(.g3-scelta) { display: none; }
+    .gc3d #gc-matchup-grid.g3-sola > .matchup-card.g3-scelta { animation: g3Appare .35s ease both; }
+}
+@keyframes g3Appare { from { opacity: 0; } to { opacity: 1; } }
+.g3-partita {
+    display: grid;
+    grid-template-columns: auto auto auto auto auto auto auto;
+    align-items: center;
+    gap: 7px;
+    flex: none;
+    padding: 7px 14px;
+    border: 1px solid rgba(255, 255, 255, .12);
+    border-radius: 999px;
+    background: rgba(12, 12, 14, .82);
+    color: var(--text-secondary, #a9abb3);
+    font: inherit;
+    font-size: .88rem;
+    cursor: pointer;
+    transition: border-color .2s, color .2s, background .2s;
+}
+.g3-partita:hover { color: var(--text-primary, #f2f2f4); }
+.g3-partita:focus-visible { outline: 2px solid var(--accent-red, #e0313b); outline-offset: 2px; }
+.g3-partita[aria-pressed="true"] {
+    color: var(--text-primary, #f2f2f4);
+    border-color: color-mix(in srgb, var(--tc2) 70%, transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tc1) 18%, transparent), transparent 40%, transparent 60%, color-mix(in srgb, var(--tc2) 18%, transparent));
+}
+.g3-partita i { width: 10px; height: 10px; border-radius: 50%; }
+.g3-partita .g3-pn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g3-partita .g3-pn { max-width: 150px; }
+.g3-partita b { font-variant-numeric: tabular-nums; font-weight: 700; }
+.g3-partita small { opacity: .5; }
+
+/* Il tasto dei tifosi: in basso a destra, nel colore della squadra di
+   casa; rosso quando la squadra perde e il tifo diventa protesta. Mentre
+   i cartelli sono su dice quale disegno si vede e la barra in fondo
+   avanza. */
+.g3-tifo {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 80;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 196px;
+    padding: 13px 20px 13px 16px;
+    border: 1px solid color-mix(in srgb, var(--g3t, #ffb020) 45%, transparent);
+    border-radius: 999px;
+    background: rgba(12, 12, 14, .88);
+    color: var(--text-primary, #f2f2f4);
+    font: inherit;
+    font-size: .92rem;
+    font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .5);
+    cursor: pointer;
+    overflow: hidden;
+    transition: border-color .2s, transform .15s;
+}
+.g3-tifo[hidden] { display: none; }
+.g3-tifo svg { width: 22px; height: 22px; flex: none; color: var(--g3t, #ffb020); }
+.g3-tifo:hover { border-color: var(--g3t, #ffb020); }
+.g3-tifo:active { transform: scale(.97); }
+.g3-tifo:focus-visible { outline: 2px solid var(--g3t, #ffb020); outline-offset: 3px; }
+.g3-tifo.is-protesta { --g3t: #ff453a; }
+/* durante la coreografia il tabellone sfuma: la tribuna di fronte e'
+   tutta li' sotto. Lo spazio resta, cosi' il campo non si sposta */
+/* col tabellone se ne va anche il cumulo di neve del tema di Natale, che
+   sta sull'angolo della card proprio sopra di lui (natale.js) */
+.matchup-card .gc-banner,
+.matchup-card > .nt-drift { transition: opacity .6s ease; }
+.matchup-card.g3-coreo .gc-banner,
+.matchup-card.g3-coreo > .nt-drift { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .matchup-card .gc-banner, .matchup-card > .nt-drift { transition: none; } }
+.g3-tifo.is-via { cursor: default; }
+.g3-tifo.is-via svg { animation: g3Megafono .5s ease-in-out infinite alternate; }
+.g3-tifo-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: calc(var(--g3p, 0) * 100%);
+    background: var(--g3t, #ffb020);
+}
+.g3-tifo:not(.is-via) .g3-tifo-bar { display: none; }
+@keyframes g3Megafono { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+@media (prefers-reduced-motion: reduce) { .g3-tifo.is-via svg { animation: none; } }
+@media (max-width: 768px) { .g3-tifo { display: none; } }
+
+/* --tilt registrata come angolo: cosi' l'intro la puo' animare (una
+   proprieta' non registrata salterebbe dal primo valore all'ultimo) */
+@property --tilt {
+    syntax: '<angle>';
+    inherits: true;
+    initial-value: 50deg;
+}
+
+
+/* ================= LA PROVA: campo sdraiato in 3D =================
+   Tutto sotto html.gc3d. Variabili che la pulsantiera muove:
+     --tilt   quanto e' sdraiato il campo (gradi; 0 = come oggi)
+     --cam    distanza della telecamera: piu' e' vicina, piu' la meta'
+              lontana del campo si restringe
+     --luce   intensita' dei riflettori sul prato (0-1)
+   Niente sfondo, niente stadio: solo il campo (scelta dell'utente).
+*/
+
+/* a prova spenta ("Current site") le luci aggiunte nello SVG spariscono
+   e il piano e' un contenitore neutro: resta il Game Center di oggi */
+.gc3d-luci {
+    display: none;
+}
+
+.gc3d-plane {
+    position: relative;
+}
+
+/* sul telefono il campo e' un riquadro 9:16 con lo SVG ruotato al
+   centro e l'overlay alto il 100%: il piano deve riempire il riquadro */
+@media (max-width: 768px) {
+    .matchup-field-horizontal:not(.live-field-solo) .gc3d-plane {
+        position: absolute;
+        inset: 0;
+    }
+}
+
+html.gc3d {
+    --tilt: 50deg;
+    /* le card un filo piu' piccole di oggi: in prospettiva le file si
+       avvicinano, e a misura piena si coprivano i nomi */
+    --card: .9;
+    --cam: 2500px;
+    /* il campo si ingrandisce, i giocatori no: si allargano le
+       distanze fra le file e non si coprono piu' a vicenda */
+    --zoom: 1;
+    --iz: calc(var(--card) / var(--zoom));
+    --luce: .66;
+    --k: 1;
+    --t: calc(var(--tilt) * var(--k));
+}
+
+html.gc3d .gc3d-luci {
+    display: inline;
+    opacity: var(--luce);
+}
+
+/* --t si ricalcola anche sul riquadro: l'intro anima --tilt su di lui
+   (non su tutta la pagina), e senza questa riga il valore calcolato
+   sull'<html> arriverebbe gia' fatto, fermo */
+html.gc3d .matchup-field-horizontal.gc3d-on {
+    --t: calc(var(--tilt) * var(--k));
+}
+
+/* ================= L'intro: l'inno con la bandiera =================
+   Il campo parte quasi in piano (75 gradi), vuoto, con la bandiera
+   stesa; la camera scende lenta a 50, la
+   bandiera se ne va e i giocatori entrano. I tempi in INTRO (script). */
+html.gc3d .gc3d-intro .gc3d-plane .formation-slot:not(.bench-slot) > *,
+html.gc3d .gc3d-intro .gc3d-plane .formation-slot:not(.bench-slot)::before,
+html.gc3d .gc3d-intro .gc3d-plane .oline-x,
+html.gc3d .gc3d-intro .gc3d-plane .scrimmage-center {
+    opacity: 0;
+}
+
+/* l'opacita' va sui pezzi dello slot, non sullo slot: sullo slot
+   appiattirebbe il 3D e la base distesa sul prato si alzerebbe in piedi */
+html.gc3d .gc3d-entrano .gc3d-plane .formation-slot:not(.bench-slot) > *,
+html.gc3d .gc3d-entrano .gc3d-plane .formation-slot:not(.bench-slot)::before,
+html.gc3d .gc3d-entrano .gc3d-plane .oline-x {
+    transition: opacity .6s ease calc(var(--g3i, 0) * 45ms);
+}
+
+html.gc3d .gc3d-entrano .gc3d-plane .scrimmage-center {
+    transition: opacity .6s ease;
+}
+
+/* durante l'inno le luci sono basse, si accendono quando entrano */
+html.gc3d .gc3d-intro .gc3d-luci,
+html.gc3d .gc3d-intro .gc3d-fasci {
+    opacity: calc(var(--luce) * .45);
+}
+
+html.gc3d .gc3d-entrano .gc3d-luci,
+html.gc3d .gc3d-entrano .gc3d-fasci {
+    transition: opacity 1.4s ease;
+}
+
+.g3-cerimonia,
+.g3-bandiera {
+    position: absolute;
+    transform-style: preserve-3d;
+    pointer-events: none;
+}
+
+.g3-cerimonia {
+    inset: 0;
+}
+
+/* la bandiera: un pelo sollevata dal prato, UN telo solo. L'onda la
+   disegna lo script su una tela (telo()): ogni colonna di pixel sale e
+   scende col suo tempo e prende la sua ombra, quindi niente giunture.
+   La tela sborda sopra e sotto (--g3pad) per dare spazio all'onda. */
+.g3-bandiera {
+    transform: translateZ(calc(22 * var(--uz)));
+    --g3pad: 6%;
+}
+
+.g3-telo {
+    position: absolute;
+    left: 0;
+    top: calc(-1 * var(--g3pad));
+    width: 100%;
+    height: calc(100% + 2 * var(--g3pad));
+    transition: opacity .9s ease;
+}
+
+html.gc3d .gc3d-intro-via .g3-telo {
+    opacity: 0;
+}
+
+/* il riquadro del campo: trasparente e senza ritaglio. La sua altezza la
+   scrive adatta(), che la misura sul campo gia' sdraiato. */
+/* in alto non si taglia (le sagome lontane sporgono sopra il campo), di
+   lato si': lo SVG del telefono e' piu' largo del riquadro e faceva
+   scorrere la pagina. `clip` non crea uno scorrimento e lascia passare
+   l'asse verticale. */
+/* su desktop la curva dello stadio esce anche ai lati del riquadro: il
+   taglio orizzontale lo fa la sezione, larga quanto la finestra (sul
+   telefono resta sul riquadro) */
+html.gc3d #game-center {
+    overflow-x: clip;
+}
+
+html.gc3d .matchup-field-horizontal.gc3d-on {
+    overflow-x: visible;
+    overflow-y: visible;
+    background: none;
+    border-radius: 0;
+}
+
+@media (max-width: 768px) {
+    html.gc3d .matchup-field-horizontal.gc3d-on {
+        overflow-x: clip;
+    }
+}
+
+/* il piano: campo + giocatori, sdraiato insieme. La prospettiva sta
+   nella trasformazione (perspective()), non sul genitore: cosi' non
+   dipende dall'altezza del riquadro, che adatta() cambia. --su lo
+   solleva a filo del riquadro dopo che sdraiandolo si e' abbassato. */
+html.gc3d .gc3d-plane {
+    transform-style: preserve-3d;
+    transform-origin: 50% 100%;
+    transform: translateY(var(--su, 0px)) perspective(var(--cam)) rotateX(var(--t)) scale3d(var(--zoom), var(--zoom), var(--zoom));
+}
+
+html.gc3d .gc3d-plane .field-overlay,
+html.gc3d .gc3d-plane .formations-area,
+html.gc3d .gc3d-plane .team-formation,
+html.gc3d .gc3d-plane .formation-col {
+    transform-style: preserve-3d;
+}
+
+/* sotto i riflettori il prato non va scurito come oggi */
+html.gc3d .gc3d-plane .field-bg {
+    filter: brightness(calc(.62 + .3 * var(--luce))) saturate(1.05);
+    border-radius: 0;
+}
+
+/* ---- i giocatori in piedi ----
+   Ognuno e' raddrizzato dell'angolo opposto al campo, perno ai piedi:
+   resta piantato dove sta sul prato e guarda la telecamera. Quello che
+   lo fa leggere IN PIEDI e' la base ai piedi (::before), che invece
+   resta distesa sul prato: senza, una sagoma dritta davanti alla
+   telecamera sembra un adesivo. */
+html.gc3d.in-piedi .gc3d-plane .formation-slot:not(.bench-slot):not(.oline-x) {
+    transform-style: preserve-3d;
+    transform-origin: 50% 100%;
+    transform: rotateX(calc(-1 * var(--t))) scale3d(var(--iz), var(--iz), var(--iz));
+    animation: none;
+    transition: none;
+}
+
+/* la base vuole un genitore posizionato; DEF e K lo sono gia'
+   (assoluti), e rimetterli in `relative` li toglieva dal loro posto */
+html.gc3d.in-piedi .gc3d-plane .formation-slot:not(.bench-slot):not(.oline-x):not(.special-slot) {
+    position: relative;
+}
+
+html.gc3d.in-piedi .gc3d-plane .formation-slot:not(.bench-slot):not(.oline-x):hover {
+    transform: rotateX(calc(-1 * var(--t))) scale3d(var(--iz), var(--iz), var(--iz)) scale(1.15);
+}
+
+/* la base: un'ellisse distesa sul prato, centrata sui piedi */
+html.gc3d.in-piedi .gc3d-plane .formation-slot:not(.bench-slot):not(.oline-x)::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: clamp(40px, 5vw, 70px);
+    aspect-ratio: 1;
+    transform: translate(-50%, 50%) rotateX(var(--t));
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, .75) 0%, rgba(0, 0, 0, .45) 55%, transparent 100%);
+    pointer-events: none;
+}
+
+/* ---- desktop: piu' aria fra i giocatori ----
+   In prospettiva le file si avvicinano e la card davanti copriva nome
+   e punti di quella dietro. Solo desktop (il telefono va bene cosi'):
+   RB vicini ma staccati, ricevitori staccati fra loro e dalla linea.
+   I figli di .col-line sono WR, TE, cinque ✕, FLEX, WR. (Una prova a
+   tre uomini di linea e' stata scartata: coi ricevitori distanziati
+   le cinque ✕ ci stanno.) */
+@media (min-width: 769px) {
+    html.gc3d .gc3d-plane .formation-col.col-rb {
+        justify-content: center;
+        gap: clamp(16px, 2vw, 28px);
+    }
+
+    /* la linea: le tre ✕ unite al centro e una distanza fissa fra i
+       giocatori (WR-TE, TE-linea, linea-FLEX, FLEX-WR), quella minima
+       perche' in prospettiva un tondo non copra il nome dietro. Col
+       margine auto i WR finivano sulle laterali, lontani dalla linea */
+    html.gc3d .gc3d-plane .formation-col.col-line {
+        justify-content: center;
+    }
+
+    /* fra due ricevitori (WR-TE, FLEX-WR) */
+    html.gc3d .gc3d-plane .formation-col.col-line > :nth-child(2),
+    html.gc3d .gc3d-plane .formation-col.col-line > :nth-child(9) {
+        margin-top: clamp(24px, 3vw, 44px);
+    }
+
+    /* fra i ricevitori e la linea: corta, i ricevitori stanno vicini
+       alla linea (scelta dell'utente dopo averla provata larga) */
+    html.gc3d .gc3d-plane .formation-col.col-line > :nth-child(3),
+    html.gc3d .gc3d-plane .formation-col.col-line > :nth-child(8) {
+        margin-top: clamp(10px, 1.3vw, 18px);
+    }
+
+    /* Nome curvo attorno al tondo, sul lato sinistro, e punti a destra
+       (chiesto dall'utente). Il tondo resta l'unico pezzo nel flusso,
+       cosi' lo slot e' grande quanto lui e nome e punti gli si
+       appoggiano attorno. In prospettiva la card davanti copre il FONDO
+       di quella dietro: nome e punti ai fianchi restano scoperti. */
+    html.gc3d .gc3d-plane .formation-slot:not(.bench-slot):not(.oline-x) {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+    }
+
+    /* il tondo si alza un po' dai piedi: a ore 7 l'arco scende sotto il
+       tondo, e sotto i piedi vuol dire sotto il prato, dove il campo in
+       3D lo copriva (si perdeva la prima lettera del nome) */
+    html.gc3d .gc3d-plane .formation-slot:not(.bench-slot):not(.oline-x) {
+        --g3-alza: clamp(6px, .8vw, 11px);
+    }
+
+    html.gc3d .gc3d-plane .formation-slot:not(.bench-slot):not(.oline-x) .slot-photo {
+        margin: 0 0 var(--g3-alza);
+    }
+
+    /* il nome scritto resta per i lettori di schermo; a vista c'e' l'arco */
+    html.gc3d .gc3d-plane .formation-slot.g3-ad-arco .slot-name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    html.gc3d .gc3d-plane .formation-slot:not(.bench-slot):not(.oline-x) .slot-pts {
+        position: absolute;
+        left: calc(100% + 5px);
+        top: 50%;
+        transform: translateY(-50%);
+        white-space: nowrap;
+    }
+
+    /* l'arco: SVG largo il doppio del tondo e centrato su di lui */
+    .g3-arco {
+        display: none;
+    }
+
+    html.gc3d .gc3d-plane .g3-arco {
+        display: block;
+        position: absolute;
+        left: 50%;
+        /* centrato sul TONDO, non sullo slot: lo slot e' piu' alto del
+           tondo del margine che lo alza dal prato, e centrato su di lui
+           l'arco scendeva e sopra la testa entrava nel cerchio */
+        top: calc((100% - var(--g3-alza, 0px)) / 2);
+        width: 200%;
+        height: auto;
+        aspect-ratio: 1;
+        transform: translate(-50%, -50%);
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    .g3-arco text {
+        font: 700 21px Inter, system-ui, sans-serif;
+        fill: #f8fafc;
+        stroke: rgba(0, 0, 0, .85);
+        stroke-width: 4px;
+        stroke-linejoin: round;
+        paint-order: stroke;
+        letter-spacing: .02em;
+    }
+
+    /* la fascia dei giocatori si allunga sul campo (oggi 18.5%-83.5%):
+       WR e TE in alto, FLEX e WR in basso, stanno uno dietro l'altro e
+       il tondo davanti copriva l'inizio del nome di quello dietro */
+    html.gc3d .gc3d-plane .formations-area {
+        /* i piedi restano dentro il rettangolo di gioco (15.7%-82.3%) */
+        top: 13%;
+        bottom: 18.5%;
+        /* le colonne si allungano su tutta la fascia: centrate, erano
+           alte quanto il loro contenuto e non c'era spazio da dividere */
+        align-items: stretch;
+    }
+
+    /* sulla linea di scrimmage le due squadre si guardano: i punti di
+       chi sta a sinistra (a destra del suo tondo) e il nome di chi sta a
+       destra (a sinistra del suo) finivano uno sopra l'altro */
+    html.gc3d .gc3d-plane .scrimmage-center {
+        margin-left: clamp(16px, 2.2vw, 34px);
+        margin-right: clamp(16px, 2.2vw, 34px);
+    }
+
+    html.gc3d {
+        --card: .84;
+    }
+
+}
+
+/* ---- le porte in 3D ----
+   Quelle dello SVG sono disegnate viste dall'alto: col campo sdraiato
+   restavano dipinte per terra. Qui si nascondono e si rifanno in piedi,
+   stessa vernice gialla e stesso tampone rosso: collo che sale dal
+   tampone, braccio fino alla linea di fondo, traversa sopra la linea e
+   i due montanti. --u e' un'unita' della viewBox in pixel (la scrive
+   adatta()), --uz la stessa per le altezze. */
+.gc3d-porte {
+    display: none;
+}
+
+html.gc3d .gc3d-plane .field-bg g[stroke="#e9b93a"] {
+    display: none;
+}
+
+html.gc3d .gc3d-porte {
+    display: block;
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    pointer-events: none;
+}
+
+.g3-porta,
+.g3-porta * {
+    position: absolute;
+    transform-style: preserve-3d;
+}
+
+.g3-pezzo {
+    /* un tubo: chiaro al centro, scuro sui fianchi */
+    background: linear-gradient(90deg, #9c7414 0%, #e9b93a 30%, #fbe08a 50%, #e9b93a 70%, #9c7414 100%);
+    border-radius: calc(9 * var(--u));
+}
+
+.g3-tampone {
+    background: #cf3e38;
+    border-radius: 50%;
+}
+
+/* le ombre dei pali sul prato: buttano il palo per terra */
+.g3-ombra {
+    background: rgba(0, 0, 0, .35);
+    border-radius: calc(9 * var(--u));
+    filter: blur(calc(4 * var(--u)));
+}
+
+/* ---- le panchine in 3D (panche()) ---- */
+.g3-panche,
+.g3-panche .g3-pp {
+    position: absolute;
+    transform-style: preserve-3d;
+}
+
+.g3-panche {
+    inset: 0;
+}
+
+.g3-pp-mat {
+    background:
+        repeating-linear-gradient(90deg, transparent 0 calc(13 * var(--u)), rgba(255, 255, 255, .035) 0 calc(14 * var(--u))),
+        #1b2a21;
+    border-radius: calc(5 * var(--u));
+}
+
+.g3-pp-ombra {
+    background: rgba(0, 0, 0, .45);
+    border-radius: calc(10 * var(--u));
+    filter: blur(calc(5 * var(--u)));
+}
+
+.g3-pp-seat {
+    background: linear-gradient(180deg, #ffffff, #e9edf1);
+    border-radius: calc(8 * var(--u));
+    box-shadow: inset 0 0 0 calc(2 * var(--u)) #f6f8fa;
+}
+
+.g3-pp-front {
+    background: linear-gradient(180deg, #e1e6eb, #b9c1ca);
+    border-radius: calc(6 * var(--u));
+}
+
+.g3-pp-side {
+    background: #c4cbd3;
+    border-radius: calc(6 * var(--u));
+}
+
+/* lo schienale: chiaro, piu' scuro verso il basso, con le due fessure */
+.g3-pp-back {
+    background:
+        linear-gradient(#3a3f48, #3a3f48) 22% 30% / 9% 5% no-repeat,
+        linear-gradient(#3a3f48, #3a3f48) 78% 30% / 9% 5% no-repeat,
+        linear-gradient(180deg, #fbfcfd 0%, #e8ecf0 60%, #ccd3da 100%);
+    border-radius: calc(12 * var(--u)) calc(12 * var(--u)) calc(4 * var(--u)) calc(4 * var(--u));
+}
+
+/* la panchina vicina si vede da dietro: retro pieno, senza fessure */
+.g3-pp-back--retro {
+    background: linear-gradient(180deg, #e4e8ec 0%, #cfd5dc 55%, #aeb6bf 100%);
+    box-shadow: inset 0 calc(-3 * var(--u)) 0 rgba(0, 0, 0, .12);
+}
+
+.g3-pp-fan {
+    background: radial-gradient(circle, #8a929c 0 12%, #eceff2 13% 28%, #c5ccd3 29% 31%, #eceff2 32% 48%, #c5ccd3 49% 51%, #f3f5f7 52% 66%, #cdd3da 67% 70%, transparent 71%);
+    border-radius: 50%;
+}
+
+.g3-pp-cooler {
+    background: linear-gradient(90deg, #c4651a, #ff8a1f 35%, #ffb466 52%, #ff8a1f 68%, #c4651a);
+    border-top: calc(7 * var(--u)) solid #f4f4f4;
+    border-radius: calc(8 * var(--u)) calc(8 * var(--u)) calc(5 * var(--u)) calc(5 * var(--u));
+}
+
+/* le tribune (tribune()) */
+.g3-tribune {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+}
+
+/* la folla in un canvas solo, dietro al campo (vedi follaGL) */
+.g3-gl {
+    position: absolute;
+    pointer-events: none;
+}
+
+html:not(.gc3d) .g3-gl {
+    display: none;
+}
+
+/* durante l'inno lo stadio e' spento: si vede solo il campo. Si
+   riaccende quando entrano i giocatori (intro()) */
+.g3-buio > .g3-gl,
+.g3-buio .g3-tribune {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .g3-gl {
+        display: none !important;
+    }
+}
+
+/* la card e' quasi tutta fuori schermo: lo stadio si toglie e libera la
+   memoria video. Niente dissolvenza: un'opacita' sul contenitore lo
+   schiaccerebbe in piano finche' dura */
+/* la card e' del tutto fuori schermo (con un margine): il suo 3D non si
+   disegna. Invisibile ma al suo posto, cosi' le misure di adatta()
+   restano giuste e la pagina non salta; il browser butta le tessere di
+   campo, luci, nomi e omini (~30 MB a risoluzione doppia per card) */
+.g3-via .gc3d-plane,
+.g3-via .gc3d-fasci {
+    visibility: hidden;
+}
+
+.g3-tribune.g3-fuori {
+    display: none;
+}
+
+.g3-tr {
+    position: absolute;
+    transform-style: preserve-3d;
+    transition: opacity .4s ease;
+    opacity: var(--op, 1);
+}
+
+/* una fila di gente su fondo trasparente; piu' in alto, piu' al buio
+   (le luci sono sul campo) */
+.g3-tr-fila {
+    background-repeat: repeat-x;
+    filter: brightness(calc(1 - var(--buio)));
+}
+
+/* sopra una scritta la fila si vede appena */
+.g3-tr-sez {
+    background-size: 100% 100%;
+}
+
+/* la struttura: gradinate di cemento (un piano inclinato a gradini),
+   corridoio, fascia coi palchi accesi e la striscia LED, bordo del
+   tetto coi fari; piu' in fuori, piu' al buio */
+.g3-tr-rampa {
+    background:
+        linear-gradient(to top, rgba(0, 0, 0, var(--b0)), rgba(0, 0, 0, var(--b1))),
+        repeating-linear-gradient(to top, #3b4048 0, #3b4048 calc(var(--gr) * .58), #22252b calc(var(--gr) * .58), #22252b var(--gr));
+}
+
+.g3-tr-muro {
+    filter: brightness(calc(1 - var(--buio, 0)));
+}
+
+.g3-tr-corr {
+    background:
+        radial-gradient(circle, rgba(255, 217, 160, .85) 0 22%, transparent 32%) 0 18% / calc(var(--u) * 60) 34% repeat-x,
+        linear-gradient(#08090b, #121418);
+}
+
+.g3-tr-fascia {
+    background:
+        linear-gradient(var(--led), var(--led)) 0 7% / 100% 9% no-repeat,
+        var(--nastro, linear-gradient(#050505, #050505)) calc(-1 * var(--sx, 0px)) 60% / auto 42% repeat-x,
+        linear-gradient(#2e3239, #1a1c21);
+    box-shadow: inset 0 calc(var(--u) * -2) 0 #0c0d10;
+}
+
+.g3-tr-tetto {
+    background:
+        radial-gradient(circle, #fff6d8 0 26%, rgba(255, 246, 216, .25) 34%, transparent 46%) 0 30% / calc(var(--u) * 46) 48% repeat-x,
+        linear-gradient(#1d2026, #0d0e11);
+}
+
+.g3-tr--velo {
+    opacity: calc(var(--op, 1) * .16);
+}
+
+/* i cartelli alzati: nascosti, poi un'onda li scopre, restano su e
+   un'altra onda li riabbassa */
+.g3-tr.g3-mos {
+    opacity: 0;
+    background-repeat: no-repeat;
+    pointer-events: none;
+}
+
+.g3-mos-top { background-image: var(--mos-top); }
+
+.g3-mos-arco { background-image: var(--mono); background-repeat: repeat !important; }
+
+.g3-alza .g3-tr.g3-mos-arco {
+    animation: g3-cartelli-o 11s var(--rit, 0s) linear both;
+}
+
+@keyframes g3-cartelli-o {
+    0% { opacity: 0; }
+    6% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { opacity: 0; }
+}
+.g3-mos-sx { background-image: var(--mos-sx); background-size: 100% 100%; }
+.g3-mos-dx { background-image: var(--mos-dx); background-size: 100% 100%; }
+
+.g3-alza .g3-tr.g3-mos-top {
+    animation: g3-cartelli-x 11s var(--rit, 0s) linear both;
+}
+
+.g3-alza .g3-tr.g3-mos-sx,
+.g3-alza .g3-tr.g3-mos-dx {
+    animation: g3-cartelli-y 11s var(--rit, 0s) linear both;
+}
+
+@keyframes g3-cartelli-x {
+    0% { opacity: 1; clip-path: inset(0 100% 0 0); }
+    9% { opacity: 1; clip-path: inset(0 0 0 0); }
+    90% { opacity: 1; clip-path: inset(0 0 0 0); }
+    100% { opacity: 1; clip-path: inset(0 0 0 100%); }
+}
+
+@keyframes g3-cartelli-y {
+    0% { opacity: 1; clip-path: inset(0 0 100% 0); }
+    9% { opacity: 1; clip-path: inset(0 0 0 0); }
+    90% { opacity: 1; clip-path: inset(0 0 0 0); }
+    100% { opacity: 1; clip-path: inset(100% 0 0 0); }
+}
+
+/* il titolo verticale e la scelta di giornata stanno SOPRA lo stadio:
+   velare le tribune attorno a loro faceva dei blocchi grigi, a pezzi */
+/* anche il tabellone: le tribune ci passano dietro come altrove (niente
+   velo, chiesto dall'utente), e lui resta davanti, leggibile */
+html.gc3d #game-center .gc-banner {
+    z-index: 30;
+}
+
+html.gc3d #game-center .section-inner > .section-header,
+html.gc3d #gc-pick-row {
+    z-index: 30;
+    filter: drop-shadow(0 0 6px #000) drop-shadow(0 0 2px #000);
+}
+
+html.gc3d #gc-pick-row {
+    position: relative;
+}
+
+/* la gente a bordo campo (bordoCampo()): in piedi verso la camera */
+.g3-folla {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+}
+
+.g3-om {
+    position: absolute;
+    transform-origin: 50% 100%;
+    transform: rotateX(calc(-1 * var(--t)));
+    pointer-events: none;
+}
+
+/* sul telefono le linee laterali stanno ai bordi dello schermo: niente
+   panchine e niente gente */
+@media (max-width: 768px) {
+    .g3-panche,
+    .g3-folla,
+    .g3-tribune {
+        display: none;
+    }
+}
+
+/* ---- i fasci dei riflettori ----
+   Partono da fuori, dagli angoli in alto, e finiscono sul prato dove ci
+   sono le pozze di luce. Senza torri (scartate): solo la luce. */
+.gc3d-fasci {
+    display: none;
+}
+
+html.gc3d .gc3d-fasci {
+    --a1: 108deg;
+    --a2: 130deg;
+    --b1: 252deg;
+    --b2: 230deg;
+    --w: 9deg;
+    display: block;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    /* I fasci stanno DIETRO al campo (fra la folla e il piano, vedi
+       avvolgi()), non sopra. Sopra, Chrome con la scheda video dopo che
+       la card era uscita dallo schermo trattava le loro tessere come
+       coprenti e smetteva di disegnare i livelli 3D sotto: gli omini
+       della panca lontana sparivano e non tornavano piu'. Niente
+       mix-blend-mode ne' filter: su fondo scuro sfumature chiare quasi
+       trasparenti danno quasi lo stesso, e costano molto meno */
+    opacity: var(--luce);
+    background:
+        conic-gradient(from calc(var(--a1) - var(--w) / 2) at -3% -12%, transparent 0deg, rgba(255, 246, 220, .2) calc(var(--w) / 2), transparent var(--w)),
+        conic-gradient(from calc(var(--a2) - var(--w) / 2) at -3% -12%, transparent 0deg, rgba(255, 246, 220, .14) calc(var(--w) / 2), transparent var(--w)),
+        conic-gradient(from calc(var(--b1) - var(--w) / 2) at 103% -12%, transparent 0deg, rgba(255, 246, 220, .2) calc(var(--w) / 2), transparent var(--w)),
+        conic-gradient(from calc(var(--b2) - var(--w) / 2) at 103% -12%, transparent 0deg, rgba(255, 246, 220, .14) calc(var(--w) / 2), transparent var(--w));
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .7) 55%, rgba(0, 0, 0, .15) 100%);
+    mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .7) 55%, rgba(0, 0, 0, .15) 100%);
+}
+
+@media (max-width: 768px) {
+    html.gc3d .gc3d-plane .g3-arco {
+        display: none;
+    }
+
+    /* le porte seguono lo SVG del telefono: ruotato e ingrandito */
+    html.gc3d .matchup-field-horizontal.gc3d-on .gc3d-porte {
+        inset: auto;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        aspect-ratio: 2432 / 1760;
+        transform: translate(-50%, -50%) rotate(90deg) scale(1.78);
+    }
+
+    /* la porta in basso e' la piu' vicina alla telecamera e copriva nomi
+       e punti dei giocatori davanti a lei: velata, si legge attraverso.
+       L'opacita' va sui pezzi, non sulla porta: sul genitore
+       appiattirebbe il 3D */
+    html.gc3d .g3-porta--right .g3-pezzo,
+    html.gc3d .g3-porta--right .g3-tampone {
+        opacity: .45;
+    }
+
+    html.gc3d .gc3d-fasci {
+        --a1: 150deg;
+        --a2: 165deg;
+        --b1: 210deg;
+        --b2: 195deg;
+        --w: 7deg;
+    }
+}
+
+@media (max-width: 768px) {
+    /* sul telefono il campo riempie gia' il riquadro: ingrandito, i
+       giocatori sui lati finirebbero fuori */
+    html.gc3d {
+        /* il telefono resta com'era approvato (~27°) anche col desktop a 50 */
+        --k: .54;
+        --zoom: 1;
+        --card: .86;
+    }
+
+    /* lo SVG del telefono e' piu' largo del riquadro (ruotato e
+       ingrandito) e prima lo tagliava overflow:hidden; ora il riquadro
+       non taglia piu', quindi lo si ritaglia sullo SVG stesso */
+    html.gc3d .matchup-field-horizontal.gc3d-on .field-bg {
+        clip-path: inset(11.2% 0);
+    }
+
+

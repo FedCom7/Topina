@@ -1115,6 +1115,37 @@ Il banco di prova e' `preview-week-result.html`, **locale e nel .gitignore**:
 importa i moduli veri e manda in onda le giornate chiuse vere, per squadra,
 dispositivo e tema.
 
+### Game Center 3D — lo stadio sopra le card
+
+`js/ui/gc-stadio.js` (CSS in fondo a main.css, "Game Center 3D") prende le card
+che `game-center.js` disegna come sempre e ci costruisce sopra lo stadio: campo
+sdraiato in prospettiva coi riflettori, giocatori in piedi, porte e panchine in
+3D, gente a bordo campo nei colori delle squadre, tribune a due anelli con la
+folla (un canvas WebGL, solo desktop), nastro LED, inno con la bandiera alla
+prima apertura, coreografia dei cartoncini. Nato nel banco
+`preview-gamecenter-3d.html` (locale, nel .gitignore).
+
+1. **Si carica solo entrando nel Game Center** (import dinamico in
+   `initGameCenter`), e la prima giornata aspetta il modulo con un tetto di 3 s
+   (`STADIO_TIMEOUT_MS`): senza, le card comparivano piatte e poi diventavano
+   3D. Il modulo avvolge le card gia' in pagina e quelle che arrivano dopo
+   (MutationObserver su `#gc-matchup-grid`).
+2. **`gc3d` e `in-piedi` sull'`<html>` restano anche uscendo**: tutto il CSS
+   vale solo per gli elementi che costruisce lui (`.gc3d-on`, `.gc3d-plane`,
+   `.g3-*`), e `avvolgi()` cerca SOLO dentro `#gc-matchup-grid` — Live, home e
+   pagina partita hanno lo stesso campo e non vanno toccati.
+3. **Su desktop una partita alla volta** (barra `.g3-partite` nella riga di
+   settimana e anno): due stadi in pagina raddoppiavano la memoria video. La
+   folla WebGL di una partita non vista non si costruisce (~40 MB a card).
+4. **Coreografia**: il tasto "Choreography" (in basso a destra, solo desktop)
+   manda tutte le coreografie in fila e toglie il tabellone finche' i
+   cartoncini sono su; ripremuto li abbassa. Restando nel Game Center ne parte
+   un pezzo da solo dopo un minuto, poi ogni quattro, **col tabellone al suo
+   posto** (chiesto dall'utente). Se la squadra di casa e' ULTIMA col record
+   negativo alla giornata guardata (`processStandings`), le coreografie
+   diventano protesta contro l'allenatore. Uscendo dalla sezione il tasto
+   sparisce e i cartoncini si abbassano.
+
 ### Game Day ha un'icona sua sulla schermata Home
 
 Aggiungendo Game Day alla Home dell'iPhone l'icona e' lo Scoreboard

@@ -17,6 +17,11 @@ let currentYear = CURRENT_SEASON;
 let currentWeek = 1;
 let settimanePendenti = new Set();
 let loaded = false;
+// Lo stadio 3D (js/ui/gc-stadio.js): parte all'apertura del Game Center e si
+// aspetta prima di mettere in pagina la prima giornata (con un tetto), cosi'
+// le card non compaiono piatte per poi diventare 3D.
+let stadio = null;
+const STADIO_TIMEOUT_MS = 3000;
 // Prima del draft ESPN riempie le squadre di rose segnaposto: giocatori che non
 // sono di nessuno. Con questo a falso non se ne mostra nessuno.
 let leagueDrafted = true;
@@ -123,6 +128,9 @@ function teamScoreHTML(t) {
 export async function initGameCenter() {
     if (loaded) return;
     loaded = true;
+    stadio = import('../ui/gc-stadio.js?v=1')
+        .then(m => m.montaStadio())
+        .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
     renderPickRow();
     // "Analysis" su una sfida: prima dell'analisi va in onda l'esito (Final
@@ -356,6 +364,7 @@ async function showMatchups({ refresh = true } = {}) {
         hydrateSlotPhotos(holder),
         attendi(READY_TIMEOUT_MS),
     ]);
+    if (stadio) await Promise.race([stadio, attendi(STADIO_TIMEOUT_MS)]);
     grid.replaceChildren(...holder.childNodes);
 }
 

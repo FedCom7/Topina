@@ -44,3 +44,6 @@ preview-gameday-*
 
 # banco della vista League di Analysis (locale)
 preview-analysis.html
+
+# Banco di prova del Game Center in 3D (stadio, riflettori), locale.
+preview-gamecenter-3d.html
