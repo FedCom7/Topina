@@ -1167,6 +1167,14 @@ stesso modo, nel chiaro, lo stadio spento o che si accende parte sbiadito e
 non buio: velo `.g3-notte` bianco, filtri a opacita' invece che a luminosita',
 spalti che entrano dopo l'inno solo in dissolvenza.
 
+Durante l'intro lo stadio c'e' (prima si spegneva per non ridisegnarlo
+mentre la camera scende): in penombra per l'inno (`g3-inno`), acceso
+all'ingresso dei giocatori. Finche' dura la discesa la folla si ridisegna a
+ogni fotogramma (`f._g3cam`) su un canvas FERMO grande quanto la finestra
+(`G.fisso` in `disegnaFolla`): col riquadro calcolato a ogni passo il canvas
+cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
+~0,5 ms in piu' a fotogramma, gli scatti isolati c'erano gia' prima.
+
 1. **Si carica solo entrando nel Game Center** (import dinamico in
    `initGameCenter`), e la prima giornata aspetta il modulo con un tetto di 3 s
    (`STADIO_TIMEOUT_MS`): senza, le card comparivano piatte e poi diventavano

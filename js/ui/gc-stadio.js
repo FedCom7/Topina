@@ -3020,7 +3020,12 @@ function disegnaFolla(f) {
     })));
     const fr = f.getBoundingClientRect();
     x0 = Math.max(x0, -fr.left); x1 = Math.min(x1, innerWidth - fr.left);
-    const box = [Math.floor(x0), Math.floor(y0), Math.ceil(x1 - x0), Math.ceil(y1 - y0)];
+    // mentre la camera scende (intro) il riquadro dello stadio cambia a
+    // ogni fotogramma: il canvas resta grande quanto la finestra, fermo,
+    // o si riallocherebbero i buffer sessanta volte al secondo
+    const box = f._g3cam
+        ? (G.fisso ||= [Math.floor(-fr.left), Math.floor(-fr.top), Math.ceil(innerWidth), Math.ceil(innerHeight)])
+        : [Math.floor(x0), Math.floor(y0), Math.ceil(x1 - x0), Math.ceil(y1 - y0)];
     if (box[2] < 2 || box[3] < 2) return;
     // 1.5 e non 2: la folla e' una grana fitta, la differenza non si
     // vede, e i tre buffer (immagine, disegno, profondita') scendono
@@ -3119,7 +3124,10 @@ async function accendiGL(f) {
     if (!ok) {
         f.querySelector('.gc3d-porte')?.insertAdjacentHTML('afterbegin', tribune(f._sq));
         adatta(f);
-    } else f._gl.fuori = !!f._fuori;
+    } else {
+        f._gl.fuori = !!f._fuori;
+        if (f._g3cam) f._gl.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' });
+    }
     f._nastro = null;
     nastro(f);
     trasparenze(f);
@@ -3494,10 +3502,27 @@ function intro(f) {
     f.getAnimations().forEach(a => a.cancel());
     (f._g3t || []).forEach(clearTimeout);
     f.classList.remove('gc3d-intro-via', 'gc3d-entrano');
-    // stadio spento per tutto l'inno: niente da ridisegnare mentre la
-    // camera scende, e la memoria della folla resta libera
-    f.classList.add('g3-buio');
-    if (f._gl) { f._gl.buio = true; statoFolla(f); }
+    // lo stadio c'e' anche durante l'inno, in penombra (g3-inno), e la
+    // folla segue la camera che scende: si ridisegna a ogni fotogramma
+    // finche' la discesa non e' finita, su un canvas di misura fissa
+    // (vedi disegnaFolla: rifarlo a ogni passo riallocava i buffer)
+    f.classList.remove('g3-buio');
+    if (f._gl?.buio) { f._gl.buio = false; statoFolla(f); }
+    f.classList.add('g3-inno');
+    const gett = f._g3cam = {};
+    if (f._gl) f._gl.fisso = null;
+    const segui = () => {
+        if (f._g3cam !== gett) return;
+        disegnaFolla(f);
+        requestAnimationFrame(segui);
+    };
+    requestAnimationFrame(segui);
+    const ferma = () => {
+        if (f._g3cam !== gett) return;
+        f._g3cam = null;
+        if (f._gl) f._gl.fisso = null;
+        disegnaFolla(f);
+    };
     // misure sul campo FINALE (50 gradi): il riquadro resta di quella
     // altezza per tutta l'intro, e il campo ci scende dentro
     inIntro.delete(f);
@@ -3519,7 +3544,7 @@ function intro(f) {
     // ridotta a un fascio, sparisce
     const tVia = INTRO.pausa + INTRO.racc;
     f._g3t = [];
-    discesa.finished.then(() => { f._g3t = [
+    discesa.finished.then(() => { ferma(); f._g3t = [
         setTimeout(() => porte.querySelector('.g3-telo')?._raccogli?.(INTRO.racc), INTRO.pausa),
         setTimeout(() => f.classList.add('gc3d-intro-via'), tVia),
         setTimeout(() => {
@@ -3527,15 +3552,7 @@ function intro(f) {
             f.classList.remove('gc3d-intro', 'gc3d-intro-via');
             f.classList.add('gc3d-entrano');
             // entrano i giocatori: si accendono gli spalti
-            f.classList.remove('g3-buio');
-            if (f._gl) {
-                f._gl.buio = false;
-                statoFolla(f);
-                // nel tema chiaro gli spalti escono dal bianco della pagina, non dal buio
-                const chiaro = root.dataset.theme === 'light';
-                f._gl.cv.animate(chiaro ? [{ opacity: 0 }, { opacity: 1 }]
-                    : [{ opacity: 0, filter: 'brightness(.2)' }, { opacity: 1, filter: 'brightness(1)' }], { duration: 1600, easing: 'ease-out' });
-            }
+            f.classList.remove('g3-inno');
         }, tVia + INTRO.via),
         setTimeout(() => {
             f.classList.remove('gc3d-entrano');
@@ -3543,7 +3560,7 @@ function intro(f) {
             adatta(f);
         }, tVia + INTRO.via + 2200),
         ...(COREOGRAFIA ? [setTimeout(() => alzaCartelli(f, CARTELLI[0].id), tVia + INTRO.via + 4500)] : []),
-    ]; }).catch(() => { });
+    ]; }).catch(ferma);
 }
 
 /* Una partita alla volta su desktop. La barra si rifa' a ogni giornata
