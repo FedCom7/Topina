@@ -41828,8 +41828,9 @@ html.gc3d .gc3d-fasci {
     /* sul telefono il campo riempie gia' il riquadro: ingrandito, i
        giocatori sui lati finirebbero fuori */
     html.gc3d {
-        /* il telefono resta com'era approvato (~27°) anche col desktop a 50 */
-        --k: .54;
+        /* sul telefono il campo sta piatto, parallelo allo schermo (chiesto
+           dall'utente): niente inclinazione, nemmeno nell'intro */
+        --k: 0;
         --zoom: 1;
         --card: .86;
     }

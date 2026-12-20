@@ -128,7 +128,7 @@ function teamScoreHTML(t) {
 export async function initGameCenter() {
     if (loaded) return;
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=2')
+    stadio = import('../ui/gc-stadio.js?v=3')
         .then(m => m.montaStadio())
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();

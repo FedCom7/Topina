@@ -2750,11 +2750,11 @@ function arco(slot) {
 }
 
 /* ---------- l'intro ----------
-   La bandiera copre il campo fra le due linee delle 10, come negli
-   stadi durante l'inno. Unita' della
-   viewBox del campo (2432x1760). */
+   La bandiera copre il campo quasi da una linea di meta all'altra
+   (finisce a mezza iarda), come negli stadi durante l'inno. Unita'
+   della viewBox del campo (2432x1760). */
 const INTRO = { da: 75, attesa: 1600, discesa: 3600, pausa: 500, via: 900 };
-const BAND = { x: 433, y: 392, w: 1560, h: 940 };
+const BAND = { x: 397, y: 392, w: 1632, h: 940 };
 let bandieraImg = null;
 function bandiera() {
     if (bandieraImg) return bandieraImg;

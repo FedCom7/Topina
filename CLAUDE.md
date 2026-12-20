@@ -1123,7 +1123,10 @@ sdraiato in prospettiva coi riflettori, giocatori in piedi, porte e panchine in
 3D, gente a bordo campo nei colori delle squadre, tribune a due anelli con la
 folla (un canvas WebGL, solo desktop), nastro LED, inno con la bandiera alla
 prima apertura, coreografia dei cartoncini. Nato nel banco
-`preview-gamecenter-3d.html` (locale, nel .gitignore).
+`preview-gamecenter-3d.html` (locale, nel .gitignore). Sul telefono il campo
+sta PIATTO, parallelo allo schermo (`--k: 0` nella media query, chiesto
+dall'utente): l'inclinazione e' `--tilt * --k`, quindi resta piatto anche
+durante l'intro.
 
 1. **Si carica solo entrando nel Game Center** (import dinamico in
    `initGameCenter`), e la prima giornata aspetta il modulo con un tetto di 3 s
