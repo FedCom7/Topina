@@ -23,7 +23,7 @@ import { targhettaRosa, pallinoRosa as pallino } from '../ui/filtri-giocatori.js
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
 import { getWeekStats } from '../data/projections.js?v=638';
-import { fmt, headshotImg, posBadge, hydrateImages } from './analysis.js?v=977';
+import { fmt, headshotImg, posBadge, hydrateImages } from './analysis.js?v=978';
 import { roseDellaLega } from './leaders.js?v=219';
 import { finestraStagione } from './player-trends.js?v=77';
 import { partite, calendarioPerSquadra } from '../data/player-trends.js?v=11';

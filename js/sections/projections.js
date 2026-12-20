@@ -20,7 +20,7 @@
 import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
 import { TEAMS } from './team.js?v=927';
-import { initPlayerModal } from '../components/player-modal.js?v=863';
+import { initPlayerModal } from '../components/player-modal.js?v=864';
 import { getSeasonProjections, getSeasonStats, matchProjection, normName } from '../data/projections.js?v=638';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { decorateTerms } from '../ui/glossary.js?v=4';

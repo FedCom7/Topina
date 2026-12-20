@@ -20,7 +20,7 @@ import { decorateTerms } from '../ui/glossary.js?v=4';
 import { getHonorsBundle } from '../data/honors.js?v=726';
 import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=638';
 import { getHistoryIndex, trendBadge, historyLine, peakNote } from '../data/player-history.js?v=597';
-import { initPlayerModal } from '../components/player-modal.js?v=863';
+import { initPlayerModal } from '../components/player-modal.js?v=864';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickSeeded } from '../data/magazine-voices.js?v=519';
 import {

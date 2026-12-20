@@ -8,6 +8,7 @@
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
+import { calendarioSleeper, giornateDopo, etichettaGiornata, dataBreve } from '../data/giornate-future.js?v=1';
 import { TEAMS } from './team.js?v=927';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
@@ -1430,7 +1431,7 @@ async function loadPlayerInjuryBadges(container, model) {
  * `showTeamCol` (tab Confronto, anno precedente) mostra sempre la squadra in
  * una colonna a sé, perché lì non c'è "questa squadra" con cui confrontare.
  */
-export function drillRow(rec, wk, w, { teamKey = null, showTeamCol = false, injuryInfo = null, teamOnBadge = false } = {}) {
+export function drillRow(rec, wk, w, { teamKey = null, showTeamCol = false, injuryInfo = null, teamOnBadge = false, anno = null } = {}) {
     const teamCell = showTeamCol ? `<span class="an-drill-team">${w ? (TEAMS[w.teamKey]?.name || '') : ''}</span>` : '';
     // dnp === true: sappiamo per certo che non ha giocato, anche se il referto
     // (fermo al venerdì) diceva solo "Questionable" — vale la pena dirlo.
@@ -1460,7 +1461,7 @@ export function drillRow(rec, wk, w, { teamKey = null, showTeamCol = false, inju
     // spente e portano un asterisco — mai spacciate per un numero ufficiale.
     return `
         <div class="an-drill-row${showTeamCol ? ' an-drill-row--team' : ''}${w?.calculated ? ' an-drill-row--calc' : ''}${w?.live ? ' an-drill-row--live' : ''}">
-            <span class="an-drill-week">W${wk}</span>
+            <span class="an-drill-week">${anno ? etichettaGiornata(wk, anno) : `W${wk}`}</span>
             <span class="an-drill-opp">${w?.opponent || '—'}</span>
             ${teamCell}
             <span class="an-drill-pts">${w ? fmt(w.pts, 2) : '—'}${w?.calculated ? '<sup>*</sup>' : ''}${w?.live ? '<sup class="an-live-mark" title="Live — not final yet">●</sup>' : ''}</span>
@@ -1476,7 +1477,7 @@ export function drillRow(rec, wk, w, { teamKey = null, showTeamCol = false, inju
  * getUnrosteredScores) riempie il buco con il punteggio reale — spento e
  * segnato con un asterisco, mai un dato di lega.
  */
-function fullSeasonDrillRows(model, rec, teamKey, infortuni, calcScores = new Map(), showTeamCol = false, teamOnBadge = false) {
+function fullSeasonDrillRows(model, rec, teamKey, infortuni, calcScores = new Map(), showTeamCol = false, teamOnBadge = false, futuro = null) {
     const righe = [];
     for (let wk = 1; wk <= model.lastWeek; wk++) {
         // la settimana a venire sta in `pending`: niente punti d'archivio, ma
@@ -1509,7 +1510,24 @@ function fullSeasonDrillRows(model, rec, teamKey, infortuni, calcScores = new Ma
             const c = calcScores.get(wk);
             w = { ...w, pts: c.pts, stats: c.stats, opponent: w.opponent || c.opponent, live: true };
         }
-        righe.push(drillRow(rec, wk, w, { teamKey, showTeamCol, teamOnBadge, injuryInfo: infortuni.get(wk) }));
+        righe.push(drillRow(rec, wk, w, { teamKey, showTeamCol, teamOnBadge, injuryInfo: infortuni.get(wk), anno: model.year }));
+    }
+    // Le giornate ancora da giocare, fino al Super Bowl della lega: spente,
+    // avversario e data dal calendario di Sleeper (squadra NFL di oggi).
+    if (futuro && model.year) {
+        for (const f of giornateDopo(futuro, rec.nflTeam, model.lastWeek, model.year)) {
+            if (f.giocata) continue;
+            righe.push(`
+        <div class="an-drill-row an-drill-row--future${showTeamCol ? ' an-drill-row--team' : ''}">
+            <span class="an-drill-week">${etichettaGiornata(f.w, model.year)}</span>
+            <span class="an-drill-opp">${f.bye ? 'Bye' : `${f.fuori ? '@' : ''}${f.avv}`}</span>
+            ${showTeamCol ? '<span class="an-drill-team"></span>' : ''}
+            <span class="an-drill-pts">—</span>
+            <span class="an-drill-stats">${f.bye ? '' : dataBreve(f.data)}</span>
+            <span></span>
+            <span></span>
+        </div>`);
+        }
     }
     return righe.join('');
 }
@@ -1544,9 +1562,10 @@ export async function playerSeasonDrill(year, { name, position, nflTeam }, { mod
         }
         rec = { ...rec, weeks, pending };
     }
-    const [infortuni, unros] = await Promise.all([
+    const [infortuni, unros, futuro] = await Promise.all([
         playerWeekInjuries(rec.name, rec.position, year, m?.lastWeek ?? Infinity).catch(() => new Map()),
         getUnrosteredScores(rec.name, year).catch(() => new Map()),
+        calendarioSleeper(year),
     ]);
     // `unrostered_scores_<anno>.json` copre una manciata di giocatori (quelli
     // che servono al Best Available), non tutta la lega: chi chiama puo'
@@ -1572,7 +1591,7 @@ export async function playerSeasonDrill(year, { name, position, nflTeam }, { mod
     // week 1 il drill mostrava una W2 vuota.
     const ultima = lastWeek || m?.lastWeek || (calcScores.size ? Math.max(...calcScores.keys()) : 0);
     if (!ultima) return '';
-    return fullSeasonDrillRows({ lastWeek: ultima, playedWeeks: m?.playedWeeks }, rec, teamKey, infortuni, calcScores, false, teamOnBadge);
+    return fullSeasonDrillRows({ lastWeek: ultima, playedWeeks: m?.playedWeeks, year }, rec, teamKey, infortuni, calcScores, false, teamOnBadge, futuro);
 }
 
 async function weekDrillHtml(playerName) {
@@ -1580,11 +1599,12 @@ async function weekDrillHtml(playerName) {
     const rec = model?.players.get(playerName);
     if (!rec) return '';
 
-    const [infortuni, calcScores] = await Promise.all([
+    const [infortuni, calcScores, futuro] = await Promise.all([
         playerWeekInjuries(rec.name, rec.position, currentYear, model.lastWeek),
         getUnrosteredScores(rec.name, currentYear),
+        calendarioSleeper(currentYear),
     ]);
-    return fullSeasonDrillRows(model, rec, currentTeam, infortuni, calcScores);
+    return fullSeasonDrillRows(model, rec, currentTeam, infortuni, calcScores, false, false, futuro);
 }
 
 // Drill-down della tab Confronto: settimane dell'anno corrente affiancate a quelle dell'anno precedente
@@ -1595,13 +1615,14 @@ async function compareWeekDrillHtml(playerName) {
     const rec = model?.players.get(playerName);
     if (!rec) return '';
 
-    const [infortuniCur, calcScoresCur] = await Promise.all([
+    const [infortuniCur, calcScoresCur, futuro] = await Promise.all([
         playerWeekInjuries(rec.name, rec.position, currentYear, model.lastWeek),
         getUnrosteredScores(rec.name, currentYear),
+        calendarioSleeper(currentYear),
     ]);
     const curBlock = `
         <div class="an-drill-season-label">${currentYear}</div>
-        ${fullSeasonDrillRows(model, rec, currentTeam, infortuniCur, calcScoresCur)}`;
+        ${fullSeasonDrillRows(model, rec, currentTeam, infortuniCur, calcScoresCur, false, false, futuro)}`;
 
     let prevBlock;
     if (!prevModel) {

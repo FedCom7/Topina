@@ -21,6 +21,7 @@ import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=677';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
 import { getHallOfFameYear } from '../data/hall-of-fame.js?v=635';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
+import { calendarioSleeper, giornateDopo, etichettaGiornata, dataBreve } from '../data/giornate-future.js?v=1';
 
 const MAX_NFL_YEARS = 5;
 const FIRST_PROJ_YEAR = 2018; // Sleeper non ha proiezioni prima
@@ -372,6 +373,7 @@ async function caricaStagione(box, { name, pos, year, game }) {
     // partita su Sleeper era "Bye", e un giocatore fermo per infortunio ne
     // collezionava due o tre (DeVonta Smith 2026).
     const calendarioP = getTeamStats(anno).catch(() => null);
+    const futuroP = calendarioSleeper(anno);
     try {
         const stats = await getSeasonStats(anno);
         const ruolo = String(pos || '').toUpperCase().replace('D/ST', 'DEF');
@@ -379,13 +381,14 @@ async function caricaStagione(box, { name, pos, year, game }) {
         squadra = voce?.team || '';
         if (voce?.playerId) partite = await getPlayerWeekly(voce.playerId, anno, ruolo);
     } catch { partite = null; }
-    const calendario = await calendarioP;
+    const [calendario, futuro] = await Promise.all([calendarioP, futuroP]);
     if (!box.isConnected) return;
-    if (!partite?.length && !game?.week) {
+    const html = stagioneHTML(partite || [], game, anno, pos, { calendario, squadra, futuro });
+    if (!html) {
         box.innerHTML = '<p class="pm-game-empty">No games this season yet.</p>';
         return;
     }
-    box.innerHTML = stagioneHTML(partite || [], game, anno, pos, { calendario, squadra });
+    box.innerHTML = html;
 }
 
 /** Le sigle che il calendario e Sleeper scrivono diverse per la stessa squadra. */
@@ -449,7 +452,7 @@ function rigaStats(pos, s = {}) {
  * guardando prende punti e statistiche della scheda (dal vivo) invece di
  * quelli di Sleeper, che arrivano dopo; le giornate senza partita sono "Bye".
  */
-function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '' } = {}) {
+function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '', futuro = [] } = {}) {
     const ruolo = String(pos || '').toUpperCase();
     const perWeek = new Map(partite.map(g => [g.week, g]));
     const ultima = Math.max(game?.week || 0, ...partite.map(g => g.week));
@@ -472,15 +475,38 @@ function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '
             : st;
         righe.push({ w, pts, avv, fuori, ora, prevista, live: ora && game?.gameState === 'in', st: stRiga, vuota });
     }
+    // Le giornate DOPO l'ultima, fino al Super Bowl della lega: dal calendario
+    // di Sleeper, spente. La squadra e' quella dell'ultima partita (chi e'
+    // stato scambiato gioca il resto con la nuova). Una partita gia' completa
+    // li' e' una giornata in cui lui non c'era (stagioni passate).
+    const sq = [...partite].filter(g => g.team).sort((a, b) => b.week - a.week)[0]?.team || squadra;
+    for (const f of giornateDopo(futuro, sq, ultima, anno)) {
+        if (f.bye) righe.push({ w: f.w, pts: null, vuota: { tipo: 'bye' }, futura: true });
+        else if (f.giocata) righe.push({ w: f.w, pts: null, vuota: { tipo: 'dnp', avv: f.avv, fuori: f.fuori, giocata: true } });
+        else righe.push({ w: f.w, pts: null, vuota: { tipo: 'futura', avv: f.avv, fuori: f.fuori, data: f.data }, futura: true });
+    }
+    if (!righe.length) return '';
+    const wl = (w) => etichettaGiornata(w, anno);
     const giocate = righe.filter(r => r.pts != null && !r.prevista);
     const tot = giocate.reduce((a, r) => a + r.pts, 0);
     const media = giocate.length ? tot / giocate.length : 0;
     const migliore = giocate.reduce((a, r) => (!a || r.pts > a.pts ? r : a), null);
     const vuota = (r) => {
         const v = r.vuota || { tipo: 'ignoto' };
+        const fut = r.futura ? ' is-future' : '';
+        if (v.tipo === 'futura') {
+            // solo la data: Sleeper non da' l'ora del kickoff
+            return `
+        <li class="pm-ssn-row is-future">
+            <span class="pm-ssn-w">${wl(r.w)}</span>
+            <span class="pm-ssn-opp">${v.fuori ? '@' : 'vs'} ${v.avv}</span>
+            <span class="pm-ssn-st">${dataBreve(v.data)}</span>
+            <b class="pm-ssn-pts">–</b>
+        </li>`;
+        }
         if (v.tipo === 'bye') return `
-        <li class="pm-ssn-row is-bye">
-            <span class="pm-ssn-w">W${r.w}</span>
+        <li class="pm-ssn-row is-bye${fut}">
+            <span class="pm-ssn-w">${wl(r.w)}</span>
             <span class="pm-ssn-opp">Bye</span>
             <span class="pm-ssn-st"></span>
             <b class="pm-ssn-pts">–</b>
@@ -489,7 +515,7 @@ function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '
         const contro = v.avv ? `${v.fuori ? '@' : 'vs'} ${v.avv}` : '';
         return `
         <li class="pm-ssn-row is-dnp">
-            <span class="pm-ssn-w">W${r.w}</span>
+            <span class="pm-ssn-w">${wl(r.w)}</span>
             <span class="pm-ssn-opp">${contro}</span>
             <span class="pm-ssn-st">${v.tipo === 'dnp' && v.giocata ? '<i class="pm-ssn-dnp" title="Did not play">DNP</i>' : ''}</span>
             <b class="pm-ssn-pts">–</b>
@@ -497,7 +523,7 @@ function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '
     };
     const lista = righe.map(r => r.pts == null ? vuota(r) : `
         <li class="pm-ssn-row${r.ora ? ' is-now' : ''}${r.prevista ? ' is-proj' : ''}${r.live ? ' is-live' : ''}${migliore === r ? ' is-best' : ''}">
-            <span class="pm-ssn-w">W${r.w}</span>
+            <span class="pm-ssn-w">${wl(r.w)}</span>
             <span class="pm-ssn-opp">${r.avv ? `${r.fuori ? '@' : 'vs'} ${r.avv}` : ''}</span>
             <span class="pm-ssn-st">${rigaStats(ruolo, r.st)}</span>
             <b class="pm-ssn-pts"${r.prevista ? ' title="Projected"' : ''}>${r.pts.toFixed(1)}</b>
@@ -506,11 +532,11 @@ function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '
         <div class="pm-ssn-head">
             <div><b>${tot.toFixed(1)}</b><span>${anno} total</span></div>
             <div><b>${media.toFixed(1)}</b><span>per game</span></div>
-            <div><b>${migliore ? migliore.pts.toFixed(1) : '–'}</b><span>best${migliore ? ` · W${migliore.w}` : ''}</span></div>
+            <div><b>${migliore ? migliore.pts.toFixed(1) : '–'}</b><span>best${migliore ? ` · ${wl(migliore.w)}` : ''}</span></div>
         </div>
         <ol class="pm-ssn-list">${lista}</ol>
         <p class="pm-ssn-note">Fantasy points with the league's scoring${game?.week
-            ? ` · W${game.week} ${game.projected ? 'projected, not in the totals' : `${game.gameState === 'in' ? 'live ' : ''}from this game`}` : ''}.</p>`;
+            ? ` · ${wl(game.week)} ${game.projected ? 'projected, not in the totals' : `${game.gameState === 'in' ? 'live ' : ''}from this game`}` : ''}.</p>`;
 }
 
 /**

@@ -28,7 +28,7 @@ import { conPuntiDifese } from '../data/punti-difesa.js?v=1';
 import {
     buildSeasonModel, fmt, headshotImg, posBadge,
     hydrateImages, limitedRows, toggleExtraRows, playerSeasonDrill,
-} from './analysis.js?v=977';
+} from './analysis.js?v=978';
 import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=677';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import { getAdvancedPlayers } from '../data/context-score.js?v=687';

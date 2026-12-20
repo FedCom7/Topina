@@ -10634,6 +10634,9 @@ a.mc-wv-p:hover .mc-wv-name {
     opacity: 0.55;
 }
 
+/* le giornate ancora da giocare: avversario e data, niente punti */
+.an-drill-row--future { opacity: 0.38; }
+
 .an-drill-row--calc .an-drill-pts sup {
     color: var(--text-muted);
     font-size: 0.85em;
@@ -33822,6 +33825,9 @@ body.wr-open { overflow: hidden; }
     vertical-align: 1px;
 }
 .pm-ssn-row.is-bye { opacity: 0.5; }
+/* le giornate ancora da giocare, dopo quella in corso: spente, senza punti */
+.pm-ssn-row.is-future { opacity: 0.38; }
+.pm-ssn-row.is-future.is-bye { opacity: 0.3; }
 /* la giornata non ancora giocata: punti e statistiche sono la proiezione,
    in blu e corsivo come `.proj-pts` nel resto del sito */
 .pm-ssn-row.is-proj .pm-ssn-pts,

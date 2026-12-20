@@ -43,7 +43,7 @@ import { sistemaTendine } from '../ui/viste.js?v=4';
 import {
     nuoviFiltri, ruoloValido, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa, pallinoRosa,
 } from '../ui/filtri-giocatori.js?v=19';
-import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=977';
+import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=978';
 import { roseDellaLega } from './leaders.js?v=219';
 import { finestraStagione } from './player-trends.js?v=77';
 import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=67';

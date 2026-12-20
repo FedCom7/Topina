@@ -28,13 +28,13 @@ import { initHallOfFame } from './sections/halloffame.js?v=850';
 import { initTeam } from './sections/team.js?v=927';
 import { initTeams } from './sections/teams.js?v=821';
 import { initGame } from './sections/game.js?v=910';
-import { initAnalysis } from './sections/analysis.js?v=977';
+import { initAnalysis } from './sections/analysis.js?v=978';
 import { initWaivers } from './sections/waivers.js?v=209';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
 import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=26';
 
 import { initMagazine } from './sections/magazine.js?v=873';
-import { initLive } from './sections/live.js?v=1242';
+import { initLive } from './sections/live.js?v=1243';
 import { avviaNightRecap } from './sections/night-recap.js?v=65';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=16';
 import { initNavbar } from './ui/navbar.js?v=764';

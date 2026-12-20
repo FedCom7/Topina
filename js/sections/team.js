@@ -17,7 +17,7 @@ import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-da
 import { computeTeamBadges } from '../data/badges.js?v=562';
 import { stickerSVG, champStickerSVG, fitStickerTexts } from '../ui/badge-svg.js?v=521';
 import { superBowlLogoSVG, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=863';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=864';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { apHalfFieldSvg, sbLineup } from '../ui/field-allpro.js?v=16';
 import { hydrateFieldPhotos } from '../ui/field-formation.js?v=3';

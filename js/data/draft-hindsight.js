@@ -28,7 +28,7 @@
  * Non tocca il voto: il Draft Grade resta quello di `draft-grade.js`.
  */
 
-import { buildSeasonModel } from '../sections/analysis.js?v=977';
+import { buildSeasonModel } from '../sections/analysis.js?v=978';
 import { flattenDraft, getSeasonConfig, displayName } from '../data.js?v=599';
 import { TEAM_KEYS } from './team-config.js?v=538';
 import { getSeasonProjections, matchProjection } from './projections.js?v=638';

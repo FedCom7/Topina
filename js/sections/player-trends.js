@@ -22,7 +22,7 @@ import { sistemaTendine } from '../ui/viste.js?v=4';
 import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=19';
 
 import { getWeekStats } from '../data/projections.js?v=638';
-import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=977';
+import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=978';
 import { roseDellaLega } from './leaders.js?v=219';
 import { costruisciTrend, calendarioPerSquadra, RUOLI_TREND } from '../data/player-trends.js?v=11';
 

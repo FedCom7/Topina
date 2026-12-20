@@ -2,7 +2,7 @@ import { fetchFantasyData, displayName, SEASONS, getSuperBowlMatchup, getSeasonC
 import { TEAM_LOGOS, TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { TEAMS } from './team.js?v=927';
 import { buildSeasonModel, pointsComparison, marketView,
-    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona } from './analysis.js?v=977';
+    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona } from './analysis.js?v=978';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=726';
 
 let loaded = false;
