@@ -316,12 +316,13 @@ home-v2 la aggancia per titolo ("The All-Pro Team").
   Loading → Replay intro.
 - **Altre pagine**: UNA scena sola al posto dello spinner, in mezzo allo
   spazio sotto titolo e selettori (alto fino al fondo dello schermo), scelta
-  a caso a ogni caricamento fra le due storiche degli spinner (`run`, `pass`)
-  e le sette postazioni dell'allenamento prese una alla volta
-  (`practiceStation`), mai la stessa due volte di fila
-  (`js/ui/carica-pagina.js`). Scartati dall'utente, in quest'ordine:
-  l'allenamento a tutto schermo come velo sopra la pagina, poi lo stesso
-  allenamento con tutte le postazioni NELLA pagina. Quale `.loading-state` e'
+  a caso a ogni caricamento fra le due storiche degli spinner (`run`,
+  `pass`), mai la stessa due volte di fila (`js/ui/carica-pagina.js`).
+  Scartati dall'utente, in quest'ordine: l'allenamento a tutto schermo come
+  velo sopra la pagina, poi lo stesso allenamento con tutte le postazioni
+  NELLA pagina, poi le postazioni una alla volta nel sorteggio (ramo
+  `ALLENAMENTO`, spento: restano nel banco dei caricamenti, ci si lavora
+  piu' avanti). Quale `.loading-state` e'
   della pagina si decide dalla MISURA (largo almeno il 60% della sezione,
   sopra al massimo titolo e selettori), non da chi lo scrive: quasi tutte le
   sezioni lo scrivono in JS. Un MutationObserver lo trasforma (`ls-pagina`)
@@ -1242,7 +1243,19 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    alla volta; il giorno prima le lampade per l'erba; 6 ore prima gli
    idranti (gocce in 3D vero su una parabola, le file a bordo campo a mezzo
    cerchio verso l'interno); nelle ultime 3 ore lo stadio si accende e si
-   riempie, e negli ultimi 25 minuti (`ORE.bandiera`) la bandiera e' gia'
+   riempie e le squadre si RISCALDANO (`riscaldamento()`): le postazioni
+   dell'allenamento dei caricamenti (`practiceStation` di
+   loading-practice.js, stesso motore) in piedi sul campo come il
+   trattorino, tre per squadra nella sua meta', rivolte alla sua end zone,
+   maglia e casco nel colore della squadra (`--wu-m`, da `popola`), QB in
+   rosso; sul telefono ruotate per stare dritte e in colonna. Il field
+   goal calcia nei pali DELLO STADIO (chiesto dall'utente): sta sulla
+   linea di mezzo, allineato a `porta('right')` (`WU_FG_X`), i pali del
+   disegno nascosti; sul telefono, dove un calcio di lato non arriva ai
+   pali visti dall'alto, al suo posto c'e' `catch`. Lo specchio
+   della squadra di sinistra si fa DENTRO lo SVG (`data-specchio`): uno
+   scaleX(-1) CSS sotto il filtro di luce anneriva gli omini. Negli ultimi
+   25 minuti (`ORE.bandiera`) la bandiera e' gia'
    stesa sul campo. Al kickoff parte l'intro, e alla fine dell'inno la
    bandiera non svanisce: la si raccoglie da un lato lungo (il bordo
    lontano attraversa il campo ondeggiando, la stoffa si ammucchia sul lato

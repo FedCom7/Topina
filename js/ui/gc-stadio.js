@@ -1327,6 +1327,8 @@ function panche() {
    vestiti da un generatore pseudocasuale col seme fisso: la folla e'
    varia ma sempre la stessa a ogni caricamento. */
 const PAL = import('../data/team-config.js?v=538').then(m => m.TEAM_PALETTE).catch(() => null);
+/* L'allenamento dei caricamenti, per il riscaldamento prima della partita */
+const PRATICA = import('./loading-practice.js?v=4').catch(() => null);
 /* Ogni figura si passa una volta sola in bitmap (PNG in memoria), che il
    compositore scala da se': un SVG coi filtri di luce, in 3D, si
    ridisegnava a ogni cambio di scala e l'intro andava a scatti.
@@ -1879,7 +1881,71 @@ function lavoriCampo(f, pittore) {
                 + `<i class="g3-gd-lato g3-sp-ugello" style="left:${U(-6)};top:calc(-1 * ${UZ(22)});width:${U(12)};height:${UZ(22)}"></i></div>`;
         }));
     }
+    if (c.fase === 'apertura' && !c.bandiera) h += riscaldamento();
     return h ? `<div class="g3-giardini">${h}</div>` : '';
+}
+/* Il riscaldamento: finiti gli idranti e prima della bandiera le due
+   squadre si allenano, ognuna nella sua meta' campo, con le postazioni
+   dei caricamenti (js/ui/loading-practice.js: stesso motore, stessi
+   omini) messe IN PIEDI sul campo come il trattorino: un cartello che
+   si alza col campo (rotateX). Ognuno guarda verso la sua end zone, dove
+   il kicker calcia nei pali. Le maglie le colora popola() quando arriva
+   la palette (--wu-m, --wu-s), i QB tengono la maglia rossa.
+   [postazione, squadra, x, y] sul desktop; sul telefono il campo e' in
+   verticale e piatto, quindi ogni postazione ruota per restare dritta
+   sullo schermo e le tre di una squadra si mettono in colonna (xt, yt).
+   Il field goal calcia nei pali VERI dello stadio (porta('right'): x 2228,
+   al centro della linea di fondo, traversa a ALTA): sta sulla linea di
+   mezzo del campo, coi suoi pali disegnati nascosti, e la palla passa
+   sopra la traversa fra i montanti (a 2.1 di scala ci passa a ~230).
+   Sul telefono un calcio visto di lato non arriva ai pali visti
+   dall'alto: li' al suo posto ci sono le prese (solo = 'desk' / 'tel'). */
+/* dove sta il centro della postazione fg perche' i suoi pali (x 284+20
+   su 340 del disegno, scala 2.1) cadano su quelli dello stadio */
+const WU_FG_X = 2228 - (304 - 340 / 2) * 2.1;
+const RISCALDA = [
+    ['punt', 0, 640, 520, 300, 862], ['route', 0, 760, 880, 620, 862], ['ladder', 0, 600, 1220, 900, 862],
+    ['db', 1, 1700, 520, 1820, 862], ['linea', 1, 1830, 1220, 1530, 862],
+    ['fg', 1, WU_FG_X, 862, 0, 0, 'desk'], ['catch', 1, 0, 0, 2130, 862, 'tel'],
+];
+// la scala (--ws in main.css: 2.1 sul desktop, 2.3 sul telefono): omini alti 38 unita' nel disegno, ~68 nel campo come a bordo campo
+function riscaldamento() {
+    return `<div class="g3-wu-gruppo">${RISCALDA.map(([nome, sq, x, y, xt, yt, solo]) =>
+        `<div class="g3-wu${solo ? ` g3-wu--${solo}` : ''}" data-wu="${nome}" data-sq="${sq}" style="--wx:${x.toFixed(1)};--wy:${y};--wxt:${xt};--wyt:${yt}"></div>`).join('')}</div>`;
+}
+/* Le scene si scrivono quando arriva il modulo dell'allenamento (gia'
+   caricato dal sito per i caricamenti, quindi subito). Le misure in U:
+   sul desktop --uz = --u, sul telefono il cartello sta piatto nel piano
+   ingrandito e le altezze vanno in U anche li'. */
+/* La luce degli omini a bordo campo (il filtro di omino()): bordo grigio
+   e rilievo. Una volta sola nel documento, fuori dalle card: dentro una
+   card nascosta il filtro non si disegnerebbe. */
+function luceRiscaldamento() {
+    if (document.getElementById('g3-wu-luce')) return;
+    document.body.insertAdjacentHTML('beforeend', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="g3-wu-luce" x="-10%" y="-20%" width="120%" height="140%" color-interpolation-filters="sRGB">`
+        + `<feMorphology in="SourceAlpha" operator="dilate" radius=".55" result="d"/><feFlood flood-color="#9aa0aa"/><feComposite in2="d" operator="in" result="bordo"/>`
+        + `<feMerge result="s"><feMergeNode in="bordo"/><feMergeNode in="SourceGraphic"/></feMerge>`
+        + `<feGaussianBlur in="d" stdDeviation="1.1" result="b"/><feDiffuseLighting in="b" surfaceScale="3" diffuseConstant="1.18" lighting-color="#fff" result="l"><feDistantLight azimuth="225" elevation="52"/></feDiffuseLighting>`
+        + `<feComposite in="l" in2="d" operator="in" result="m"/><feBlend in="s" in2="m" mode="multiply"/></filter></svg>`);
+}
+async function montaRiscaldamento(f, sq) {
+    const box = f.querySelector('.g3-wu-gruppo');
+    const m = box && await PRATICA;
+    if (!m || !box.isConnected) return;
+    luceRiscaldamento();
+    box.querySelectorAll('.g3-wu').forEach(el => {
+        const nome = el.dataset.wu, mis = m.practiceStationSize(nome);
+        if (!mis) return;
+        const T = sq[+el.dataset.sq] || {};
+        el.style.setProperty('--wu-m', T.maglia || '#7d8590');
+        el.style.setProperty('--wu-s', T.seconda || '#ffffff');
+        el.style.setProperty('--ww', mis.w);
+        el.style.setProperty('--wh', mis.h);
+        el.style.setProperty('--wt', mis.terra);
+        // la squadra di sinistra guarda a sinistra, verso la sua end zone
+        el.innerHTML = `<div class="g3-wu-lato">${m.practiceStation(nome, { specchio: +el.dataset.sq === 0 })}</div>`;
+    });
+    m.startPracticeLoaders();
 }
 function bordoCampo(sq, { svgs, file }, riemp = 1) {
     const out = [];
@@ -3163,6 +3229,7 @@ async function popola(f) {
     // la folla in un canvas solo, costruito quando la card arriva a
     // schermo (accendiGL, da inVista); senza WebGL2 lo stadio a piani CSS
     f._sq = sq;
+    montaRiscaldamento(f, sq);
     if (!GL_OK) porte.insertAdjacentHTML('afterbegin', tribune(sq));
     adatta(f);
     // la striscia LED segue il tabellone (punti dal vivo)

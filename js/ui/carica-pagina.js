@@ -4,11 +4,13 @@
  * Una sezione che carica mostra un `.loading-state` (spinner e "Loading...").
  * Su una pagina intera al posto dello spinner va UNA scena sola, nel mezzo
  * dello spazio che resta sotto titolo e selettori (alto fino al fondo dello
- * schermo), scelta a caso ogni volta fra:
- *   - le due storiche degli spinner (js/ui/spinner.js): `run`, `pass`;
- *   - le postazioni dell'allenamento (js/ui/loading-practice.js), una alla
- *     volta: route, punt, fg, linea, db, catch, ladder.
- * Mai la stessa due volte di fila.
+ * schermo): una delle due storiche degli spinner (js/ui/spinner.js), `run`
+ * e `pass`, mai la stessa due volte di fila.
+ *
+ * Le postazioni dell'allenamento (js/ui/loading-practice.js) una alla volta
+ * sono state nel sorteggio un giorno solo: l'utente le ha tolte (2026-12-20)
+ * e le tiene nel banco dei caricamenti, ci si lavora piu' avanti. Il ramo
+ * che le monta resta qui sotto (`ALLENAMENTO`), spento.
  *
  * Storia, perche' non si rifaccia: l'allenamento a tutto schermo come velo
  * sopra la pagina e' stato scartato, poi quello stesso allenamento NELLA
@@ -22,17 +24,19 @@
  * una card, una scheda o sotto un contenuto gia' pronto restano spinner. Un
  * MutationObserver lo trasforma prima che il browser lo disegni.
  */
-import { practiceStation, practiceStations, startPracticeLoaders } from './loading-practice.js?v=2';
+import { practiceStation, practiceStations, startPracticeLoaders } from './loading-practice.js?v=4';
 import { startLoadingArt } from './spinner.js?v=13';
 
 const STORICHE = ['run', 'pass'];
+// le postazioni dell'allenamento nel sorteggio: spente, vedi in testa
+const ALLENAMENTO = false;
 // px per unita' del disegno: gli omini alti quanto quelli degli spinner
 const SCALA = 1.15;
 
 let ultima = '';
 /** Una scena a caso, mai quella di prima. */
 function sorteggia() {
-    const tutte = [...STORICHE, ...practiceStations()];
+    const tutte = ALLENAMENTO ? [...STORICHE, ...practiceStations()] : STORICHE;
     const scelte = tutte.filter(n => n !== ultima);
     ultima = scelte[Math.floor(Math.random() * scelte.length)];
     return ultima;

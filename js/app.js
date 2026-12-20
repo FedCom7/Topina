@@ -3,7 +3,7 @@
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
 import { initHomeV2 } from './sections/home-v2.js?v=63';
-import { initGameCenter } from './sections/game-center.js?v=934';
+import { initGameCenter } from './sections/game-center.js?v=936';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=855';
 import { initDraft } from './sections/draft.js?v=892';
@@ -40,8 +40,8 @@ import { avviaEsitoSettimana } from './sections/week-result.js?v=16';
 import { initNavbar } from './ui/navbar.js?v=764';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
-import { startPracticeLoaders } from './ui/loading-practice.js?v=2';
-import { marcaCaricamenti, caricaPagina } from './ui/carica-pagina.js?v=5';
+import { startPracticeLoaders } from './ui/loading-practice.js?v=4';
+import { marcaCaricamenti, caricaPagina } from './ui/carica-pagina.js?v=7';
 import { tieni as tieniSipario, rilasciaQuandoPronta } from './ui/sipario.js?v=1';
 import { controllaApertura, siGiocaOra } from './utils/apertura-live.js?v=5';
 import { sectionIdFor, activateSection } from './utils/route.js?v=4';

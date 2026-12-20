@@ -42380,6 +42380,77 @@ html.gc3d .g3-apre .gc3d-fasci {
     }
 }
 
+/* Il riscaldamento prima della partita (riscaldamento() in gc-stadio.js):
+   le postazioni dei caricamenti in piedi sul campo, come cartelli che si
+   alzano col campo. Le misure arrivano dallo script in unita' del
+   disegno (--ww, --wh, --wt = dove sta la terra), --ws le porta nel
+   campo. Gli omini hanno la pelle degli omini a bordo campo (bianchi
+   col bordo grigio) e la maglia della squadra; i QB quella rossa. */
+.g3-wu-gruppo,
+.g3-wu {
+    position: absolute;
+    transform-style: preserve-3d;
+    pointer-events: none;
+}
+
+.g3-wu-gruppo {
+    inset: 0;
+}
+
+.g3-wu {
+    --ws: 2.1;
+    left: calc(var(--wx) * var(--u));
+    top: calc(var(--wy) * var(--u));
+    width: 0;
+    height: 0;
+}
+
+.g3-wu-lato {
+    position: absolute;
+    width: calc(var(--ww) * var(--ws) * var(--u));
+    height: calc(var(--wh) * var(--ws) * var(--u));
+    left: calc(var(--ww) * var(--ws) * var(--u) / -2);
+    top: calc(var(--wt) * var(--ws) * var(--u) * -1);
+    transform-origin: 50% calc(var(--wt) / var(--wh) * 100%);
+    transform: rotateX(calc(-1 * var(--t)));
+    color: #f3f4f6;
+}
+
+.g3-wu .tl-practice {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: visible;
+    color: inherit;
+}
+
+.g3-wu .tl-practice--one .tl-practice-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* la squadra di sinistra e' specchiata DENTRO lo SVG (data-specchio):
+   con uno scaleX(-1) da fuori il rilievo anneriva tutto l'omino */
+.g3-wu .tl-practice-svg { filter: url(#g3-wu-luce); }
+.g3-wu .tp-limb { stroke: #f3f4f6; stroke-width: 4.4; }
+.g3-wu .tp-far { opacity: 1; stroke: #d3d7de; }
+/* il busto e' la sola LINEA dell'omino: e' la maglia */
+.g3-wu line.tp-limb { stroke: var(--wu-m); stroke-width: 8.4; }
+.g3-wu line.tp-redshirt { stroke: #e5484d; }
+.g3-wu .tp-head { fill: var(--wu-m); stroke: var(--wu-s); stroke-width: .8; }
+.g3-wu .tp-shadow { fill: #000; opacity: .26; }
+.g3-wu .tp-ball-body { fill: #8a4a22; }
+.g3-wu .tp-bag { fill: var(--wu-s); }
+.g3-wu .tp-rung { stroke: #f2c94c; opacity: .95; }
+.g3-wu .tp-rail { stroke: #f2c94c; opacity: .6; }
+/* il field goal calcia nei pali dello stadio: i suoi non si disegnano */
+.g3-wu .tp-post { display: none; }
+.g3-wu--tel { display: none; }
+
 /* sul telefono il campo e' piatto: i lavori si vedono dall'alto */
 @media (max-width: 768px) {
     html.gc3d .g3-gd-lato {
@@ -42388,6 +42459,26 @@ html.gc3d .g3-apre .gc3d-fasci {
 
     html.gc3d .g3-gd-alto {
         display: block !important;
+    }
+
+    /* il campo e' in verticale: ogni postazione ruota per restare dritta
+       sullo schermo, e quelle di una squadra stanno in colonna */
+    html.gc3d .g3-wu {
+        --ws: 2.3;
+        left: calc(var(--wxt) * var(--u));
+        top: calc(var(--wyt) * var(--u));
+    }
+
+    html.gc3d .g3-wu-lato {
+        transform: rotate(-90deg);
+    }
+
+    html.gc3d .g3-wu--desk {
+        display: none;
+    }
+
+    html.gc3d .g3-wu--tel {
+        display: block;
     }
 }
 

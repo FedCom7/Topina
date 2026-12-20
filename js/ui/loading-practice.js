@@ -1095,7 +1095,10 @@ function costruisci(root) {
         const W = sola.w + 40, H = sola.h + ARIA_RIGA + 16;
         svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
         svg.innerHTML = '';
-        const g = el('g', { class: 'tp-station', transform: `translate(20 ${sola.h + 12})` }, svg);
+        // `data-specchio`: girata verso sinistra DENTRO il disegno. Uno
+        // scaleX(-1) da fuori, sotto un filtro di luce, annerisce gli omini
+        const tr = root.dataset.specchio ? `translate(${W - 20} ${sola.h + 12}) scale(-1 1)` : `translate(20 ${sola.h + 12})`;
+        const g = el('g', { class: 'tp-station', transform: tr }, svg);
         return [{ aggiorna: sola.monta.call(sola, postazione(g)), off: 0 }];
     }
     const rect = root.getBoundingClientRect();
@@ -1200,9 +1203,17 @@ export function startPracticeLoaders() {
 export function practiceStations() { return Object.keys(STAZIONI); }
 
 /** Una postazione sola, per guardarla da vicino nel banco. */
-export function practiceStation(nome) {
-    return `<div class="tl-practice tl-practice--one" data-only="${nome}" role="img" aria-label="${nome}">
+export function practiceStation(nome, { specchio = false } = {}) {
+    return `<div class="tl-practice tl-practice--one" data-only="${nome}"${specchio ? ' data-specchio="1"' : ''} role="img" aria-label="${nome}">
         <svg class="tl-practice-svg" aria-hidden="true" focusable="false"></svg></div>`;
+}
+
+/** La misura della scena di `practiceStation(nome)`, in unita' del disegno:
+ *  larghezza, altezza e a che altezza sta la terra. Serve al Game Center,
+ *  che la mette in piedi sul campo. */
+export function practiceStationSize(nome) {
+    const st = STAZIONI[nome];
+    return st ? { w: st.w + 40, h: st.h + ARIA_RIGA + 16, terra: st.h + 12 } : null;
 }
 
 /* Il motore degli omini, per la partita vera (loading-game.js): stesse pose,
