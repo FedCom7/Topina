@@ -187,14 +187,15 @@ export function scheletroHome(section, fase) {
     return { wrap, fase, t0: Number(wrap.dataset.t0) || performance.now() };
 }
 
-/* Il velo nero d'apertura (index.html, `apertura-nero`) si dirada quando lo
-   scheletro e' a schermo: al fotogramma dopo, cosi' sotto c'e' gia'. */
+/* L'apertura (index.html, `apertura-nero`) parte quando lo scheletro e' a
+   schermo: il velo si dirada e la barra si costruisce. Al fotogramma dopo,
+   cosi' sotto c'e' gia'. Le classi si tolgono a barra finita. */
 function apriDaNero() {
     const c = document.documentElement.classList;
     if (!c.contains('apertura-nero') || c.contains('apertura-luce')) return;
     requestAnimationFrame(() => {
         c.add('apertura-luce');
-        setTimeout(() => c.remove('apertura-nero', 'apertura-luce'), 1400);
+        setTimeout(() => c.remove('apertura-nero', 'apertura-luce'), 3200);
     });
 }
 

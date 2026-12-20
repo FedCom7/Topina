@@ -290,8 +290,11 @@ home-v2 la aggancia per titolo ("The All-Pro Team").
   `.loading-state`, o il sipario della pagina aspetterebbe se stesso.
   Aprendo il sito sulla home lo schermo parte dal colore della pagina (nero,
   bianco nel tema chiaro: `apertura-nero` dal `<head>`, tolto da
-  `apriDaNero` in skeleton.js; da solo dopo 2,5 s) e le card si COSTRUISCONO
-  dal fondo, una dopo l'altra: il bordo si traccia (`.sk-filo`), il velo
+  `apriDaNero` in skeleton.js; dal `<head>` dopo 2,5 s se lo scheletro non
+  arriva) e tutto si COSTRUISCE dal fondo. Prima la barra: un filo dal
+  centro del bordo di sotto, poi si riempie salendo, logo, voci, bottoni (le
+  sue animazioni sono `backwards`: un clip-path rimasto taglierebbe i menu).
+  Poi le card, una dopo l'altra: il bordo si traccia (`.sk-filo`), il velo
   (`.sk-velo`) scopre il riempimento, poi i testi, per ultime le pillole.
 - **Se c'e' un Night Recap** e sotto c'e' lo scheletro, al replay si entra
   DENTRO la L di LEAGUE (`js/ui/tuffo-lettera.js`, chiamato da `riproduci`):
