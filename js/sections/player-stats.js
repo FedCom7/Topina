@@ -49,6 +49,7 @@ import { finestraStagione } from './player-trends.js?v=77';
 import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=67';
 import { partite, lineeTitolari } from '../data/player-trends.js?v=11';
 import { puntiDifesa } from '../data/punti-difesa.js?v=1';
+import { scoreProjectedStats } from '../data/scoring.js?v=594';
 import {
     tassiLega, tdAttesi, puntiAttesi, costanza, calendario, alberi, MISURE_ALBERO,
 } from '../data/player-signals.js?v=8';

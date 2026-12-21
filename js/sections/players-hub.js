@@ -21,7 +21,7 @@ import { mostraClassifica, bottoneConfronto, alternaConfronto } from './leaders.
 import { mostraTrend } from './player-trends.js?v=77';
 import { mostraDepth } from './depth-charts.js?v=67';
 import { mostraAttacchi } from './offenses.js?v=63';
-import { mostraStatistiche } from './player-stats.js?v=106';
+import { mostraStatistiche } from './player-stats.js?v=107';
 
 const comuni = { anni: SEASONS_DESC, anno: CURRENT_SEASON };
 
