@@ -43,7 +43,7 @@ export function getDraftExpected() {
  * Perche' una scelta alta e' sotto la linea, dal piu' netto al piu' generico.
  * `etichetta` e' la parola sulla targhetta, `testo` i numeri che la reggono.
  */
-function motivo(p, giornate) {
+export function motivo(p, giornate) {
     const testo = [`started ${p.titolare} of ${giornate}`];
     if (!p.settimane) return { etichetta: 'Never played', testo: 'dropped before his first week' };
     const via = p.ultima < giornate;

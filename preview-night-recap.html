@@ -54,7 +54,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;800;900&display=swap"
         rel="stylesheet">
     <!-- il CSS VERO del sito -->
-    <link rel="stylesheet" href="css/main.css?v=1449">
+    <link rel="stylesheet" href="css/main.css?v=1574">
     <style>
         /* Cromatura del banco. Volutamente diversa dal sito: dev'essere ovvio
            a colpo d'occhio che non si sta guardando la pagina vera. */
@@ -481,6 +481,7 @@
            italiana), scelte per coprire casi diversi: la sparatoria, il
            pareggio, la gara difensiva, quella di dicembre. */
         const PARTITE = [
+            { id: '401873138', anno: 2026, w: 15, away: 'DET', home: 'MIN', ris: '27-24', nota: 'St. Brown: Q, rientra, out' },
             { id: '401872995', anno: 2026, w: 6, away: 'SEA', home: 'DEN', ris: '14-17', nota: 'overtime' },
             { id: '401872948', anno: 2026, w: 3, away: 'ATL', home: 'GB', ris: '35-14', nota: 'Thursday Night' },
             { id: '401872932', anno: 2026, w: 2, away: 'DET', home: 'BUF', ris: '31-41', nota: 'Thursday Night' },
@@ -513,10 +514,11 @@
             startLoadingArt();
             const { fetchPlays, resolveAthlete } = await import('./js/data/nfl-plays.js?v=577');
             const { scorePlay } = await import('./js/data/scoring.js?v=594');
-            const { costruisciSequenza, giocateDeiMiei } = await import('./js/data/night-recap.js?v=25');
+            const { costruisciSequenza, giocateDeiMiei } = await import('./js/data/night-recap.js?v=27');
+            const { episodiFisici, fetchNotizie } = await import('./js/data/infortuni-partita.js?v=1');
             const { ESPN_TEAM_IDS } = await import('./js/data/player-map.js?v=513');
             const { squadraPreferita, impostaSquadraPreferita } = await import('./js/utils/preferenze.js?v=1');
-            const rec = await import('./js/sections/night-recap.js?v=65');
+            const rec = await import('./js/sections/night-recap.js?v=66');
 
             const perId = new Map(Object.entries(ESPN_TEAM_IDS).map(([a, i]) => [String(i), a]));
             const siglaDi = (id) => perId.get(String(id)) || '';
@@ -610,7 +612,7 @@
                notte ne ha più di una. */
             const perCapitolo = Math.floor(budgetTot / capitoli.length);
 
-            pronti = capitoli.map((c, k) => {
+            pronti = await Promise.all(capitoli.map(async (c, k) => {
                 const idx = (scelta[k] || '').split(',').filter(x => x !== '').map(Number);
                 const scelti = (idx.length ? idx.map(i => c.candidati[i]).filter(Boolean)
                     : c.candidati.slice(0, quanti));
@@ -672,7 +674,13 @@
                     opp: { name: nomeOpp, score: (somma(rivali) + 20).toFixed(2),
                         starters: riempi(finiti(rivali), 'pre') },
                 };
+                // Gli infortuni veri di quella partita, come in `raccogli()`.
+                const { perGiocata, lista: episodi } = episodiFisici({
+                    giocate: c.giocate, titolari, chiE,
+                    notizie: new Map(await Promise.all(titolari.map(async t => [t.name, await fetchNotizie(t.espn_id)]))),
+                });
                 const sequenza = costruisciSequenza({
+                    fisici: perGiocata,
                     giocate: c.giocate, titolari, chiE,
                     siglaDi, budget: perCapitolo, comprimiGiocate: comprimi,
                     rivali: rivali.length ? { titolari: rivali, chiE: aggancia(rivali) } : null,
@@ -690,12 +698,14 @@
                     decisiva: modo !== 'normale',
                     rivali,
                     sequenza,
+                    episodi,
                     // Le giocate grezze: il campo della giocata le ridisegna
                     // passo per passo (nel sito le mette `raccogli()`).
                     giocate: c.giocate,
                     giocateGrafico: giocateDeiMiei(c.giocate, chiE),
                 };
-            }).filter(c => c.sequenza.passi.length);
+            }));
+            pronti = pronti.filter(c => c.sequenza.passi.length);
 
             parla({
                 tipo: 'pronto',
@@ -707,7 +717,8 @@
                 })),
                 sequenze: pronti.map(c => c.sequenza.passi.map(p => ({
                     kind: p.kind, tipo: p.tipo, dwell: p.dwell,
-                    testo: p.kind === 'salta' ? `${p.saltate} giocate compresse` : (p.testo || '—'),
+                    testo: p.kind === 'salta' ? `${p.saltate} giocate compresse`
+                        : p.fisico ? `${p.fisico.nome}: ${p.fisico.stato} ${p.fisico.parte}` : (p.testo || '—'),
                     pts: +p.tocchi.reduce((s, t) => s + t.pts, 0).toFixed(2),
                 }))),
                 durata: pronti.reduce((s, c) => s + c.sequenza.durata, 0),

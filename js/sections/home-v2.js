@@ -27,7 +27,7 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1180';
+import { initHome } from './home.js?v=1181';
 import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=6';
 import { rilasciato } from '../ui/sipario.js?v=1';
 import { montaPregame } from '../ui/sb-pregame.js?v=18';
@@ -35,14 +35,14 @@ import { montaJumbotron } from '../ui/sb-jumbotron.js?v=3';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
 import { CURRENT_SEASON } from '../data.js?v=599';
 import { revealOnScroll } from '../utils/motion.js?v=3';
-import { accorpa } from '../data/waiver-moves.js?v=88';
+import { accorpa } from '../data/waiver-moves.js?v=89';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import {
     loadAll, tabelloneNfl, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=37';
+} from './home-cards.js?v=38';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 

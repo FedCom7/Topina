@@ -9,29 +9,31 @@
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
 import { calendarioSleeper, giornateDopo, etichettaGiornata, dataBreve } from '../data/giornate-future.js?v=1';
-import { TEAMS } from './team.js?v=927';
+import { TEAMS } from './team.js?v=928';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
 import { dotPlot, dumbbell, donutSeg, waterfall, scatter, legend, inkFor } from '../ui/charts.js?v=15';
 import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1007';
 import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=638';
-import { getPlayerWeekly, resolveSleeperId, statsSleeperALega } from '../data/player-full.js?v=677';
+import { getPlayerWeekly, resolveSleeperId, resolveDefAbbrSync, statsSleeperALega } from '../data/player-full.js?v=677';
 import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=3';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
-import { montaDraftValue } from '../ui/draft-value.js?v=21';
-import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=50';
+import { datiMercato, rispostaMercato, lineaMercatoHTML, legaMercato } from '../ui/market-timeline.js?v=1';
+import {
+    giornateDi, scalaStrisce, strisciaHTML, testaStriscia, legendaStrisce, sceltePronteHTML, rispostaScelte,
+    repartiHTML, favoritiHTML,
+} from '../ui/squadra-schede.js?v=1';
+import { montaDraftValue, getDraftExpected, contiDraft, motivo } from '../ui/draft-value.js?v=22';
+import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=51';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
 let currentTeam = 'all';
 let currentTab = 'trend';
 let avgMode = 'total'; // 'total' | 'starter' | 'nfl' — base di partite, punti e media
-// Totali di stagione ricalcolati dalle statistiche NFL vere, per anno. Sono
-// l'unica fonte che copre anche le settimane in cui un giocatore non era in
-// nessuna rosa: Firebase quelle non le ha proprio.
-const nflTotals = {};
 let leaderMode = 'total'; // 'total' | 'perGame' — base dei Top Performers by Position
 let roleDistMode = 'starters'; // 'all' | 'starters' | 'bench' — base di Weekly scores by position.
 // Parte dai titolari come "Points by position (starters)" accanto.
@@ -52,22 +54,20 @@ let calibWP = null;   // calibrazione della probabilita' di vittoria (data/win-p
  * questa squadra e non "di nessuno".
  */
 let conLiberi = false;
-const giornateLibere = {};   // anno → Map(nome → Map(week → { pts, stats }))
+let rosaFiltro = 'oggi'; // 'oggi' | 'via' | 'tutti' — chi mostra la scheda Roster
+let ordineConfronto = 'punti'; // 'punti' | 'cambio' — ordine delle righe di Comparison
+// anno → Map(nome → Map(week → { pts, stats, opponent })), null = non arrivate
+const giornateLibere = {};
 // Le tab dove la scelta conta: quelle con le righe dei giocatori.
-const TAB_LIBERI = ['season', 'former', 'everyone', 'draft', 'market', 'lineup'];
+const TAB_LIBERI = ['season', 'draft', 'market', 'lineup', 'compare'];
 
 const TABS = [
     { id: 'trend', label: 'Trends' },
     // 'Roster' e non 'Season': dal nav la sezione intera ora si chiama Season,
     // e la stessa parola a due livelli diversi non diceva piu' niente.
     { id: 'season', label: 'Roster' },
-    // Chi e' passato dalla rosa e non c'e' piu': prima stava mescolato con la
-    // rosa di oggi nella stessa lista, e per sapere chi avevi davvero in mano
-    // andavano lette le targhette una per una.
-    { id: 'former', label: 'Former' },
-    // Tutti quelli passati dalla rosa quest'anno, quelli di oggi compresi:
-    // la vecchia lista unica, per chi la vuole intera.
-    { id: 'everyone', label: 'All' },
+    // Dentro ha tre viste (chi c'e', chi e' andato via, tutti): erano tre
+    // schede uguali fra loro, ora e' un filtro (`rosaFiltro`).
     { id: 'draft', label: 'Draft' },
     { id: 'market', label: 'Market' },
     { id: 'lineup', label: 'Lineup' },
@@ -253,15 +253,31 @@ function sumStats(target, stats) {
     }
 }
 
-// Aggrega un giocatore sulle settimane in cui era su questo roster
+/**
+ * In campo davvero, quella settimana? In bye o infortunato l'archivio ha la
+ * riga lo stesso, a zero e senza statistiche. Contarla come partita abbassava
+ * la media: Drake Maye 2026, dieci partite e quattro settimane fermo, risultava
+ * a 13 punti a partita invece di 18.
+ */
+const haGiocato = (w) => w.pts !== 0 || Object.values(w.stats || {}).some(v => Number(v));
+
+const partiteGiocate = (rec) => (rec ? Object.values(rec.weeks).filter(haGiocato).length : 0);
+
+// Aggrega un giocatore sulle settimane in cui era su questo roster. `games`
+// sono le settimane in rosa, `played` quelle in cui e' sceso in campo.
 function aggregateOnTeam(rec, teamKey) {
-    const agg = { games: 0, pts: 0, gamesStarted: 0, ptsStarted: 0, stats: {}, firstWeek: null, lastWeekOn: null, weeks: [] };
+    const agg = {
+        games: 0, played: 0, pts: 0, gamesStarted: 0, playedStarted: 0, ptsStarted: 0,
+        stats: {}, firstWeek: null, lastWeekOn: null, weeks: [],
+    };
     for (const [wkStr, w] of Object.entries(rec.weeks)) {
         if (w.teamKey !== teamKey) continue;
         const wk = Number(wkStr);
         agg.games++;
         agg.pts += w.pts;
-        if (w.started) { agg.gamesStarted++; agg.ptsStarted += w.pts; }
+        const incampo = haGiocato(w);
+        if (incampo) agg.played++;
+        if (w.started) { agg.gamesStarted++; agg.ptsStarted += w.pts; if (incampo) agg.playedStarted++; }
         sumStats(agg.stats, w.stats);
         if (agg.firstWeek === null || wk < agg.firstWeek) agg.firstWeek = wk;
         if (agg.lastWeekOn === null || wk > agg.lastWeekOn) agg.lastWeekOn = wk;
@@ -283,7 +299,11 @@ function aggVista(rec, teamKey, model, liberi = false) {
     const log = liberi ? giornateLibere[model.year]?.get(rec.name) : null;
     if (!log?.size) return agg;
     const extra = { games: 0, pts: 0 };
-    const stats = { ...agg.stats };
+    // L'archivio 2019-2025 non ha bersagli, portate e tentativi: nelle
+    // settimane in rosa quelle voci si prendono dalla stessa partita, o la
+    // riga ne contava solo una parte ("3 tgt · 36 rec").
+    const stats = {};
+    for (const wk of agg.weeks) sumStats(stats, { ...log.get(wk)?.stats, ...rec.weeks[wk].stats });
     for (const wk of model.playedWeeks) {
         if (rec.weeks[wk]) continue;          // l'aveva una squadra della lega
         const g = log.get(wk);
@@ -293,53 +313,122 @@ function aggVista(rec, teamKey, model, liberi = false) {
         sumStats(stats, g.stats);
     }
     if (!extra.games) return agg;
-    return { ...agg, games: agg.games + extra.games, pts: agg.pts + extra.pts, stats, liberi: extra };
+    return {
+        ...agg, stats, liberi: extra,
+        games: agg.games + extra.games, played: agg.played + extra.games, pts: agg.pts + extra.pts,
+    };
+}
+
+const senzaSuffisso = (n) => normName(n).replace(/\s+(jr|sr|ii|iii|iv|v)$/, '');
+/** La sigla NFL: l'archivio la lascia vuota per le difese, che restavano senza calendario. */
+const squadraNfl = (rec) => rec.nflTeam || (ruoloDi(rec.position) === 'DEF' ? resolveDefAbbrSync(rec.name) : '') || '';
+const ruoloDi = (pos) => String(pos || '').toUpperCase().replace('D/ST', 'DEF');
+
+/** L'id Sleeper di un giocatore dal listone di una stagione: nome e ruolo, con
+ *  o senza suffisso (Sleeper scrive "Kenneth Walker", la lega "Kenneth Walker III"). */
+function idDalListone(listone, nome, ruolo) {
+    const n = normName(nome);
+    const diretto = listone.get(`${n}|${ruolo}`) || listone.get(`${senzaSuffisso(n)}|${ruolo}`);
+    if (diretto) return diretto.playerId || null;
+    for (const [k, e] of listone) {
+        const [nn, r] = k.split('|');
+        if (r === ruolo && senzaSuffisso(nn) === senzaSuffisso(n)) return e.playerId || null;
+    }
+    return null;
 }
 
 /**
- * Le partite giocata per giocata, da Sleeper, di chi compare nella vista
- * squadra: una richiesta per giocatore la prima volta, poi la cache di
- * `getPlayerWeekly`. Il giocatore si trova sul listone di stagione per nome e
- * ruolo, con o senza il suffisso (Sleeper scrive "Kenneth Walker", la lega
- * "Kenneth Walker III").
+ * Le partite una per una, da Sleeper, di questi giocatori in quella stagione:
+ * una richiesta per giocatore la prima volta, poi la cache di
+ * `getPlayerWeekly`. L'id si cerca nel listone di quell'anno e, se li' non
+ * c'e', in quello della stagione a schermo. Chi non risponde resta `null` (la
+ * pagina dice che non si sa, e al prossimo giro si riprova); chi risponde
+ * senza partite resta una mappa vuota: quell'anno non ha giocato.
  */
-async function caricaLiberi(model, teamKey) {
-    const anno = model.year;
+async function caricaPartite(anno, giocatori) {
     const mappa = (giornateLibere[anno] ||= new Map());
+    const mancano = giocatori.filter(g => !mappa.get(g.name));
+    if (!mancano.length) return;
+    const anni = [...new Set([String(anno), String(currentYear)])];
+    const listoni = await Promise.all(anni.map(y => getSeasonStats(y).catch(() => null)));
+    await Promise.all(mancano.map(async ({ name, position }) => {
+        const ruolo = ruoloDi(position);
+        let id = null;
+        for (const l of listoni) if (l && !id) id = idDalListone(l, name, ruolo);
+        if (!id) { mappa.set(name, listoni.every(Boolean) ? new Map() : null); return; }
+        try {
+            const partite = await getPlayerWeekly(id, anno, ruolo);
+            mappa.set(name, new Map(partite.filter(g => g.pts != null || g.stats?.gp).map(g => [g.week, {
+                pts: Number(g.pts) || 0,
+                stats: statsSleeperALega(g.stats),
+                opponent: g.opponent ? `${g.isAway ? '@' : ''}${g.opponent}` : '',
+            }])));
+        } catch { mappa.set(name, null); }
+    }));
+}
+
+/** Chi compare nella vista di una squadra: passati dalla rosa, rosa di oggi, draft. */
+function giocatoriDellaVista(model, teamKey) {
     const nomi = new Set(seasonView(model, teamKey).map(r => r.rec.name));
     for (const n of rosaAttuale(model, teamKey).nomi) nomi.add(n);
     const raw = rawFromTeamKey(model.draft?.teams, teamKey);
     for (const p of (raw && model.draft.teams[raw]) || []) if (model.players.has(p.name)) nomi.add(p.name);
-    const mancano = [...nomi].filter(n => !mappa.has(n));
-    if (!mancano.length) return;
+    return [...nomi].map(n => ({ name: n, position: model.players.get(n)?.position }));
+}
 
-    const listone = await getSeasonStats(anno).catch(() => null);
-    const senzaSuffisso = (n) => n.replace(/\s+(jr|sr|ii|iii|iv|v)$/, '');
-    const voce = (nome, ruolo) => {
-        if (!listone) return null;
-        const n = normName(nome);
-        const diretto = listone.get(`${n}|${ruolo}`) || listone.get(`${senzaSuffisso(n)}|${ruolo}`);
-        if (diretto) return diretto;
-        for (const [k, e] of listone) {
-            const [nn, r] = k.split('|');
-            if (r === ruolo && senzaSuffisso(nn) === senzaSuffisso(n)) return e;
+/**
+ * Lo stesso giocatore nel modello di un'altra stagione. Il nome da solo non
+ * basta: "James Cook" e "Travis Etienne" nel 2026 si chiamano "James Cook III"
+ * e "Travis Etienne Jr.", e nel confronto risultavano senza un anno prima.
+ */
+function trovaNelModello(model, name, position) {
+    const diretto = model.players.get(name);
+    if (diretto) return diretto;
+    const nome = senzaSuffisso(name), ruolo = ruoloDi(position);
+    for (const rec of model.players.values()) {
+        if (senzaSuffisso(rec.name) === nome && ruoloDi(rec.position) === ruolo) return rec;
+    }
+    return null;
+}
+
+/**
+ * Le rose di ADESSO, da ESPN, al posto del segnaposto della settimana in corso
+ * (`pending`): quello lo scrive l'Action il martedi', prima delle prese del
+ * mercoledi', e a meta' settimana mostrava ancora chi era stato tagliato.
+ * Stagione chiusa, ESPN muto o draft non fatto: resta Firebase.
+ */
+async function aggiornaRose(model) {
+    if (String(model.year) !== String(CURRENT_SEASON) || model.seasonOver || model.roseVive) return;
+    let viva = null;
+    try {
+        viva = await Promise.race([
+            fetchLeagueWeek(model.year),
+            new Promise(ok => { setTimeout(ok, 3000, null); }),
+        ]);
+    } catch { return; }
+    if (!viva?.drafted || !viva.matchups?.length || model.playedWeeks.has(viva.week)) return;
+    const wk = viva.week;
+    const righe = [];
+    for (const m of viva.matchups) {
+        for (const side of [m.team1, m.team2]) {
+            for (const [lista, started] of [[side?.starters, true], [side?.bench, false]]) {
+                for (const p of lista || []) {
+                    if (p?.name && !p.placeholder) righe.push({ p, started, teamKey: teamKeyFromRaw(side.name) });
+                }
+            }
         }
-        return null;
-    };
-    await Promise.all(mancano.map(async (nome) => {
-        const rec = model.players.get(nome);
-        const ruolo = String(rec?.position || '').toUpperCase().replace('D/ST', 'DEF');
-        const e = voce(nome, ruolo);
-        let log = new Map();
-        if (e?.playerId) {
-            try {
-                const partite = await getPlayerWeekly(e.playerId, anno, ruolo);
-                log = new Map(partite.filter(g => g.pts != null)
-                    .map(g => [g.week, { pts: Number(g.pts) || 0, stats: statsSleeperALega(g.stats) }]));
-            } catch { /* resta vuota: la riga mostra i soli punti in squadra */ }
+    }
+    if (!righe.length) return;
+    model.roseVive = true;
+    for (const rec of model.players.values()) if (rec.pending) delete rec.pending[wk];
+    for (const { p, started, teamKey } of righe) {
+        let rec = trovaNelModello(model, p.name, p.position_in_team);
+        if (!rec) {
+            rec = { name: p.name, position: p.position_in_team, nflTeam: p.nfl_team, weeks: {} };
+            model.players.set(p.name, rec);
         }
-        mappa.set(nome, log);
-    }));
+        (rec.pending ||= {})[wk] = { pts: 0, stats: {}, started, teamKey, opponent: p.opponent || '' };
+    }
 }
 
 /*
@@ -350,8 +439,8 @@ async function caricaLiberi(model, teamKey) {
  * settimane in panchina e il terzo no.
  */
 function avgOf(agg) {
-    if (avgMode === 'starter') return agg.gamesStarted ? agg.ptsStarted / agg.gamesStarted : 0;
-    return agg.games ? agg.pts / agg.games : 0;
+    const g = gamesOf(agg);
+    return g ? ptsOf(agg) / g : 0;
 }
 
 function ptsOf(agg) {
@@ -359,8 +448,12 @@ function ptsOf(agg) {
 }
 
 function gamesOf(agg) {
-    return avgMode === 'starter' ? agg.gamesStarted : agg.games;
+    return avgMode === 'starter' ? agg.playedStarted : agg.played;
 }
+
+/** In ordine dei punti A SCHERMO: con "As starter" la lista restava ordinata
+ *  sui punti totali, e i numeri scendevano e risalivano. */
+const perPunti = (a, b) => ptsOf(b.agg) - ptsOf(a.agg);
 
 function ptsElsewhere(rec, teamKey) {
     let pts = 0;
@@ -386,6 +479,7 @@ function seasonView(model, teamKey, liberi = false) {
  * `pending`) e' la piu' aggiornata: c'e' dentro anche chi e' stato preso
  * dopo l'ultima giornata giocata, e manca chi e' stato tagliato. Se non c'e'
  * — stagione chiusa, o giornata appena archiviata — vale l'ultima giornata.
+ * Nella stagione in corso le rose sono quelle di ESPN (vedi `aggiornaRose`).
  * Ritorna i nomi e la settimana da cui sono presi.
  */
 function rosaAttuale(model, teamKey) {
@@ -419,36 +513,32 @@ export function marketView(model, teamKey, liberi = false) {
     if (raw) for (const p of model.draft.teams[raw] || []) draftedNames.add(p.name);
 
     const additions = [];
-    const finalRoster = [];
     for (const rec of model.players.values()) {
         if (!aggregateOnTeam(rec, teamKey).games) continue;
         const agg = aggVista(rec, teamKey, model, liberi);
-        const onFinal = rec.weeks[model.lastWeek]?.teamKey === teamKey;
-        if (onFinal) finalRoster.push({ rec, agg, drafted: draftedNames.has(rec.name) });
-        if (!draftedNames.has(rec.name)) {
-            additions.push({ rec, agg, elsewhere: ptsElsewhere(rec, teamKey), onFinal });
-        }
+        if (!draftedNames.has(rec.name)) additions.push({ rec, agg });
     }
-    finalRoster.sort((a, b) => b.agg.pts - a.agg.pts);
     additions.sort((a, b) => b.agg.pts - a.agg.pts);
-    return { finalRoster, additions, hasDraft: !!raw };
+    return { additions, hasDraft: !!raw };
 }
 
-// Posti in panchina di una rosa della lega (nove titolari + sei).
-const BENCH_SLOTS = 6;
-
+/**
+ * La miglior formazione con chi e' in rosa ADESSO (a stagione chiusa: la rosa
+ * finale), e in panchina tutti gli altri della rosa. Prima pescava fra
+ * chiunque fosse passato di qui, e metteva titolare gente tagliata da un pezzo.
+ */
 function lineupView(model, teamKey, liberi = false) {
-    const pool = seasonView(model, teamKey, liberi);
+    const { nomi, settimana, futura } = rosaAttuale(model, teamKey);
+    const pool = [...nomi].map(n => model.players.get(n)).filter(Boolean)
+        .map(rec => ({ rec, agg: aggVista(rec, teamKey, model, liberi) }))
+        .sort(perPunti);
     const used = new Set();
     const slots = LINEUP_SLOTS.map(({ slot, eligible }) => {
         const best = pool.find(r => !used.has(r.rec.name) && eligible.includes(r.rec.position));
         if (best) used.add(best.rec.name);
         return { slot, row: best || null };
     });
-    // La panchina: i sei migliori fra quelli rimasti fuori, con la stessa
-    // regola dei titolari (punti fatti per questa squadra).
-    const bench = pool.filter(r => !used.has(r.rec.name)).slice(0, BENCH_SLOTS);
-    return { slots, bench };
+    return { slots, bench: pool.filter(r => !used.has(r.rec.name)), settimana, futura };
 }
 
 // Lineup ottimale di una singola settimana dal roster di quella settimana
@@ -600,7 +690,7 @@ export function keyStatLine(position, s) {
         case 'K': {
             const fg = (s.fg_0_19 || 0) + (s.fg_20_29 || 0) + (s.fg_30_39 || 0) + (s.fg_40_49 || 0) + (s.fg_50_plus || 0);
             const parts = [`${fmt(fg)} FG`, `${fmt(s.pat_made)} PAT`];
-            if (s.fg_50_plus) parts.push(`${fmt(s.fg_50_plus)} da 50+`);
+            if (s.fg_50_plus) parts.push(`${fmt(s.fg_50_plus)} from 50+`);
             return parts.join(' · ');
         }
         case 'DEF': {
@@ -706,7 +796,7 @@ function draftIntent(model, teamKey) {
             name: pick.name, pick: pick.pick,
             pos: rec?.position || pick.position,
             pts: rec ? seasonTotalPts(rec) : 0,
-            games: rec ? Object.keys(rec.weeks).length : 0,
+            games: partiteGiocate(rec),
         };
     });
     return {
@@ -742,7 +832,7 @@ function verdictBadge(intent, name, pos) {
 async function load() {
     const wrap = document.getElementById('analysis-content');
     if (!wrap) return;
-    wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Caricamento analisi ${currentYear}...</p></div>`;
+    wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading ${currentYear}…</p></div>`;
 
     let model;
     try {
@@ -752,18 +842,25 @@ async function load() {
         [model, calibWP] = await Promise.all([buildSeasonModel(currentYear), getWinProbCalib()]);
     } catch (e) {
         console.error('Analysis load error:', e);
-        wrap.innerHTML = `<div class="empty-state"><p class="empty-state-text">Errore nel caricamento: ${e.message}</p></div>`;
+        wrap.innerHTML = `<div class="empty-state"><p class="empty-state-text">Could not load the season: ${e.message}</p></div>`;
         return;
     }
     if (!model) {
-        wrap.innerHTML = `<div class="empty-state"><p class="empty-state-text">Nessun dato per la stagione ${currentYear}</p></div>`;
+        wrap.innerHTML = `<div class="empty-state"><p class="empty-state-text">No data for the ${currentYear} season</p></div>`;
         return;
     }
 
+    if (currentTeam !== 'all') await aggiornaRose(model);
+    if (modelCache[currentYear] !== model) return;   // nel frattempo si e' cambiato anno
     render(model);
 }
 
+// Ogni disegno ha un gettone: cambiando tab mentre il precedente sta ancora
+// scaricando, quello vecchio si ferma invece di scrivere sopra al nuovo.
+let giroDisegno = 0;
+
 async function render(model) {
+    const giro = ++giroDisegno;
     const wrap = document.getElementById('analysis-content');
 
     if (currentTeam === 'all') {
@@ -819,13 +916,13 @@ async function render(model) {
                 <ul class="an-legend-list">
                     <li><span class="an-badge an-badge-round">R1</span> Draft round in which they were picked (R1 = first round).</li>
                     <li><span class="an-badge an-badge-top an-badge-top1">Top 1</span> Best 1st/2nd/3rd of their position across the whole league that year.</li>
-                    <li><span class="an-badge an-badge-in">Added W5</span> In-season pickup: week they joined the roster.</li>
-                    <li><span class="an-badge an-badge-drop">Dropped W9</span> Left the roster after that week (<b>Traded</b> if moved to another team).</li>
-                    <li><span class="an-badge an-badge-start">On final roster</span> Present on the roster in the last week.</li>
+                    ${currentTab === 'compare' ? `<li><span class="an-badge an-badge-in">Added W5</span> In-season pickup: week they joined the roster.</li>
+                    <li><span class="an-badge an-badge-drop">Dropped W9</span> Left the roster after that week (<b>Traded</b> if another team had him the week after).</li>
+                    ` : ''}<li><span class="an-badge an-badge-steal">Steal</span> Drafted as a backup, ended up starting. <span class="an-badge an-badge-flop">Flop</span> is the opposite.</li>
                     <li><span class="an-badge an-badge-injury an-badge-injury--questionable">Questionable · DNP</span> Injury report status for that week (open a row to see it). "DNP" means we confirmed from the official game roster that the player did NOT play that week, despite the report tag — the report itself only shows the pre-game (Friday) designation, never the real outcome.</li>
                     <li><span class="an-badge an-badge-injury an-badge-injury--ir">IR 13W</span> Weeks spent on injured reserve. This comes from the weekly NFL roster, not the injury report: a season-ending injury stops appearing on the report altogether, so these were the absences nothing else could see. <span class="an-badge an-badge-injury an-badge-injury--reserve">RES</span> is a reserve list whose reason the source doesn't record.</li>
                     <li><span class="an-badge an-badge-bench" style="opacity:.55">Unrostered</span> <b>12,34<sup>*</sup></b> No fantasy team had this player that week. Where we could, the number is filled in and marked with an asterisk: real NFL stats for that week, scored with our league's rules — never an official league number, since nobody rostered it.</li>
-                    <li><b>G</b> = games on roster · <b>Avg</b> = points per game (see selector above) · <b>Points here</b> vs <b>Elsewhere</b> = points scored on this roster vs on others.</li>
+                    <li><b>G</b> = games he played while on this roster: byes and weeks out injured don't count · <b>Avg</b> = points per game played (see selector above).</li>
                 </ul>
             </details>
         </div>`;
@@ -836,24 +933,28 @@ async function render(model) {
     // sul telefono le tab stanno su una ghiera (js/ui/ghiera.js)
     montaGhiera(wrap.querySelector('.an-tabs'), { voce: '.an-tab' });
 
-    if (conLiberi && TAB_LIBERI.includes(currentTab)) {
-        await caricaLiberi(model, currentTeam);
-        // nel frattempo si puo' essere cambiato squadra, anno o tab
-        if (modelCache[currentYear] !== model || !document.getElementById('an-view')) return;
+    // Il confronto le vuole per due stagioni, e "Full NFL season" le usa
+    // anche a interruttore spento.
+    const confronto = currentTab === 'compare';
+    if ((conLiberi && TAB_LIBERI.includes(currentTab)) || (confronto && avgMode === 'nfl')) {
+        const chi = giocatoriDellaVista(model, currentTeam);
+        const prima = String(Number(currentYear) - 1);
+        const anni = confronto && SEASONS.includes(prima) ? [model.year, prima] : [model.year];
+        await Promise.all(anni.map(y => caricaPartite(y, chi)));
+        if (giro !== giroDisegno) return;
     }
 
     let viewHtml = '';
     switch (currentTab) {
         case 'trend': viewHtml = renderTrendTab(model); break;
         case 'season': viewHtml = renderSeasonTab(model); break;
-        case 'former': viewHtml = renderFormerTab(model); break;
-        case 'everyone': viewHtml = renderEveryoneTab(model); break;
         case 'draft': viewHtml = renderDraftTab(model); break;
         case 'market': viewHtml = renderMarketTab(model); break;
         case 'lineup': viewHtml = renderLineupTab(model); break;
         case 'proj': viewHtml = renderProjTab(model); break;
         case 'compare': {
             const prevModel = await getPreviousModel(currentYear);
+            if (giro !== giroDisegno) return;
             viewHtml = renderCompareTab(model, prevModel);
             break;
         }
@@ -864,13 +965,15 @@ async function render(model) {
         viewEl.innerHTML = viewHtml;
         bindCharts(viewEl); // crosshair e tooltip anche sulle curve della squadra
         bindRoleDistControls(viewEl, model, currentTeam);
+        legaMercato(viewEl);
         if (currentTab === 'trend') {
             montaStoriaSquadra(viewEl.querySelector('#an-tstory'), model, currentTeam);
             aggiungiRisposte(viewEl, model, risposteSquadra(model, currentTeam));
             loadTeamInjuryReport(viewEl, model, currentTeam); // async
             loadUpgrades(viewEl, model, currentTeam);         // async
         }
-        if (['season', 'former', 'everyone', 'draft', 'market'].includes(currentTab)) loadPlayerInjuryBadges(viewEl, model); // async
+        if (currentTab === 'draft') montaScelte(viewEl.querySelector('#an-scelte'), model); // async
+        if (['season', 'draft', 'market', 'lineup'].includes(currentTab)) loadPlayerInjuryBadges(viewEl, model); // async
     }
     hydrateImages();
 }
@@ -945,101 +1048,117 @@ function renderSeasonTab(model) {
     const { nomi, settimana, futura } = rosaAttuale(model, currentTeam);
     // Anche chi non ha ancora giocato una giornata qui (preso questa
     // settimana): e' in rosa, e deve esserci.
-    const rows = [...nomi].map(n => model.players.get(n)).filter(Boolean)
-        .map(rec => ({ rec, agg: aggVista(rec, currentTeam, model, conLiberi) }))
-        .sort((a, b) => b.agg.pts - a.agg.pts);
-    if (!rows.length) return emptyState('No player found for this team');
-    const titolo = model.seasonOver ? `Final roster` : `Current roster${futura ? ` · Week ${settimana}` : ''}`;
-    return rosterListHTML(model, rows, 'roster-attuale', titolo, { settimanaRosa: settimana });
+    const tutti = tuttiDellaStagione(model, currentTeam, conLiberi);
+    if (!tutti.length) return emptyState('No player found for this team');
+    const gruppi = {
+        oggi: tutti.filter(r => nomi.has(r.rec.name)),
+        via: tutti.filter(r => !nomi.has(r.rec.name)),
+        tutti,
+    };
+    const rows = gruppi[rosaFiltro];
+    const t = targhettiere(model);
+    const n = rows.length;
+    const top = rows[0];
+    const capo = top && ptsOf(top.agg) > 0 ? `${top.rec.name} ${rosaFiltro === 'via' ? 'brought the most' : 'leads'} with ${fmt(ptsOf(top.agg), 0)} points` : '';
+    const presi = rows.filter(r => !t.draftati.has(r.rec.name)).length;
+    const partiti = rows.filter(r => r.agg.gamesStarted).length;
+    const frase = {
+        oggi: `${capo ? `${capo}. ` : ''}${t.draftati.size ? `${presi || 'None'} of the ${n} came after the draft` : `${n} players on the roster`}.`,
+        via: n ? `${n} player${n > 1 ? 's' : ''} left during the season${capo ? `: ${capo}` : ''}.` : 'Nobody has left the roster this season.',
+        tutti: `${n} players used${model.seasonOver ? '' : ' so far'}, ${partiti} of them as a starter at least once.`,
+    }[rosaFiltro];
+    const titolo = {
+        oggi: model.seasonOver ? 'Final roster' : `Current roster${futura ? ` · Week ${settimana}` : ''}`,
+        via: 'No longer here',
+        tutti: 'Every player this season',
+    }[rosaFiltro];
+    const pillola = (id, testo) => `<button class="an-avg-pill${rosaFiltro === id ? ' active' : ''}" data-rosa="${id}" aria-pressed="${rosaFiltro === id}">${testo}<small>${gruppi[id].length}</small></button>`;
+    return `
+    ${sottoTitolo({ oggi: 'roster-attuale', via: 'roster-passati', tutti: 'roster-tutti' }[rosaFiltro], titolo, 'an-sub-title--q')}
+    <p class="an-lead">${frase}</p>
+    <div class="an-avg-toggle sq-filtro">${pillola('oggi', model.seasonOver ? 'Final roster' : 'On the roster')}${pillola('via', 'Gone')}${pillola('tutti', 'Everyone')}</div>
+    ${n ? listaGiocatori(model, rows, (rec) => `${t.giro(rec)} ${t.valore(rec)}`, { via: rosaFiltro === 'tutti' ? (rec) => !nomi.has(rec.name) : null }) : ''}`;
 }
 
 /** Tutti quelli passati dalla rosa quest'anno: chi c'e' oggi e chi se n'e' andato. */
-function renderEveryoneTab(model) {
-    const { nomi, settimana } = rosaAttuale(model, currentTeam);
-    const rows = seasonView(model, currentTeam, conLiberi);
+function tuttiDellaStagione(model, teamKey, liberi) {
+    const rows = seasonView(model, teamKey, liberi);
     // chi e' arrivato questa settimana non ha ancora una giornata qui, ma c'e'
-    for (const n of nomi) {
+    for (const n of rosaAttuale(model, teamKey).nomi) {
         const rec = model.players.get(n);
-        if (rec && !rows.some(r => r.rec.name === n)) rows.push({ rec, agg: aggVista(rec, currentTeam, model, conLiberi) });
+        if (rec && !rows.some(r => r.rec.name === n)) rows.push({ rec, agg: aggVista(rec, teamKey, model, liberi) });
     }
-    rows.sort((a, b) => b.agg.pts - a.agg.pts);
-    if (!rows.length) return emptyState('No player found for this team');
-    return rosterListHTML(model, rows, 'roster-tutti', `Every player this season · ${rows.length}`, { inRosa: nomi, settimanaRosa: settimana });
+    return rows.sort(perPunti);
 }
 
-/** Chi e' passato dalla rosa e oggi non c'e' piu'. */
-function renderFormerTab(model) {
-    const { nomi } = rosaAttuale(model, currentTeam);
-    const rows = seasonView(model, currentTeam, conLiberi).filter(r => !nomi.has(r.rec.name));
-    if (!rows.length) return emptyState('Nobody has left the roster this season');
-    return rosterListHTML(model, rows, 'roster-passati', `Former players · ${rows.length}`);
-}
-
-/*
- * La lista giocatori delle tre tab della rosa. `inRosa` (tab All) dice chi
- * c'e' ancora: lui porta "On roster", gli altri la targhetta dell'uscita.
- * Senza `inRosa` decide `settimanaRosa`: presente = tab Roster (nessuno e'
- * uscito), assente = tab Former (sono usciti tutti).
+/**
+ * Le targhette di una riga, le stesse in tutte le tab: giro di draft, arrivo in
+ * corsa, uscita, Top di ruolo e verdetto sulla scelta. Prima ogni tab aveva la
+ * sua versione, e la stessa persona era "Traded" in una e "Dropped" in un'altra.
+ *
+ * Scambio = la settimana dopo l'aveva gia' un'altra squadra della lega. Chi
+ * viene tagliato e ripreso piu' avanti da un'altra e' stato tagliato.
  */
-function rosterListHTML(model, rows, info, titolo, { settimanaRosa = null, inRosa = null } = {}) {
-    // Nomi draftati dal team, per distinguere gli innesti in-season
-    const draftedNames = new Set();
+function targhettiere(model) {
     const raw = rawFromTeamKey(model.draft?.teams, currentTeam);
-    if (raw) for (const p of model.draft.teams[raw] || []) draftedNames.add(p.name);
-
+    const draftati = new Set(((raw && model.draft.teams[raw]) || []).map(p => p.name));
     const rounds = draftRoundLookup(model, currentTeam);
     const ranks = leaguePositionRanks(model);
     const intent = draftIntent(model, currentTeam);
-
-    return `
-    ${sottoTitolo(info, titolo)}
-    <div class="an-list-head">
-        <span></span><span>Player</span><span>G</span><span>Points</span><span>Avg</span><span class="an-head-stats">Stats</span><span></span>
-    </div>
-    ${rows.map(({ rec, agg }) => {
-        const badges = [];
-        // Round di draft, se questo giocatore è stato draftato dal team
-        const round = rounds.get(rec.name);
-        if (round) badges.push(roundBadge(round));
-        // "Preso": innesto in-season (non draftato) o comunque arrivato dopo W1
-        if (raw && !draftedNames.has(rec.name)) {
-            badges.push(`<span class="an-badge an-badge-in">Added W${agg.firstWeek ?? settimanaRosa}</span>`);
-        } else if (agg.firstWeek > 1) {
-            badges.push(`<span class="an-badge an-badge-in">Since W${agg.firstWeek}</span>`);
-        }
-        // "Svincolato": nella lista di chi se n'e' andato lo sono tutti. E' uno
-        // scambio se dopo l'ultima settimana qui compare in un'altra squadra
-        // della lega (anche nella giornata a venire).
-        const uscito = inRosa ? !inRosa.has(rec.name) : settimanaRosa == null;
-        if (inRosa?.has(rec.name)) badges.push('<span class="an-badge an-badge-start">On roster</span>');
-        if (agg.games && uscito) {
-            const dopo = { ...rec.weeks, ...(rec.pending || {}) };
-            const altrove = Object.entries(dopo).some(([wk, w]) =>
-                Number(wk) > agg.lastWeekOn && w.teamKey && w.teamKey !== currentTeam);
-            const label = altrove
-                ? `Traded after W${agg.lastWeekOn}`
-                : `Dropped after W${agg.lastWeekOn}`;
-            badges.push(`<span class="an-badge an-badge-drop">${label}</span>`);
-        }
-        badges.push(topBadge(rec.name, ranks));
-        badges.push(verdictBadge(intent, rec.name, rec.position));
-        return playerRow(rec, agg, badges.filter(Boolean).join(' '));
-    }).join('')}`;
+    const { nomi, settimana } = rosaAttuale(model, currentTeam);
+    return {
+        draftati, nomi, settimana,
+        giro: (rec) => roundBadge(rounds.get(rec.name)),
+        arrivo: (rec, agg) => {
+            const da = agg.firstWeek ?? settimana;
+            if (raw && !draftati.has(rec.name)) return `<span class="an-badge an-badge-in">Added W${da}</span>`;
+            return da > 1 ? `<span class="an-badge an-badge-in">Since W${da}</span>` : '';
+        },
+        uscita: (rec, agg) => {
+            if (nomi.has(rec.name) || agg.lastWeekOn == null) return '';
+            const dopo = rec.weeks[agg.lastWeekOn + 1] || rec.pending?.[agg.lastWeekOn + 1];
+            const altra = dopo?.teamKey && dopo.teamKey !== currentTeam ? TEAMS[dopo.teamKey]?.name || 'another team' : '';
+            return `<span class="an-badge an-badge-drop"${altra ? ` title="To ${altra}"` : ''}>${altra ? 'Traded' : 'Dropped'} after W${agg.lastWeekOn}</span>`;
+        },
+        valore: (rec) => `${topBadge(rec.name, ranks)} ${verdictBadge(intent, rec.name, rec.position)}`,
+    };
 }
 
-function playerRow(rec, agg, extraBadge = '') {
+/**
+ * Le righe dei giocatori: chi e', la sua stagione giornata per giornata, partite
+ * e punti. La striscia dice da sola quando e' arrivato, quando e' andato via,
+ * se partiva titolare e quanto ha fatto: prima erano quattro targhette.
+ */
+function listaGiocatori(model, rows, badge, { titolo = 'Player', via = null } = {}) {
+    const col = colonneStagione(model.year);
+    const log = conLiberi ? giornateLibere[model.year] : null;
+    const strisce = rows.map(({ rec }) => giornateDi(rec, currentTeam, col, log?.get(rec.name)));
+    const max = scalaStrisce(strisce);
+    const opz = { ultima: model.lastWeek, colore: TEAM_PALETTE[currentTeam]?.bright, teams: TEAMS, fmt };
+    return `
+    ${legendaStrisce(strisce)}
+    <div class="an-list-head an-list-head-striscia">
+        <span></span><span>${titolo}</span>${testaStriscia(col)}<span>G</span><span>Points</span><span>Avg</span><span></span>
+    </div>
+    ${rows.map(({ rec, agg }, i) => playerRow(rec, agg, badge(rec, agg), strisciaHTML(rec.name, strisce[i], max, opz), via?.(rec))).join('')}`;
+}
+
+function playerRow(rec, agg, extraBadge, striscia, via = false) {
     // Con "+ Unrostered" la riga dichiara quanto del totale viene da li'.
     if (agg.liberi && avgMode !== 'starter') {
-        extraBadge += ` <span class="an-badge an-badge-liberi" title="${agg.liberi.games} week${agg.liberi.games === 1 ? '' : 's'} no team in the league had him: real NFL stats, our scoring">+${fmt(agg.liberi.pts, 1)} unrostered · ${agg.liberi.games}G</span>`;
+        extraBadge += ` <span class="an-badge an-badge-liberi" title="${agg.liberi.games} week${agg.liberi.games === 1 ? '' : 's'} no team in the league had him: real NFL stats, our scoring">+${fmt(agg.liberi.pts, 1)} unrostered · ${agg.liberi.games} G</span>`;
     }
     return `
-    <div class="an-player-row" data-player="${encodeURIComponent(rec.name)}">
+    <div class="an-player-row an-row-striscia${via ? ' is-via' : ''}" data-player="${encodeURIComponent(rec.name)}">
         ${headshotImg(rec)}
-        <span class="an-player-name">${nomeGiocatore(rec.name, rec.position)} ${posBadge(rec.position)} ${extraBadge}</span>
+        <span class="sq-chi">
+            <span class="an-player-name">${nomeGiocatore(rec.name, rec.position)} ${posBadge(rec.position)} ${extraBadge}</span>
+            <span class="an-keystats">${keyStatLine(rec.position, agg.stats)}</span>
+        </span>
+        ${striscia}
         <span class="an-cell">${gamesOf(agg)}</span>
-        <span class="an-cell an-pts">${fmt(ptsOf(agg), 2)}</span>
-        <span class="an-cell">${fmt(avgOf(agg), 1)}</span>
-        <span class="an-keystats">${keyStatLine(rec.position, agg.stats)}</span>
+        <span class="an-cell an-pts">${fmt(ptsOf(agg), 2)}<small class="an-sotto">${gamesOf(agg)} G · ${fmt(avgOf(agg), 1)}</small></span>
+        <span class="an-cell">${gamesOf(agg) ? fmt(avgOf(agg), 1) : '—'}</span>
         <span class="an-chevron">›</span>
     </div>
     <div class="an-week-drill" data-drill="${encodeURIComponent(rec.name)}" hidden></div>`;
@@ -1049,76 +1168,112 @@ function renderDraftTab(model) {
     const picks = draftView(model, currentTeam, conLiberi);
     if (!picks) return emptyState(`Draft data not available for ${currentYear}`);
 
-    const ranks = leaguePositionRanks(model);
-    const intent = draftIntent(model, currentTeam);
-
+    const t = targhettiere(model);
+    const numero = new Map(picks.map(p => [p.pick.name, p.pick.pick]));
+    const righe = picks.filter(p => p.rec && p.agg?.games);
+    const mai = picks.filter(p => !righe.includes(p)).map(p => `#${p.pick.pick} ${p.pick.name}`);
     return `
-    <div class="an-list-head">
-        <span></span><span>Pick · Player</span><span>G</span><span>Points</span><span>Avg</span><span class="an-head-stats">Stats</span><span></span>
-    </div>
-    ${picks.map(({ pick, rec, agg }) => {
-        if (!rec || !agg || agg.games === 0) {
-            return `
-            <div class="an-player-row an-row-static">
-                <img src="images/fallback-player.svg" class="an-headshot an-img" loading="lazy" data-player-name="${pick.name}" data-team="${pick.nfl_team || ''}" data-pos="${pick.position || ''}" alt="${pick.name}">
-                <span class="an-player-name"><span class="an-pick-num">#${pick.pick}</span> ${nomeGiocatore(pick.name, pick.position)} ${posBadge(pick.position)} <span class="an-badge an-badge-drop">Never fielded</span></span>
-                <span class="an-cell">0</span><span class="an-cell an-pts">0</span><span class="an-cell">—</span>
-                <span class="an-keystats"></span><span></span>
-            </div>`;
-        }
-        const dropped = model.seasonOver && agg.lastWeekOn < model.lastWeek;
-        const badge = dropped ? `<span class="an-badge an-badge-drop">Dropped after W${agg.lastWeekOn}</span>` : '';
-        return playerRow(rec, agg, `<span class="an-pick-num">#${pick.pick}</span> ${badge} ${topBadge(rec.name, ranks)} ${verdictBadge(intent, rec.name, rec.position)}`);
-    }).join('')}`;
+    ${sottoTitolo('scelte-squadra', 'What each pick has returned', 'an-sub-title--q')}
+    <div id="an-scelte"><p class="an-footnote">Loading…</p></div>
+    ${sottoTitolo('scelte-giornate', 'Their season, week by week')}
+    ${listaGiocatori(model, righe, (rec) => `<span class="an-pick-num">#${numero.get(rec.name)}</span> ${t.valore(rec)}`, { titolo: 'Pick · Player' })}
+    ${mai.length ? `<p class="an-footnote">Never on this roster on a game day: ${mai.join(', ')}.</p>` : ''}`;
+}
+
+/**
+ * Le scelte di questa squadra contro quello che la stessa scelta rende di
+ * solito: gli stessi conti di "Draft: Value per Pick" della vista League.
+ */
+async function montaScelte(el, model) {
+    if (!el) return;
+    const key = currentTeam;
+    const scelte = scelteDraft(model).filter(p => p.teamKey === key);
+    const giornate = model.playedWeeks.size;
+    if (!scelte.length || !giornate) { el.innerHTML = '<p class="an-footnote">The season has not started yet.</p>'; return; }
+    try {
+        const [curva, mancano] = await Promise.all([getDraftExpected(), puntiDaSvincolato(model, scelte)]);
+        if (!el.isConnected) return;
+        if (!curva) throw new Error('draft_expected.json');
+        const c = contiDraft(scelte, curva, giornate, Object.values(TEAMS).map(t => ({ key: t.key, name: t.name })));
+        const motivi = new Map(c.delusioni.map(p => [p.name, motivo(p, giornate)]));
+        el.innerHTML = `
+            <p class="an-lead">${rispostaScelte(c.righe, fmt)}</p>
+            ${sceltePronteHTML(c.righe, motivi, { fmt, nome: nomeInRiga, colore: TEAM_PALETTE[key]?.bright })}
+            <p class="an-footnote">The bar counts what the player scored on any of our four rosters, plus the last ${ATTESA_SVINCOLATO} weeks before
+                someone picked him up again. The mark is the median return of that pick and the ones around it after ${giornate} weeks,
+                in the ${curva.from}–${curva.to} drafts, whatever the position: quarterbacks usually end up above it, tight ends and
+                defenses below.${mancano.length ? ` The weeks without a team could not be loaded for ${escAttr(mancano.join(', '))}.` : ''}</p>`;
+    } catch (e) {
+        console.error('Draft picks error:', e);
+        if (el.isConnected) el.innerHTML = '<p class="an-footnote">Could not load what each pick usually returns. Reload the page to try again.</p>';
+    }
+}
+
+/** Il nome in una riga stretta: sul telefono di una difesa resta il soprannome. */
+function nomeInRiga(n, pos) {
+    return pos === 'DEF'
+        ? `<span class="an-nm-l">${escAttr(n)}</span><span class="an-nm-c">${escAttr(nomeCorto({ name: n, pos }))}</span>`
+        : nomeGiocatore(n, pos);
 }
 
 function renderMarketTab(model) {
-    const { finalRoster, additions, hasDraft } = marketView(model, currentTeam, conLiberi);
-    const ranks = leaguePositionRanks(model);
+    const { additions, hasDraft } = marketView(model, currentTeam, conLiberi);
+    const t = targhettiere(model);
+    const rosa = [...t.nomi].map(n => model.players.get(n)).filter(Boolean)
+        .map(rec => ({ rec, agg: aggVista(rec, currentTeam, model, conLiberi) })).sort(perPunti);
+    // chi e' arrivato questa settimana non ha ancora una giornata, ma e' un innesto
+    for (const { rec, agg } of rosa) {
+        if (t.draftati.has(rec.name) || additions.some(a => a.rec === rec)) continue;
+        additions.push({ rec, agg });
+    }
+    additions.sort(perPunti);
 
     const additionsHtml = additions.length ? `
         ${sottoTitolo('pickups', `In-season pickups${hasDraft ? '' : ' (draft not available)'}`)}
-        <div class="an-list-head">
-            <span></span><span>Player</span><span>G</span><span>Points</span><span>Avg</span><span class="an-head-stats">Stats</span><span></span>
-        </div>
-        ${additions.map(({ rec, agg, elsewhere, onFinal }) => {
-        const badges = [`<span class="an-badge an-badge-in">Added W${agg.firstWeek}</span>`];
-        if (agg.lastWeekOn < model.lastWeek) {
-            const w = rec.weeks[model.lastWeek];
-            badges.push(`<span class="an-badge an-badge-drop">${w && w.teamKey !== currentTeam ? 'Traded' : 'Dropped'} after W${agg.lastWeekOn}</span>`);
-        }
-        if (elsewhere > 0) badges.push(`<span class="an-badge an-badge-away">Elsewhere ${fmt(elsewhere, 0)} pt</span>`);
-        if (onFinal) badges.push('<span class="an-badge an-badge-start">On final roster</span>');
-        badges.push(topBadge(rec.name, ranks));
-        return playerRow(rec, agg, badges.join(' '));
-    }).join('')}
-        <p class="an-footnote">"Elsewhere" = points scored in the weeks the player was on another team's roster. Weeks as a free agent aren't tracked.</p>
+        ${listaGiocatori(model, additions, (rec) => `${t.giro(rec)} ${t.valore(rec)}`)}
+        ${conLiberi ? '' : '<p class="an-footnote">The weeks nobody had him are left out: turn on <b>Unrostered</b> to add them.</p>'}
     ` : `<h3 class="an-sub-title">In-season pickups</h3>${emptyState('No pickups: roster unchanged from the draft')}`;
 
-    const finalHtml = finalRoster.length ? `
-        ${sottoTitolo('roster-finale', `Final roster (W${model.lastWeek})`)}
+    const finalHtml = rosa.length ? `
+        ${sottoTitolo('roster-finale', model.seasonOver ? 'Final roster' : `Current roster · Week ${t.settimana}`)}
         <div class="an-final-roster">
-            ${finalRoster.map(({ rec, agg, drafted }) => `
-            <span class="an-roster-chip${drafted ? '' : ' an-roster-chip--add'}" title="${fmt(ptsOf(agg), 2)} pt">
+            ${rosa.map(({ rec, agg }) => `
+            <span class="an-roster-chip${t.draftati.has(rec.name) ? '' : ' an-roster-chip--add'}" title="${fmt(ptsOf(agg), 2)} pt">
                 ${nomeGiocatore(rec.name, rec.position)} <b>${fmt(ptsOf(agg), 0)}</b>
             </span>`).join('')}
         </div>
         <p class="an-footnote">In <span class="an-split-here">red</span> the pickups added during the season, the number is the points for the team${avgMode === 'starter' ? ' <b>as a starter</b>' : ''}.</p>
     ` : '';
 
-    return additionsHtml + finalHtml;
+    const d = datiMercato(model, currentTeam, t.draftati, hasDraft);
+    const linea = lineaMercatoHTML(d, {
+        col: colonneStagione(model.year), teams: TEAMS, colore: TEAM_PALETTE[currentTeam]?.bright, fmt,
+        nome: nomeInRiga,
+    });
+    const lineaHtml = linea ? `
+        ${sottoTitolo('mercato-linea', 'Who came, who went, what they brought', 'an-sub-title--q')}
+        <p class="an-lead">${rispostaMercato(d, fmt)}</p>
+        ${linea}
+        <p class="an-footnote">Points scored in the weeks on this roster: the number counts only the weeks started, the pale bar
+           adds what stayed on the bench. The roster is the one of each game week, so a player added and dropped between
+           two games does not appear.</p>` : '';
+
+    return lineaHtml + additionsHtml + finalHtml;
 }
 
 function renderLineupTab(model) {
-    const { slots, bench } = lineupView(model, currentTeam, conLiberi);
+    const { slots, bench, settimana, futura } = lineupView(model, currentTeam, conLiberi);
+    if (!slots.some(s => s.row)) return emptyState('No player found for this team');
     const ranks = leaguePositionRanks(model);
+    const reparti = repartiLega(model);
+    const t = targhettiere(model);
     const card = ({ slot, row }) => {
         if (!row) {
             return `<div class="an-lineup-card an-lineup-card--empty"><div class="an-lineup-slot">${slot}</div><div class="an-lineup-name">—</div></div>`;
         }
         const { rec, agg } = row;
         return `
-        <div class="an-lineup-card${slot === 'BN' ? ' an-lineup-card--bench' : ''}">
+        <div class="an-lineup-card">
             <div class="an-lineup-slot">${slot}</div>
             <div class="an-lineup-img-wrap">
                 ${headshotImg(rec, 'an-lineup-headshot')}
@@ -1126,133 +1281,235 @@ function renderLineupTab(model) {
             <div class="an-lineup-name">${nomeGiocatore(rec.name, rec.position)}</div>
             <div class="an-lineup-meta">${posBadge(rec.position)} ${topBadge(rec.name, ranks)} <span class="an-lineup-nfl">${rec.nflTeam || ''}</span></div>
             <div class="an-lineup-pts">${fmt(ptsOf(agg), 2)} <span>pt</span></div>
-            <div class="an-lineup-avg">${fmt(avgOf(agg), 1)} avg · ${gamesOf(agg)} G</div>
+            <div class="an-lineup-avg">${gamesOf(agg) ? `${fmt(avgOf(agg), 1)} avg · ${gamesOf(agg)} G` : 'No games here yet'}</div>
+            ${agg.liberi && avgMode !== 'starter' ? `<div class="an-lineup-avg an-lib">+${fmt(agg.liberi.pts, 1)} unrostered · ${agg.liberi.games} G</div>` : ''}
         </div>`;
     };
     return `
-    ${sottoTitolo('best-lineup', `Best lineup ${currentYear} — top performer per slot`)}
+    ${sottoTitolo('best-lineup', model.seasonOver ? `Best lineup from the ${currentYear} final roster` : `Best lineup from today's roster${futura ? ` · Week ${settimana}` : ''}`)}
     <div class="an-lineup-grid">${slots.map(card).join('')}</div>
+    ${sottoTitolo('lineup-reparti', 'Spot by spot against the other three', 'an-sub-title--q')}
+    <p class="an-lead">${rispostaReparti(reparti)}</p>
+    ${repartiHTML(reparti, currentTeam, { fmt })}
+    <p class="an-footnote">Points per game of each team's best lineup, from ${model.seasonOver ? 'the final rosters' : 'today\'s rosters'}; for running backs and receivers,
+        the average of the two.${conLiberi ? ' The unrostered weeks are left out here, for all four teams.' : ''}</p>
     ${bench.length ? `
     ${sottoTitolo('best-bench', 'Bench')}
-    <div class="an-lineup-grid an-lineup-grid--bench">${bench.map(row => card({ slot: 'BN', row })).join('')}</div>` : ''}`;
+    ${listaGiocatori(model, bench, (rec) => `${t.giro(rec)} ${t.valore(rec)}`)}` : ''}`;
 }
+
+/** La formazione migliore delle quattro squadre, posto per posto: media a partita. */
+function repartiLega(model) {
+    const NOMI = { QB: 'Quarterback', RB: 'Running backs', WR: 'Receivers', TE: 'Tight end', 'W/R': 'Flex', K: 'Kicker', DEF: 'Defense' };
+    const formazioni = Object.values(TEAMS).map(t => ({ t, slots: lineupView(model, t.key, false).slots }));
+    return Object.entries(NOMI).map(([slot, etichetta]) => ({
+        slot, etichetta,
+        squadre: formazioni.map(({ t, slots }) => {
+            const chi = slots.filter(s => s.slot === slot && s.row && gamesOf(s.row.agg)).map(s => s.row);
+            return {
+                key: t.key, nome: t.name, colore: TEAM_PALETTE[t.key]?.bright || '#888',
+                media: chi.length ? chi.reduce((a, r) => a + avgOf(r.agg), 0) / chi.length : null,
+                chi: chi.map(r => nomeCorto({ name: r.rec.name, pos: r.rec.position })).join(', '),
+            };
+        }),
+    }));
+}
+
+/** Dove la squadra e' la migliore delle quattro e dove l'ultima. */
+function rispostaReparti(reparti) {
+    const nomi = (l) => l.map(r => r.etichetta.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    const posto = (r) => {
+        const io = r.squadre.find(s => s.key === currentTeam);
+        if (io.media === null) return null;
+        const con = r.squadre.filter(s => s.media !== null);
+        return { meglio: con.filter(s => s.media > io.media).length, tot: con.length };
+    };
+    const prime = reparti.filter(r => posto(r)?.meglio === 0);
+    const ultime = reparti.filter(r => { const p = posto(r); return p && p.tot === 4 && p.meglio === 3; });
+    const testa = prime.length ? `Best of the four at ${nomi(prime)}` : 'Not the best of the four at any spot';
+    return `${testa}${ultime.length ? `, last at ${nomi(ultime)}` : prime.length ? ' and never last' : ''}.`;
+}
+
+/*
+ * Il confronto con la stagione prima. Tre basi:
+ *   total   — quest'anno i punti fatti PER QUESTA SQUADRA; l'anno prima la
+ *             stagione del giocatore su qualunque rosa della lega
+ *   starter — come sopra, solo le settimane da titolare
+ *   nfl     — ogni partita giocata in NFL, di chiunque fosse (Sleeper, col
+ *             punteggio della lega)
+ * Con "+ Unrostered" si aggiungono, in tutti e due gli anni, le settimane in
+ * cui non l'aveva nessuno; quante e quanti punti sta scritto sotto il numero.
+ *
+ * La differenza e' A PARTITA: sul totale una stagione a meta' perdeva sempre
+ * contro una intera, e chi e' qui da tre settimane contro chiunque.
+ */
+const POCHE_PARTITE = 4;
 
 function renderCompareTab(model, prevModel) {
     const prevYear = Number(currentYear) - 1;
     if (!prevModel) {
         return emptyState(`No data available for ${prevYear} (probably the league's first season)`);
     }
-
-    const ranks = leaguePositionRanks(model);
-    const rounds = draftRoundLookup(model, currentTeam);
-    const intent = draftIntent(model, currentTeam);
-    const draftedNames = new Set();
-    const raw = rawFromTeamKey(model.draft?.teams, currentTeam);
-    if (raw) for (const p of model.draft.teams[raw] || []) draftedNames.add(p.name);
-    // Tre basi diverse, e la differenza non è un dettaglio:
-    //   total   — punti fatti PER QUESTA SQUADRA (Firebase)
-    //   starter — come sopra, ma solo le settimane da titolare
-    //   nfl     — la stagione NFL intera, ricalcolata dalle statistiche vere:
-    //             comprende le settimane in cui il giocatore non era in nessuna
-    //             rosa, che su Firebase non esistono affatto
     const nfl = avgMode === 'nfl';
-    const totNow = nfl ? nflTotals[currentYear] : null;
-    const totPrev = nfl ? nflTotals[prevYear] : null;
-    if (nfl && (!totNow || !totPrev)) {
-        caricaNflTotals([currentYear, prevYear], model);
-        return `<p class="an-footnote">Loading full-season NFL totals…</p>`;
+    const starter = avgMode === 'starter';
+    const t = targhettiere(model);
+    const righe = tuttiDellaStagione(model, currentTeam, conLiberi).map(({ rec, agg }) => ({
+        rec, agg,
+        ora: nfl ? stagioneNfl(model, rec.name) : stagioneQui(agg),
+        prima: nfl ? stagioneNfl(prevModel, rec.name) : stagionePrima(prevModel, rec),
+    })).map(r => ({ ...r, ...cambio(r) })).sort((a, b) => (b.ora.pts || 0) - (a.ora.pts || 0));
+    if (!righe.length) return emptyState('No player found for this team');
+    if (ordineConfronto === 'cambio') {
+        // prima i confronti solidi, poi quelli su poche partite, poi chi non ne ha
+        const fila = (r) => (r.delta === null ? 2 : r.poche ? 1 : 0);
+        righe.sort((a, b) => fila(a) - fila(b) || (b.delta ?? 0) - (a.delta ?? 0));
+    }
+    const medie = righe.flatMap(r => [r.ora, r.prima]).filter(s => s.games).map(s => s.pts / s.games);
+    const scala = Math.max(10, Math.ceil(Math.max(0, ...medie) / 5) * 5);
+
+    let nota = 'Every game played in the NFL in both years, whoever had him: real NFL stats, our scoring.';
+    if (!nfl) {
+        nota = `${currentYear} counts the points scored <b>for this team</b>${starter ? ' in the weeks he started' : ''}; ${prevYear}
+            is the player's whole season, on whichever roster of the league he was${starter ? ', again as a starter' : ''}.`;
+        if (!starter) {
+            nota += conLiberi
+                ? ` <b class="an-lib">In violet</b> the games played while nobody in the league had him, already in the total: real NFL stats, our scoring.`
+                : ` Turn on <b>Unrostered</b> to add the games played while nobody in the league had him.`;
+        }
     }
 
-    const rows = seasonView(model, currentTeam).map(({ rec, agg }) => {
-        const prevRec = prevModel.players.get(rec.name);
-        let pts, prevPts = null;
-        if (nfl) {
-            pts = seasonAverageOf(totNow, rec.name)?.pts ?? null;
-            prevPts = seasonAverageOf(totPrev, rec.name)?.pts ?? null;
-        } else {
-            pts = ptsOf(agg);
-            if (prevRec) {
-                prevPts = 0;
-                for (const w of Object.values(prevRec.weeks)) {
-                    if (avgMode === 'starter' && !w.started) continue;
-                    prevPts += w.pts;
-                }
-            }
-        }
-        return { rec, agg, pts, prevPts };
-    });
-    if (!rows.length) return emptyState('No player found for this team');
-
-    const nota = nfl
-        ? `<p class="an-footnote">Full NFL season for both years: every game the player played, recalculated from
-           real NFL stats with the league's scoring — <b>including the weeks nobody had him on a roster</b>, which
-           Firebase does not record at all. Kickers and defenses aren't covered by this source and show —.</p>`
-        : `<p class="an-footnote">Points scored <b>for this team</b>${avgMode === 'starter' ? ' in the weeks he started' : ''},
-           from the league archive. The ${prevYear} column is that player's whole season, on whichever roster he was on.
-           Weeks nobody had him are not counted — switch to <b>Full NFL season</b> for those.</p>`;
-
+    const pillola = (id, testo) => `<button class="an-avg-pill${ordineConfronto === id ? ' active' : ''}" data-ordine="${id}">${testo}</button>`;
     return `
-    <div class="an-list-head an-list-head-compare">
-        <span></span><span>Player</span><span>${currentYear} ${nfl ? 'NFL' : 'Points'}</span><span>${prevYear} ${nfl ? 'NFL' : 'Points'}</span><span>Δ</span><span></span>
+    ${sottoTitolo('confronto', `Points per game, ${currentYear} against ${prevYear}`, 'an-sub-title--q')}
+    <p class="an-lead">${rispostaConfronto(righe, prevYear)}</p>
+    <div class="an-cmp-barra">
+        <p class="an-cmp-legenda"><span><i class="an-cmp-k"></i>${currentYear}</span><span><i class="an-cmp-k an-cmp-k--prima"></i>${prevYear}</span></p>
+        <div class="an-avg-toggle"><span class="an-avg-label">Sort by</span>${pillola('punti', 'Points')}${pillola('cambio', 'Change')}</div>
     </div>
-    ${rows.map(r => compareRow(r, badgeSet(r))).join('')}
-    ${nota}`;
-
-    // Le stesse targhette della tab Season: round di draft, innesto, uscita,
-    // Top di ruolo e verdetto sulla pick. Senza, questa tabella era l'unica in
-    // cui un nome non diceva da dove veniva.
-    function badgeSet({ rec, agg }) {
-        const b = [roundBadge(rounds.get(rec.name))];
-        if (raw && !draftedNames.has(rec.name)) {
-            b.push(`<span class="an-badge an-badge-in">Added W${agg.firstWeek}</span>`);
-        } else if (agg.firstWeek > 1) {
-            b.push(`<span class="an-badge an-badge-in">Since W${agg.firstWeek}</span>`);
-        }
-        if (agg.lastWeekOn < model.lastWeek) {
-            const w = rec.weeks[model.lastWeek];
-            b.push(`<span class="an-badge an-badge-drop">${w && w.teamKey !== currentTeam
-                ? `Traded after W${agg.lastWeekOn}` : `Dropped after W${agg.lastWeekOn}`}</span>`);
-        }
-        b.push(topBadge(rec.name, ranks));
-        b.push(verdictBadge(intent, rec.name, rec.position));
-        return b.filter(Boolean).join(' ');
-    }
+    <div class="an-list-head an-list-head-compare">
+        <span></span><span>Player</span><span class="an-cmp-scala">${tacche(scala).map(v => `<i style="left:${v / scala * 100}%">${v}</i>`).join('')}</span><span>${currentYear}${nfl ? ' NFL' : ''}</span><span>${prevYear}${nfl ? ' NFL' : ''}</span><span>Per game</span><span></span>
+    </div>
+    ${righe.map(r => compareRow(r, prevYear, scala, [
+        t.giro(r.rec), t.arrivo(r.rec, r.agg), t.uscita(r.rec, r.agg), t.valore(r.rec),
+    ].filter(Boolean).join(' '))).join('')}
+    <p class="an-footnote">${nota} The last column is the change in points <b>per game played</b>; it is dimmed
+       when one of the two seasons has fewer than ${POCHE_PARTITE} games.</p>`;
 }
 
-function compareRow({ rec, pts, prevPts }, badges = '') {
-    const delta = pts !== null && prevPts !== null ? pts - prevPts : null;
-    const deltaClass = delta === null ? '' : delta >= 0 ? 'an-delta-up' : 'an-delta-down';
-    const deltaText = delta === null ? 'Rookie/N.A.' : `${delta >= 0 ? '+' : ''}${fmt(delta, 1)}`;
+/** Quest'anno, dalle righe della squadra. */
+function stagioneQui(agg) {
+    if (gamesOf(agg)) return { pts: ptsOf(agg), games: gamesOf(agg), liberi: avgMode === 'starter' ? null : agg.liberi };
+    if (!agg.games) return { vuoto: 'No games here yet' };
+    return { vuoto: avgMode === 'starter' && !agg.gamesStarted ? 'Never started' : 'Didn\'t play' };
+}
+
+/** L'anno prima, su qualunque rosa della lega; con "+ Unrostered" anche da libero. */
+function stagionePrima(prevModel, rec) {
+    const p = trovaNelModello(prevModel, rec.name, rec.position);
+    const starter = avgMode === 'starter';
+    const out = { pts: 0, games: 0, liberi: null };
+    for (const w of Object.values(p?.weeks || {})) {
+        if (starter && !w.started) continue;
+        out.pts += w.pts;
+        if (haGiocato(w)) out.games++;
+    }
+    const cercate = conLiberi && !starter;
+    const log = cercate ? giornateLibere[prevModel.year]?.get(rec.name) : null;
+    if (log?.size) {
+        const extra = { games: 0, pts: 0 };
+        for (const wk of prevModel.playedWeeks) {
+            if (p?.weeks[wk] || !log.has(wk)) continue;
+            extra.games++;
+            extra.pts += log.get(wk).pts;
+        }
+        if (extra.games) {
+            out.liberi = extra;
+            out.games += extra.games;
+            out.pts += extra.pts;
+        }
+    }
+    if (out.games) return out;
+    if (cercate && !log) return { vuoto: 'Not available' };
+    if (p) return { vuoto: starter ? 'Never started' : 'Didn\'t play' };
+    return { vuoto: cercate ? 'Didn\'t play' : 'Not rostered' };
+}
+
+/** Una stagione NFL intera; quella in corso fino all'ultima giornata archiviata. */
+function stagioneNfl(model, nome) {
+    const log = giornateLibere[model.year]?.get(nome);
+    if (!log) return { vuoto: 'Not available' };
+    const partite = [...log].filter(([wk]) => model.seasonOver || wk <= model.lastPlayedWeek);
+    if (!partite.length) return { vuoto: 'Didn\'t play' };
+    return { pts: partite.reduce((s, [, g]) => s + g.pts, 0), games: partite.length };
+}
+
+/** Differenza a partita fra le due stagioni; `poche` se una e' troppo corta. */
+function cambio({ ora, prima }) {
+    const delta = ora.games && prima.games ? ora.pts / ora.games - prima.pts / prima.games : null;
+    return { delta, poche: delta !== null && Math.min(ora.games, prima.games) < POCHE_PARTITE };
+}
+
+const tacche = (scala) => Array.from({ length: Math.floor(scala / 10) + 1 }, (_, i) => i * 10);
+
+/** Chi e' salito e chi e' sceso di piu', fra i confronti con abbastanza partite. */
+function rispostaConfronto(righe, prevYear) {
+    const buone = righe.filter(r => r.delta !== null && !r.poche).sort((a, b) => b.delta - a.delta);
+    if (!buone.length) return `Nobody has enough games in both seasons to be compared with ${prevYear} yet.`;
+    const su = buone.filter(r => r.delta > 0).length;
+    const primo = buone[0], ultimo = buone[buone.length - 1];
+    const chi = (r) => `${r.rec.name} (${r.delta >= 0 ? '+' : '−'}${fmt(Math.abs(r.delta), 1)})`;
+    const estremi = [
+        primo.delta > 0 ? `${chi(primo)} has climbed the most` : '',
+        ultimo.delta < 0 && ultimo !== primo ? `${chi(ultimo)} has dropped the most` : '',
+    ].filter(Boolean).join(', ');
+    return `${su} of ${buone.length} score more per game than in ${prevYear}${estremi ? `: ${estremi}` : ''}.`;
+}
+
+/** Le due medie sulla scala comune: grigio l'anno prima, il colore della squadra questo. */
+function pistaConfronto({ rec, ora, prima, delta, poche }, prevYear, scala) {
+    const x = (v) => Math.min(100, Math.max(0, v / scala * 100));
+    const m = (s) => (s.games ? s.pts / s.games : null);
+    const a = m(prima), b = m(ora);
+    const griglia = tacche(scala).map(v => `<i class="an-cmp-g" style="left:${x(v)}%"></i>`).join('');
+    if (a === null && b === null) return `<span class="an-cell an-cmp-pista">${griglia}</span>`;
+    const tono = delta === null ? '' : delta >= 0 ? 'good' : 'bad';
+    const riga = (anno, s) => [String(anno), s.games ? `${fmt(s.pts / s.games, 1)} · ${s.games} G` : s.vuoto];
+    const tt = ttAttr({
+        occhiello: 'Points per game', titolo: rec.name,
+        grande: delta === null ? null : { valore: `${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta), 1)}`, etichetta: ' per game', tono },
+        righe: [riga(currentYear, ora), riga(prevYear, prima)],
+        piede: poche ? `Fewer than ${POCHE_PARTITE} games in one season: read it lightly` : '',
+    });
+    return `<span class="an-cell an-cmp-pista${poche ? ' is-poche' : ''}"${tt}>${griglia}${delta === null ? ''
+        : `<i class="an-cmp-l an-cmp-l--${tono}" style="left:${x(Math.min(a, b))}%;width:${x(Math.max(a, b)) - x(Math.min(a, b))}%"></i>`}${
+        a === null ? '' : `<i class="an-cmp-p an-cmp-p--prima" style="left:${x(a)}%"></i>`}${
+        b === null ? '' : `<i class="an-cmp-p" style="left:${x(b)}%"></i>`}</span>`;
+}
+
+function compareRow(r, prevYear, scala, badges = '') {
+    const { rec, ora, prima, delta, poche } = r;
+    const cella = (s, anno, cls) => {
+        let dentro = `<small class="an-cmp-no">${s.vuoto}</small>`;
+        if (!s.vuoto) {
+            const lib = !s.liberi ? '' : s.liberi.games === s.games
+                ? 'all unrostered' : `<span>+${fmt(s.liberi.pts, 1)}</span> <span>unrostered · ${s.liberi.games} G</span>`;
+            dentro = `<b>${fmt(s.pts, 2)}</b><small>${s.games} G · ${fmt(s.pts / s.games, 1)} avg</small>${
+                lib ? `<small class="an-lib">${lib}</small>` : ''}`;
+        }
+        return `<span class="an-cell an-cmp-y${cls}"><i class="an-cmp-anno">${anno}</i>${dentro}</span>`;
+    };
     return `
-    <div class="an-player-row" data-player="${encodeURIComponent(rec.name)}">
+    <div class="an-player-row an-cmp-row" data-player="${encodeURIComponent(rec.name)}">
         ${headshotImg(rec)}
         <span class="an-player-name">${nomeGiocatore(rec.name, rec.position)} ${posBadge(rec.position)} ${badges}</span>
-        <span class="an-cell an-pts">${pts !== null ? fmt(pts, 2) : '—'}</span>
-        <span class="an-cell">${prevPts !== null ? fmt(prevPts, 2) : '—'}</span>
-        <span class="an-cell ${deltaClass}">${deltaText}</span>
+        ${pistaConfronto(r, prevYear, scala)}
+        ${cella(ora, currentYear, ' an-cmp-ora')}
+        ${cella(prima, prevYear, '')}
+        <span class="an-cell an-cmp-d${poche ? ' is-poche' : ''}"><i class="an-cmp-anno">Per game</i>${delta === null ? '—'
+        : `<b class="${delta >= 0 ? 'an-delta-up' : 'an-delta-down'}">${delta >= 0 ? '+' : '−'}${fmt(Math.abs(delta), 1)}</b>`}</span>
         <span class="an-chevron">›</span>
     </div>
     <div class="an-week-drill" data-drill="${encodeURIComponent(rec.name)}" hidden></div>`;
-}
-
-/**
- * Carica i totali NFL degli anni che servono e ridisegna. Una volta per anno:
- * la mappa resta in memoria, e `getSeasonAverages` ha già la sua cache.
- */
-let _nflInCorso = false;
-async function caricaNflTotals(anni, model) {
-    if (_nflInCorso) return;
-    _nflInCorso = true;
-    try {
-        await Promise.all(anni.map(async y => {
-            if (nflTotals[y]) return;
-            try { nflTotals[y] = await getSeasonAverages(y); }
-            catch { nflTotals[y] = new Map(); }   // anno senza dati: si mostra —
-        }));
-    } finally {
-        _nflInCorso = false;
-    }
-    if (currentTab === 'compare' && avgMode === 'nfl') render(model);
 }
 
 function emptyState(text) {
@@ -1291,6 +1548,22 @@ function bindContentEvents() {
         const avgBtn = e.target.closest('.an-avg-pill[data-avg]');
         if (avgBtn) {
             avgMode = avgBtn.dataset.avg;
+            const model = modelCache[currentYear];
+            if (model) render(model);
+            return;
+        }
+
+        const rosaBtn = e.target.closest('.an-avg-pill[data-rosa]');
+        if (rosaBtn) {
+            rosaFiltro = rosaBtn.dataset.rosa;
+            const model = modelCache[currentYear];
+            if (model) render(model);
+            return;
+        }
+
+        const ordBtn = e.target.closest('.an-avg-pill[data-ordine]');
+        if (ordBtn) {
+            ordineConfronto = ordBtn.dataset.ordine;
             const model = modelCache[currentYear];
             if (model) render(model);
             return;
@@ -1515,7 +1788,7 @@ function fullSeasonDrillRows(model, rec, teamKey, infortuni, calcScores = new Ma
     // Le giornate ancora da giocare, fino al Super Bowl della lega: spente,
     // avversario e data dal calendario di Sleeper (squadra NFL di oggi).
     if (futuro && model.year) {
-        for (const f of giornateDopo(futuro, rec.nflTeam, model.lastWeek, model.year)) {
+        for (const f of giornateDopo(futuro, squadraNfl(rec), model.lastWeek, model.year)) {
             if (f.giocata) continue;
             righe.push(`
         <div class="an-drill-row an-drill-row--future${showTeamCol ? ' an-drill-row--team' : ''}">
@@ -1594,6 +1867,25 @@ export async function playerSeasonDrill(year, { name, position, nflTeam }, { mod
     return fullSeasonDrillRows({ lastWeek: ultima, playedWeeks: m?.playedWeeks, year }, rec, teamKey, infortuni, calcScores, false, teamOnBadge, futuro);
 }
 
+/**
+ * Le partite di un giocatore fuori dalle rose, per il dettaglio. Il file di
+ * lega (`unrostered_scores`) copre pochi giocatori: gli altri vengono da
+ * Sleeper, la stessa fonte di "+ Unrostered" — se no la riga diceva "+88
+ * unrostered" e il dettaglio sotto aveva solo trattini.
+ */
+async function partiteFuoriRosa(rec, anno) {
+    const [file] = await Promise.all([
+        getUnrosteredScores(rec.name, anno).catch(() => new Map()),
+        caricaPartite(anno, [rec]).catch(() => null),
+    ]);
+    const out = new Map(giornateLibere[anno]?.get(rec.name) || []);
+    for (const [w, v] of file) {
+        const altra = out.get(w);
+        out.set(w, altra ? { ...v, opponent: altra.opponent || v.opponent, stats: { ...altra.stats, ...(v.stats || {}) } } : v);
+    }
+    return out;
+}
+
 async function weekDrillHtml(playerName) {
     const model = modelCache[currentYear];
     const rec = model?.players.get(playerName);
@@ -1601,51 +1893,45 @@ async function weekDrillHtml(playerName) {
 
     const [infortuni, calcScores, futuro] = await Promise.all([
         playerWeekInjuries(rec.name, rec.position, currentYear, model.lastWeek),
-        getUnrosteredScores(rec.name, currentYear),
+        partiteFuoriRosa(rec, currentYear),
         calendarioSleeper(currentYear),
     ]);
-    return fullSeasonDrillRows(model, rec, currentTeam, infortuni, calcScores, false, false, futuro);
+    // La giornata in corso, se la sua partita e' gia' cominciata: non e'
+    // archiviata e non e' piu' futura, e nel dettaglio spariva.
+    let ultima = model.lastWeek;
+    for (const f of futuro ? giornateDopo(futuro, squadraNfl(rec), model.lastWeek, model.year) : []) {
+        if (f.giocata && f.w === ultima + 1) ultima = f.w;
+    }
+    return fullSeasonDrillRows({ ...model, lastWeek: ultima }, rec, currentTeam, infortuni, calcScores, false, false, futuro);
 }
 
 // Drill-down della tab Confronto: settimane dell'anno corrente affiancate a quelle dell'anno precedente
 async function compareWeekDrillHtml(playerName) {
-    const model = modelCache[currentYear];
     const prevYear = String(Number(currentYear) - 1);
     const prevModel = modelCache[prevYear];
-    const rec = model?.players.get(playerName);
+    const rec = modelCache[currentYear]?.players.get(playerName);
     if (!rec) return '';
 
-    const [infortuniCur, calcScoresCur, futuro] = await Promise.all([
-        playerWeekInjuries(rec.name, rec.position, currentYear, model.lastWeek),
-        getUnrosteredScores(rec.name, currentYear),
-        calendarioSleeper(currentYear),
-    ]);
-    const curBlock = `
-        <div class="an-drill-season-label">${currentYear}</div>
-        ${fullSeasonDrillRows(model, rec, currentTeam, infortuniCur, calcScoresCur, false, false, futuro)}`;
-
-    let prevBlock;
-    if (!prevModel) {
-        prevBlock = `<div class="an-drill-season-label">${prevYear}</div><p class="an-footnote">Data not available.</p>`;
-    } else {
-        const prevRec = prevModel.players.get(playerName);
-        if (!prevRec) {
-            prevBlock = `<div class="an-drill-season-label">${prevYear}</div><p class="an-footnote">Not present in that year's fantasy data.</p>`;
-        } else {
-            const [infortuniPrev, calcScoresPrev] = await Promise.all([
-                playerWeekInjuries(prevRec.name, prevRec.position, prevYear, prevModel.lastWeek),
-                getUnrosteredScores(prevRec.name, prevYear),
-            ]);
-            prevBlock = `
-                <div class="an-drill-season-label">${prevYear}</div>
-                ${fullSeasonDrillRows(prevModel, prevRec, null, infortuniPrev, calcScoresPrev, true)}`;
-        }
+    const curBlock = await weekDrillHtml(playerName);
+    let prevBlock = `<p class="an-footnote">Data not available.</p>`;
+    if (prevModel) {
+        // Chi l'anno prima non era di nessuno ha comunque giocato: le sue
+        // partite si vedono lo stesso, spente e con l'asterisco.
+        const prevRec = trovaNelModello(prevModel, rec.name, rec.position)
+            || { name: rec.name, position: rec.position, nflTeam: '', weeks: {} };
+        const [infortuniPrev, partite] = await Promise.all([
+            playerWeekInjuries(prevRec.name, prevRec.position, prevYear, prevModel.lastWeek),
+            partiteFuoriRosa(prevRec, prevYear),
+        ]);
+        prevBlock = Object.keys(prevRec.weeks).length || partite.size
+            ? fullSeasonDrillRows(prevModel, prevRec, null, infortuniPrev, partite, true)
+            : `<p class="an-footnote">No games in ${prevYear}.</p>`;
     }
 
     return `
     <div class="an-drill-compare">
-        <div class="an-drill-season">${curBlock}</div>
-        <div class="an-drill-season">${prevBlock}</div>
+        <div class="an-drill-season"><div class="an-drill-season-label">${currentYear}</div>${curBlock}</div>
+        <div class="an-drill-season"><div class="an-drill-season-label">${prevYear}</div>${prevBlock}</div>
     </div>`;
 }
 
@@ -2027,22 +2313,47 @@ const INFO_GRAFICI = {
     'roster-attuale': {
         cosa: 'The players on this roster right now, with the points they scored while they were here.',
         base: 'Whole roster — starters and bench.',
-        regola: 'The roster is the one of the week being played; with the season over, the last one. Whoever left is in Former.',
+        regola: 'The roster is the one of the week being played; with the season over, the last one. Whoever left is under Gone.',
     },
     'roster-passati': {
         cosa: 'Everyone who spent at least one week on this roster this season and is no longer on it — dropped or traded.',
         base: 'Whole roster — starters and bench.',
-        regola: 'Points are only the ones scored for THIS team; what they did elsewhere is in Market.',
+        regola: 'Points are only the ones scored for THIS team; the grey columns are the weeks with another team.',
     },
     'best-bench': {
-        cosa: 'The next six best performers after the lineup: the bench a roster of this league has room for.',
-        base: 'Whole roster, whoever is not already in the lineup.',
+        cosa: 'Everyone else on the roster today, best first.',
+        base: 'Current roster, whoever is not already in the lineup.',
         regola: 'Same rule as the lineup: total points scored for this team.',
     },
     'roster-tutti': {
-        cosa: 'Everyone who spent at least one week on this roster this season — still here ("On roster") or gone — with the points they scored while they were here.',
+        cosa: 'Everyone who spent at least one week on this roster this season — still here or gone (dimmed) — with the points they scored while they were here.',
         base: 'Whole roster — starters and bench.',
-        regola: 'Points scored for another team in the league, before or after, are not in this row: those are the "Elsewhere" column.',
+        regola: 'Points scored for another team in the league, before or after, are not in the total: they are the grey columns.',
+    },
+    'scelte-squadra': {
+        cosa: 'Every pick of this team against what the same pick has usually returned in the past drafts.',
+        base: 'Points on any roster of the league, starting or on the bench, up to the last week played.',
+        regola: 'Same count as "Draft: Value per Pick" in the League view. A word on the right appears only for the first five rounds, when the pick has let the team down.',
+    },
+    'scelte-giornate': {
+        cosa: 'One column per week: the taller, the more points. The colour says whether he started, sat on the bench or was with another team.',
+        base: 'All weeks, playoffs and Super Bowl included.',
+        regola: 'The totals on the right count only the weeks on this roster.',
+    },
+    'lineup-reparti': {
+        cosa: 'The best lineup of each of the four teams, compared one spot at a time.',
+        base: 'Players on the rosters today (with the season over, the final ones).',
+        regola: 'Points per game actually played for that team: a player just added has none yet.',
+    },
+    'mercato-linea': {
+        cosa: 'When the roster changed: one row per player added during the season, and one per draft pick who is no longer here.',
+        base: 'Whole roster, week by week. Players on it since the draft and still here are left out.',
+        regola: 'A logo beside the bar is the league team he came from, or went to, in the very next week. A cross means nobody in the league had him.',
+    },
+    'confronto': {
+        cosa: 'Each player\'s average per game this season against last season, on the same scale.',
+        base: 'Everyone who has been on this roster this season, over the games the player actually played.',
+        regola: 'One dot only means the other season has no games to compare. Rows with fewer than four games on one side are dimmed.',
     },
     'pickups': {
         cosa: 'Who arrived during the season: they were not among this team\'s draft picks.',
@@ -2050,13 +2361,13 @@ const INFO_GRAFICI = {
         regola: 'The week shown is when they appeared on the roster; if they were dropped, the week after the last one they were here.',
     },
     'roster-finale': {
-        cosa: 'The roster as it stood in the last archived week.',
+        cosa: 'The roster of the week being played; with the season over, the last one.',
         base: 'Whole roster — starters and bench.',
         regola: 'Points are the ones scored for THIS team, not the player\'s whole season.',
     },
     'best-lineup': {
-        cosa: 'The best season-long performer for each lineup slot.',
-        base: 'Whole roster: a bench player can take the slot.',
+        cosa: 'The best season-long performer for each lineup slot, among the players on the roster today.',
+        base: 'Current roster only (with the season over, the final one): a bench player can take the slot, one who left cannot.',
         regola: 'Picked on total points scored for this team, slot by slot, never repeating a player.',
     },
     'standings': {
@@ -2534,7 +2845,7 @@ function leaguePositionLeaders(model) {
         let lastWk = -1, teamKey = null;
         for (const [wkStr, w] of Object.entries(rec.weeks)) {
             pts += w.pts;
-            games++;
+            if (haGiocato(w)) games++;
             sumStats(stats, w.stats);
             const wk = Number(wkStr);
             if (wk >= lastWk) { lastWk = wk; teamKey = w.teamKey; }
@@ -2594,12 +2905,12 @@ function renderPositionLeaders(model) {
         </div>
     </div>
     <div class="an-leader-grid">${cards}</div>
-    <p class="an-footnote">Every week a player was on a roster, starter or not. Tap a card to see more than the top 5.</p>`;
+    <p class="an-footnote">Every week a player was on a roster, starter or not; G counts the games he played, so byes and injuries don't drag the average down. Tap a card to see more than the top 5.</p>`;
 }
 
 /* ---------- Andamento di stagione: blocchi a schermo ---------- */
 
-const fmt1n = (n) => (Math.round(n * 10) / 10).toFixed(1);
+const fmt1n = (n) => fmt(n, 1);
 const segno = (n) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt1n(Math.abs(n))}`;
 // Record all-play: sono conteggi, non misure. I decimali servono solo se un
 // pareggio ha prodotto un mezzo punto.
@@ -3033,7 +3344,9 @@ function upgradeSuggestions(model, teamKey, byPosition, medieStagione, projMap) 
     if (!weeks.length || !t || !byPosition) return [];
 
     const minPartite = Math.max(3, Math.ceil(weeks.length / 2));
-    const rosa = seasonView(model, teamKey);
+    // solo chi c'e' ancora: il "titolare piu' debole" era spesso uno gia' tagliato
+    const { nomi } = rosaAttuale(model, teamKey);
+    const rosa = seasonView(model, teamKey).filter(r => nomi.has(r.rec.name));
 
     const out = [];
     for (const pos of ROLES) {
@@ -4018,31 +4331,35 @@ function renderProjTab(model) {
         .sort((a, b) => (b.pts - b.proj) - (a.pts - a.proj));
 
     // 3. le partite: favorita o no, e com'e' andata
-    const partite = t.giornate.filter(g => g.prob != null && g.esito).map(g => {
-        // stessa soglia della lista della lega: sotto il 45% per chi vince
-        const sorpresa = (g.esito === 'W' && g.prob <= 0.45) || (g.esito === 'L' && g.prob >= 0.55);
-        return `
-        <div class="an-pj-game an-pj-game--${g.esito === 'W' ? 'w' : g.esito === 'L' ? 'l' : 't'}">
-            <span class="an-pj-wk${g.playoff ? ' is-po' : ''}">${nomeW.get(g.wk)?.corta || `W${g.wk}`}</span>
-            <span class="an-pj-match">vs ${TEAMS[g.opp]?.name || g.opp}${sorpresa ? ` <i class="an-pj-tag">${g.esito === 'W' ? 'Upset win' : 'Upset loss'}</i>` : ''}</span>
-            <span class="an-pj-prob" title="Win probability before kickoff">
-                <span class="an-pj-meter" aria-hidden="true"><i style="width:${Math.round(g.prob * 100)}%"></i></span>
-                ${Math.round(g.prob * 100)}%
-            </span>
-            <span class="an-pj-score">${g.esito} ${fmt(g.score, 1)}–${fmt(g.oppScore, 1)}</span>
-        </div>`;
-    }).join('');
+    const partite = new Map(t.giornate.filter(g => g.prob != null && g.esito).map(g => [g.wk, g]));
+    const reg = [...partite.values()].filter(g => !g.playoff);
+    const fav = reg.filter(g => g.prob > 0.5), sfav = reg.filter(g => g.prob <= 0.5);
+    const vinteDi = (l) => l.filter(g => g.esito === 'W').length;
+
+    // le risposte, sulla sola regular season come i totali qui sopra
+    const regolari = t.giornate.filter(g => !g.playoff);
+    const sopra = regolari.filter(g => g.reale > g.proiettato).length;
+    const quanti = (v) => `${fmt(Math.abs(v), 1)} points`;
+    // solo le scelte vere: i posti vuoti hanno il loro conto
+    const peggio = regolari.map(g => ({ wk: g.wk, d: g.scambi.filter(c => !c.vuoto).reduce((a, c) => a + c.delta, 0) })).sort((a, b) => a.d - b.d)[0];
+    const R = {
+        scelte: !t.scelte.length ? 'No start/sit call has gone against ESPN.'
+            : `Going against ESPN has ${t.nettoScelte < 0 ? 'cost' : 'won'} ${quanti(t.nettoScelte)} over ${t.scelte.length} call${t.scelte.length > 1 ? 's' : ''}${peggio?.d < 0 ? `; the worst was in Week ${peggio.wk} (${segno(peggio.d)})` : ''}.`,
+        vs: `The starters beat their projections in ${sopra} of ${regolari.length} weeks and are ${quanti(vsProj)} ${vsProj < 0 ? 'short' : 'ahead'} overall.`,
+        favoriti: `${fav.length ? `Favoured in ${fav.length} of ${reg.length} games, and won ${vinteDi(fav)} of them` : 'Never favoured'}${sfav.length ? `; ${vinteDi(sfav)} of ${sfav.length} won as the underdog` : ''}.`,
+    };
 
     return `
-    <p class="an-footnote">${NOTA_PROIEZIONI}</p>
     ${kpi}
-    ${sottoTitolo('pj-startsit', `Start/sit calls against ESPN`)}
-    <p class="an-footnote">Every week where the lineup started was not the one ESPN's projections
-       would have picked from the same roster, and what each swap was worth in real points.
-       A starter projected at zero (out, or on bye) is an empty slot, not a call.</p>
+    ${sottoTitolo('pj-startsit', `Start/sit calls against ESPN`, 'an-sub-title--q')}
+    <p class="an-lead">${R.scelte}</p>
     ${cascata}
     ${scelte}
-    ${sottoTitolo('pj-vs', `Points vs projections, week by week`)}
+    <p class="an-footnote">Every week where the lineup started was not the one ESPN's projections
+       would have picked from the same roster, and what each swap was worth in real points.
+       A starter projected at zero (out, or on bye) is an empty slot, not a call. ${NOTA_PROIEZIONI}</p>
+    ${sottoTitolo('pj-vs', `Points vs projections, week by week`, 'an-sub-title--q')}
+    <p class="an-lead">${R.vs}</p>
     ${dumbbell(giornate, {
         a: { name: 'Real', color: CHART_COLORS[t.key] || 'var(--accent-red)' },
         b: { name: 'Projected', color: 'var(--text-muted)' },
@@ -4054,11 +4371,12 @@ function renderProjTab(model) {
     <p class="an-footnote">Every player started at least once this regular season, from furthest above his
        projections to furthest below. The bar is the season total; "Beat it" counts the starts where he
        scored more than projected.</p>
-    ${sottoTitolo('pj-favoriti', `Favourite or underdog?`)}
+    ${sottoTitolo('pj-favoriti', `Favourite or underdog?`, 'an-sub-title--q')}
+    <p class="an-lead">${R.favoriti}</p>
+    ${favoritiHTML(partite, colonne, { teams: TEAMS, fmt })}
     <p class="an-footnote">Win probability before kickoff, from the two lineups as they were started.
        ${vittorie(t.vinte)} ${t.vinte === 1 ? 'win' : 'wins'} against ${fmt(t.attese, 1)} expected. Before kickoff the model barely
-       beats a coin flip: read it as who was favoured, not as a forecast.</p>
-    <div class="an-pj-games">${partite}</div>`;
+       beats a coin flip: read it as who was favoured, not as a forecast.</p>`;
 }
 
 function renderLeagueView(model) {
@@ -4579,7 +4897,7 @@ function buildRosterCompareTable(model, mode) {
                     name: pick.name, pick: pick.pick,
                     pos: rec?.position || pick.position,
                     pts: rec ? seasonTotalPts(rec) : 0,
-                    games: rec ? Object.keys(rec.weeks).length : 0,
+                    games: partiteGiocate(rec),
                 };
             });
             const attesi = intendedStarters(players);
@@ -4588,7 +4906,7 @@ function buildRosterCompareTable(model, mode) {
             // 'best': tutti i giocatori passati dalla rosa in stagione (non solo quelli finali)
             const intent = draftIntent(model, t.key);
             players = seasonView(model, t.key).map(({ rec, agg }) => ({
-                name: rec.name, pos: rec.position, pts: agg.pts, games: agg.games,
+                name: rec.name, pos: rec.position, pts: agg.pts, games: agg.played,
                 // preso in corsa: non era fra le scelte del draft. Senza draft
                 // non si può dire, e allora non si dice.
                 preso: intent ? !intent.draftati.has(rec.name) : false,
@@ -4702,7 +5020,7 @@ function buildPickupsCompareTable(model) {
     const section = 'pickups';
     const teams = Object.values(TEAMS).map(t => {
         const additions = marketView(model, t.key).additions
-            .map(({ rec, agg }) => ({ name: rec.name, pos: rec.position, pts: agg.pts, games: agg.games }))
+            .map(({ rec, agg }) => ({ name: rec.name, pos: rec.position, pts: agg.pts, games: agg.played }))
             .sort((a, b) => ptblValue(b.pts, b.games, section) - ptblValue(a.pts, a.games, section));
         const totalPts = additions.reduce((s, p) => s + p.pts, 0);
         const totalGames = additions.reduce((s, p) => s + p.games, 0);

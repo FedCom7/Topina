@@ -3,10 +3,10 @@ import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '..
 import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
 import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=559';
 import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=927';
+import { TEAMS } from './team.js?v=928';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import { prenotaEsitoPartita } from './week-result.js?v=16';
-import { initPlayerModal } from '../components/player-modal.js?v=864';
+import { initPlayerModal } from '../components/player-modal.js?v=865';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=15';

@@ -14,7 +14,7 @@
  * scritte da cinque pixel.
  */
 
-import { TEAMS, montaStagione } from '../sections/team.js?v=927';
+import { TEAMS, montaStagione } from '../sections/team.js?v=928';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { getSeasonConfig, displayName } from '../data.js?v=599';
 import { ttAttr } from './tooltip-ricco.js?v=3';
@@ -36,8 +36,10 @@ document.addEventListener('scroll', (e) => {
 const col = k => TEAM_PALETTE[k]?.bright || '#888';
 const nome = k => TEAMS[k]?.name || k;
 const logo = k => TEAMS[k]?.logo || '';
-const f0 = n => Math.round(n).toLocaleString('en-US');
-const f1 = n => (Math.round(n * 10) / 10).toFixed(1);
+// virgola per i decimali come nel resto del sito: con "en-US" una tessera
+// diceva "1,996" (millenovecento) accanto a "142,4"
+const f0 = n => Math.round(n).toLocaleString('it-IT');
+const f1 = n => Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const sgn = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + f1(Math.abs(n));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Il riquadro al passaggio e' quello di tutta Analysis (js/ui/tooltip-ricco.js),

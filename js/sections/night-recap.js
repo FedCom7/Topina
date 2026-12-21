@@ -54,7 +54,8 @@ import { raceRecapSVG, secondiGiocati } from '../ui/race-recap.js?v=3';
 import {
     partiteDiNotte, eDiNotte, eFresca, costruisciSequenza, intreccia, giocateDeiMiei, eDecisiva, tempoDiGioco,
     fattoreSupplementari, segnalibro, segnaViste, segnaTentativo, valeTentare,
-} from '../data/night-recap.js?v=26';
+} from '../data/night-recap.js?v=27';
+import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=1';
 import { ngsChartHTML, ngsLegendaHTML, ngsFasceHTML, bindNgsChart } from '../ui/ngs-chart.js?v=3';
 import { tieni as tieniSipario, rilascia } from '../ui/sipario.js?v=1';
 import { heroDaTuffo, tuffo } from '../ui/tuffo-lettera.js?v=2';
@@ -296,9 +297,13 @@ async function raccogli() {
 
     // Le giocate prima di tutto: il budget dipende da quanto sono durate le
     // partite, e non si sa finché non si sono lette.
-    for (const cap of capitoli) {
-        cap.giocate = await fetchPlays(cap.partita.eventId, { all: true });
-    }
+    // Insieme partono le notizie dei titolari in scena: dicono chi è stato dato
+    // questionable o out durante la partita (vedi data/infortuni-partita.js).
+    const inScena = [...new Map(capitoli.flatMap(c => c.titolari).map(p => [p.name, p])).values()];
+    const [notizie] = await Promise.all([
+        Promise.all(inScena.map(async p => [p.name, await fetchNotizie(p.espn_id)])).then(v => new Map(v)),
+        ...capitoli.map(async cap => { cap.giocate = await fetchPlays(cap.partita.eventId, { all: true }); }),
+    ]);
 
     /*
      * Il budget.
@@ -318,6 +323,10 @@ async function raccogli() {
 
     for (const cap of capitoli) {
         const chiE = agganciatore(cap.titolari);
+        const { perGiocata, lista } = episodiFisici({
+            giocate: cap.giocate, titolari: cap.titolari, chiE, notizie,
+        });
+        cap.episodi = lista;
         cap.sequenza = costruisciSequenza({
             giocate: cap.giocate,
             titolari: cap.titolari,
@@ -328,6 +337,7 @@ async function raccogli() {
             // scorrere, non solo i momenti dei miei.
             comprimiGiocate: false,
             rivali: cap.rivali?.length ? { titolari: cap.rivali, chiE: agganciatore(cap.rivali) } : null,
+            fisici: perGiocata,
         });
         // Le stesse giocate, nella forma che serve al campo del riassunto.
         cap.giocateGrafico = giocateDeiMiei(cap.giocate, chiE);
@@ -671,6 +681,7 @@ function preparaPannello(cap, i) {
     // giocata. Il totale ufficiale non si scrive mai a schermo prima del tempo.
     cap.correnti = new Map(titolari.map(p => [p.name, 0]));
     cap.statistiche = new Map(titolari.map(p => [p.name, {}]));
+    cap.fuori = new Set();   // chi in questo momento non è in campo per infortunio
 
     const pan = pannello(i);
     const via = getTeamIdentity(partita.away), casa = getTeamIdentity(partita.home);
@@ -825,6 +836,7 @@ function mostraRiassunto() {
         : 'Last night · your starters'}</span>
         </header>
         ${sfidaHTML(mia, mioTot, tinta, capitoli[0]?.notturne || capitoli.map(c => c.partita), attivo.sfida?.margine ? attivo.sfida.suo.tinta : '')}
+        ${fisiciHTML(capitoli)}
         ${grafico ? `
         <div class="nr-fine-campo">
             ${grafico}
@@ -1005,6 +1017,7 @@ function cardHTML(p) {
     <div class="formation-slot live-slot nr-card" data-nr-player="${esc(p.name)}">
         <span class="slot-photo"><img src="images/fallback-player.svg" alt=""
             data-nr-photo data-player-name="${esc(p.name)}" data-team="${esc(p.nfl_team || '')}" data-pos="${esc(role)}"></span>
+        <span class="nr-inj" data-nr-inj></span>
         <span class="live-slot-stats live-slot-stats--ring" data-nr-stats>${statRingHTML({}, role)}</span>
         <span class="slot-name"><span class="nr-pos">${esc(role)}</span>${esc(shortName(p.name))}</span>
         <span class="slot-pts nr-slot-pts"><span class="pts-val">0.0</span></span>
@@ -1135,8 +1148,11 @@ function mostra(cap, passo) {
     // il testo di ESPN sarebbe due o tre righe per pannello.
     const stretti = overlay.querySelector('.nr-show')?.classList.contains('nr-show--fitto');
     play.classList.toggle('nr-play--salto', passo.kind === 'salta');
+    play.dataset.fisico = passo.fisico?.stato || '';
+    if (passo.fisico) statoFisico(cap, pan, passo);
     play.textContent = passo.kind === 'salta'
         ? `${passo.saltate} play${passo.saltate > 1 ? 's' : ''}`
+        : passo.fisico ? fraseFisica(passo.fisico)
         : (mia ? ((stretti || attivo.campo) ? riassunto(passo.tocchi) : passo.testo) : '');
 
     // ── Chi ha la palla: arancione, e rosso in red zone ─────────────────
@@ -1150,7 +1166,9 @@ function mostra(cap, passo) {
         const role = (p.position_in_team || p.position || '').toUpperCase();
         const suaPalla = !!passo.attacco && passo.attacco === ab;
         const inCampo = passo.kind === 'assesta' ? false
-            : (role === 'DEF' || role === 'D/ST') ? (!!passo.attacco && !suaPalla) : suaPalla;
+            : (role === 'DEF' || role === 'D/ST') ? (!!passo.attacco && !suaPalla)
+                // La sua squadra attacca, ma lui è negli spogliatoi.
+                : suaPalla && !cap.fuori.has(p.name);
         card.classList.toggle('live-slot--redzone', inCampo && passo.redZone);
         card.classList.toggle('live-slot--onball', inCampo && !passo.redZone);
     }
@@ -1209,7 +1227,7 @@ function mostra(cap, passo) {
  */
 function orologiGlobali(passo) {
     if (!attivo || !overlay) return;
-    const festa = passo.cambi?.length && passo.kind !== 'salta';
+    const festa = (passo.cambi?.length && passo.kind !== 'salta') || passo.kind === 'fisico';
     for (const [i, cap] of attivo.capitoli.entries()) {
         const pan = pannello(i);
         if (!pan) continue;
@@ -1483,6 +1501,70 @@ function riassunto(tocchi) {
     else if (s.pass_att) cosa = `${n('pass_yds')} yd ${td('pass_td')}pass`;
     else if (s.targets) cosa = 'target';
     return cosa ? `${cognome} · ${cosa}` : cognome;
+}
+
+/* ── Chi si fa male, e se torna ──────────────────────────────────────── */
+
+/** Targhetta, parole per esteso e parole brevi (riassunto) di ogni stato. */
+const FISICO = {
+    hurt: ['HURT', 'hurt', 'Hurt'],
+    quest: ['Q', 'questionable to return', 'Questionable'],
+    out: ['OUT', 'out for the rest of the game', 'Out'],
+    back: ['BACK', 'back in the game', 'Back'],
+};
+
+const cognomeDi = (nome) => String(nome).replace(/ (?:Jr\.?|Sr\.?|I{2,3}|IV)$/, '').split(' ').slice(1).join(' ') || nome;
+
+/** "St. Brown · questionable to return (ribs)". */
+function fraseFisica({ nome, stato, parola, parte }) {
+    const cosa = parola ? `${parola} to return` : FISICO[stato][1];
+    return `${cognomeDi(nome)} · ${cosa}${parte && stato !== 'back' ? ` (${parte})` : ''}`;
+}
+
+/**
+ * L'episodio sulla card. La targhetta RESTA finché lo stato non cambia — è
+ * quella che spiega perché uno non fa più punti — e chi è dato fuori si
+ * spegne. Il "BACK" invece dura il suo passo: chi sta bene non ha targhetta.
+ */
+function statoFisico(cap, pan, passo) {
+    const { nome, stato, parola } = passo.fisico;
+    const card = pan.querySelector(`[data-nr-player="${CSS.escape(nome)}"]`);
+    const tag = card?.querySelector('[data-nr-inj]');
+    if (!tag) return;
+    if (stato === 'back') cap.fuori.delete(nome); else cap.fuori.add(nome);
+    card.dataset.fisico = stato;
+    tag.textContent = parola === 'doubtful' ? 'D' : FISICO[stato][0];
+    if (stato === 'back') {
+        setTimeout(() => {
+            if (card.dataset.fisico !== 'back') return;   // rifatto male nel frattempo
+            delete card.dataset.fisico;
+            tag.textContent = '';
+        }, passo.dwell);
+    }
+    if (ridotto()) return;
+    tag.animate([
+        { scale: 0.4, opacity: 0 }, { scale: 1.5, opacity: 1, offset: 0.3 }, { scale: 1, opacity: 1 },
+    ], { duration: 520, easing: 'ease-out' });
+}
+
+/**
+ * Nel riassunto: una riga per chi ha avuto un problema, coi quarti in cui è
+ * successo ("St. Brown (ribs) · Q2 Questionable · Q2 Back · Q3 Out"). Un
+ * "Hurt" seguito subito dal questionable è la stessa cosa detta due volte.
+ */
+function fisiciHTML(capitoli) {
+    const per = new Map();
+    for (const ep of capitoli.flatMap(c => c.episodi || [])) {
+        per.set(ep.nome, [...(per.get(ep.nome) || []), ep]);
+    }
+    if (!per.size) return '';
+    return `
+    <ul class="nr-fisici">${[...per].map(([nome, eps]) => {
+        const parte = eps.findLast(e => e.parte)?.parte || '';
+        const passi = eps.filter((e, i) => !(e.stato === 'hurt' && ['quest', 'out'].includes(eps[i + 1]?.stato)));
+        return `<li><b>${esc(cognomeDi(nome))}</b>${parte ? ` (${esc(parte)})` : ''} ${passi.map(e =>
+            `<span data-fisico="${e.stato}">${nomePeriodo(e.periodo)} ${e.parola ? 'Doubtful' : FISICO[e.stato][2]}</span>`).join('')}</li>`;
+    }).join('')}</ul>`;
 }
 
 /** Il ruolo di un titolare, per sapere quali sei voci mettere sull'anello. */

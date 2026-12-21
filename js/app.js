@@ -2,42 +2,42 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=63';
-import { initGameCenter } from './sections/game-center.js?v=937';
+import { initHomeV2 } from './sections/home-v2.js?v=64';
+import { initGameCenter } from './sections/game-center.js?v=938';
 
-import { initStandings, initPlayoffs } from './sections/standings.js?v=855';
-import { initDraft } from './sections/draft.js?v=892';
-import { initDraftGrades } from './sections/draftgrades.js?v=912';
-import { initDraftReview } from './sections/draft-review.js?v=5';
+import { initStandings, initPlayoffs } from './sections/standings.js?v=856';
+import { initDraft } from './sections/draft.js?v=893';
+import { initDraftGrades } from './sections/draftgrades.js?v=913';
+import { initDraftReview } from './sections/draft-review.js?v=6';
 import { initDraftAnalysis } from './sections/draft-analysis.js?v=3';
-import { initProjections } from './sections/projections.js?v=705';
-import { initManagerDna } from './sections/managerdna.js?v=136';
-import { initManagerDnaTeam } from './sections/managerdna-team.js?v=903';
-import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=906';
-import { initPlayerPage } from './sections/player-page.js?v=1150';
-import { initNflTeamPage } from './sections/nfl-team-page.js?v=1213';
+import { initProjections } from './sections/projections.js?v=706';
+import { initManagerDna } from './sections/managerdna.js?v=137';
+import { initManagerDnaTeam } from './sections/managerdna-team.js?v=904';
+import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=907';
+import { initPlayerPage } from './sections/player-page.js?v=1151';
+import { initNflTeamPage } from './sections/nfl-team-page.js?v=1214';
 import { initNflGames } from './sections/nfl-games.js?v=30';
 import { initNflTactics } from './sections/nfl-tactics.js?v=21';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
 import { initPlayersSearch } from './sections/players-search.js?v=1022';
-import { initStats } from './sections/stats.js?v=1013';
-import { initHistory } from './sections/history.js?v=838';
-import { initHonors } from './sections/honors.js?v=823';
-import { initAllPro } from './sections/allpro.js?v=836';
-import { initHallOfFame } from './sections/halloffame.js?v=850';
-import { initTeam } from './sections/team.js?v=927';
-import { initTeams } from './sections/teams.js?v=821';
-import { initGame } from './sections/game.js?v=910';
-import { initAnalysis } from './sections/analysis.js?v=978';
-import { initWaivers } from './sections/waivers.js?v=209';
+import { initStats } from './sections/stats.js?v=1014';
+import { initHistory } from './sections/history.js?v=839';
+import { initHonors } from './sections/honors.js?v=824';
+import { initAllPro } from './sections/allpro.js?v=837';
+import { initHallOfFame } from './sections/halloffame.js?v=851';
+import { initTeam } from './sections/team.js?v=928';
+import { initTeams } from './sections/teams.js?v=822';
+import { initGame } from './sections/game.js?v=911';
+import { initAnalysis } from './sections/analysis.js?v=979';
+import { initWaivers } from './sections/waivers.js?v=210';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
-import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=27';
+import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=28';
 
-import { initMagazine } from './sections/magazine.js?v=873';
-import { initLive } from './sections/live.js?v=1243';
-import { avviaNightRecap } from './sections/night-recap.js?v=65';
+import { initMagazine } from './sections/magazine.js?v=874';
+import { initLive } from './sections/live.js?v=1244';
+import { avviaNightRecap } from './sections/night-recap.js?v=66';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=16';
-import { initNavbar } from './ui/navbar.js?v=764';
+import { initNavbar } from './ui/navbar.js?v=765';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
 import { startPracticeLoaders } from './ui/loading-practice.js?v=4';

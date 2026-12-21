@@ -1542,13 +1542,13 @@ img {
     height: clamp(22px, 2.4vw, 32px);
 }
 
-/* Sotto la foto ci va IL NOME, centrato sul cerchio. Numero di maglia e stato
-   fisico gli stanno ai lati ma fuori dal flusso (position: absolute): dentro,
-   ognuno spostava il nome di mezza parola, e due giocatori accanto — uno col
-   numero e uno senza — avevano i nomi disallineati fra loro.
+/* Sotto la foto ci va IL NOME, centrato sul cerchio. Il numero di maglia gli
+   sta di fianco ma fuori dal flusso (position: absolute): dentro, spostava il
+   nome di mezza parola, e due giocatori accanto — uno col numero e uno senza —
+   avevano i nomi disallineati fra loro.
    Per questo il taglio con i puntini sta su .slot-nm e non qui: un
-   `overflow: hidden` su questo elemento ritaglierebbe via proprio le due cose
-   che devono uscirne. */
+   `overflow: hidden` su questo elemento ritaglierebbe via proprio il numero,
+   che deve uscirne. Lo stato fisico sta sulla foto: vedi .live-inj. */
 .slot-name {
     position: relative;
     font-size: clamp(0.7rem, 1.2vw, 0.95rem);
@@ -1567,8 +1567,7 @@ img {
     text-overflow: ellipsis;
 }
 
-.slot-num,
-.slot-inj {
+.slot-num {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -1576,7 +1575,30 @@ img {
 }
 
 .slot-num { right: calc(100% + 3px); }
-.slot-inj { left: calc(100% + 3px); }
+
+/* Lo stato fisico sul bordo basso della foto, come nel Night Recap (.nr-inj):
+   li' l'anello delle statistiche non passa. Il contenitore e' un punto
+   d'appoggio alto zero subito sotto la foto, cosi' la targhetta segue il
+   cerchio a ogni misura e, comparendo, non sposta niente. */
+.live-inj {
+    display: block;
+    position: relative;
+    width: 100%;
+    height: 0;
+    z-index: 5;
+}
+
+.live-inj .gb-out-inj {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: clamp(0.6rem, 0.85vw, 0.76rem);
+    font-weight: 900;
+    line-height: 1.45;
+}
 
 .slot-pts {
     /* il numero sotto la foto è la cosa che si guarda di più su questa pagina:
@@ -10497,7 +10519,305 @@ a.mc-wv-p:hover .mc-wv-name {
 .an-list-head-compare,
 .an-list-head-compare + .an-player-row,
 .an-list-head-compare ~ .an-player-row {
-    grid-template-columns: 40px minmax(180px, 1.4fr) 90px 90px 80px 20px;
+    grid-template-columns: 40px minmax(180px, 1.2fr) minmax(170px, 1.1fr) 130px 130px 70px 20px;
+}
+
+/* Le due medie sulla stessa scala: grigio l'anno prima, il colore della
+   squadra quest'anno, in mezzo quanto e' cambiato e da che parte. */
+.an-cmp-pista,
+.an-cmp-scala {
+    position: relative;
+    display: block;
+    margin: 0 16px 0 10px;
+}
+
+.an-cmp-pista {
+    height: 34px;
+}
+
+.an-cmp-scala {
+    height: 1.2em;
+}
+
+.an-cmp-scala i {
+    position: absolute;
+    transform: translateX(-50%);
+    font-style: normal;
+    letter-spacing: 0;
+}
+
+.an-cmp-g {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: color-mix(in srgb, var(--text-primary) 9%, transparent);
+}
+
+.an-cmp-l {
+    position: absolute;
+    top: 50%;
+    height: 3px;
+    margin-top: -1.5px;
+}
+
+.an-cmp-l--good { background: var(--accent-green); }
+.an-cmp-l--bad { background: var(--accent-red); }
+
+.an-cmp-p,
+.an-cmp-k {
+    border-radius: 50%;
+    background: var(--an-tinta, var(--text-primary));
+}
+
+.an-cmp-p {
+    position: absolute;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    box-shadow: 0 0 0 2px var(--bg-primary);
+}
+
+.an-cmp-p--prima,
+.an-cmp-k--prima {
+    background: color-mix(in srgb, var(--text-primary) 45%, var(--bg-primary));
+}
+
+.an-cmp-p--prima {
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+}
+
+.an-cmp-pista.is-poche {
+    opacity: 0.4;
+}
+
+.an-cmp-barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    margin-bottom: 10px;
+}
+
+.an-cmp-legenda {
+    display: flex;
+    gap: 18px;
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+}
+
+.an-cmp-legenda span {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.an-cmp-k {
+    width: 10px;
+    height: 10px;
+}
+
+/* Confronto con l'anno prima: per ogni stagione punti, partite e media, e
+   sotto, in viola, quanto viene dalle settimane da svincolato. */
+.an-cmp-y b {
+    display: block;
+    font-weight: 600;
+}
+
+.an-cmp-ora b {
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.an-cmp-row small,
+.an-pts .an-sotto {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-muted);
+}
+
+.an-lib,
+.an-cmp-row .an-lib,
+.an-lineup-avg.an-lib {
+    color: #a78bfa;
+}
+
+:root[data-theme="light"] .an-lib,
+:root[data-theme="light"] .an-cmp-row .an-lib,
+:root[data-theme="light"] .an-lineup-avg.an-lib {
+    color: #6d4fd0;
+}
+
+.an-cmp-row .an-lib span {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+/* Le schede della vista squadra (js/ui/squadra-schede.js): la striscia della
+   stagione in ogni riga, le scelte contro il solito, favorita o no. Stessa chiave di Market: pieno titolare, chiaro panchina. */
+.an-list-head-striscia,
+.an-player-row.an-row-striscia { grid-template-columns: 40px minmax(200px, 1fr) minmax(280px, 1.25fr) 36px 78px 50px 20px; }
+.an-list-head-striscia { align-items: end; }
+.an-list-head-striscia > span:nth-child(n + 4) { text-align: center; }
+.sq-filtro { margin-bottom: 18px; }
+.sq-filtro small { font-weight: 500; opacity: 0.7; margin-left: 3px; }
+.sq-chi { display: grid; gap: 3px; min-width: 0; }
+.an-row-striscia.is-via .an-player-name { color: var(--text-secondary); }
+.sq-str { display: grid; grid-template-columns: repeat(var(--sq-n), minmax(0, 1fr)); gap: 2px; height: 36px; margin: 0 8px; }
+.sq-str--testa { height: auto; text-align: center; letter-spacing: 0; }
+.sq-w--po { color: #fbbf24; }
+:root[data-theme="light"] .sq-w--po { color: #a16207; }
+/* la banda in basso dice dov'era, la colonna sopra quanto ha fatto */
+.sq-g { display: flex; align-items: flex-end; border-bottom: 3px solid color-mix(in srgb, var(--text-primary) 7%, transparent); }
+.sq-g b { display: block; width: 100%; border-radius: 2px 2px 0 0; background: var(--sq-c); }
+.sq-g--po { background-color: color-mix(in srgb, #fbbf24 7%, transparent); }
+.sq-g--dopo { border-bottom-style: dotted; border-bottom-width: 2px; }
+.sq-g--s, .sq-g--b, .sq-g--x, .sq-g--l { border-bottom-color: var(--sq-c); }
+.sq-g--s, .sq-k--s { --sq-c: var(--an-tinta, var(--text-primary)); }
+.sq-g--b, .sq-k--b { --sq-c: color-mix(in srgb, var(--an-tinta, var(--text-primary)) 45%, var(--bg-primary)); }
+.sq-g--x, .sq-k--x { --sq-c: color-mix(in srgb, var(--text-primary) 26%, var(--bg-primary)); }
+.sq-g--l, .sq-k--l { --sq-c: #a78bfa; }
+:root[data-theme="light"] :is(.sq-g--l, .sq-k--l) { --sq-c: #6d4fd0; }
+.sq-k--s, .sq-k--b, .sq-k--x, .sq-k--l { background: var(--sq-c); }
+.sq-g--p { border-bottom-color: color-mix(in srgb, var(--an-tinta, var(--text-primary)) 55%, transparent); border-bottom-style: dashed; }
+.sq-g[data-tt]:hover b { filter: brightness(1.25); }
+
+.sq-draft { display: grid; gap: 2px; }
+.sq-scelta { display: grid; grid-template-columns: 26px 190px minmax(0, 1fr) 48px 96px; gap: 12px; align-items: center; min-height: 30px; }
+.sq-scelta:hover { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+.sq-num { font: 600 12px var(--font-body); color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.sq-barra { position: relative; display: flex; height: 14px; }
+.sq-barra i { min-width: 0; box-shadow: inset -2px 0 0 var(--bg-primary); }
+.sq-barra u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--text-primary); box-shadow: 0 0 0 1.5px var(--bg-primary); }
+.sq-tacca-k { width: 2px; height: 14px; background: var(--text-primary); }
+.sq-scelta > b { font: 700 13px var(--font-body); text-align: right; font-variant-numeric: tabular-nums; }
+.sq-motivo { font-size: 12px; color: var(--text-muted); }
+
+.sq-rep-riga { display: grid; grid-template-columns: 130px minmax(0, 1fr) 96px; gap: 12px; align-items: center; border-bottom: 1px solid var(--border-subtle); }
+.sq-rep-testa { font: 600 11px var(--font-body); color: var(--text-muted); border-bottom: 0; }
+.sq-rep-n { font: 600 13.5px var(--font-body); color: var(--text-primary); }
+.sq-rep .an-cmp-pista { height: 40px; }
+.sq-altro { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; opacity: 0.75; }
+.sq-mio { width: 18px; height: 18px; margin: -9px 0 0 -9px; z-index: 1; }
+.sq-rep-v { display: grid; text-align: right; }
+.sq-rep-v b { font: 700 14px var(--font-body); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.sq-rep-v small { font-size: 11.5px; color: var(--text-muted); }
+
+.sq-fav { display: grid; grid-template-columns: 34px repeat(var(--sq-n), minmax(0, 1fr)); gap: 2px; margin: 18px 0 14px; }
+.sq-fav-asse { position: relative; height: 190px; }
+.sq-fav-asse i { position: absolute; right: 6px; transform: translateY(50%); font: 500 11px var(--font-body); color: var(--text-muted); }
+.sq-fav-c { display: grid; grid-template-rows: 190px 26px auto; justify-items: center; align-items: center; gap: 4px; }
+.sq-fav-p { position: relative; width: 100%; height: 100%; background: linear-gradient(color-mix(in srgb, var(--text-primary) 28%, transparent), color-mix(in srgb, var(--text-primary) 28%, transparent)) 0 50% / 100% 1px no-repeat; border-block: 1px solid color-mix(in srgb, var(--text-primary) 8%, transparent); }
+.sq-fav-c[data-tt]:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+.sq-fav-l { position: absolute; left: 50%; width: 3px; margin-left: -1.5px; opacity: 0.55; }
+.sq-fav-p b { position: absolute; left: 50%; width: 14px; height: 14px; margin: 0 0 -7px -7px; border-radius: 50%; }
+.sq-w { background: var(--accent-green); }
+.sq-l { background: var(--accent-red); }
+.sq-t { background: var(--text-muted); }
+.sq-fav-c img { width: 22px; height: 22px; object-fit: contain; }
+.sq-fav-c small { font: 600 11px var(--font-body); color: var(--text-muted); }
+.sq-fav-c small.sq-w--po { color: #d99a10; }
+
+@media (max-width: 768px) {
+    .an-list-head.an-list-head-striscia { display: grid; grid-template-columns: 1fr; border-bottom: 0; padding-bottom: 0; }
+    .an-list-head-striscia > span:not(.sq-str) { display: none; }
+    .an-player-row.an-row-striscia { grid-template-columns: 36px 1fr auto 20px; row-gap: 8px; }
+    .an-player-row.an-row-striscia .sq-str { display: grid; grid-column: 1 / -1; grid-row: 2; height: 30px; margin: 0; }
+    .an-list-head-striscia .sq-str { margin: 0; }
+    .sq-str--testa > span:not(.sq-w--k),
+    .sq-fav-c small:not(.sq-w--k) { visibility: hidden; }
+    .sq-scelta { grid-template-columns: 18px 88px minmax(0, 1fr) 40px; gap: 8px; }
+    .sq-motivo { display: none; }
+    .sq-rep-riga { grid-template-columns: 92px minmax(0, 1fr) 58px; gap: 6px; }
+    .sq-rep-n { font-size: 12.5px; }
+    .sq-fav { grid-template-columns: 30px repeat(var(--sq-n), minmax(0, 1fr)); gap: 0; }
+    .sq-fav-c img { width: 15px; height: 15px; }
+    .sq-fav-p b { width: 11px; height: 11px; margin: 0 0 -5.5px -5.5px; }
+    .sq-fav-c small { font-size: 9.5px; }
+}
+
+/* Market: la linea del tempo degli arrivi e delle uscite (js/ui/market-timeline.js).
+   Pieno = titolare, chiaro = panchina, sulle giornate e sulla barra dei punti. */
+.mt { margin: 0 0 14px; }
+.mt-riga { display: grid; grid-template-columns: 176px minmax(0, 1fr) 150px; gap: 14px; align-items: center; min-height: 27px; }
+.mt-riga[data-tt]:hover { background: color-mix(in srgb, var(--text-primary) 4%, transparent); }
+.mt-nome { font: 600 13px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
+.mt-nome small { font-size: 10.5px; font-weight: 700; }
+.is-via .mt-nome { color: var(--text-secondary); }
+.mt-pista { display: grid; grid-template-columns: repeat(var(--mt-n, 17), minmax(0, 1fr)); align-items: center; height: 27px; }
+.mt-pista > * { grid-row: 1; }
+.mt-col { align-self: stretch; border-left: 1px solid color-mix(in srgb, var(--text-primary) 7%, transparent); }
+.mt-col--vuota { border-left-style: dashed; }
+.mt-col--po { background: color-mix(in srgb, #fbbf24 6%, transparent); }
+.mt-t { height: 12px; }
+.mt-s { background: var(--an-tinta, var(--text-primary)); }
+.mt-b { background: color-mix(in srgb, var(--an-tinta, var(--text-primary)) 32%, var(--bg-primary)); }
+.mt-p { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--an-tinta, var(--text-primary)) 55%, var(--bg-primary)); }
+.mt-da { border-radius: 4px 0 0 4px; margin-left: 2px; }
+.mt-a { border-radius: 0 4px 4px 0; margin-right: 2px; }
+.mt-da.mt-a { border-radius: 4px; }
+.mt-segno { display: grid; place-items: center; min-width: 0; }
+.mt-logo { width: 18px; height: 18px; object-fit: contain; max-width: none; }
+.mt-x { font: 700 14px/1 var(--font-body); color: var(--text-muted); }
+.mt-punti { display: grid; grid-template-columns: 1fr 38px; gap: 8px; align-items: center; }
+.mt-punti b { font: 700 13px var(--font-body); font-variant-numeric: tabular-nums; text-align: right; color: var(--text-primary); }
+.mt-barra { display: flex; gap: 2px; height: 8px; }
+.mt-barra i:last-child { border-radius: 0 3px 3px 0; }
+.mt-testa { font: 600 11px var(--font-body); color: var(--text-muted); }
+.mt-testa .mt-pista { height: 18px; }
+.mt-testa .mt-punti { display: block; text-align: right; }
+.mt-wk { text-align: center; }
+.mt-wk--po { color: #fbbf24; }
+:root[data-theme="light"] .mt-wk--po { color: #a16207; }
+.mt-riga--saldo { margin-bottom: 4px; }
+.mt-riga--saldo .mt-pista { height: 64px; border-bottom: 1px solid var(--border-subtle); }
+.mt-riga--saldo .mt-nome { display: grid; grid-template-rows: 1fr 1fr; height: 64px; align-items: center; justify-items: end; font-size: 11px; color: var(--text-muted); }
+.mt-saldo { display: grid; grid-template-rows: 1fr 1fr; align-self: stretch; }
+.mt-su, .mt-giu { display: flex; flex-direction: column; align-items: center; min-height: 0; gap: 2px; }
+.mt-su { flex-direction: column-reverse; border-bottom: 1px solid color-mix(in srgb, var(--text-primary) 25%, transparent); }
+.mt-su i, .mt-giu i { width: min(60%, 18px); flex: 0 1 auto; max-height: 16px; }
+.mt-su i { background: var(--an-tinta, var(--text-primary)); border-radius: 3px 3px 0 0; }
+.mt-giu i { background: color-mix(in srgb, var(--text-primary) 38%, var(--bg-primary)); border-radius: 0 0 3px 3px; }
+.mt-su em, .mt-giu em { font: 600 11px/1 var(--font-body); color: var(--text-secondary); }
+.mt-gruppo { display: block; margin-top: 16px; min-height: 0; padding-bottom: 6px; }
+.mt-gruppo .mt-nome { font-size: 12.5px; color: var(--text-muted); }
+.mt:not(.mt--tutti) .mt-extra { display: none; }
+.mt-legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 14px; font-size: 0.78rem; color: var(--text-secondary); }
+.mt-legenda span { display: inline-flex; align-items: center; gap: 7px; }
+.mt-k { width: 18px; height: 10px; border-radius: 3px; }
+
+@media (max-width: 768px) {
+    .mt-riga { grid-template-columns: 90px minmax(0, 1fr) 36px; gap: 8px; }
+    .mt-gruppo { display: block; }
+    .mt-nome { font-size: 12px; }
+    .mt-nome small, .mt-barra { display: none; }
+    .mt-punti { display: block; text-align: right; }
+    .mt-testa .mt-punti { font-size: 10px; line-height: 1.1; }
+    .mt-wk:not(.mt-wk--k) { visibility: hidden; }
+    .mt-wk { font-size: 10px; margin: 0 -8px; }
+    .mt-wk--po { margin: 0; font-size: 9px; justify-self: end; padding-right: 2px; }
+    .mt-wk--sb { justify-self: start; padding: 0 0 0 1px; }
+    .mt-logo { width: 13px; height: 13px; }
+    .mt-su em, .mt-giu em { font-size: 10px; }
+}
+
+/* poche partite da una parte: la differenza c'e', ma non pesa */
+.an-cmp-d.is-poche {
+    opacity: 0.45;
+}
+
+/* l'anno sopra ogni numero e "14 G · 18,2" sotto i punti servono solo sul
+   telefono, dove la testata e le colonne delle partite non ci sono */
+.an-cmp-anno,
+.an-pts .an-sotto {
+    display: none;
 }
 
 .an-delta-up {
@@ -12193,6 +12513,69 @@ td.tt-on { outline: 2px solid var(--text-primary); outline-offset: -2px; }
     .an-player-row .an-cell:not(.an-pts),
     .an-player-row .an-keystats {
         display: none;
+    }
+
+    .an-pts .an-sotto {
+        display: block;
+        white-space: nowrap;
+    }
+
+    /* Il confronto si legge su due righe: chi e', e sotto le due stagioni
+       affiancate con la differenza. Prima restava la sola colonna di
+       quest'anno: un confronto senza il termine di paragone. */
+    .an-list-head-compare ~ .an-player-row.an-cmp-row {
+        grid-template-columns: 36px 1fr 1fr 64px 20px;
+        row-gap: 6px;
+    }
+
+    .an-cmp-row .an-player-name {
+        grid-column: 2 / 5;
+    }
+
+    /* le due medie su una riga loro, sotto il nome; la scala in testa alla
+       lista sta sulle stesse colonne */
+    .an-list-head.an-list-head-compare {
+        display: grid;
+        grid-template-columns: 36px 1fr 20px;
+        gap: 12px;
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    .an-list-head-compare > span:not(.an-cmp-scala) {
+        display: none;
+    }
+
+    .an-list-head-compare > .an-cmp-scala {
+        grid-column: 2;
+    }
+
+    .an-cmp-row .an-cmp-pista {
+        grid-column: 2 / 5;
+        height: 20px;
+    }
+
+    .an-cmp-row .an-chevron {
+        grid-column: 5;
+        grid-row: 1;
+    }
+
+    .an-player-row.an-cmp-row .an-cell {
+        display: block;
+        text-align: left;
+        align-self: start;
+    }
+
+    .an-cmp-row .an-cmp-ora {
+        grid-column: 2;
+    }
+
+    .an-cmp-anno {
+        display: block;
+        font-style: normal;
+        font-size: 0.62rem;
+        font-weight: 700;
+        color: var(--text-muted);
     }
 
     .an-week-drill {
@@ -30972,6 +31355,51 @@ body.nr-open {
     font-size: clamp(1.4rem, 3vw, 2.1rem);
 }
 
+/* ── Chi si è fatto male ───────────────────────────────────────────────
+   La targhetta sta sul bordo della foto e resta finché lo stato non cambia.
+   Assoluta, o la sua comparsa sposterebbe la scena; vuota non si vede. */
+.nr-inj {
+    position: absolute;
+    left: 50%;
+    top: clamp(62px, 12vw, 92px);
+    translate: -50% -95%;
+    z-index: 7;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-family: var(--font-display);
+    font-size: clamp(0.6rem, 1.3vw, 0.76rem);
+    font-weight: 900;
+    line-height: 1.45;
+    white-space: nowrap;
+    background: #e08a3c;
+    color: #1a1200;
+}
+
+.nr-inj:empty {
+    display: none;
+}
+
+.nr-card[data-fisico="quest"] .nr-inj {
+    background: var(--accent-amber);
+}
+
+.nr-card[data-fisico="out"] .nr-inj {
+    background: var(--accent-red);
+    color: #fff;
+}
+
+.nr-card[data-fisico="back"] .nr-inj {
+    background: var(--accent-green);
+    color: #04210d;
+}
+
+/* Fuori per il resto della partita: la faccia si spegne, i punti no — quelli
+   che ha fatto restano suoi. */
+.nr-card[data-fisico="out"] .slot-photo img {
+    filter: grayscale(1);
+    opacity: 0.45;
+}
+
 /* ── Righe compatte, quando i cerchi non ci stanno ─────────────────────
    Tre partite, o una partita con cinque titolari: i cerchi diventerebbero più
    stretti del leggibile e l'anello delle statistiche illeggibile. Allora si
@@ -31032,6 +31460,17 @@ body.nr-open {
 .nr-game--righe .nr-card .slot-photo { order: 1; }
 .nr-game--righe .nr-card .slot-name { order: 2; margin-right: 14px; }
 .nr-game--righe .live-slot-stats--ring { order: 3; }
+/* In riga la targhetta sta nella fila, fra nome e statistiche. */
+.nr-game--righe .nr-inj {
+    position: static;
+    translate: none;
+    /* come le statistiche, che nel sorgente vengono dopo */
+    order: 3;
+    flex-shrink: 0;
+    padding: 0 5px;
+    font-size: 0.6rem;
+    line-height: 1.3;
+}
 .nr-game--righe .nr-card .nr-slot-pts { order: 4; }
 
 /* Le statistiche in riga non allargano la riga: si restringono e, se proprio
@@ -31414,6 +31853,27 @@ body.nr-open {
    scorre senza far sembrare che stia succedendo qualcosa di mio. */
 .nr-play--passa {
     opacity: 0.5;
+}
+
+/* "St. Brown · questionable to return (ribs)": nel colore della targhetta. */
+.nr-play[data-fisico="hurt"] {
+    color: #e08a3c;
+}
+
+.nr-play:is([data-fisico="hurt"], [data-fisico="quest"], [data-fisico="out"], [data-fisico="back"]) {
+    font-weight: 800;
+}
+
+.nr-play[data-fisico="quest"] {
+    color: var(--accent-amber);
+}
+
+.nr-play[data-fisico="out"] {
+    color: var(--accent-red);
+}
+
+.nr-play[data-fisico="back"] {
+    color: var(--accent-green);
 }
 
 /* ── Il totale e la barra di avanzamento ───────────────────────────────── */
@@ -31844,6 +32304,10 @@ body.nr-open {
         height: clamp(52px, 15vw, 64px);
     }
 
+    .nr-inj {
+        top: clamp(52px, 15vw, 64px);
+    }
+
     .nr-players {
         column-gap: 3px;
         row-gap: clamp(18px, 4vw, 28px);
@@ -31947,6 +32411,45 @@ body.nr-open {
     text-transform: uppercase;
     color: var(--text-muted);
     opacity: 0.6;
+}
+
+/* Chi si è fatto male, e com'è finita: una riga per giocatore. */
+.nr-fisici {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+    font-size: clamp(0.74rem, 1.6vw, 0.88rem);
+    line-height: 1.6;
+    color: var(--text-secondary);
+}
+
+.nr-fisici b {
+    color: var(--text-primary);
+}
+
+.nr-fisici span {
+    margin-left: 8px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: #e08a3c;
+}
+
+.nr-fisici [data-fisico="quest"] {
+    color: var(--accent-amber);
+}
+
+.nr-fisici [data-fisico="out"] {
+    color: var(--accent-red);
+}
+
+.nr-fisici [data-fisico="back"] {
+    color: var(--accent-green);
+}
+
+:root[data-theme="light"] .nr-play[data-fisico="hurt"],
+:root[data-theme="light"] .nr-fisici [data-fisico="hurt"] {
+    color: #a8500c;
 }
 
 /* ── Il campo in prospettiva ───────────────────────────────────────── */

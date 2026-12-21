@@ -630,6 +630,34 @@ in `SECTIONS` e non espone un `initXxx()`. È un livello sopra tutto il sito, e
    alle righe compatte, cioè sulla stessa misura, e sta sempre in una riga
    sola.
 
+7-septies. **Chi si fa male si vede nel momento in cui succede**
+   (2026-12-21, `js/data/infortuni-partita.js`): St. Brown era uscito a metà
+   di DET-MIN e dal replay non si capiva. Ogni episodio è un passo suo (`kind:
+   'fisico'`, non si comprime): targhetta sulla foto (HURT, Q, OUT, BACK) che
+   resta finché lo stato non cambia, la frase sotto il campo, la card spenta
+   per chi è out, e una riga nel riassunto finale. Solo i titolari in scena.
+   - **Due fonti**: il play-by-play dice "was injured during the play" / "has
+     returned to the game", mai questionable né out; quelli vengono dalle
+     notizie Rotowire del fantasy ESPN (`/news/players?playerId=`, una
+     richiesta da ~12 KB a titolare), agganciate alle giocate col `wallclock`.
+     Il momento è quello in cui la notizia è USCITA, qualche minuto dopo il
+     fatto.
+   - Di una notizia decide il TITOLO: il testo riassume anche il passato.
+     "Returned to the sideline" non è un rientro.
+   - Entro 10 minuti da un rientro un "questionable" è una notizia in ritardo
+     e si ignora. Chi tocca palla è rientrato, qualunque cosa dica l'ultima.
+   - Il Coin Toss non ha `wallclock` e `nfl-plays.js` ci mette l'ora di
+     adesso: per questo l'ora di una giocata è la più bassa da lì in avanti.
+   - HURT senza seguito vuol dire solo che nessuna fonte ha detto altro.
+   Validato su 461 partite-giocatore dei titolari di lega del 2026 (29 con
+   almeno un episodio, riletti contro la cronaca). ESPN nega il CORS a Chrome
+   headless: nelle prove serve uno user agent normale.
+   - **Sul campo e in panchina del Live la targhetta sta allo stesso posto**
+     (`.live-inj`, chiesto dall'utente; prima era di fianco al nome e finiva
+     sul vicino). Lo stato lo decide `injuryTagHTML`: prima quello di giornata,
+     poi quello della settimana. Va riscritta anche in `refreshInPlace`, o chi
+     si fa male a pagina aperta resta senza.
+
 8. **Il tabellone è quello della diretta, e il cronometro SCORRE.** Down,
    distanza, punto del campo e freccia del possesso: sono tutti nel
    play-by-play, e la posizione si scrive alla maniera TV ("GB 34") partendo da
@@ -1518,6 +1546,65 @@ escono (`tabsDi`).
    sull'elemento — nello scatter di charts.js passa da `attrs` del punto. Tutti
    gli altri `<title>` degli SVG di Analysis vengono assorbiti da soli e
    mostrati nella stessa card: non serve toccare i grafici vecchi.
+
+### Analysis · Team — chi c'e', quanto ha giocato, l'anno prima
+
+1. **Una partita e' una partita GIOCATA** (`haGiocato`): bye e settimane da
+   infortunato stanno in archivio a zero, e contate abbassavano la media (Drake
+   Maye 2026: 13 a partita invece di 18). Vale per G e medie di tutta Analysis,
+   League compresa. `agg.games` resta "settimane in rosa", `agg.played` le
+   partite. Contro Sleeper, 2025-2026: 7 differenze su 1.917 settimane.
+2. **La rosa di oggi e' quella di ESPN** (`aggiornaRose`, riscrive `pending`
+   della settimana in corso): il segnaposto di Firebase e' del martedi' e non
+   sa delle prese del mercoledi'. Lineup, Market e "Where to look for an
+   upgrade" guardano SOLO chi c'e' (`rosaAttuale`), a stagione chiusa la rosa
+   finale (chiesto dall'utente, 2026-12-21).
+3. **"Unrostered" vale anche in Comparison**, in tutti e due gli anni: punti e
+   numero di partite da libero stanno in viola sotto il totale. Le partite
+   vengono da Sleeper (`caricaPartite`, una richiesta per giocatore e anno,
+   K e DEF compresi) e sono le stesse del dettaglio settimana per settimana e
+   di "Full NFL season". Spento, chi non era di nessuno dice "Not rostered".
+4. **Il confronto e' A PARTITA**: sui totali una stagione a meta' perde sempre.
+   Sotto le 4 partite la differenza e' spenta. Sul telefono le due stagioni
+   stanno sotto il nome: prima l'anno passato non si vedeva proprio.
+5. **Fra una stagione e l'altra il nome puo' cambiare** ("James Cook" →
+   "James Cook III"): si cerca con `trovaNelModello`, mai con `players.get`.
+6. Le targhette (arrivo, uscita, giro, verdetto) vengono da `targhettiere`,
+   uguali in tutte le tab. "Traded" = la settimana dopo l'aveva un'altra squadra.
+7. `render` ha un gettone (`giroDisegno`): dopo ogni `await` chi e' stato
+   superato si ferma.
+
+8. **Comparison: due pallini per riga** (chiesto dall'utente, 2026-12-21;
+   `pistaConfronto`): media a partita dell'anno prima (grigio) e di quest'anno
+   (colore della squadra) su una scala comune, con le tacche in testata; i
+   numeri restano accanto. "Sort by Change" mette in fondo le differenze su
+   poche partite. La frase in cima guarda solo i confronti solidi.
+9. **Market: la linea del tempo** (`js/ui/market-timeline.js`, solo conti e
+   HTML): una riga per arrivo e per scelta del draft poi lasciata andare,
+   pieno = titolare, chiaro = panchina, sia sulle giornate sia sulla barra dei
+   punti. Il numero sono i punti DA TITOLARE e combacia con "pickups" della
+   vista League. Logo = la giornata prima o dopo era in un'altra squadra della
+   lega; croce = di nessuno. Le rose sono quelle di giornata: chi entra ed esce
+   fra due partite non si vede. Non ripete "Who has held a spot" di Trends.
+10. **Le schede della squadra parlano la stessa lingua** (2026-12-21,
+   `js/ui/squadra-schede.js`, solo HTML; i conti stanno in analysis.js): titolo
+   piccolo, risposta calcolata, grafico. Una chiave sola ovunque, Market
+   compreso: pieno = titolare, chiaro = panchina, grigio = in un'altra squadra
+   della lega, viola = di nessuno (solo con Unrostered acceso).
+   - **Roster** e' una scheda sola con un filtro (On the roster / Gone /
+     Everyone): prima erano tre. Ogni riga (`listaGiocatori`, la stessa in
+     Draft, Market e panchina di Lineup) porta la striscia della stagione, una
+     colonna per giornata alta quanto i punti, su una scala comune. Le targhette
+     Added / Dropped / On roster restano solo in Comparison.
+   - **Draft**: ogni scelta contro quello che quella scelta rende di solito
+     (`montaScelte`), con `contiDraft` e `motivo` di draft-value.js: gli stessi
+     conti di "Draft: Value per Pick" di League, da non rifare a parte.
+   - **Lineup**: i titolari restano a card (la formazione disegnata sul campo
+     e' stata provata e scartata dall'utente); sotto, il confronto posto per
+     posto con le altre tre (`repartiLega`, sempre senza le settimane da
+     svincolato) e la panchina con le strisce.
+   - **Projections**: favorita o no come grafico per giornata, sopra o sotto il
+     50%, verde vinta e rosso persa.
 
 ### Analysis · League — prima la stagione raccontata, poi i dettagli
 

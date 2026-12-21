@@ -17,7 +17,7 @@
 
 import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=599';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=927';
+import { TEAMS } from './team.js?v=928';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=559';
 import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=577';
 import { fieldStripHTML, bindFieldStrip, sostituisciStriscia, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=157';
@@ -31,7 +31,7 @@ import { fieldSVG } from '../ui/field-svg.js?v=30';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statoPartita, drivesDi } from '../data/campo-partita.js?v=15';
 import { slotPairs } from '../data/matchup-analysis.js?v=819';
-import { initPlayerModal } from '../components/player-modal.js?v=864';
+import { initPlayerModal } from '../components/player-modal.js?v=865';
 import { mountFx, effettoPer, sparaEffetto, fermaEffetti, montaLivello, festaAttorno } from '../ui/live-fx.js?v=38';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=20';
@@ -1515,6 +1515,12 @@ function refreshInPlace(events = []) {
         el.classList.toggle('live-slot--soon', !daGiocare(p));
         el.classList.toggle('live-slot--bye', inBye(p));
         el.querySelector('.slot-photo, .live-chip-photo')?.classList.toggle('is-bye', inBye(p));
+        // chi si fa male (o rientra) mentre si guarda
+        const inj = el.querySelector('.live-inj');
+        if (inj) {
+            const tag = injuryTagHTML(p, true);
+            if (inj.innerHTML !== tag) inj.innerHTML = tag;
+        }
         // il puntino "sta giocando": prima compariva solo ridisegnando la
         // pagina, quindi una partita che cominciava non lo accendeva mai
         const redzone = inRedZoneOra(p);
@@ -3032,7 +3038,6 @@ function fieldSlot(p, extraClass = '') {
     if (p.placeholder) return emptySlot(p, extraClass);
     const role = (p.position_in_team || p.position || '').toUpperCase();
     const live = liveNow(p);
-    const injury = injuryOf(p);
     const zona = inRedZoneOra(p) ? ' live-slot--redzone' : (inCampoOra(p) ? ' live-slot--onball' : '');
     return `
     <div class="formation-slot live-slot${live ? ' live-slot--live' : ''}${gameOver(p) ? ' live-slot--done' : ''}${daGiocare(p) ? '' : ' live-slot--soon'}${inBye(p) ? ' live-slot--bye' : ''}${zona}${extraClass}" data-player-modal
@@ -3041,8 +3046,8 @@ function fieldSlot(p, extraClass = '') {
          ${gameAttr(p)}>
         <span class="slot-photo${byeFoto(p)}"><img src="${cachedHeadshot(p.name)}" alt=""
             data-headshot data-player-name="${p.name}" data-team="${p.nfl_team || ''}" data-pos="${role}"></span>
-        <span class="slot-name">${numeroHTML(p)}${nomeCampoHTML(p, shortName(p))}${
-        injury ? `<span class="slot-inj">${injuryTagHTML(p, true)}</span>` : ''}</span>
+        <span class="live-inj">${injuryTagHTML(p, true)}</span>
+        <span class="slot-name">${numeroHTML(p)}${nomeCampoHTML(p, shortName(p))}</span>
         <span class="slot-pts">${ptsHTML(p)}</span>
         <span class="live-slot-stats live-slot-stats--ring">${statRingHTML(p)}</span>
     </div>`;

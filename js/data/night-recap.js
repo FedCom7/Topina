@@ -264,6 +264,9 @@ const DWELL = {
     // Solo senza compressione: una giocata in cui non c'e' nessuno dei miei.
     // Si vede scorrere il testo, il tabellone e il possesso, e via.
     passa: 420,
+    // Uno dei titolari si fa male, è in dubbio, è fuori, rientra: la partita
+    // si ferma il tempo di leggerlo (vedi data/infortuni-partita.js).
+    fisico: 2200,
 };
 
 /**
@@ -495,8 +498,11 @@ function cambiamenti(tocchi) {
  *                   replay resta di chi è. Anche loro finiscono assestati sul
  *                   totale ufficiale, o il margine dell'ultimo passo non
  *                   sarebbe quello vero.
+ * @param {Map}      [fisici] id giocata → { prima, dopo }, da `episodiFisici`:
+ *                   ogni episodio è un passo suo, prima o dopo la giocata a cui
+ *                   è agganciato. Non porta punti e non si comprime mai.
  */
-export function costruisciSequenza({ giocate, titolari, chiE, siglaDi, budget = BUDGET_MS, comprimiGiocate = true, rivali = null }) {
+export function costruisciSequenza({ giocate, titolari, chiE, siglaDi, budget = BUDGET_MS, comprimiGiocate = true, rivali = null, fisici = null }) {
     const ordinate = [...(giocate || [])].sort((a, b) => (a.seq || 0) - (b.seq || 0));
 
     // Primo giro: ogni giocata con dentro i MIEI diventa un candidato.
@@ -539,7 +545,8 @@ export function costruisciSequenza({ giocate, titolari, chiE, siglaDi, budget = 
     const obbligati = grezzi.filter(r => r.candidato && r.peso >= 100);
     const normali = grezzi.filter(r => r.candidato && r.peso < 100)
         .sort((a, b) => b.peso - a.peso);
-    const costoFisso = obbligati.reduce((s, r) => s + DWELL[r.tipo], 0) + DWELL.assesta;
+    const costoFisso = obbligati.reduce((s, r) => s + DWELL[r.tipo], 0) + DWELL.assesta
+        + [...(fisici?.values() || [])].reduce((s, e) => s + e.prima.length + e.dopo.length, 0) * DWELL.fisico;
 
     let quanti = comprimiGiocate ? Math.min(MAX_MOMENTI - obbligati.length, normali.length) : 0;
     while (quanti > 0) {
@@ -604,6 +611,28 @@ export function costruisciSequenza({ giocate, titolari, chiE, siglaDi, budget = 
         periodoPrima = p;
     };
 
+    /*
+     * Gli episodi fisici. Punteggio e tabellone restano quelli del passo prima:
+     * la giocata a cui l'episodio è agganciato può non essere ancora andata in
+     * scena, e se finisce in touchdown il punteggio la racconterebbe in
+     * anticipo. Il cronometro invece arriva fin lì.
+     */
+    const forseFisico = (g, quando) => {
+        for (const ep of fisici?.get(g.id)?.[quando] || []) {
+            chiudi();
+            const u = passi[passi.length - 1];
+            passi.push({
+                kind: 'fisico', tipo: 'fisico', testo: '', fisico: ep,
+                periodo: g.period, clock: g.clock,
+                away: u?.away ?? 0, home: u?.home ?? 0,
+                attacco: u?.attacco || '', redZone: !!u?.redZone,
+                down: u?.down ?? null, distanza: u?.distanza ?? null, goal: !!u?.goal,
+                campo: u?.campo || '', difesa: u?.difesa || '', toEZ: u?.toEZ ?? null,
+                tocchi: [], cambi: [], td: false, dwell: DWELL.fisico, rivali: 0,
+            });
+        }
+    };
+
     for (const r of grezzi) {
         const attacco = siglaDi(r.g.offenseTeamId) || '';
         const redZone = r.g.toEZ != null && r.g.toEZ <= 20;
@@ -611,6 +640,7 @@ export function costruisciSequenza({ giocate, titolari, chiE, siglaDi, budget = 
         // che la prima azione del nuovo quarto è già andata in scena.
         if (momenti.has(r) || !comprimiGiocate) chiudi();
         forseQuarto(r.g);
+        forseFisico(r.g, 'prima');
         rivaliRicostruiti += r.rivali;
 
         /*
@@ -632,6 +662,7 @@ export function costruisciSequenza({ giocate, titolari, chiE, siglaDi, budget = 
                 tocchi: r.tocchi, cambi: suo ? cambiamenti(r.tocchi) : [],
                 td: false, dwell: suo ? DWELL.normale : DWELL.passa, rivali: r.rivali, rivaliTd: r.rivaliTd,
             });
+            forseFisico(r.g, 'dopo');
             continue;
         }
 
@@ -645,6 +676,7 @@ export function costruisciSequenza({ giocate, titolari, chiE, siglaDi, budget = 
                 tocchi: r.tocchi, cambi: cambiamenti(r.tocchi),
                 td: r.tipo === 'td', dwell: DWELL[r.tipo], rivali: r.rivali, rivaliTd: r.rivaliTd,
             });
+            forseFisico(r.g, 'dopo');
             continue;
         }
         // Non e' un momento: entra nel blocco compresso corrente.
@@ -673,6 +705,7 @@ export function costruisciSequenza({ giocate, titolari, chiE, siglaDi, budget = 
             if (gia) gia.pts = +(gia.pts + t.pts).toFixed(2);
             else blocco.tocchi.push({ nome: t.nome, pts: t.pts, riga: '', stats: { ...t.stats } });
         }
+        forseFisico(r.g, 'dopo');
     }
     chiudi();
 
@@ -718,7 +751,7 @@ export function costruisciSequenza({ giocate, titolari, chiE, siglaDi, budget = 
    scendono sotto la durata dell'animazione: una festa tagliata a metà è
    peggio di un replay un po' più lungo, e col cronometro fermo sarebbe anche
    il tempo a ripartire troppo presto. */
-const PAVIMENTO = { td: 2350, calcio: 2350, colpo: 2350, normale: 700, salto: 320, assesta: 900, passa: 150, quarto: 1200 };
+const PAVIMENTO = { td: 2350, calcio: 2350, colpo: 2350, normale: 700, salto: 320, assesta: 900, passa: 150, quarto: 1200, fisico: 1700 };
 
 function comprimi(passi, budget) {
     const somma = () => passi.reduce((s, p) => s + p.dwell, 0);
