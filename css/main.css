@@ -712,16 +712,25 @@ img {
     color: var(--accent-red);
 }
 
-/* ---- Desktop: la filigrana diventa verticale sul bordo sinistro ---- */
+/* ---- Desktop: la filigrana diventa verticale sul bordo sinistro ----
+   Il contenuto resta CENTRATO nella finestra e il titolo sta nel margine alla
+   sua sinistra: margine uguale ai due lati (--tit-g). Prima il margine era
+   solo a sinistra (96px contro 24) e tutto il contenuto finiva 36px a destra
+   del centro: lo stadio del Game Center lo faceva vedere. Sugli schermi
+   grandi la larghezza utile resta quella di prima (1080px); sotto i ~1270px
+   il margine si stringe fino a 72px. */
 @media (min-width: 768px) {
     .section-inner:has(> .section-header) {
+        --tit-g: clamp(72px, 7.5vw, 96px);
         position: relative;
-        padding-left: 96px;
+        max-width: calc(1080px + 2 * var(--tit-g));
+        padding-left: var(--tit-g);
+        padding-right: var(--tit-g);
     }
 
     .section-inner > .section-header {
         position: absolute;
-        left: 26px;
+        left: calc(var(--tit-g, 96px) - 70px);
         top: 50px;
         margin: 0;
         flex-direction: row;
@@ -753,7 +762,7 @@ img {
     .section-inner:has(> .section-header)::before {
         content: '';
         position: absolute;
-        left: 84px;
+        left: calc(var(--tit-g) - 12px);
         top: 52px;
         width: 2px;
         height: 128px;
@@ -19007,7 +19016,7 @@ td.ps-div-odds.is-out { color: var(--text-muted); letter-spacing: 0.06em; font-s
     /* Gutter simmetrico: full-bleed pulito (container centrato nel viewport) +
        spazio a sinistra per l'anno verticale, così non si sovrappone mai ai
        contenuti nemmeno sui desktop stretti (768–1252px). */
-    #nfl-team-page .section-inner.nfl-team-inner { padding-inline: 48px; }
+    #nfl-team-page .section-inner.nfl-team-inner { padding-inline: 48px; max-width: 1200px; }
 
     #nfl-team-page .section-inner.nfl-team-inner > .section-header.nfl-year-header {
         /* Allineato al top del primo riquadro della tab (misurato via JS in

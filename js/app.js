@@ -3,7 +3,7 @@
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
 import { initHomeV2 } from './sections/home-v2.js?v=63';
-import { initGameCenter } from './sections/game-center.js?v=936';
+import { initGameCenter } from './sections/game-center.js?v=937';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=855';
 import { initDraft } from './sections/draft.js?v=892';

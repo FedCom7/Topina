@@ -1226,7 +1226,14 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    posto** (chiesto dall'utente). Se la squadra di casa e' ULTIMA col record
    negativo alla giornata guardata (`processStandings`), le coreografie
    diventano protesta contro l'allenatore. Uscendo dalla sezione il tasto
-   sparisce e i cartoncini si abbassano.
+   sparisce e i cartoncini si abbassano. In testa a `CARTELLI` ci sono le
+   coreografie DISEGNATE (`DISEGNATE`, nate nel banco): ognuna con un
+   disegno, e niente nome della lega (chiesto dall'utente). Quelle con
+   `squadra` escono solo per quella squadra di casa; i `coach-*` sfottono
+   l'allenatore avversario, le protesta il proprio (Lasers: "Missing: the
+   lineup"). Il banco e il sito vanno tenuti uguali: il riscaldamento e'
+   stato scritto direttamente in gc-stadio.js, quindi portare il banco sul
+   sito alla cieca lo cancella (si fa un merge a tre).
 5. **Le curve dietro le porte si leggono dal CAMPO** (chiesto dall'utente):
    lettere lungo la tribuna, piede verso il campo; dalla telecamera sono
    ruotate (a sinistra dal basso in su, a destra dall'alto in giu'). Parola
@@ -2148,6 +2155,10 @@ GitHub Actions workflow (`.github/workflows/deploy-data.yml`) auto-uploads data 
   sezioni scritte prima di questa regola (`magazine.js`, parti di `game.js`,
   `player-page.js`, `nfl-team-page.js`): vanno tradotte quando ci si mette mano.
 - All CSS is in a single `css/main.css` file (no preprocessor)
+- Desktop: il titolo verticale delle sezioni sta FUORI dal contenuto, che
+  resta centrato: `.section-inner:has(> .section-header)` ha due margini
+  uguali `--tit-g` e il titolo sta nel margine di sinistra. Prima il titolo
+  spingeva il contenuto ~30px a destra (si vedeva sullo stadio del Game Center)
 - Firebase SDK loaded via CDN ESM imports, not npm
 - Sections use a `loaded` flag to prevent re-initialization
 - Image paths with spaces (e.g., `Team Logo/`) must be URL-encoded when used in CSS/HTML
