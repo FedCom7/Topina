@@ -191,6 +191,11 @@ jobs:
         if: steps.giro.outputs.leggero != '1'
         run: node scripts/build-manager-dna.mjs
 
+      # Chi era rookie NFL e quando: record di All-Time Stats. Legge i roster_*
+      # appena rifatti, niente rete.
+      - name: Rookie per stagione (record di All-Time Stats)
+        run: node scripts/build-rookies.mjs
+
       # Draft Analysis (#draftanalysis): previsione top-down della stagione dopo
       # e backtest 2019-2025. Legge adv_players_*, adv_team_*, roster_* e
       # adp_ffc_* (passi qui sopra), niente rete, ~10 s. Giornaliero perche' la
@@ -227,7 +232,7 @@ jobs:
           # resto passa lo stesso.
           for p in data/nfl/adv_*.json data/nfl/playerids.json \
                    data/model/draft_model_v1.json data/model/perf_causes_*.json \
-                   data/model/manager_dna.json data/model/draft_forecast_*.json \
+                   data/model/manager_dna.json data/model/rookies.json data/model/draft_forecast_*.json \
                    data/nfl/adp_ffc_*.json \
                    data/nfl/roster_*.json data/nfl/injuries_*.json \
                    data/nfl/team_stats_*.json \

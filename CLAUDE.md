@@ -1706,6 +1706,25 @@ stessa pelle.
    main.css ha peso zero, chi vuole la barra nascosta mette
    `scrollbar-width: none`.
 
+### All-Time Stats · record dei giocatori
+
+Griglia (Per Game / Season / Career), Top 5 e "Milestones" (partite da 100
+e 300 yard, stagioni da 1.000, migliori prestazioni, strisce, imprese) vengono
+tutti da `js/data/record-giocatori.js` (conti puri).
+
+1. Quasi tutto e' statistiche NFL (yard, TD), non punti fantasy; quelli
+   stanno nel solo gruppo "Fantasy Points" (chiesto dall'utente, 2026-12-22).
+2. **Contano tutte le giornate in una rosa della lega**, panchina, playoff e
+   Super Bowl compresi: sono regular season NFL, e senza mancavano i 6 TD di
+   Kamara nella W16 2020. I totali di SQUADRA restano di sola regular season.
+3. **Un giocatore si riconosce da `chiaveNome`**, mai dal nome scritto: "James
+   Cook" e "James Cook III" erano due carriere. Vale anche per premi e anelli.
+4. Le strisce stanno dentro una stagione: la lega non vede la week 18.
+5. Rookie = primo anno NFL, da `data/model/rookies.json`
+   (`scripts/build-rookies.mjs`, giro giornaliero): i roster interi pesano
+   800 KB l'uno. "Fastest To" conta le partite dalla prima in una nostra rosa.
+6. I field goal si contano con `fieldGoal()`: dal 2026 le fasce sono altre.
+
 ### All-Time Stats · Trends — la stessa voce di Analysis
 
 I grafici di `#stats` (`renderCharts` in `stats.js`) stanno in `#charts-block`

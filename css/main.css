@@ -7682,13 +7682,15 @@ body.nav-dd-open::after {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
     gap: 1px;
-    background: var(--border-subtle);
     border-top: 1px solid var(--border-subtle);
     border-bottom: 1px solid var(--border-subtle);
 }
 
+/* Le linee le porta ogni casella, non lo sfondo della griglia: con l'ultima
+   fila incompleta lo sfondo restava scoperto e si vedeva un riquadro grigio. */
 .record-tile {
     background: var(--bg-primary);
+    box-shadow: 1px 0 0 var(--border-subtle), 0 1px 0 var(--border-subtle);
     padding: 28px 24px;
     animation: fadeUp 0.5s var(--ease) both;
 }
@@ -7955,6 +7957,57 @@ body.nav-dd-open::after {
 @media (max-width: 480px) {
     .st-leader-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Milestones: un gruppo di classifiche alla volta. Sul telefono le
+   classifiche scorrono di lato su due file: in colonna erano otto schermate. */
+.an-avg-toggle.st-tr-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 0 4px;
+}
+
+.st-base-nota {
+    margin: 16px auto 0;
+    max-width: 70ch;
+    text-align: center;
+}
+
+.st-tr-grid .st-leader-name,
+.st-tr-grid .st-leader-team {
+    white-space: normal;
+}
+
+.st-tr-grid > * {
+    min-width: 0;
+}
+
+.st-tr-grid .st-leader-value {
+    white-space: nowrap;
+}
+
+.record-tile-pari {
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+    .st-tr-grid {
+        grid-template-columns: none;
+        grid-template-rows: repeat(2, auto);
+        grid-auto-flow: column;
+        grid-auto-columns: 82%;
+        gap: 12px;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+    }
+
+    .st-tr-grid > * {
+        scroll-snap-align: start;
     }
 }
 
