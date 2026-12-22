@@ -7960,33 +7960,10 @@ body.nav-dd-open::after {
     }
 }
 
-/* Milestones: un gruppo di classifiche alla volta. Sul telefono le
-   classifiche scorrono di lato su due file: in colonna erano otto schermate. */
-.an-avg-toggle.st-tr-toggle {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-    margin: 0 0 4px;
-}
-
 .st-base-nota {
     margin: 16px auto 0;
     max-width: 70ch;
     text-align: center;
-}
-
-.st-tr-grid .st-leader-name,
-.st-tr-grid .st-leader-team {
-    white-space: normal;
-}
-
-.st-tr-grid > * {
-    min-width: 0;
-}
-
-.st-tr-grid .st-leader-value {
-    white-space: nowrap;
 }
 
 .record-tile-pari {
@@ -7994,21 +7971,259 @@ body.nav-dd-open::after {
     white-space: nowrap;
 }
 
-@media (max-width: 480px) {
-    .st-tr-grid {
+/* Milestones (js/ui/milestones.js): una scheda per statistica, dentro i tre
+   record grandi, le classifiche per sezione e la linea del tempo dei primi. */
+.ms-schede {
+    display: flex;
+    justify-content: center;
+    gap: clamp(14px, 3vw, 36px);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.ms-scheda {
+    padding: 10px 0 12px;
+    margin-bottom: -1px;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font: 700 clamp(0.8rem, 1.6vw, 1.05rem)/1.2 var(--font-display);
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+}
+
+.ms-scheda:hover { color: var(--text-primary); }
+
+.ms-scheda[aria-selected="true"] {
+    color: var(--text-primary);
+    border-bottom-color: var(--accent-red);
+}
+
+.ms-eroi {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.ms-eroe {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    padding: 28px 20px;
+}
+
+.ms-eroe + .ms-eroe { border-left: 1px solid var(--border-subtle); }
+
+.ms-foto {
+    width: 84px;
+    height: 84px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--border-subtle);
+}
+
+.ms-eroe-testo { min-width: 0; }
+
+.ms-eroe-tipo {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent-red);
+}
+
+.ms-eroe-num {
+    font: 800 clamp(1.7rem, 3.2vw, 2.5rem)/1.1 var(--font-display);
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-eroe-num span {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--text-muted);
+}
+
+.ms-eroe-nome {
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.ms-eroe-sotto {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+}
+
+.ms-sez { margin-top: 38px; }
+
+.ms-sez-tit {
+    margin: 0;
+    font: 800 1.15rem/1.25 var(--font-display);
+    color: var(--text-primary);
+}
+
+.ms-sez-nota {
+    margin: 3px 0 0;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+/* Sei pannelli vanno su due file da tre, non quattro piu' due. */
+.ms-griglia {
+    display: grid;
+    grid-template-columns: repeat(min(var(--ms-n), 4), minmax(0, 1fr));
+    gap: 0 32px;
+    margin-top: 14px;
+}
+
+.ms-griglia[style*="--ms-n:6"],
+.ms-griglia[style*="--ms-n:5"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 22px;
+}
+
+.ms-pan-tit {
+    margin: 0;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.ms-riga {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-variant-numeric: tabular-nums;
+}
+
+.ms-riga:last-child { border-bottom: 0; }
+
+.ms-pos {
+    width: 10px;
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    color: var(--text-muted);
+}
+
+.ms-chi { flex: 1; min-width: 0; }
+
+.ms-chi b {
+    display: block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.ms-chi small {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.ms-val {
+    font-size: 0.95rem;
+    font-weight: 800;
+    white-space: nowrap;
+    color: var(--text-secondary);
+}
+
+.ms-riga--prima .ms-val,
+.ms-riga--prima b { color: var(--accent-amber); }
+
+.ms-linea {
+    display: flex;
+    margin-top: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.ms-tappa {
+    flex: 1 0 138px;
+    padding-right: 12px;
+}
+
+.ms-quando {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+/* Il filo passa dietro ai pallini e si ferma all'ultimo. */
+.ms-punto {
+    position: relative;
+    height: 11px;
+    margin: 7px 0 9px;
+}
+
+.ms-punto::before {
+    content: '';
+    position: absolute;
+    top: 5px;
+    left: 0;
+    right: -12px;
+    height: 1px;
+    background: var(--text-muted);
+}
+
+.ms-tappa:last-child .ms-punto::before { display: none; }
+
+.ms-punto::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--accent-red);
+}
+
+.ms-tappa-num {
+    font: 800 1.05rem/1.2 var(--font-display);
+    color: var(--text-primary);
+}
+
+.ms-tappa-dove {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.ms-tappa-chi {
+    margin-top: 4px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+@media (max-width: 900px) {
+    .ms-eroe { flex-direction: column; align-items: flex-start; gap: 10px; }
+}
+
+@media (max-width: 760px) {
+    .ms-eroi { grid-template-columns: 1fr; }
+    .ms-eroe { flex-direction: row; align-items: center; padding: 14px 0; }
+    .ms-eroe + .ms-eroe { border-left: 0; border-top: 1px solid var(--border-subtle); }
+    .ms-foto { width: 64px; height: 64px; }
+
+    /* Le classifiche di una sezione scorrono di lato: in colonna la scheda
+       diventava lunga piu' di dieci schermate. */
+    .ms-griglia,
+    .ms-griglia[style] {
         grid-template-columns: none;
-        grid-template-rows: repeat(2, auto);
         grid-auto-flow: column;
-        grid-auto-columns: 82%;
-        gap: 12px;
+        grid-auto-columns: min(74%, 300px);
+        gap: 0 22px;
         overflow-x: auto;
         scroll-snap-type: x proximity;
         scrollbar-width: none;
     }
 
-    .st-tr-grid > * {
-        scroll-snap-align: start;
-    }
+    .ms-pan { scroll-snap-align: start; }
 }
 
 /* --- Team all-time panels --- */
@@ -8027,7 +8242,7 @@ body.nav-dd-open::after {
 
 .team-alltime-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
 }
 
@@ -8129,6 +8344,21 @@ body.nav-dd-open::after {
    la spinta a destra, che altrimenti resterebbe appiccicato al nome. */
 .team-alltime-header > .team-alltime-coty:not(.team-alltime-titles ~ *) {
     margin-left: auto;
+}
+
+/* Tablet: due card affiancate, e nome piu' distintivi non stanno in una riga.
+   I distintivi scendono sotto il nome, allineati a lui. */
+@media (min-width: 561px) and (max-width: 1100px) {
+    .team-alltime-header { flex-wrap: wrap; row-gap: 8px; }
+    .team-alltime-header .team-alltime-name { flex: 1 1 calc(100% - 56px); min-width: 0; }
+    .team-alltime-header > .team-alltime-titles,
+    .team-alltime-header > .team-alltime-coty:not(.team-alltime-titles ~ *) { margin-left: 56px; }
+    .team-alltime-header > .team-alltime-coty { margin-left: 0; }
+}
+@media (min-width: 769px) and (max-width: 1100px), (max-width: 380px) {
+    .team-alltime-hero { gap: 10px; }
+    .team-alltime-hero > * { white-space: nowrap; }
+    .team-alltime-record { font-size: 2.3rem; }
 }
 
 /* Il record all-play sopra e la sua etichetta SOTTO, non di fianco: in riga

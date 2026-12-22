@@ -23,6 +23,17 @@ export const fieldGoal = (p) => (p.stats?.fg_made != null
     ? n(p.stats.fg_made)
     : somma(p, 'fg_0_19', 'fg_20_29', 'fg_30_39', 'fg_0_39', 'fg_40_49', 'fg_50_plus'));
 
+/**
+ * Touchdown della difesa, ritorni di kickoff e punt compresi. Dal 2026 (le righe
+ * con `yds_allowed`) `def_td` e' gia' il totale di ESPN; prima i ritorni stanno
+ * a parte in `def_ret_td`, e col solo `def_td` ne mancavano una ventina.
+ */
+export const tdDifesa = (p) => (p.stats?.yds_allowed != null
+    ? n(p.stats.def_td) : somma(p, 'def_td', 'def_ret_td'));
+
+/** In campo davvero: in bye o infortunato la riga c'e' lo stesso, tutta a zero. */
+export const haGiocato = (punti, stats) => n(punti) !== 0 || Object.values(stats || {}).some(v => Number(v));
+
 const V = {
     passYds: p => somma(p, 'pass_yds'),
     rushYds: p => somma(p, 'rush_yds'),
@@ -69,19 +80,14 @@ const STAGIONI = [
     ['100-Catch Seasons', s => s.rec >= 100, 'rec'],
 ];
 
-/* Le migliori prestazioni, su una partita e su una stagione. */
-const MIGLIORI = [
-    ['Passing Yards', 'passYds'], ['Rushing Yards', 'rushYds'],
-    ['Receiving Yards', 'recYds'], ['Scrimmage Yards', 'scrim'],
-    ['Passing TDs', 'passTd'], ['Rushing + Receiving TDs', 'td'],
-    ['Receptions', 'rec'], ['Rushing Yards — QB', 'qbRush'],
-];
-
 const STRISCE = [
     ['Games with a TD', p => V.td(p) > 0],
     ['Games with a TD Pass', p => V.passTd(p) > 0],
     ['100-Scrimmage-Yard Games', p => V.scrim(p) >= 100],
     ['300-Yard Passing Games', p => V.passYds(p) >= 300],
+    ['100-Yard Rushing Games', p => V.rushYds(p) >= 100],
+    ['100-Yard Receiving Games', p => V.recYds(p) >= 100],
+    ['Games with a TD Catch', p => V.recTd(p) > 0],
 ];
 
 /* Stagioni di fila oltre una soglia. */
@@ -130,7 +136,7 @@ const IMPRESE = [
     ['TD Pass, TD Run and TD Catch', p => V.passTd(p) > 0 && V.rushTd(p) > 0 && V.recTd(p) > 0, p => `${V.passTd(p)} · ${V.rushTd(p)} · ${V.recTd(p)}`, 'td'],
 ];
 
-const giocata = (p) => n(p.fantasy_points) !== 0 || Object.values(p.stats || {}).some(v => Number(v));
+const giocata = (p) => haGiocato(p.fantasy_points, p.stats);
 
 const cinque = (righe) => righe
     .filter(r => r.value > 0)
@@ -219,16 +225,6 @@ export function recordGiocatori(righe, cats, aperta = null, rookie = null) {
             })),
         };
     });
-
-    const partita = MIGLIORI.map(([titolo, key]) => ({
-        titolo,
-        righe: cinque(righe.map(r => ({ r, player: r.p.name, value: V[key](r.p), pari: n(r.p.fantasy_points) }))).map(dove),
-    }));
-
-    const stagione = MIGLIORI.map(([titolo, key]) => ({
-        titolo,
-        righe: cinque([...annate.values()].map(a => ({ player: a.player, value: a[key], squadre: a.squadre, season: a.season }))),
-    }));
 
     // Strisce DENTRO una stagione: la lega non vede la week 18, e fra un anno e
     // l'altro la striscia salterebbe una partita. Bye e assenze non la fermano;
@@ -324,13 +320,13 @@ export function recordGiocatori(righe, cats, aperta = null, rookie = null) {
                 else if (t.r.season === r.season && t.r.week === r.week && !t.nomi.includes(r.p.name)) t.nomi.push(r.p.name);
             });
         }
+        // Dal piu' vecchio al piu' recente: vanno su una linea del tempo.
         return {
-            titolo, elenco: true,
+            titolo,
             righe: soglie.map(([tipo, soglia], i) => trovati[i] && {
-                player: trovati[i].nomi.join(' / '), value: soglia,
+                nomi: trovati[i].nomi, dove: DOVE_PRIMI[tipo], season: trovati[i].r.season, week: trovati[i].r.week,
                 testo: `${soglia.toLocaleString('en-US')} ${unita}`,
-                sotto: `In a ${DOVE_PRIMI[tipo]} · W${trovati[i].r.week} ${trovati[i].r.season}`,
-            }).filter(Boolean),
+            }).filter(Boolean).sort((a, b) => a.season - b.season || a.week - b.week),
         };
     });
 
@@ -379,7 +375,124 @@ export function recordGiocatori(righe, cats, aperta = null, rookie = null) {
         righe: cinque(righe.filter(r => test(r.p)).map(r => ({ r, player: r.p.name, value: V[pari](r.p), testo: testo(r.p) }))).map(dove),
     }));
 
-    return { leaders, top5, traguardi: { punti: fantasy, gare: inCarriera, stagioni, partita, stagione, strisce: [...strisce, ...diFila], imprese, veloci, rookies, ruoli, primi } };
+    /* ----- Le schede: ogni statistica con tutto quello che la riguarda ----- */
+    const uguale = (lista, titolo, nuovo) => {
+        const p = lista.find(x => x.titolo === titolo);
+        if (!p) throw new Error(`Milestones: manca "${titolo}"`);
+        return nuovo ? { ...p, titolo: nuovo } : p;
+    };
+    const G = (t, nuovo) => uguale(inCarriera, t, nuovo);
+    const A = (t, nuovo) => uguale(stagioni, t, nuovo);
+    const F = (t, nuovo) => uguale(strisce, t, nuovo);
+    const D = (t, nuovo) => uguale(diFila, t, nuovo);
+    const U = (t, nuovo) => uguale(veloci, t, nuovo);
+    const N = (t, nuovo) => (rookie ? uguale(rookies, t, nuovo) : { titolo: '', righe: [] });
+    const R = (t, nuovo) => uguale(ruoli, t, nuovo);
+    const P = (t, nuovo) => uguale(fantasy, t, nuovo);
+    const tutti = () => true;
+    /** La stessa misura sulle tre distanze. `pos` la restringe a un ruolo. */
+    const tre = (key, pos) => {
+        const f = pos ? (nome, p) => ruoloDi(p) === pos : tutti;
+        return [
+            { titolo: 'Game', righe: migliori(key, 'G', f) },
+            { titolo: 'Season', righe: migliori(key, 'S', f) },
+            { titolo: 'Career', righe: top5({ key, pos }) },
+        ];
+    };
+    const trePunti = [
+        P('Points — Game', 'Game'), P('Points — Season', 'Season'),
+        { titolo: 'Career', righe: suGruppo(righe, false, punti, { testo: v => Math.round(v).toLocaleString('en-US') }) },
+    ];
+    const ultima = new Map(inOrdine.map(r => [chiaveNome(r.p.name), r.p]));
+    const eroi = (pannelli, unita) => ['game', 'season', 'career'].map((tipo, i) => {
+        const r = pannelli[i].righe[0], p = r && ultima.get(chiaveNome(r.player));
+        return r && { tipo, unita, r: { ...r, pos: ruoloDi(p), nfl: p.nfl_team } };
+    }).filter(Boolean);
+    const rigaPrimi = (t) => uguale(primi, t).righe;
+    const DI_FILA = 'Game streaks stay within one season; byes and missed games do not break them.';
+    const VELOCE = 'Fastest counts games from the first one on a league roster. Rookie means first NFL season.';
+
+    const schede = [{
+        id: 'passing', nome: 'Passing', eroi: eroi(tre('passYds'), 'yards'), primi: rigaPrimi('First to Pass For'),
+        sezioni: [
+            { titolo: 'Passing yards', principale: true, pannelli: tre('passYds') },
+            { titolo: 'Touchdown passes', principale: true, pannelli: tre('passTd') },
+            { titolo: 'Big games and big seasons', nota: 'How many times each player did it.', pannelli: [
+                G('300-Yard Passing Games', '300-Yard Games'), G('4+ TD Pass Games', '4+ TD Games'),
+                A('4,000-Yard Passing Seasons', '4,000-Yard Seasons'), A('30-TD Passing Seasons', '30-TD Seasons')] },
+            { titolo: 'No interceptions', nota: 'Clean games, by what else came with them.', pannelli: [
+                G('300 Yards, 3+ TDs, 0 INT', '300 Yards + 3 TDs'), G('4+ TD Passes, 0 INT', '4+ TDs'),
+                G('250+ Passing Yards, 0 INT', '250+ Yards'), G('TD Pass, 0 INT', '1+ TD')] },
+            { titolo: 'In a row', nota: DI_FILA, pannelli: [
+                F('Games with a TD Pass'), F('300-Yard Passing Games', '300-Yard Games'), D('4,000-Yard Passing Years', '4,000-Yard Seasons')] },
+            { titolo: 'Fastest and rookies', nota: VELOCE, pannelli: [
+                U('10,000 Passing Yards', 'To 10,000 Yards'), U('100 TD Passes', 'To 100 TDs'),
+                N('Passing Yards — Season', 'Rookie Season, Yards'), N('TD Passes — Season', 'Rookie Season, TDs')] },
+        ],
+    }, {
+        id: 'rushing', nome: 'Rushing', eroi: eroi(tre('rushYds'), 'yards'), primi: rigaPrimi('First to Rush For'),
+        sezioni: [
+            { titolo: 'Rushing yards', principale: true, pannelli: tre('rushYds') },
+            { titolo: 'Rushing touchdowns', principale: true, pannelli: tre('rushTd') },
+            { titolo: 'Yards from scrimmage', nota: 'Rushing and receiving together.', principale: true, pannelli: tre('scrim') },
+            { titolo: 'Big games and big seasons', nota: 'How many times each player did it.', pannelli: [
+                G('100-Yard Rushing Games', '100-Yard Games'), G('2+ Rushing TD Games', '2+ TD Games'),
+                A('1,000-Yard Rushing Seasons', '1,000-Yard Seasons'), A('1,500 Scrimmage Yards', '1,500-Scrimmage Seasons')] },
+            { titolo: 'In a row', nota: DI_FILA, pannelli: [
+                F('100-Yard Rushing Games', '100-Yard Games'), F('100-Scrimmage-Yard Games', '100-Scrimmage Games'), D('1,000-Yard Rushing Years', '1,000-Yard Seasons')] },
+            { titolo: 'Running quarterbacks', pannelli: [
+                ...tre('qbRush').map(p => ({ ...p, titolo: `Yards, ${p.titolo}` })), R('QB — Rushing TDs, Season', 'TDs, Season')] },
+            { titolo: 'Fastest and rookies', nota: VELOCE, pannelli: [
+                U('5,000 Rushing Yards', 'To 5,000 Yards'), U('50 Rushing TDs', 'To 50 TDs'),
+                N('Rushing Yards — Season', 'Rookie Season'), N('Rushing Yards — Game', 'Rookie Game')] },
+        ],
+    }, {
+        id: 'receiving', nome: 'Receiving', eroi: eroi(tre('recYds'), 'yards'), primi: rigaPrimi('First to Catch'),
+        sezioni: [
+            { titolo: 'Receiving yards', principale: true, pannelli: tre('recYds') },
+            { titolo: 'Receptions', principale: true, pannelli: tre('rec') },
+            { titolo: 'Receiving touchdowns', principale: true, pannelli: tre('recTd') },
+            { titolo: 'Big games and big seasons', nota: 'How many times each player did it.', pannelli: [
+                G('100-Yard Receiving Games', '100-Yard Games'), G('10-Catch Games'),
+                A('1,000-Yard Rec Seasons', '1,000-Yard Seasons'), A('100-Catch Seasons')] },
+            { titolo: 'In a row', nota: DI_FILA, pannelli: [
+                F('100-Yard Receiving Games', '100-Yard Games'), F('Games with a TD Catch'), D('1,000-Yard Rec Years', '1,000-Yard Seasons')] },
+            { titolo: 'Tight ends', pannelli: [
+                ...tre('recYds', 'TE').map(p => ({ ...p, titolo: `Yards, ${p.titolo}` })), R('TE — Receptions, Season', 'Catches, Season'),
+                R('TE — Receiving TDs, Season', 'TDs, Season'), { titolo: 'TDs, Career', righe: top5({ key: 'recTd', pos: 'TE' }) }] },
+            { titolo: 'Running backs', pannelli: [
+                R('RB — Receiving Yards, Game', 'Yards, Game'), R('RB — Receiving Yards, Season', 'Yards, Season'), R('RB — Receptions, Season', 'Catches, Season')] },
+            { titolo: 'Fastest and rookies', nota: VELOCE, pannelli: [
+                U('5,000 Receiving Yards', 'To 5,000 Yards'), U('300 Catches', 'To 300 Catches'), U('30 Receiving TDs', 'To 30 TDs'),
+                N('Receiving Yards — Season', 'Rookie Season, Yards'), N('Receptions — Season', 'Rookie Season, Catches'), N('Receiving Yards — Game', 'Rookie Game, Yards')] },
+        ],
+    }, {
+        id: 'td', nome: 'Touchdowns', eroi: eroi(tre('td'), 'TDs'), primi: rigaPrimi('First to Score (Rush + Rec)'),
+        sezioni: [
+            { titolo: 'Rushing and receiving', principale: true, pannelli: tre('td') },
+            { titolo: 'Passing included', principale: true, pannelli: tre('totTd') },
+            { titolo: 'Big games and big seasons', nota: 'How many times each player did it. Rushing and receiving only.', pannelli: [
+                G('3+ TD Games (Rush + Rec)', '3+ TD Games'), A('10-TD Seasons (Rush + Rec)', '10-TD Seasons'), A('1,000 Yards + 10 TDs', '1,000 Yards + 10 TDs')] },
+            { titolo: 'Streaks, fastest and rookies', nota: DI_FILA, pannelli: [
+                F('Games with a TD', 'Games in a Row'), D('10-TD Years', '10-TD Seasons in a Row'),
+                U('50 TDs (Rush + Rec)', 'Fastest to 50'), N('Rush + Rec TDs — Season', 'Rookie Season')] },
+            { titolo: 'Rare feats', nota: 'Same player, same game. Every time it happened.', pannelli: imprese },
+        ],
+    }, {
+        id: 'fantasy', nome: 'Fantasy', eroi: eroi(trePunti, 'points'), primi: null,
+        sezioni: [
+            { titolo: 'Fantasy points', principale: true, pannelli: trePunti },
+            { titolo: 'Week in, week out', nota: 'Starts only. Averages need 8 starts in a season, 30 in a career.', pannelli: [
+                P('Points per Start — Season', 'Average, Season'), P('Points per Start — Career', 'Average, Career'),
+                P('20+ Point Games'), P('20+ Points in a Row')] },
+            { titolo: 'Monster games', nota: 'Starts only.', pannelli: [
+                P('30+ Point Games'), P('40+ Point Games'), P('Share of Team Points — Game', 'Share of Team Points')] },
+            { titolo: 'Wins and regrets', pannelli: [
+                P('Wins as a Starter'), P('Left on the Bench — Game', 'Benched, Game'), P('Left on the Bench — Season', 'Benched, Season')] },
+        ],
+    }];
+
+    return { leaders, top5, traguardi: schede };
 }
 
 /** Dalla riga di giornata a dove e quando e' successo. */

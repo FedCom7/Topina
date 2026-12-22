@@ -2,17 +2,18 @@ import { fetchFantasyData, displayName, SEASONS, getSuperBowlMatchup, getSeasonC
 import { TEAM_LOGOS, TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { TEAMS } from './team.js?v=928';
 import { buildSeasonModel, pointsComparison, marketView,
-    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona } from './analysis.js?v=979';
+    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona, hydrateImages } from './analysis.js?v=979';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=726';
-import { recordGiocatori, fieldGoal, VALORI } from '../data/record-giocatori.js?v=1';
+import { recordGiocatori, fieldGoal, tdDifesa, haGiocato, VALORI } from '../data/record-giocatori.js?v=3';
+import { milestonesHTML } from '../ui/milestones.js?v=1';
 import { chiaveNome } from '../data/depth-usage.js?v=2';
 
 let loaded = false;
 
 // Player-record granularity toggle state (League Records section)
 let recordMode = 'season'; // 'game' | 'season' | 'career'
-// Milestones: quale gruppo di classifiche si guarda
-let traguardo = 'gare';
+// Milestones: quale scheda si guarda
+let traguardo = 'passing';
 let statsCache = null;
 let recordsListenerBound = false;
 
@@ -59,7 +60,7 @@ const STAT_CATS = [
     { key: 'qbRush', label: 'Rushing Yards by a QB', extract: VALORI.qbRush },
     { key: 'sacks', label: 'Sacks', extract: p => Number(p.stats.sack) || 0 },
     { key: 'defTo', label: 'Turnovers Forced', extract: p => (Number(p.stats.def_int) || 0) + (Number(p.stats.fum_rec) || 0) },
-    { key: 'defTd', label: 'Defensive TDs', extract: p => Number(p.stats.def_td) || 0 },
+    { key: 'defTd', label: 'Defensive TDs', extract: tdDifesa },
     { key: 'patMade', label: 'Extra Points Made', extract: p => Number(p.stats.pat_made) || 0 },
     { key: 'fgMade', label: 'Field Goals Made', extract: fieldGoal },
     { key: 'fg50', label: '50+ Yard Field Goals', extract: p => Number(p.stats.fg_50_plus) || 0 },
@@ -464,7 +465,7 @@ function calculateStats(allSeasons, rookie) {
                                 rushTD: Number(p.stats.rush_td) || 0,
                                 passTD: Number(p.stats.pass_td) || 0,
                                 recTD: Number(p.stats.rec_td) || 0,
-                                defTD: Number(p.stats.def_td) || 0,
+                                defTD: tdDifesa(p),
                                 rushYds: Number(p.stats.rush_yds) || 0,
                                 passYds: Number(p.stats.pass_yds) || 0,
                                 recYds: Number(p.stats.rec_yds) || 0,
@@ -519,6 +520,7 @@ function calculateStats(allSeasons, rookie) {
                 // Check Max Streaks (streaks can span across regular season/playoffs, so check after each game)
                 checkMaxStreak(t1, currentStreaks[t1], maxWinStreak, maxLossStreak);
                 checkMaxStreak(t2, currentStreaks[t2], maxWinStreak, maxLossStreak);
+                if (s1 > highestScore.value) highestScore = { value: s1, team: t1, week: weekNum, season };
                 if (s2 > highestScore.value) highestScore = { value: s2, team: t2, week: weekNum, season };
 
                 if (s1 > 0 && s1 < lowestScore.value) lowestScore = { value: s1, team: t1, week: weekNum, season };
@@ -584,21 +586,9 @@ function calculateStats(allSeasons, rookie) {
     const giocatori = recordGiocatori(righeGiocatori, STAT_CATS, aperta, rookie);
     const top5By = giocatori.top5;
 
-    const allTd = (c) => c.rushTd + c.passTd + c.recTd + c.defTd;
-
     const top5 = {
-        passYds: top5By({ key: 'passYds' }),
-        rushYds: top5By({ key: 'rushYds' }),
-        recYds: top5By({ key: 'recYds' }),
-        passTd: top5By({ key: 'passTd' }),
-        rushTd: top5By({ key: 'rushTd' }),
-        recTd: top5By({ key: 'recTd' }),
         defTd: top5By({ key: 'defTd' }),
-        totalTd: top5By({ valueFn: allTd }),
-
-        // Tight end e kicker
-        teRecYds: top5By({ key: 'recYds', pos: 'TE' }),
-        teRecTd: top5By({ key: 'recTd', pos: 'TE' }),
+        // Kicker
         kFg: top5By({ key: 'fgMade', pos: 'K' }),
         kPat: top5By({ key: 'patMade', pos: 'K' }),
 
@@ -759,6 +749,7 @@ function renderRecords(stats) {
     el.innerHTML = `
         <h2 class="records-title">League Records</h2>
         <div class="record-tiles">${teamTiles.join('')}</div>
+        <p class="an-footnote st-base-nota">Season points, streaks and wins are regular season only. Highest and lowest scores and margins include playoffs and Super Bowl.</p>
 
         <div class="st-records-divider"></div>
 
@@ -768,29 +759,16 @@ function renderRecords(stats) {
             <button class="an-avg-pill st-record-mode-pill${recordMode === 'career' ? ' active' : ''}" data-record-mode="career">Per Career</button>
         </div>
         <div class="record-tiles">${playerTiles.join('')}</div>
-        <p class="an-footnote st-base-nota">Player numbers count every week on a league roster, starters and bench, league playoffs and Super Bowl included.</p>
+        <p class="an-footnote st-base-nota">Player numbers count every week on a league roster, starters and bench, league playoffs and Super Bowl included. Career numbers add up every team; the one shown is the latest.</p>
 
-        <div id="st-tr">${traguardiHTML(stats.traguardi)}</div>
+        <div id="st-tr">${milestonesHTML(stats.traguardi, traguardo)}</div>
 
         <h2 class="records-title st-leader-title">Top 5 All-Time</h2>
-        <h3 class="an-sub-title st-leader-sub">Career Fantasy Stats by Position</h3>
-        <div class="st-leader-grid">
-            ${leaderPanel('Passing Yards — QB', stats.top5.passYds)}
-            ${leaderPanel('Rushing Yards — RB', stats.top5.rushYds)}
-            ${leaderPanel('Receiving Yards — WR', stats.top5.recYds)}
-            ${leaderPanel('Receiving Yards — TE', stats.top5.teRecYds)}
-        </div>
-        <div class="st-leader-grid">
-            ${leaderPanel('Passing TDs', stats.top5.passTd)}
-            ${leaderPanel('Rushing TDs', stats.top5.rushTd)}
-            ${leaderPanel('Receiving TDs', stats.top5.recTd)}
-            ${leaderPanel('Receiving TDs — TE', stats.top5.teRecTd)}
-        </div>
-        <div class="st-leader-grid">
-            ${leaderPanel('Total TDs', stats.top5.totalTd)}
-            ${leaderPanel('Defensive TDs', stats.top5.defTd)}
+        <h3 class="an-sub-title st-leader-sub">Kicking and Defense</h3>
+        <div class="st-leader-grid st-leader-grid--3">
             ${leaderPanel('Field Goals — K', stats.top5.kFg)}
             ${leaderPanel('Extra Points — K', stats.top5.kPat)}
+            ${leaderPanel('Defensive TDs', stats.top5.defTd)}
         </div>
 
         <h3 class="an-sub-title st-leader-sub">Career Fantasy Points by Position</h3>
@@ -810,6 +788,7 @@ function renderRecords(stats) {
     `;
 
     bindRecordModeToggle();
+    hydrateImages(document.getElementById('st-tr'));
     // I riconoscimenti arrivano dopo: leggono tutte le stagioni una per una e
     // farebbero aspettare il resto della pagina, che e' gia' pronto.
     riempiAlbo();
@@ -837,57 +816,6 @@ async function riempiAlbo() {
         + dati.premi.map(p => leaderPanel(p.titolo, p.righe)).join('')
         + leaderPanel('All-Pro — First Team', dati.primo)
         + leaderPanel('All-Pro selections', dati.allpro);
-}
-
-/* Milestones: i numeri che si leggono nelle grafiche americane (partite da
-   100 yard, stagioni da 1.000, strisce di TD). Un gruppo alla volta: tutti
-   insieme sarebbero trentasei classifiche in fila. */
-const GRUPPI = [
-    ['gare', 'Milestone Games'],
-    ['stagioni', 'Milestone Seasons'],
-    ['partita', 'Single Game'],
-    ['stagione', 'Single Season'],
-    ['strisce', 'Streaks'],
-    ['veloci', 'Fastest To'],
-    ['rookies', 'Rookies'],
-    ['ruoli', 'By Position'],
-    ['primi', 'League Firsts'],
-    ['imprese', 'Rare Feats'],
-    ['punti', 'Fantasy Points'],
-];
-const NOTE_GRUPPI = {
-    punti: 'League scoring. Averages need 8 starts in a season, 30 in a career. Averages, 20/30/40-point games, streaks, share and wins count starts only; the points by game and season include the bench.',
-    gare: 'How many times each player did it since 2019.',
-    stagioni: 'How many seasons each player got there, and which ones. Only weeks on a league roster count, so NFL totals can be higher.',
-    partita: 'The best single games since 2019.',
-    stagione: 'The best single seasons since 2019, NFL weeks 1–17. Only weeks on a league roster count.',
-    strisce: 'In a row: games on top, seasons below. Game streaks stay within one season; byes and missed games do not break them.',
-    veloci: 'Fewest games to get there, counted from a player’s first game on a league roster since 2019.',
-    rookies: 'First NFL season only.',
-    ruoli: 'Tight ends, running backs as receivers, quarterbacks as runners.',
-    primi: 'The first player to get there since the league began in 2019.',
-    imprese: 'Every time it happened since 2019.',
-};
-
-function traguardiHTML(t) {
-    const nomi = (l) => l.map(displayName).join(' / ');
-    const sotto = (r) => {
-        if (r.sotto) return r.sotto;
-        if (r.da) return `${nomi(r.squadre)} · W${r.da}–W${r.a} ${r.season}${r.viva ? ' · active' : ''}`;
-        if (r.week) return `${displayName(r.team)} · W${r.week} ${r.season}${r.panchina ? ' · bench' : ''}`;
-        if (r.squadre) return `${nomi(r.squadre)} · ${r.season}`;
-        return displayName(r.team);
-    };
-    const pannelli = (t[traguardo] || []).filter(g => g.righe.length);
-    return `
-        <h2 class="records-title st-leader-title">Milestones</h2>
-        <div class="an-avg-toggle st-tr-toggle">
-            ${GRUPPI.filter(([k]) => t[k]?.length).map(([k, nome]) => `<button class="an-avg-pill st-tr-pill${k === traguardo ? ' active' : ''}" data-traguardo="${k}">${nome}</button>`).join('')}
-        </div>
-        <div class="st-leader-grid st-tr-grid${pannelli.length === 3 ? ' st-leader-grid--3' : ''}">
-            ${pannelli.map(g => leaderPanel(g.titolo, g.righe.map(r => ({ ...r, sotto: sotto(r) })), 0, g.elenco)).join('')}
-        </div>
-        <p class="an-footnote st-base-nota">${NOTE_GRUPPI[traguardo]}</p>`;
 }
 
 function recordTile(value, label, holder) {
@@ -967,11 +895,12 @@ async function alboDoro() {
                 if (!tab.has(chiave)) {
                     tab.set(chiave, {
                         player: nome,
-                        team: a.kind === 'coach' ? '' : nomeSquadra(a.winner.teamKey),
+                        squadre: new Set(),
                         value: 0,
                     });
                 }
                 tab.get(chiave).value += 1;
+                if (a.kind !== 'coach' && a.winner.teamKey) tab.get(chiave).squadre.add(nomeSquadra(a.winner.teamKey));
             }
         }
 
@@ -982,11 +911,14 @@ async function alboDoro() {
                     if (!g?.name) continue;
                     if (!allpro.has(chiaveNome(g.name))) {
                         allpro.set(chiaveNome(g.name), {
-                            player: g.name, team: nomeSquadra(g.teamKey), primo: 0, tutte: 0,
+                            player: g.name, squadre: new Set(), squadrePrimo: new Set(), primo: 0, tutte: 0,
                         });
                     }
                     const v = allpro.get(chiaveNome(g.name));
-                    if (!v.team) v.team = nomeSquadra(g.teamKey);
+                    if (g.teamKey) {
+                        v.squadre.add(nomeSquadra(g.teamKey));
+                        if (primo) v.squadrePrimo.add(nomeSquadra(g.teamKey));
+                    }
                     v.tutte += 1;
                     if (primo) v.primo += 1;
                 }
@@ -1016,18 +948,21 @@ async function alboDoro() {
         for (const g of [...(vincitrice.starters || []), ...(vincitrice.bench || [])]) {
             if (!g?.name) continue;
             const k = chiaveNome(g.name);
-            if (!anelli.has(k)) anelli.set(k, { player: g.name, team: squadra, value: 0 });
+            if (!anelli.has(k)) anelli.set(k, { player: g.name, squadre: new Set(), value: 0 });
             anelli.get(k).value += 1;
+            anelli.get(k).squadre.add(squadra);
         }
     });
 
     // A parita' di vittorie decide il nome: senza un criterio stabile l'ordine
     // cambiava a ogni caricamento.
-    const cinque = (righe, campo = 'value') => righe
+    // Tutte le squadre con cui l'ha vinto: con la prima sola, i Bills avevano
+    // "Lasers · 4" anelli quando i Lasers ne hanno vinti tre.
+    const cinque = (righe, campo = 'value', dove = 'squadre') => righe
         .filter(r => r[campo] > 0)
         .sort((a, b) => b[campo] - a[campo] || a.player.localeCompare(b.player))
         .slice(0, 5)
-        .map(r => ({ player: r.player, team: r.team, value: r[campo] }));
+        .map(r => ({ player: r.player, team: [...r[dove]], value: r[campo] }));
 
     return {
         anelli: cinque([...anelli.values()]),
@@ -1035,12 +970,17 @@ async function alboDoro() {
             .filter(({ id }) => !FUORI.has(id))
             .map(({ id, titolo }) => ({ titolo, righe: cinque([...perPremio.get(id).values()]) })),
         coty,
-        primo: cinque([...allpro.values()], 'primo'),
+        primo: cinque([...allpro.values()], 'primo', 'squadrePrimo'),
         allpro: cinque([...allpro.values()], 'tutte'),
     };
 }
 
-function leaderPanel(title, rows, decimals = 0, elenco = false) {   // elenco: righe alla pari, senza posizioni
+/** Una squadra col nome intero; piu' d'una col nome corto, o la riga va a capo. */
+const squadreRiga = (t) => (Array.isArray(t) && t.length > 1
+    ? t.map(x => (x === 'Capi dei Pianeti' ? 'Capi' : x)).join(' · ')
+    : displayName(Array.isArray(t) ? t[0] || '' : t));
+
+function leaderPanel(title, rows, decimals = 0) {
     if (!rows.length) return `<div class="st-leader-panel"><div class="st-leader-panel-title">${title}</div></div>`;
     const fmtVal = (v) => v.toLocaleString('en-US', {
         minimumFractionDigits: decimals, maximumFractionDigits: decimals,
@@ -1049,10 +989,10 @@ function leaderPanel(title, rows, decimals = 0, elenco = false) {   // elenco: r
     <div class="st-leader-panel">
         <div class="st-leader-panel-title">${title}</div>
         ${rows.map((r, i) => `
-        <div class="st-leader-row${i === 0 && !elenco ? ' st-leader-row--top' : ''}">
-            ${elenco ? '' : `<span class="st-leader-rank">${i + 1}</span>`}
-            <span class="st-leader-name">${r.player}<span class="st-leader-team">${r.sotto || displayName(r.team)}</span></span>
-            <span class="st-leader-value">${r.testo || fmtVal(r.value)}</span>
+        <div class="st-leader-row${i === 0 ? ' st-leader-row--top' : ''}">
+            <span class="st-leader-rank">${i + 1}</span>
+            <span class="st-leader-name">${r.player}<span class="st-leader-team">${squadreRiga(r.team)}</span></span>
+            <span class="st-leader-value">${fmtVal(r.value)}</span>
         </div>`).join('')}
     </div>`;
 }
@@ -1063,12 +1003,15 @@ function bindRecordModeToggle() {
     const el = document.getElementById('records-block');
     if (!el) return;
     el.addEventListener('click', (e) => {
-        const tr = e.target.closest('.st-tr-pill');
+        const tr = e.target.closest('.ms-scheda');
         if (tr && statsCache) {
             // Si rifa' solo questo blocco: la griglia sopra non si rianima.
             traguardo = tr.dataset.traguardo;
             const box = document.getElementById('st-tr');
-            if (box) box.innerHTML = traguardiHTML(statsCache.traguardi);
+            if (box) {
+                box.innerHTML = milestonesHTML(statsCache.traguardi, traguardo);
+                hydrateImages(box);
+            }
             return;
         }
         const btn = e.target.closest('.st-record-mode-pill');
@@ -1140,7 +1083,7 @@ function renderTeamPanels(stats) {
             <div class="team-alltime-hero">
                 <span class="team-alltime-record${winFrac === best.pct ? ' stat-best' : ''}">${r.w}–${r.l}${r.t > 0 ? `–${r.t}` : ''}</span>
                 <span class="team-alltime-pct">${pct}%</span>
-                <span class="team-alltime-ap" title="Record giocando ogni giornata contro tutte le altre">
+                <span class="team-alltime-ap" title="Record if every team had played all the others every week">
                     ${apRecord(r)}<small>all-play</small>
                 </span>
             </div>
@@ -1244,6 +1187,12 @@ function recTdSplit(byPos) {
     const total = wr + rb + te;
     if (total === 0) return '';
 
+    // Arrotondate una per una facevano anche 101%: l'ultimo resto va a chi ha
+    // la parte decimale piu' alta.
+    const quote = [wr, rb, te].map(v => (v / total) * 100);
+    const intere = quote.map(Math.floor);
+    [0, 1, 2].sort((a, b) => (quote[b] - intere[b]) - (quote[a] - intere[a]))
+        .slice(0, 100 - intere.reduce((a, b) => a + b, 0)).forEach(i => { intere[i] += 1; });
     const wrPct = (wr / total) * 100;
     const rbPct = (rb / total) * 100;
     const tePct = (te / total) * 100;
@@ -1257,9 +1206,9 @@ function recTdSplit(byPos) {
             <span class="team-tdsplit-te" style="width:${tePct.toFixed(1)}%"></span>
         </div>
         <div class="team-tdsplit-legend">
-            <span><i class="team-tdsplit-dot team-tdsplit-dot--wr"></i>WR ${wrPct.toFixed(0)}%</span>
-            <span><i class="team-tdsplit-dot team-tdsplit-dot--rb"></i>RB ${rbPct.toFixed(0)}%</span>
-            <span><i class="team-tdsplit-dot team-tdsplit-dot--te"></i>TE ${tePct.toFixed(0)}%</span>
+            <span><i class="team-tdsplit-dot team-tdsplit-dot--wr"></i>WR ${intere[0]}%</span>
+            <span><i class="team-tdsplit-dot team-tdsplit-dot--rb"></i>RB ${intere[1]}%</span>
+            <span><i class="team-tdsplit-dot team-tdsplit-dot--te"></i>TE ${intere[2]}%</span>
         </div>
     </div>`;
 }
@@ -1434,7 +1383,7 @@ function renderRoleDistChart() {
             ${pillola('all', 'All')}${pillola('starters', 'Starters Only')}${pillola('bench', 'Bench Only')}
         </div>
         <div class="an-chart">${buildRoleDistribution(byRoleCache[roleDistMode])}</div>
-        <p class="an-footnote">Each dot is a weekly performance (${base}, all seasons). The band is ±1 standard deviation around the average (vertical line).</p>
+        <p class="an-footnote">Each dot is a weekly performance (${base}, all seasons). Byes and missed games are left out. The band is ±1 standard deviation around the average (vertical line).</p>
 
         ${titoloRisposta('st-per-squadra', 'Weekly scores by team',
             t1 ? `${poss(TEAMS[t1].name)} players average the most, ${media(byTeamCache[roleDistMode][t1]).toFixed(1)} a week.` : '')}
@@ -1550,13 +1499,13 @@ function renderCharts(stats) {
         <div id="player-trend-charts"></div>
 
         <div id="charts-role-dist">
-            <div class="loading-state"><div class="spinner"></div><p>Caricamento...</p></div>
+            <div class="loading-state"><div class="spinner"></div><p>Loading...</p></div>
         </div>
 
         <div id="charts-ruolo-anni"></div>
 
         <div id="charts-draft-section">
-            <div class="loading-state"><div class="spinner"></div><p>Caricamento...</p></div>
+            <div class="loading-state"><div class="spinner"></div><p>Loading...</p></div>
         </div>
     `;
 
@@ -1674,6 +1623,9 @@ async function renderAdvancedCharts(markers) {
             const role = rec.position;
             if (!ROLE_COLORS[role]) continue;
             for (const w of Object.values(rec.weeks)) {
+                // Bye e infortuni stanno in archivio a zero: contati, i QB in
+                // panchina facevano 14,7 di media invece di 19,4.
+                if (!haGiocato(w.pts, w.stats)) continue;
                 const base = w.started ? 'starters' : 'bench';
                 if (w.started) ((titolariAnni[role] ||= {})[s] ||= []).push(w.pts);
                 (byRole.all[role] ||= []).push(w.pts);
@@ -1747,7 +1699,7 @@ async function renderAdvancedCharts(markers) {
                 pPick ? `The best market season: ${tmNome(pPick.name)} in ${pPick.x}, ${fmtN(pPick.y)} points from pickups.` : '')}
             ${legendOf(pickupSeries)}
             <div class="an-chart st-trend-chart">${buildSeasonLineChart(pickupSeries, markers)}<div class="an-chart-tooltip" hidden></div></div>
-            <p class="an-footnote">Points scored on this roster by players added off the waiver wire during the season, not from the draft.</p>
+            <p class="an-footnote">Points scored on this roster by players the team did not draft: waivers, free agents and trades.</p>
 
             ${titoloRisposta('st-panchina', 'Points Left on the Bench by Season',
                 pBench ? `${tmNome(pBench.name)} left the most on the bench: ${fmtN(pBench.y)} in ${pBench.x}${pBench.x === stagioneAperta ? ', with the season still going' : ''}.` : '')}

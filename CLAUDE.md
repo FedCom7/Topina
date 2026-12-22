@@ -1724,6 +1724,18 @@ tutti da `js/data/record-giocatori.js` (conti puri).
    (`scripts/build-rookies.mjs`, giro giornaliero): i roster interi pesano
    800 KB l'uno. "Fastest To" conta le partite dalla prima in una nostra rosa.
 6. I field goal si contano con `fieldGoal()`: dal 2026 le fasce sono altre.
+7. **Milestones e' divisa per STATISTICA** (Passing, Rushing, Receiving,
+   Touchdowns, Fantasy; `js/ui/milestones.js`), non per tipo di record: undici
+   etichette (partita, stagione, strisce, rookie…) sono state provate e
+   scartate dall'utente. Le schede si compongono in fondo a
+   `record-giocatori.js` (`schede`), pescando le classifiche per titolo: un
+   titolo cambiato in una tabella e non li' ferma la pagina con un errore.
+   Le Top 5 di yard e TD stanno solo nelle schede.
+8. **TD delle difese: `tdDifesa()`, mai `def_td` da solo.** Dal 2026 `def_td` e'
+   il totale di ESPN, ritorni compresi; prima i ritorni stanno in `def_ret_td`.
+9. **Le medie per settimana saltano bye e infortuni** (`haGiocato`): in archivio
+   sono righe a zero. Accanto a premi e anelli vanno tutte le squadre con cui
+   sono stati vinti; accanto alle carriere l'ultima.
 
 ### All-Time Stats · Trends — la stessa voce di Analysis
 
