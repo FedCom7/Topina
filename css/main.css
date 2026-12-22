@@ -44,13 +44,18 @@
     --pill-radius: 100px;
     --card-radius: var(--radius-lg);
 
-    /* Superficie condivisa da tutte le card del sito: nero pieno, uguale allo
-       sfondo della pagina. Insieme a --bg-glass-border completano la ricetta
-       (bordo, riflesso interno): vanno usati con --surface-card, non
-       riscritti a mano nei singoli componenti. */
+    /* Il colore sotto la lastra di vetro (--lastra, qui sotto): uguale allo
+       sfondo della pagina. La ricetta di una card e' tinta + lastra + questo
+       colore, col bordo --bg-glass-border: non va riscritta a mano. */
     --surface-card: #000000;
     --glass-blur: blur(26px) saturate(170%);
-    --glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    /* La lastra di vetro di ogni card: la luce entra dall'alto e prende gli
+       angoli, i bordi brillano. E' disegnata, non sfocata: dietro le card la
+       pagina e' tinta unita, e un backdrop-filter per card costerebbe senza
+       mostrare niente. Il vetro vero (--vetro) sta su cio' che si sovrappone. */
+    --lastra: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0) 84px), radial-gradient(560px 300px at 100% 0, rgba(255, 255, 255, 0.09), transparent), radial-gradient(560px 340px at 0 100%, rgba(255, 255, 255, 0.06), transparent), linear-gradient(rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.035));
+    --lastra-luce: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 1px 0 0 rgba(255, 255, 255, 0.07), inset 0 -1px 0 rgba(255, 255, 255, 0.1);
+    --glass-sheen: var(--lastra-luce);
 
     /* Blur scale (backdrop-filter) */
     --blur-sm: 8px;
@@ -148,7 +153,9 @@ html {
     --border-card: rgba(20, 18, 14, 0.12);
 
     --surface-card: #ffffff;
-    --glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    --lastra: linear-gradient(180deg, #fff, rgba(255, 255, 255, 0) 84px), radial-gradient(560px 300px at 100% 0, rgba(60, 80, 120, 0.08), transparent), radial-gradient(560px 340px at 0 100%, rgba(60, 80, 120, 0.09), transparent), linear-gradient(rgba(60, 80, 120, 0.025), rgba(60, 80, 120, 0.025));
+    --lastra-luce: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 8px 26px rgba(30, 40, 60, 0.09);
+    --glass-sheen: var(--lastra-luce);
     --shadow-card: 0 4px 24px rgba(20, 18, 14, 0.08);
     --shadow-glow: 0 0 40px rgba(37, 99, 235, 0.08);
 
@@ -1084,7 +1091,7 @@ img {
     margin-bottom: 14px;
     border-radius: var(--radius-xl);
     border: 1px solid var(--border-subtle);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     transition: transform var(--dur-med) var(--ease), border-color var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease);
 }
 
@@ -2195,7 +2202,7 @@ img {
 }
 
 .stat-card {
-    background: var(--bg-card);
+    background: var(--tinta, none), var(--lastra), var(--bg-card);
     border: 1px solid var(--border-card);
     border-radius: var(--card-radius);
     padding: 24px;
@@ -2203,6 +2210,7 @@ img {
     overflow: hidden;
     transition: all var(--dur-med) var(--ease);
     animation: fadeUp 0.4s var(--ease) both;
+    box-shadow: var(--lastra-luce);
 }
 
 .stat-card:hover {
@@ -4888,7 +4896,7 @@ body.nav-dd-open::after {
     display: block;
     border-radius: var(--radius-xl);
     border: 1px solid var(--border-subtle);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     text-decoration: none;
     transition: transform var(--dur-med) var(--ease), border-color var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease);
 }
@@ -5137,7 +5145,7 @@ body.nav-dd-open::after {
     width: 100%;
     border-radius: var(--radius-lg, 16px);
     border: 1px solid var(--border-subtle);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     overflow: hidden;
     transition: transform var(--dur-med) var(--ease), border-color var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease);
 }
@@ -5640,15 +5648,15 @@ body.nav-dd-open::after {
 }
 
 .bento-cell {
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-xl);
     padding: 24px;
-    backdrop-filter: blur(var(--blur-md));
-    -webkit-backdrop-filter: blur(var(--blur-md));
     min-width: 0;
     animation: cell-rise var(--dur-slow) var(--ease) both;
     animation-delay: calc(var(--cell-i, 0) * 70ms);
+    isolation: isolate;
+    box-shadow: var(--lastra-luce);
 }
 
 .cell-season  { grid-column: span 12; }
@@ -8243,13 +8251,13 @@ body.nav-dd-open::after {
 }
 
 .team-alltime-panel {
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     border: 1px solid var(--border-card);
     border-radius: var(--card-radius);
     padding: 28px;
-    backdrop-filter: blur(var(--blur-md));
-    -webkit-backdrop-filter: blur(var(--blur-md));
     animation: fadeUp 0.5s var(--ease) both;
+    isolation: isolate;
+    box-shadow: var(--lastra-luce);
 }
 
 .team-alltime-panel--champ {
@@ -8574,7 +8582,7 @@ body.nav-dd-open::after {
     min-height: 240px;
     border-radius: var(--radius-xl);
     border: 1px solid var(--border-subtle);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     transition: transform var(--dur-med) var(--ease), border-color var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease);
     animation: cell-rise var(--dur-slow) var(--ease) both;
     animation-delay: calc(var(--card-i, 0) * 80ms);
@@ -8728,9 +8736,10 @@ body.nav-dd-open::after {
     padding: 26px;
     border-radius: var(--radius-xl);
     border: 1px solid var(--border-subtle);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     animation: cell-rise var(--dur-slow) var(--ease) both;
     animation-delay: calc(var(--card-i, 0) * 70ms);
+    box-shadow: var(--lastra-luce);
 }
 
 .honors-card::before {
@@ -9115,8 +9124,8 @@ body.nav-dd-open::after {
     padding: 20px 24px 90px;
 }
 
-/* Niente più fondale ambientale: le card hanno sfondo nero pieno, non vetro
-   che ha bisogno di qualcosa da sfocare dietro. */
+/* Niente più fondale ambientale: il vetro delle card è disegnato (--lastra),
+   non ha bisogno di qualcosa da sfocare dietro. */
 .mosaic::before {
     content: none;
 }
@@ -9135,15 +9144,13 @@ body.nav-dd-open::after {
     min-width: 0;
     border-radius: var(--radius-xl);
     border: 1px solid var(--bg-glass-border);
-    background: var(--surface-card);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), var(--glass-sheen);
+    isolation: isolate;
 }
 
-/* Niente velo colorato dentro la card: il vetro resta pulito e il colore lo
-   portano il titolino, il bordo al passaggio del mouse e il logo in filigrana.
-   `--card-glow` continua a servire a quelli. */
+/* Il colore della card lo mette --tinta (in fondo al file, da `--card-glow`),
+   non un velo a parte. */
 .mosaic-card::before {
     content: none;
 }
@@ -10320,11 +10327,10 @@ a.mc-wv-p:hover .mc-wv-name {
     padding: 20px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--bg-glass-border);
-    background: var(--surface-card);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     box-shadow: var(--glass-sheen);
     transition: transform var(--dur-med) var(--ease), border-color var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease);
+    isolation: isolate;
 }
 
 .mc-rail-card::before {
@@ -13244,7 +13250,8 @@ td.tt-on { outline: 2px solid var(--text-primary); outline-offset: -2px; }
     overflow: hidden;
     border-radius: var(--radius-xl);
     border: 1px solid var(--border-subtle);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
+    box-shadow: var(--lastra-luce);
 }
 
 .gb-scorebug::before {
@@ -14724,11 +14731,12 @@ div.gb-out-player:last-of-type .gb-out-meta {
     padding: 14px 16px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-subtle);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     animation: cell-rise var(--dur-slow) var(--ease) both;
     animation-delay: calc(var(--dg-i, 0) * 70ms);
     flex-wrap: wrap;
     min-width: 0;
+    box-shadow: var(--lastra-luce);
 }
 
 .dg-sum img {
@@ -14893,7 +14901,8 @@ div.gb-out-player:last-of-type .gb-out-meta {
     padding: 14px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-subtle);
-    background: var(--bg-glass);
+    background: var(--tinta, none), var(--lastra), var(--bg-glass);
+    box-shadow: var(--lastra-luce);
 }
 
 .dg-pick--best { border-color: color-mix(in srgb, var(--accent-green) 40%, transparent); }
@@ -16170,13 +16179,14 @@ body.pm-open { overflow: hidden; }
     align-items: center;
     justify-content: center;
     padding: 24px;
-    /* Velo leggero: il grosso della sfocatura la fa il dialog, così il vetro
-       ha davvero qualcosa da sfocare dietro invece di un fondo già nero. */
+    /* Velo leggero e SENZA sfocatura: un antenato con backdrop-filter toglie
+       al vetro della scheda la pagina da sfocare. In entrata sfuma il colore,
+       non l'opacita', per la stessa ragione. */
     background: rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(3px) saturate(115%);
-    -webkit-backdrop-filter: blur(3px) saturate(115%);
-    animation: pm-fade var(--dur-med) var(--ease);
+    animation: pm-velo var(--dur-med) var(--ease);
 }
+
+@keyframes pm-velo { from { background-color: transparent; } }
 
 @keyframes pm-fade {
     from { opacity: 0; }
@@ -16192,16 +16202,10 @@ body.pm-open { overflow: hidden; }
     overflow-x: hidden;
     padding: 26px;
     border-radius: var(--radius-xl);
-    /* Stesso vetro delle card (token in :root), con sfocatura più marcata:
-       il modal copre la pagina e deve staccare. L'ingresso anima solo
-       l'opacità: qualunque transform sull'elemento (o su un suo antenato)
-       disattiva backdrop-filter, e il vetro sparirebbe per tutta la durata
+    /* Il vetro (--vetro) sta in fondo al file. L'ingresso anima solo
+       l'opacità: un transform disattiva backdrop-filter per tutta la durata
        dell'animazione. */
     border: 1px solid var(--bg-glass-border);
-    background: var(--surface-card);
-    backdrop-filter: blur(34px) saturate(180%);
-    -webkit-backdrop-filter: blur(34px) saturate(180%);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), var(--glass-sheen);
     animation: pm-fade var(--dur-med) var(--ease);
     /* Scrollbar scura quando la scheda è più alta del viewport:
        quella di default del browser stonerebbe sul fondo nero. */
@@ -17066,7 +17070,8 @@ body.pm-open { overflow: hidden; }
     padding: 20px 22px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    background: var(--bg-card);
+    background: var(--tinta, none), var(--lastra), var(--bg-card);
+    box-shadow: var(--lastra-luce);
 }
 .pp-block + .pp-block { border-top: 1px solid var(--border-subtle); }
 
@@ -18346,7 +18351,8 @@ a.pp-id:hover { color: var(--text-primary); border-color: var(--border-card); }
     padding: 10px 14px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
-    background: var(--bg-glass);
+    background: var(--tinta, none), var(--lastra), var(--bg-glass);
+    box-shadow: var(--lastra-luce);
 }
 .dg-pred-label {
     font-size: 0.62rem;
@@ -18606,9 +18612,9 @@ a.pp-id:hover { color: var(--text-primary); border-color: var(--border-card); }
     padding: 28px;
     border: 1px solid var(--bg-glass-border);
     border-radius: var(--radius-xl);
-    background: var(--surface-card);
-    background-image: none;
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.42), var(--glass-sheen);
+    isolation: isolate;
 }
 
 @media (max-width: 768px) {
@@ -21011,7 +21017,8 @@ body.gsheet-lock { overflow: hidden; }
     padding: 14px 16px;
     border: 1px solid var(--live-border);
     border-radius: var(--radius-lg);
-    background: var(--live-card);
+    background: var(--tinta, none), var(--lastra), var(--live-card);
+    box-shadow: var(--lastra-luce);
 }
 
 .live-bench-label {
@@ -22492,12 +22499,11 @@ body.gsheet-lock { overflow: hidden; }
    niente tinta rossa: quella arrivava dal glow della card base, che qui non
    serve — il campo dietro basta e avanza da sfocare. */
 .live-side-card {
-    background: var(--surface-card);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     box-shadow: var(--glass-sheen);
     border-color: var(--bg-glass-border);
     padding: 16px;
+    isolation: isolate;
 }
 
 /* `--card-glow` è quello che tinge di rosso l'alone della card base, il colore
@@ -22881,7 +22887,8 @@ body.gsheet-lock { overflow: hidden; }
     border-radius: var(--radius-md);
     border: 1px solid var(--border-card);
     /* nero pieno come il pannello che le contiene: a separarle basta il bordo */
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
+    box-shadow: var(--lastra-luce);
 }
 
 /* giocata da punti: bordo acceso sul lato, senza urlare */
@@ -23493,10 +23500,9 @@ body.gsheet-lock { overflow: hidden; }
     text-align: center;
     border-radius: var(--radius-xl);
     border: 1px solid var(--bg-glass-border);
-    background: var(--surface-card);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     box-shadow: var(--glass-sheen);
+    isolation: isolate;
 }
 
 .live-nodraft-title {
@@ -23615,9 +23621,9 @@ body.gsheet-lock { overflow: hidden; }
     padding: 14px 16px 12px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--bg-glass-border);
-    background: var(--surface-card);
-    backdrop-filter: var(--glass-blur);
-    -webkit-backdrop-filter: var(--glass-blur);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
+    isolation: isolate;
+    box-shadow: var(--lastra-luce);
 }
 
 .live-deep-head {
@@ -24270,18 +24276,18 @@ body.gsheet-lock { overflow: hidden; }
 #draftgrades .mosaic-card,
 #draftgrade-team .mosaic-card,
 #draftgrades-content .mosaic-card {
-    background: var(--bg-primary, #000);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    background: var(--tinta, none), var(--lastra), var(--bg-primary, #000);
     /* il bordo è l'unica cosa che separa la card dalla pagina, che è nera anche lei */
     border-color: rgba(255, 255, 255, 0.14);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    isolation: isolate;
 }
 
 /* anche i chip di riepilogo in cima alla lista: sono card a tutti gli effetti */
 #draftgrades .dg-sum {
-    background: var(--bg-primary, #000);
+    background: var(--tinta, none), var(--lastra), var(--bg-primary, #000);
     border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: var(--lastra-luce);
 }
 
 /* tema chiaro: il bordo bianco sopra sparisce su fondo bianco (--bg-primary
@@ -24859,8 +24865,9 @@ body.gsheet-lock { overflow: hidden; }
 #draftgrade-team .dgt-pick,
 #draftgrade-team .dg-pred-item,
 #draftgrade-team .dgt-chip:not(.dgt-chip--up):not(.dgt-chip--down) {
-    background: var(--bg-primary, #000);
+    background: var(--tinta, none), var(--lastra), var(--bg-primary, #000);
     border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow: var(--lastra-luce);
 }
 
 /* Stessa cosa per i riquadri "best/weakest decision": il bordo verde e rosso
@@ -28678,8 +28685,9 @@ text.dna-strip-label.dna-tier-noise { fill: var(--text-muted); }
 .dna-ss-panel {
     display: flex; flex-direction: column; gap: 8px; padding: 14px 16px;
     border: 1px solid var(--border-subtle, rgba(255,255,255,.08)); border-radius: 14px;
-    text-decoration: none; color: inherit; background: rgba(255,255,255,.015);
+    text-decoration: none; color: inherit; background: var(--tinta, none), var(--lastra), rgba(255,255,255,.015);
     transition: border-color .2s;
+    box-shadow: var(--lastra-luce);
 }
 a.dna-ss-panel:hover { border-color: var(--team-color); }
 .dna-ss-panel--solo { padding: 6px 0 0; border: 0; background: none; }
@@ -29443,7 +29451,8 @@ a.dna-ss-panel:hover { border-color: var(--team-color); }
     padding: 14px 14px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--text-primary) 4%, transparent);
+    background: var(--tinta, none), var(--lastra), color-mix(in srgb, var(--text-primary) 4%, transparent);
+    box-shadow: var(--lastra-luce);
 }
 
 .wv-run-head {
@@ -29956,8 +29965,9 @@ a.dna-ss-panel:hover { border-color: var(--team-color); }
     padding: 14px 18px 16px;
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     min-width: 0;
+    box-shadow: var(--lastra-luce);
 }
 
 .ps-rate-card .an-sub-title {
@@ -33915,8 +33925,9 @@ body.ng-side-lock { overflow: hidden; }
     padding: 14px 16px 12px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--bg-glass-border);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
     min-width: 0;
+    box-shadow: var(--lastra-luce);
 }
 .ng-team-h {
     display: flex;
@@ -33957,7 +33968,8 @@ body.ng-side-lock { overflow: hidden; }
     padding: 14px 16px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--bg-glass-border);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
+    box-shadow: var(--lastra-luce);
 }
 .ng-cmp .live-cmpteam-head { grid-template-columns: 5rem 1fr 5rem; }
 .ng-cmp .live-cmpteam-head > :first-child,
@@ -34700,7 +34712,8 @@ body.wr-open { overflow: hidden; }
     padding: 12px;
     border-radius: var(--radius-lg);
     border: 1px solid var(--bg-glass-border);
-    background: var(--surface-card);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
+    box-shadow: var(--lastra-luce);
 }
 .ld-pick-search {
     width: 100%;
@@ -35148,11 +35161,12 @@ body.wr-open { overflow: hidden; }
     padding: 14px 18px;
     border: 1px solid var(--border-card);
     border-radius: var(--radius-lg);
-    background: var(--bg-card);
+    background: var(--tinta, none), var(--lastra), var(--bg-card);
     color: var(--text-secondary);
     text-decoration: none;
     font-size: 0.86rem;
     transition: border-color var(--dur-fast, 0.15s) var(--ease, ease);
+    box-shadow: var(--lastra-luce);
 }
 .ps-study b { font-family: var(--font-display); font-size: 1.2rem; color: var(--text-primary); }
 .ps-study b::after { content: ' ›'; color: var(--text-muted); }
@@ -36619,7 +36633,7 @@ a.nh-g:hover { border-color: var(--text-muted); }
 .du-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); gap: 12px; }
 .du-card {
     position: relative; padding: 12px 12px 8px; border-radius: var(--radius-lg);
-    border: 1px solid var(--bg-glass-border); background: var(--surface-card);
+    border: 1px solid var(--bg-glass-border); background: var(--tinta, none), var(--lastra), var(--surface-card);
     box-shadow: var(--glass-sheen); cursor: pointer; overflow: hidden;
     transition: border-color .2s var(--ease), transform .2s var(--ease);
 }
@@ -36839,8 +36853,9 @@ body.du-lock { overflow: hidden; }
 /* le rose, per attacco */
 .of-rose { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
 .of-rosa {
-    padding: 12px 12px 10px; border-radius: var(--radius-md); background: var(--bg-glass);
+    padding: 12px 12px 10px; border-radius: var(--radius-md); background: var(--tinta, none), var(--lastra), var(--bg-glass);
     border: 1px solid var(--border-subtle);
+    box-shadow: var(--lastra-luce);
 }
 .of-rosa-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .of-rosa-logo { width: 34px; height: 34px; object-fit: contain; }
@@ -41022,8 +41037,9 @@ a.dg-sum:hover { border-color: color-mix(in srgb, var(--team-color) 55%, var(--b
 @media (max-width: 520px) { .dr-teams { grid-template-columns: 1fr; } }
 .dr-team {
     border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 16px 16px 14px;
-    background: var(--surface-card); position: relative; min-width: 0;
+    background: var(--tinta, none), var(--lastra), var(--surface-card); position: relative; min-width: 0;
     border-top: 3px solid var(--tm);
+    box-shadow: var(--lastra-luce);
 }
 .dr-team.is-champ { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent-amber) 55%, transparent), 0 8px 28px -14px var(--accent-amber); }
 .dr-team header { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; flex-wrap: wrap; }
@@ -41060,7 +41076,9 @@ a.dg-sum:hover { border-color: color-mix(in srgb, var(--team-color) 55%, var(--b
 
 /* infortuni */
 .dr-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
-.dr-chip { border: 1px solid var(--border-subtle); border-left: 3px solid var(--tm); border-radius: 10px; padding: 9px 12px; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; background: var(--surface-card); }
+.dr-chip { border: 1px solid var(--border-subtle); border-left: 3px solid var(--tm); border-radius: 10px; padding: 9px 12px; display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; background: var(--tinta, none), var(--lastra), var(--surface-card);
+    box-shadow: var(--lastra-luce);
+}
 .dr-chip b { font-size: 13px; }
 .dr-chip span { grid-column: 1; font-size: 11.5px; color: var(--text-muted); }
 .dr-chip em { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-weight: 700; color: var(--accent-red); font-variant-numeric: tabular-nums; }
@@ -41114,7 +41132,9 @@ a.dg-sum:hover { border-color: color-mix(in srgb, var(--team-color) 55%, var(--b
 
 /* le quattro pagelle */
 .dr-reports { display: grid; gap: 10px; }
-.dr-report { border: 1px solid var(--border-subtle); border-left: 3px solid var(--tm); border-radius: 12px; background: var(--surface-card); padding: 0 18px; }
+.dr-report { border: 1px solid var(--border-subtle); border-left: 3px solid var(--tm); border-radius: 12px; background: var(--tinta, none), var(--lastra), var(--surface-card); padding: 0 18px;
+    box-shadow: var(--lastra-luce);
+}
 .dr-report summary { display: flex; align-items: center; gap: 10px; padding: 14px 0; cursor: pointer; list-style: none; }
 .dr-report summary::-webkit-details-marker { display: none; }
 .dr-report summary img { width: 28px; height: 28px; object-fit: contain; }
@@ -41518,11 +41538,11 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
     .dg2-tabs .dg2-card { flex: 0 0 82%; scroll-snap-align: start; }
 }
 .dg2-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--radius-lg); color: inherit; font: inherit; text-align: left; cursor: pointer;
-    background: var(--surface-card); border: 1px solid var(--border-subtle); border-top: 3px solid color-mix(in srgb, var(--tm) 45%, transparent);
+    background: var(--tinta, none), var(--lastra), var(--surface-card); border: 1px solid var(--border-subtle); border-top: 3px solid color-mix(in srgb, var(--tm) 45%, transparent);
     transition: transform .2s, box-shadow .2s, border-color .2s, background .2s, opacity .2s; min-width: 0; opacity: .72; }
 .dg2-card:hover { transform: translateY(-2px); opacity: 1; }
 .dg2-card.is-on { opacity: 1; border-color: color-mix(in srgb, var(--tm) 55%, transparent); border-top-color: var(--tm);
-    background: color-mix(in srgb, var(--tm) 8%, var(--surface-card)); box-shadow: 0 10px 30px -18px var(--tm); }
+    background: var(--tinta, none), var(--lastra), color-mix(in srgb, var(--tm) 8%, var(--surface-card)); box-shadow: 0 10px 30px -18px var(--tm); }
 .dg2-card header { display: flex; align-items: center; gap: 9px; }
 .dg2-card header img { width: 30px; height: 30px; object-fit: contain; }
 .dg2-card header b { font: 800 16px var(--font-display); color: var(--tm); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -41742,7 +41762,9 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
 .da-tm.active { border-color: color-mix(in srgb, var(--text-primary) 35%, transparent); color: var(--da-ink); background: var(--da-line); }
 .da-tm-logo { width: 26px; height: 26px; object-fit: contain; }
 @media (max-width: 760px) { .da-picker { grid-template-columns: repeat(2, 1fr); } }
-.da-team { border: 1px solid var(--border-subtle); border-radius: 16px; padding: 20px; background: color-mix(in srgb, var(--text-primary) 2%, transparent); }
+.da-team { border: 1px solid var(--border-subtle); border-radius: 16px; padding: 20px; background: var(--tinta, none), var(--lastra), color-mix(in srgb, var(--text-primary) 2%, transparent);
+    box-shadow: var(--lastra-luce);
+}
 .da-team-h { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 3px solid var(--tc); margin-bottom: 16px; }
 .da-team-h h3 { font: 800 22px var(--font-display); margin: 0; letter-spacing: -0.02em; }
 .da-team-h small { color: var(--da-mute); font-size: 12px; }
@@ -41988,8 +42010,10 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
 /* col tabellone se ne va anche il cumulo di neve del tema di Natale, che
    sta sull'angolo della card proprio sopra di lui (natale.js) */
 .matchup-card .gc-banner,
+.matchup-card .gc-record,
 .matchup-card > .nt-drift { transition: opacity .6s ease; }
 .matchup-card.g3-coreo .gc-banner,
+.matchup-card.g3-coreo .gc-record,
 .matchup-card.g3-coreo > .nt-drift { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .matchup-card .gc-banner, .matchup-card > .nt-drift { transition: none; } }
 .g3-tifo.is-via { cursor: default; }
@@ -43716,4 +43740,300 @@ html.apertura-nero:not(.apertura-luce).natale body::before { visibility: hidden;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     opacity: 0.7;
+}
+
+/* ============================================================
+   BREAKING — un record della lega e' caduto
+   js/ui/breaking.js: card della home, riga del Final Whistle,
+   striscia e sottopancia del Live. NEW: caselle di All-Time Stats.
+   ============================================================ */
+:root {
+    --bk-red: #d0121b;
+    --bk-vetro: linear-gradient(155deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0.09)), rgba(18, 18, 22, 0.5);
+    --bk-filo: rgba(255, 255, 255, 0.2);
+    --bk-luce: inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 1px 0 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(255, 255, 255, 0.1), inset 0 -14px 22px -16px rgba(255, 255, 255, 0.22);
+    --bk-ombra: 0 14px 38px rgba(0, 0, 0, 0.45);
+}
+:root[data-theme="light"] {
+    --bk-vetro: linear-gradient(155deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.25) 45%, rgba(255, 255, 255, 0.55)), rgba(255, 255, 255, 0.42);
+    --bk-filo: rgba(255, 255, 255, 0.85);
+    --bk-luce: inset 0 1px 0 #fff, inset 0 -1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(20, 18, 14, 0.05), inset 0 -14px 22px -16px rgba(20, 18, 14, 0.16);
+    --bk-ombra: 0 12px 32px rgba(20, 18, 14, 0.2);
+}
+/* Il vetro alla Apple, per cio' che sta SOPRA la pagina: sfoca e satura quello
+   che c'e' dietro, con la luce che prende i bordi. Sulle card ferme no: dietro
+   non hanno niente da far vedere. */
+.bk-onda, .gc-record, .rec-old {
+    background: var(--bk-vetro);
+    -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(1.06);
+    backdrop-filter: blur(16px) saturate(180%) brightness(1.06);
+    border: 1px solid var(--bk-filo);
+    border-radius: 20px;
+    box-shadow: var(--bk-luce), var(--bk-ombra);
+}
+:is(.bk-onda, .gc-record, .rec-old) :is(.bk-tit, .bk-old, .bk-old b, .bk-targa span, small, b, em) { color: var(--text-primary); }
+:is(.bk-onda, .gc-record) .bk-targa b { color: #fff; }
+@media (prefers-reduced-transparency: reduce) {
+    .bk-onda, .gc-record, .rec-old { background: var(--bg-primary); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+.bk-targa {
+    display: flex;
+    align-items: stretch;
+    font-family: var(--font-display);
+    line-height: 1;
+    text-align: left;
+}
+.bk-targa b {
+    padding: 9px 22px 9px 14px;
+    background: var(--bk-red);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+.bk-targa span {
+    align-self: center;
+    padding-left: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.bk-item {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+}
+.bk-fig {
+    position: relative;
+    display: block;
+    align-self: stretch;
+    min-height: 52px;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--bk-c);
+}
+.bk-foto {
+    position: absolute;
+    inset: auto 0 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 10%;
+}
+.bk-foto--logo { object-fit: contain; padding: 7px; inset: 0; object-position: center; }
+.bk-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bk-tit { font-size: 0.82rem; line-height: 1.25; font-weight: 600; color: var(--text-secondary); }
+.bk-chi { font-family: var(--font-display); font-size: 1.1rem; font-weight: 800; line-height: 1.1; color: var(--text-primary); }
+.bk-sub { display: none; }
+.bk-old { font-size: 0.78rem; color: var(--text-muted); }
+.bk-old b { font-weight: 800; color: var(--text-secondary); }
+.bk-num {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+.bk-list { display: grid; gap: 14px; }
+.bk-list .bk-item + .bk-item { padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+
+/* Home */
+.mosaic-card.bk-card { --card-glow: var(--bk-red); min-height: 0; gap: 20px; padding: 0 28px 24px; }
+.bk-card .bk-targa { margin: 0 -28px; border-bottom: 2px solid var(--bk-red); }
+.bk-card .bk-targa b { padding: 12px 28px; font-size: 1.15rem; }
+.bk-item--big { grid-template-columns: clamp(96px, 16vw, 168px) minmax(0, 1fr) auto; gap: clamp(14px, 3vw, 32px); }
+.bk-item--big .bk-fig { min-height: clamp(110px, 15vw, 150px); border-radius: 10px; }
+.bk-item--big .bk-foto--logo { padding: 16px; }
+.bk-item--big .bk-txt { gap: 6px; }
+.bk-item--big .bk-tit { font-size: clamp(0.92rem, 1.8vw, 1.15rem); }
+.bk-item--big .bk-chi { font-size: clamp(1.5rem, 4vw, 2.6rem); letter-spacing: -0.02em; }
+.bk-item--big .bk-sub { display: block; font-size: 0.85rem; color: var(--text-secondary); }
+.bk-item--big .bk-old { margin-top: 4px; font-size: clamp(0.8rem, 1.6vw, 0.95rem); }
+.bk-item--big .bk-num { font-size: clamp(2.8rem, 9vw, 6rem); }
+.bk-card .bk-list { padding-top: 18px; border-top: 1px solid var(--border-subtle); }
+.bk-card .mc-cta { margin-top: 0; }
+
+/* Final Whistle */
+.wr-breaking {
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--wr-line);
+    border-radius: var(--radius-md);
+    background: var(--wr-panel);
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.5s ease 0.2s, transform 0.5s ease 0.2s;
+}
+.wr-breaking[hidden] { display: none; }
+.wr-overlay.is-details .wr-breaking { opacity: 1; transform: none; }
+.wr-breaking .bk-list { padding: 14px; }
+
+/* Game Center: sotto il banner della partita in cui il record e' caduto */
+.gc-record {
+    /* davanti alle tribune dello stadio 3D, come il banner */
+    position: relative;
+    z-index: 6;
+    margin-top: 12px;
+    overflow: hidden;
+    /* vetro colorato: la folla sfocata fa un grigio unito e sul telefono dietro
+       non c'e' niente, quindi la tinta la danno le due squadre */
+    --gr-t: 62%;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05) 34%, transparent 60%, rgba(255, 255, 255, 0.12)),
+        radial-gradient(60% 170% at 14% 100%, color-mix(in srgb, var(--tc1) var(--gr-t), transparent), transparent),
+        radial-gradient(60% 170% at 92% 0%, color-mix(in srgb, var(--tc2) var(--gr-t), transparent), transparent),
+        rgba(10, 10, 14, 0.34);
+    -webkit-backdrop-filter: blur(7px) saturate(220%) brightness(var(--gr-l, 0.6));
+    backdrop-filter: blur(7px) saturate(220%) brightness(var(--gr-l, 0.6));
+}
+:root[data-theme="light"] .gc-record {
+    --gr-t: 42%;
+    --gr-l: 1.1;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.15) 36%, transparent 60%, rgba(255, 255, 255, 0.45)),
+        radial-gradient(60% 170% at 14% 100%, color-mix(in srgb, var(--tc1) var(--gr-t), transparent), transparent),
+        radial-gradient(60% 170% at 92% 0%, color-mix(in srgb, var(--tc2) var(--gr-t), transparent), transparent),
+        rgba(255, 255, 255, 0.4);
+}
+@media (prefers-reduced-transparency: reduce) { .gc-record { background: var(--bg-primary) !important; } }
+.gc-record .bk-list { padding: 12px 14px; }
+@media (min-width: 901px) {
+    /* targa a sinistra e notizie in riga: piu' basso possibile, sotto c'e' il campo */
+    .gc-record { display: flex; align-items: center; }
+    .gc-record .bk-targa { flex: none; align-self: stretch; }
+    .gc-record .bk-targa b { display: grid; place-items: center; }
+    .gc-record .bk-list { flex: 1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; padding: 8px 14px; }
+    .gc-record .bk-list .bk-item + .bk-item { padding: 0 0 0 24px; border-top: 0; border-left: 1px solid var(--border-subtle); }
+}
+
+/* Live: la striscia sotto il campo */
+.bk-live:empty { display: none; }
+.bk-live {
+    margin: 0 0 20px;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--tinta, none), var(--lastra), var(--surface-card);
+    box-shadow: var(--lastra-luce);
+}
+.bk-live .bk-list { padding: 14px; }
+.bk-nota { margin: 0; padding: 0 14px 12px; font-size: 0.78rem; color: var(--text-muted); }
+
+/* Live: il sottopancia, nel momento in cui succede */
+.bk-onda {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 900;
+    width: min(620px, 100% - 24px);
+    margin-left: calc(min(620px, 100% - 24px) / -2);
+    overflow: hidden;
+    cursor: pointer;
+    animation: bk-entra 0.55s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.bk-onda .bk-item { padding: 14px; animation: bk-scopre 0.5s 0.3s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.bk-onda .bk-num { font-size: 2.4rem; }
+.bk-onda.is-out { opacity: 0; transform: translateY(20px); transition: opacity 0.35s ease, transform 0.35s ease; animation: none; }
+@keyframes bk-entra { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes bk-scopre { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .bk-onda, .bk-onda .bk-item { animation: none; }
+}
+
+@media (max-width: 560px) {
+    .mosaic-card.bk-card { padding: 0 18px 20px; }
+    .bk-card .bk-targa { margin: 0 -18px; }
+    .bk-card .bk-targa b { padding: 11px 24px 11px 18px; font-size: 1rem; }
+    .bk-item--big { grid-template-columns: 84px minmax(0, 1fr) auto; }
+}
+
+/* All-Time Stats: la targhetta, e il record di prima al suo posto */
+.record-tile { position: relative; }
+.rec-new {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    padding: 5px 9px;
+    border: 0;
+    border-radius: 3px;
+    background: var(--bk-red, #d0121b);
+    color: #fff;
+    font: 900 0.7rem/1 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: help;
+}
+.rec-new::after { content: ''; position: absolute; inset: -10px; }
+.rec-old {
+    position: absolute;
+    inset: 6px;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 14px 18px;
+    opacity: 0;
+    transform: scale(0.94);
+    transform-origin: 100% 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.35s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.rec-old small { font-size: 0.8rem; color: var(--text-secondary); }
+.rec-old b {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text-secondary);
+}
+.rec-old em { font-style: normal; font-size: 0.8rem; color: var(--text-secondary); }
+.rec-new.is-on + .rec-old, .rec-new:focus-visible + .rec-old { opacity: 1; transform: none; }
+@media (hover: hover) { .rec-new:hover + .rec-old { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rec-old { transform: none; transition: opacity 0.2s ease; } }
+
+/* ============================================================
+   IL VETRO SU TUTTO IL SITO (chiesto dall'utente, 2026-12-22)
+   Card nella pagina: --lastra e --lastra-luce, dentro le loro regole.
+   Qui: la tinta di chi ha un colore suo, e il vetro vero di cio' che si apre
+   SOPRA la pagina (scheda del giocatore, menu, riquadri, pannelli).
+   ============================================================ */
+.mosaic-card[style*="--card-glow"] { --vt: var(--card-glow); }
+.du-card { --vt: var(--nfl); }
+.bento-cell { --vt: var(--team-color); }
+.mosaic-card[style*="--card-glow"], .du-card, .bento-cell {
+    --tinta: radial-gradient(520px 300px at 100% 0, color-mix(in srgb, var(--vt) 24%, transparent), transparent), radial-gradient(520px 320px at 0 100%, color-mix(in srgb, var(--vt) 14%, transparent), transparent);
+}
+
+:root {
+    --vetro: linear-gradient(160deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.03) 38%, rgba(255, 255, 255, 0.08)), rgba(16, 16, 20, 0.62);
+    --vetro-sfoca: blur(26px) saturate(190%);
+}
+:root[data-theme="light"] {
+    --vetro: linear-gradient(160deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.25) 40%, rgba(255, 255, 255, 0.6)), rgba(255, 255, 255, 0.6);
+}
+:root:root :is(.pm-dialog, .pick-dd-menu, .nfl-year-menu, .live-teampick-menu, .an-info-box, .gl-pop, .tt-card, .live-ritorno-box, .pp-chart-tip, .tp-tip, .nu-panel, .ng-side),
+#analysis .an-chart-tooltip.an-chart-tooltip {
+    background: var(--vetro);
+    -webkit-backdrop-filter: var(--vetro-sfoca);
+    backdrop-filter: var(--vetro-sfoca);
+    border-color: var(--bk-filo);
+    box-shadow: var(--bk-luce), var(--bk-ombra);
+}
+:root:root :is(.pm-dialog, .live-ritorno-box) { border-radius: 24px; }
+:root:root :is(.pick-dd-menu, .nfl-year-menu, .live-teampick-menu, .an-info-box, .gl-pop, .tt-card) { border-radius: 16px; }
+/* Il colore di squadra sul vetro scuro: bordeaux e petrolio non si leggono, la
+   luminosita' ha un minimo e la tinta resta la sua. */
+:root:not([data-theme="light"]) .pm-game-pts { color: oklch(from var(--team-color, var(--accent-red)) max(l, .68) c h); }
+@media (prefers-reduced-transparency: reduce) {
+    :root:root :is(.pm-dialog, .pick-dd-menu, .nfl-year-menu, .live-teampick-menu, .an-info-box, .gl-pop, .tt-card, .live-ritorno-box, .pp-chart-tip, .tp-tip, .nu-panel, .ng-side) { background: var(--bg-primary); }
 }

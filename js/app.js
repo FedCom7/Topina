@@ -2,8 +2,8 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=64';
-import { initGameCenter } from './sections/game-center.js?v=938';
+import { initHomeV2 } from './sections/home-v2.js?v=65';
+import { initGameCenter } from './sections/game-center.js?v=941';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=856';
 import { initDraft } from './sections/draft.js?v=893';
@@ -20,23 +20,23 @@ import { initNflGames } from './sections/nfl-games.js?v=30';
 import { initNflTactics } from './sections/nfl-tactics.js?v=21';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
 import { initPlayersSearch } from './sections/players-search.js?v=1022';
-import { initStats } from './sections/stats.js?v=1019';
+import { initStats } from './sections/stats.js?v=1021';
 import { initHistory } from './sections/history.js?v=839';
 import { initHonors } from './sections/honors.js?v=824';
 import { initAllPro } from './sections/allpro.js?v=837';
 import { initHallOfFame } from './sections/halloffame.js?v=851';
 import { initTeam } from './sections/team.js?v=928';
 import { initTeams } from './sections/teams.js?v=822';
-import { initGame } from './sections/game.js?v=911';
+import { initGame } from './sections/game.js?v=912';
 import { initAnalysis } from './sections/analysis.js?v=979';
 import { initWaivers } from './sections/waivers.js?v=210';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
 import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=28';
 
 import { initMagazine } from './sections/magazine.js?v=874';
-import { initLive } from './sections/live.js?v=1244';
+import { initLive } from './sections/live.js?v=1245';
 import { avviaNightRecap } from './sections/night-recap.js?v=66';
-import { avviaEsitoSettimana } from './sections/week-result.js?v=16';
+import { avviaEsitoSettimana } from './sections/week-result.js?v=17';
 import { initNavbar } from './ui/navbar.js?v=765';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
@@ -290,6 +290,6 @@ if (document.readyState === 'loading') {
 // Il tema di Natale si scarica solo nel suo periodo: la classe la mette il
 // <head> di index.html guardando la data.
 if (document.documentElement.classList.contains('natale')) {
-    import('./ui/natale.js?v=2').then(m => m.avviaNatale())
+    import('./ui/natale.js?v=3').then(m => m.avviaNatale())
         .catch(e => console.warn('[natale]', e.message));
 }

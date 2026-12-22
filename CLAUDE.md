@@ -1739,6 +1739,39 @@ tutti da `js/data/record-giocatori.js` (conti puri).
    sono righe a zero. Accanto a premi e anelli vanno tutte le squadre con cui
    sono stati vinti; accanto alle carriere l'ultima.
 
+### Breaking — un record della lega e' caduto
+
+Chiesto dall'utente (2026-12-22), in cinque posti con la stessa grafica da
+notiziario (`js/ui/breaking.js`, CSS `.bk-*`): card della home sotto l'hero
+(solo se nell'ultima giornata chiusa e' caduto un record), riga del Final
+Whistle (solo i record della mia squadra), Live (sottopancia di 9 s nel
+momento in cui cade + striscia sotto il campo), targhetta NEW in All-Time Stats,
+Game Center (riga sotto il banner della partita in cui e' caduto, anche nelle
+giornate passate; 2019 escluso. Si legge prima di disegnare, perche' lo stadio 3D
+si misura una volta sola).
+
+1. **I conti stanno solo in `js/data/record-battuti.js`**: ripercorre
+   l'archivio giornata per giornata coi record in vigore; il Live fa scorrere
+   la giornata aperta su una copia. Valori e campioni devono restare quelli di
+   All-Time Stats (`STAT_CATS`, ora in record-giocatori.js, e
+   `calculateStats`): verificato su tutte e 60 le caselle dei giocatori e
+   sugli otto record di squadra.
+2. **Notizia** = in una partita qualunque miglioramento; in stagione e carriera
+   solo se il record cambia MANO; a pari merito niente. Le voci che sono somme di
+   altre (`DERIVATE`) non ripetono la stessa notizia. Titoli e vittorie di sempre
+   restano fuori.
+3. **NEW** = caduto nell'ultima stagione rispetto a com'era al suo INIZIO
+   (`recordPrima`); al passaggio o al tocco la casella mostra il record vecchio.
+   Per questo il vecchio valore puo' differire da quello della notizia, che e'
+   della giornata prima.
+4. **Il Live non scarica l'archivio da Firebase**: `registroLega({ leggero:
+   true })` legge le stagioni chiuse da `data/fantasy/` (40 KB l'una), una volta
+   per visita e solo a giornata cominciata. Se l'archivio non arriva alla
+   giornata prima, nessun avviso. Il primo controllo riempie solo la striscia: il
+   sottopancia e' per quelli caduti a pagina aperta. Niente scarti, strisce e
+   punteggi bassi finche' si gioca.
+5. Banco: home `?records=1`, Live `?recdemo=1` (gli ultimi caduti davvero).
+
 ### All-Time Stats · Trends — la stessa voce di Analysis
 
 I grafici di `#stats` (`renderCharts` in `stats.js`) stanno in `#charts-block`
@@ -2267,6 +2300,27 @@ ES module imports use query string versioning (`?v=28`). Bump the version number
 
 ### CI/CD
 GitHub Actions workflow (`.github/workflows/deploy-data.yml`) auto-uploads data to Firebase RTDB when files in `data/` change on main. Uses `FIREBASE_SERVICE_ACCOUNT` secret.
+
+### Il vetro — due ricette, e non si scambiano
+
+Chiesto dall'utente (2026-12-22): tutte le card del sito hanno l'aspetto del
+vetro Apple.
+
+1. **Card dentro la pagina = lastra DISEGNATA**: `background: var(--tinta,
+   none), var(--lastra), var(--surface-card)` + `box-shadow: var(--lastra-luce)`.
+   Niente `backdrop-filter`: dietro c'e' la pagina a tinta unita, costerebbe
+   una sfocatura per card senza mostrare niente. Chi ha un colore suo (squadra
+   di lega o NFL) lo mette in `--tinta`.
+2. **Cio' che si apre SOPRA la pagina = vetro vero** (`--vetro` +
+   `--vetro-sfoca`, elenco in fondo a main.css: scheda giocatore, menu,
+   riquadri, "Next up"). Un antenato con `backdrop-filter`, `opacity` o
+   `transform` glielo spegne: per questo `.pm-overlay` non sfoca e in entrata
+   sfuma il colore.
+3. La riga dei record nel Game Center ha vetro vero coi colori delle due
+   squadre, perche' dietro ha le tribune.
+4. Tactics e sala video restano coi riquadri trasparenti di sempre.
+5. La neve di Natale non va sui blocchi dentro la scheda giocatore: copriva le
+   linguette.
 
 ## Conventions
 

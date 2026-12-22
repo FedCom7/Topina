@@ -28,6 +28,8 @@
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
 import { initHome } from './home.js?v=1181';
+import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=1';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=1';
 import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=6';
 import { rilasciato } from '../ui/sipario.js?v=1';
 import { montaPregame } from '../ui/sb-pregame.js?v=18';
@@ -434,6 +436,35 @@ function countScores(root) {
         }, { threshold: 0.35 });
         io.observe(card);
     });
+}
+
+/**
+ * Breaking: i record della lega caduti nell'ultima giornata chiusa. Senza, la
+ * card non c'e'; alla giornata dopo se ne va. A stagione finita resta fino a
+ * meta' gennaio, se no il Super Bowl farebbe notizia fino a settembre.
+ * L'archivio e' quello che la home ha gia' letto: nessuna richiesta in piu'.
+ * `?records=1` forza gli ultimi caduti (banco di prova).
+ */
+async function breakingHTML(D, phase) {
+    const forza = new URLSearchParams(location.search).get('records') === '1';
+    if (!forza && (phase === 'PRESEASON'
+        || (phase === 'OFFSEASON' && Date.now() > new Date(Number(D.year) + 1, 0, 15).getTime()))) return '';
+    try {
+        const reg = await registroLega();
+        const N = forza ? ultimeNotizie(reg) : notizieDi(reg);
+        if (!N.length) return '';
+        const { season, week } = N[0];
+        return `
+        <article class="mosaic-card mc-wide hv2-new bk-card" id="hv2-breaking" data-sfx>
+            ${targaHTML(`Week ${week}, ${season}`)}
+            ${notiziaHTML(N[0], { grande: true })}
+            ${N.length > 1 ? `<div class="bk-list">${N.slice(1, 5).map(e => notiziaHTML(e)).join('')}</div>` : ''}
+            <a class="mc-cta" href="#stats">${N.length > 5 ? `${N.length - 5} more in the record book` : 'The record book'} <span aria-hidden="true">→</span></a>
+        </article>`;
+    } catch (e) {
+        console.warn('[home] record della lega:', e.message);
+        return '';
+    }
 }
 
 function potwHTML(p, week) {
@@ -877,6 +908,7 @@ async function monta(root, status) {
     [/^This week's matchups$/i, /^Latest results$/i, /^Top performances$/i, /^Waiver wire$/i, /^The MVP race$/i]
         .forEach(re => find(re)?.remove());
 
+    const breaking = await breakingHTML(D, phase);
     const wp = weekPerformers(D);
     const mvp = seasonLeaders(D).filter(p => p.pos !== 'DEF').slice(0, 8);
     const frag = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return [...t.content.children]; };
@@ -912,6 +944,7 @@ async function monta(root, status) {
         ],
         REGULAR_SEASON: () => [
             hero,
+            breaking,
             ...gc(),
             top(), mvpBoard(),
             piuTardi('waivers', D.waivers ? waiverHTML(D) : null),
@@ -928,6 +961,7 @@ async function monta(root, status) {
         // dei playoff sale subito sotto, le buste dei premi sono chiuse
         PLAYOFFS: () => [
             hero,
+            breaking,
             ...gc(),
             keep.bracket,
             mvpBoard(), keep.sealed,
@@ -943,6 +977,7 @@ async function monta(root, status) {
         SB_WEEK: () => [
             hero,
             keep.superBowl,
+            breaking,
             ...gc(),
             keep.allPro,
             keep.honors,
@@ -956,6 +991,7 @@ async function monta(root, status) {
         OFFSEASON: () => [
             hero,
             keep.champion,
+            breaking,
             keep.hof, keep.allPro,
             mvpBoard({ kicker: `Season ${D.year} · final`, title: 'Season leaders', cta: 'Topina Honors' }), posHTML(D),
             keep.honors,
@@ -973,7 +1009,7 @@ async function monta(root, status) {
     const placed = new Set(order.filter(x => x instanceof Element));
     const rest = [...mosaic.children].filter(el => !placed.has(el) && !el.classList.contains('mc-preview-flag'));
     const nodes = order.flatMap(x => !x ? [] : x instanceof Element ? [x] : frag(x));
-    const dopo = nodes.findIndex((el, i) => i > 0 && !el.classList.contains('hv2-gc') && !Object.values(keep).includes(el) && el.id !== 'hv2-top' && el.id !== 'hv2-mvp');
+    const dopo = nodes.findIndex((el, i) => i > 0 && !el.classList.contains('hv2-gc') && !Object.values(keep).includes(el) && el.id !== 'hv2-breaking' && el.id !== 'hv2-top' && el.id !== 'hv2-mvp');
     nodes.splice(dopo < 0 ? nodes.length : dopo, 0, ...rest);
     mosaic.replaceChildren(...nodes);
     pairHalves(mosaic);
@@ -989,6 +1025,7 @@ async function monta(root, status) {
     rotator(mosaic.querySelector('#hv2-facts'), { ms: 6000 });
     rotator(mosaic.querySelector('#hv2-rival'), { ms: 8000 });
     hydrateHeadshots(mosaic, D.year);
+    idrataNotizie(mosaic.querySelector('#hv2-breaking'));
     revealOnScroll(mosaic, { selector: '.hv2-new', onReveal: (el) => el.classList.add('hl-in') });
     scrollFX(mosaic);
     liveGC(D, mosaic);

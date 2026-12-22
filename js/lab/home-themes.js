@@ -596,7 +596,7 @@ export async function avviaTema(tema, ctx = {}) {
     if (!tema || tema === 'none') return;
     if (tema === 'christmas') {
         html.classList.add('natale');
-        const m = await import('../ui/natale.js?v=2');
+        const m = await import('../ui/natale.js?v=3');
         m.avviaNatale();
         return;
     }

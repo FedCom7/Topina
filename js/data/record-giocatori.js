@@ -51,6 +51,31 @@ const V = {
 };
 export const VALORI = V;
 
+// Categorie di statistiche giocatore unificate su tre granularità (game/season/career). `parole`:
+// come si dice in una frase (record-battuti.js)
+export const STAT_CATS = [
+    { key: 'pts', label: 'Fantasy Points', parole: 'fantasy points', extract: p => Number(p.fantasy_points) || 0, decimals: 1 },
+    { key: 'passYds', label: 'Pass Yards', parole: 'passing yards', extract: p => Number(p.stats.pass_yds) || 0 },
+    { key: 'passTd', label: 'Pass TDs', parole: 'touchdown passes', extract: p => Number(p.stats.pass_td) || 0 },
+    { key: 'rushYds', label: 'Rush Yards', parole: 'rushing yards', extract: p => Number(p.stats.rush_yds) || 0 },
+    { key: 'rushTd', label: 'Rush TDs', parole: 'rushing touchdowns', extract: p => Number(p.stats.rush_td) || 0 },
+    { key: 'recYds', label: 'Receiving Yards', parole: 'receiving yards', extract: p => Number(p.stats.rec_yds) || 0 },
+    { key: 'recTd', label: 'Receiving TDs', parole: 'receiving touchdowns', extract: p => Number(p.stats.rec_td) || 0 },
+    { key: 'rec', label: 'Receptions', parole: 'receptions', extract: V.rec },
+    { key: 'scrim', label: 'Scrimmage Yards', parole: 'scrimmage yards', extract: V.scrim },
+    { key: 'td', label: 'Rushing + Receiving TDs', parole: 'rushing + receiving touchdowns', extract: V.td },
+    { key: 'totYds', label: 'Total Yards', parole: 'total yards', extract: V.totYds },
+    { key: 'totTd', label: 'Total TDs', parole: 'total touchdowns', extract: V.totTd },
+    { key: 'qbRush', label: 'Rushing Yards by a QB', parole: 'rushing yards by a QB', extract: V.qbRush },
+    { key: 'sacks', label: 'Sacks', parole: 'sacks', extract: p => Number(p.stats.sack) || 0 },
+    { key: 'defTo', label: 'Turnovers Forced', parole: 'turnovers forced', extract: p => (Number(p.stats.def_int) || 0) + (Number(p.stats.fum_rec) || 0) },
+    { key: 'defTd', label: 'Defensive TDs', parole: 'defensive touchdowns', extract: tdDifesa },
+    { key: 'patMade', label: 'Extra Points Made', parole: 'extra points', extract: p => Number(p.stats.pat_made) || 0 },
+    { key: 'fgMade', label: 'Field Goals Made', parole: 'field goals', extract: fieldGoal },
+    { key: 'fg50', label: '50+ Yard Field Goals', parole: '50+ yard field goals', extract: p => Number(p.stats.fg_50_plus) || 0 },
+    { key: 'passInt', label: 'Interceptions Thrown', parole: 'interceptions thrown', extract: p => Number(p.stats.pass_int) || 0 },
+];
+
 /* Quante partite oltre una soglia, in carriera. `pari` decide a parita'. */
 const GARE = [
     ['300-Yard Passing Games', p => V.passYds(p) >= 300, 'passYds'],

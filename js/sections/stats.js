@@ -4,7 +4,8 @@ import { TEAMS } from './team.js?v=928';
 import { buildSeasonModel, pointsComparison, marketView,
     sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona, hydrateImages } from './analysis.js?v=979';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=726';
-import { recordGiocatori, fieldGoal, tdDifesa, haGiocato, VALORI } from '../data/record-giocatori.js?v=5';
+import { recordGiocatori, fieldGoal, tdDifesa, haGiocato, STAT_CATS } from '../data/record-giocatori.js?v=6';
+import { componiRegistro, recordPrima, valoreRecord, chiRecord } from '../data/record-battuti.js?v=1';
 import { milestonesHTML } from '../ui/milestones.js?v=2';
 import { chiaveNome } from '../data/depth-usage.js?v=2';
 
@@ -42,30 +43,6 @@ let byTeamCache = null;         // { base: { teamKey: [pts, ...] } }
 let ruoloAnni = 'QB';
 let titolariAnniCache = null;   // { role: { stagione: [pts, ...] } }
 const NOMI_RUOLO = { QB: 'quarterbacks', RB: 'running backs', WR: 'wide receivers', TE: 'tight ends', K: 'kickers', DEF: 'defenses' };
-
-// Categorie di statistiche giocatore unificate su tre granularità (game/season/career)
-const STAT_CATS = [
-    { key: 'pts', label: 'Fantasy Points', extract: p => Number(p.fantasy_points) || 0, decimals: 1 },
-    { key: 'passYds', label: 'Pass Yards', extract: p => Number(p.stats.pass_yds) || 0 },
-    { key: 'passTd', label: 'Pass TDs', extract: p => Number(p.stats.pass_td) || 0 },
-    { key: 'rushYds', label: 'Rush Yards', extract: p => Number(p.stats.rush_yds) || 0 },
-    { key: 'rushTd', label: 'Rush TDs', extract: p => Number(p.stats.rush_td) || 0 },
-    { key: 'recYds', label: 'Receiving Yards', extract: p => Number(p.stats.rec_yds) || 0 },
-    { key: 'recTd', label: 'Receiving TDs', extract: p => Number(p.stats.rec_td) || 0 },
-    { key: 'rec', label: 'Receptions', extract: VALORI.rec },
-    { key: 'scrim', label: 'Scrimmage Yards', extract: VALORI.scrim },
-    { key: 'td', label: 'Rushing + Receiving TDs', extract: VALORI.td },
-    { key: 'totYds', label: 'Total Yards', extract: VALORI.totYds },
-    { key: 'totTd', label: 'Total TDs', extract: VALORI.totTd },
-    { key: 'qbRush', label: 'Rushing Yards by a QB', extract: VALORI.qbRush },
-    { key: 'sacks', label: 'Sacks', extract: p => Number(p.stats.sack) || 0 },
-    { key: 'defTo', label: 'Turnovers Forced', extract: p => (Number(p.stats.def_int) || 0) + (Number(p.stats.fum_rec) || 0) },
-    { key: 'defTd', label: 'Defensive TDs', extract: tdDifesa },
-    { key: 'patMade', label: 'Extra Points Made', extract: p => Number(p.stats.pat_made) || 0 },
-    { key: 'fgMade', label: 'Field Goals Made', extract: fieldGoal },
-    { key: 'fg50', label: '50+ Yard Field Goals', extract: p => Number(p.stats.fg_50_plus) || 0 },
-    { key: 'passInt', label: 'Interceptions Thrown', extract: p => Number(p.stats.pass_int) || 0 },
-];
 
 /* ============================================================
    Le spiegazioni dei grafici — la "i" in alto a destra
@@ -173,6 +150,7 @@ export async function initStats() {
         }
 
         const stats = calculateStats(allSeasons, await leggiRookie());
+        stats.registro = componiRegistro(allSeasons);
         statsCache = stats;
         renderStats(stats);
     } catch (e) {
@@ -684,6 +662,38 @@ function summaryStat(value, label, accent, delay) {
     </div>`;
 }
 
+/** La griglia dei giocatori, per partita, stagione o carriera (`recordMode`). */
+function grigliaGiocatori(stats) {
+    const leaders = stats.recordLeaders[recordMode];
+    return stats.statCats.map(cat => {
+        const r = leaders[cat.key];
+        if (!r.value) return '';
+        const value = cat.decimals
+            ? r.value.toLocaleString('en-US', { maximumFractionDigits: cat.decimals })
+            : r.value.toLocaleString('en-US');
+        const holder = recordMode === 'game'
+            ? `${r.player} — ${displayName(r.team)}, W${r.week} ${r.season}`
+            : recordMode === 'season'
+                ? `${r.player} — ${displayName(r.team)}, ${r.season}`
+                : `${r.player} — ${displayName(r.team)}`;
+        return recordTile(value, `Most ${cat.label}`, holder + (r.altri ? ` <span class="record-tile-pari">+${r.altri} tied</span>` : ''),
+            nuovoHTML(stats.registro, recordMode, cat.key));
+    }).join('');
+}
+
+/**
+ * La targhetta NEW: il record e' caduto in questa stagione. Passandoci sopra (o
+ * toccandola) la casella mostra quello che c'era prima.
+ */
+function nuovoHTML(registro, ambito, key) {
+    const r = recordPrima(registro, ambito, key);
+    if (!r) return '';
+    const di = chiRecord({ ambito, key }, r, { squadra: true });
+    return `
+        <button type="button" class="rec-new" aria-label="New this season. Old record: ${valoreRecord(r)}, ${di}">New</button>
+        <span class="rec-old" aria-hidden="true"><small>Old record</small><b>${valoreRecord(r)}</b><em>${di}</em></span>`;
+}
+
 function renderRecords(stats) {
     const el = document.getElementById('records-block');
     if (!el) return;
@@ -699,35 +709,21 @@ function renderRecords(stats) {
     const titles = extremesBy(stats.teamRecords, 'sbWins');
     const wins = extremesBy(stats.teamRecords, 'w');
 
+    const nuovo = (key) => nuovoHTML(stats.registro, 'team', key);
     const teamTiles = [
-        recordTile(h.value, 'Highest Score', `${displayName(h.team)} — W${h.week}, ${h.season}`),
-        recordTile(l.value, 'Lowest Score', `${displayName(l.team)} — W${l.week}, ${l.season}`),
-        recordTile(m.value, 'Largest Margin', `${displayName(m.winner)} def. ${displayName(m.loser)} — W${m.week}, ${m.season}`),
-        recordTile(sm.value, 'Smallest Margin', `${displayName(sm.winner)} def. ${displayName(sm.loser)} — W${sm.week}, ${sm.season}`),
-        recordTile(parseFloat(mp.value).toLocaleString('en-US'), 'Most Points (Season)', `${displayName(mp.team)} — ${mp.season}`),
-        recordTile(parseFloat(fp.value).toLocaleString('en-US'), 'Fewest Points (Season)', `${displayName(fp.team)} — ${fp.season}`),
-        recordTile(ws.value, 'Longest Win Streak', `${displayName(ws.team)} — ${ws.start} → ${ws.end}`),
-        recordTile(ls.value, 'Longest Loss Streak', `${displayName(ls.team)} — ${ls.start} → ${ls.end}`),
+        recordTile(h.value, 'Highest Score', `${displayName(h.team)} — W${h.week}, ${h.season}`, nuovo('high')),
+        recordTile(l.value, 'Lowest Score', `${displayName(l.team)} — W${l.week}, ${l.season}`, nuovo('low')),
+        recordTile(m.value, 'Largest Margin', `${displayName(m.winner)} def. ${displayName(m.loser)} — W${m.week}, ${m.season}`, nuovo('maxMargin')),
+        recordTile(sm.value, 'Smallest Margin', `${displayName(sm.winner)} def. ${displayName(sm.loser)} — W${sm.week}, ${sm.season}`, nuovo('minMargin')),
+        recordTile(parseFloat(mp.value).toLocaleString('en-US'), 'Most Points (Season)', `${displayName(mp.team)} — ${mp.season}`, nuovo('mostPts')),
+        recordTile(parseFloat(fp.value).toLocaleString('en-US'), 'Fewest Points (Season)', `${displayName(fp.team)} — ${fp.season}`, nuovo('fewestPts')),
+        recordTile(ws.value, 'Longest Win Streak', `${displayName(ws.team)} — ${ws.start} → ${ws.end}`, nuovo('winStreak')),
+        recordTile(ls.value, 'Longest Loss Streak', `${displayName(ls.team)} — ${ls.start} → ${ls.end}`, nuovo('lossStreak')),
         titles ? recordTile(titles.max.value, 'Most Championships', titles.max.teams) : '',
         titles ? recordTile(titles.min.value, 'Fewest Championships', titles.min.teams) : '',
         wins ? recordTile(wins.max.value, 'Most Wins All-Time', wins.max.teams) : '',
         wins ? recordTile(wins.min.value, 'Fewest Wins All-Time', wins.min.teams) : ''
     ];
-
-    const leaders = stats.recordLeaders[recordMode];
-    const playerTiles = stats.statCats.map(cat => {
-        const r = leaders[cat.key];
-        if (!r.value) return '';
-        const value = cat.decimals
-            ? r.value.toLocaleString('en-US', { maximumFractionDigits: cat.decimals })
-            : r.value.toLocaleString('en-US');
-        const holder = recordMode === 'game'
-            ? `${r.player} — ${displayName(r.team)}, W${r.week} ${r.season}`
-            : recordMode === 'season'
-                ? `${r.player} — ${displayName(r.team)}, ${r.season}`
-                : `${r.player} — ${displayName(r.team)}`;
-        return recordTile(value, `Most ${cat.label}`, holder + (r.altri ? ` <span class="record-tile-pari">+${r.altri} tied</span>` : ''));
-    });
 
     el.innerHTML = `
         <h2 class="records-title">League Records</h2>
@@ -741,7 +737,7 @@ function renderRecords(stats) {
             <button class="an-avg-pill st-record-mode-pill${recordMode === 'season' ? ' active' : ''}" data-record-mode="season">Per Season</button>
             <button class="an-avg-pill st-record-mode-pill${recordMode === 'career' ? ' active' : ''}" data-record-mode="career">Per Career</button>
         </div>
-        <div class="record-tiles">${playerTiles.join('')}</div>
+        <div class="record-tiles" id="st-griglia">${grigliaGiocatori(stats)}</div>
         <p class="an-footnote st-base-nota">Player numbers count every week on a league roster, starters and bench, league playoffs and Super Bowl included. Career numbers add up every team; the one shown is the latest.</p>
 
         <div id="st-tr">${milestonesHTML(schedeDi(stats), traguardo)}</div>
@@ -803,12 +799,12 @@ async function riempiAlbo(stats) {
     if (traguardo === 'awards') ridisegnaTraguardi();
 }
 
-function recordTile(value, label, holder) {
+function recordTile(value, label, holder, nuovo = '') {
     return `
     <div class="record-tile">
         <div class="record-tile-value">${value}</div>
         <div class="record-tile-label">${label}</div>
-        ${holder ? `<div class="record-tile-holder">${holder}</div>` : ''}
+        ${holder ? `<div class="record-tile-holder">${holder}</div>` : ''}${nuovo}
     </div>`;
 }
 
@@ -976,10 +972,16 @@ function bindRecordModeToggle() {
             ridisegnaTraguardi();
             return;
         }
+        const nuovo = e.target.closest('.rec-new');
+        if (nuovo) { nuovo.classList.toggle('is-on'); return; }
         const btn = e.target.closest('.st-record-mode-pill');
         if (!btn) return;
         recordMode = btn.dataset.recordMode;
-        if (statsCache) renderRecords(statsCache);
+        // Solo la griglia sotto: rifacendo tutto si rianimavano anche i record
+        // di lega sopra e le Milestones.
+        el.querySelectorAll('.st-record-mode-pill').forEach(b => b.classList.toggle('active', b === btn));
+        const griglia = document.getElementById('st-griglia');
+        if (griglia && statsCache) griglia.innerHTML = grigliaGiocatori(statsCache);
     });
 }
 

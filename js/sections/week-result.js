@@ -19,6 +19,8 @@
  */
 
 import { TEAM_PALETTE, TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=538';
+import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.js?v=1';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=1';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { montaLivello, razziDaiLati, coriandoliAttorno, fermaEffetti } from '../ui/live-fx.js?v=38';
 import { CURRENT_SEASON, fetchFantasyData, displayName } from '../data.js?v=599';
@@ -71,6 +73,7 @@ export function mostraEsito(e, { onChiudi = null, pulsante = 'Go to the site' } 
     document.addEventListener('keydown', tasti);
     idrataFoto(overlay, e.year);
     recita(e);
+    breaking(e);
     return true;
 }
 
@@ -91,6 +94,28 @@ export function chiudiEsito({ silenzioso = false } = {}) {
             .onfinish = () => el.remove();
     }
     if (!silenzioso && cb) cb();
+}
+
+/**
+ * I record della lega caduti in QUESTA giornata per mano della mia squadra. Il
+ * registro arriva mentre la scena si recita: se tarda la riga entra dopo, se non
+ * arriva non c'e'. Sulla home l'archivio e' gia' in memoria, altrove si
+ * leggono i file del repo.
+ */
+async function breaking(e) {
+    const el = overlay, posto = el.querySelector('.wr-breaking');
+    try {
+        const home = !location.hash || location.hash === '#home';
+        const reg = await registroLega({ leggero: !home });
+        const N = notizieDi(reg, { season: Number(e.year), week: Number(e.week) })
+            .filter(n => squadreRecord(n).includes(e.io.chiave)).slice(0, 3);
+        if (!N.length || overlay !== el) return;
+        posto.innerHTML = `${targaHTML()}<div class="bk-list">${N.map(n => notiziaHTML(n)).join('')}</div>`;
+        posto.hidden = false;
+        idrataNotizie(posto);
+    } catch (err) {
+        console.warn('[final-whistle] record della lega:', err?.message || err);
+    }
 }
 
 function tasti(ev) {
@@ -178,6 +203,7 @@ function scenaHTML(e, pulsante = 'Go to the site') {
         <div class="wr-verdict"><span>${VERDETTO[e.esito]}</span></div>
         <p class="wr-line">${frase}</p>
         ${e.note.length ? `<ul class="wr-notes">${e.note.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+        <div class="wr-breaking" hidden></div>
         <div class="wr-details">
             ${c ? `
             <div class="wr-moves">
