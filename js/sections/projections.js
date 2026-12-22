@@ -19,8 +19,8 @@
 
 import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=928';
-import { initPlayerModal } from '../components/player-modal.js?v=865';
+import { TEAMS } from './team.js?v=929';
+import { initPlayerModal } from '../components/player-modal.js?v=866';
 import { getSeasonProjections, getSeasonStats, matchProjection, normName } from '../data/projections.js?v=638';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { decorateTerms } from '../ui/glossary.js?v=4';
@@ -28,7 +28,7 @@ import { computeStrategy, simulateDraft, POSITION_COLORS, TAIL_COLORS, lastName,
 import { multiLine, dumbbell, donutPoint, donutSeg, donutLabel } from '../ui/charts.js?v=15';
 import { renderPreDraft, resetPreDraft } from './predraft.js?v=78';
 import { decomposeSeason, seasonVerdict, getPerfCauses, describeCauses } from '../data/perf-explain.js?v=589';
-import { perfWaterfall, injuryLabelForSeason, injuryHistoryDetails, fmt0 } from './player-page.js?v=1151';
+import { perfWaterfall, injuryLabelForSeason, injuryHistoryDetails, fmt0 } from './player-page.js?v=1152';
 import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1007';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];

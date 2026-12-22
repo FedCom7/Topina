@@ -2322,6 +2322,15 @@ vetro Apple.
 5. La neve di Natale non va sui blocchi dentro la scheda giocatore: copriva le
    linguette.
 
+### Scheda giocatore dal Live e dal Game Center — la finestra non cambia misura
+
+Chiesto dall'utente (2026-12-22). `apriPartita` in player-modal.js disegna
+subito la partita (i numeri arrivano col clic) senza spinner; dalla carriera
+arrivano dopo solo badge, bordo d'oro e colore. L'altezza la decide "This
+game": "Season" ha `contain: size` e la sua lista scorre dentro, aperta sulla
+giornata guardata. Dalle altre pagine la scheda e' quella di sempre
+(`buildCard`).
+
 ## Conventions
 
 - **Everything the site shows is in English** — titoli, etichette, messaggi.

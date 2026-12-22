@@ -6,8 +6,8 @@
 
 import { CURRENT_SEASON } from '../data.js?v=599';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=726';
-import { TEAMS } from './team.js?v=928';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=865';
+import { TEAMS } from './team.js?v=929';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=866';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 

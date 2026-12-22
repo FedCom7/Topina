@@ -15,7 +15,7 @@
 
 import { getCareer, getPlayerAwards } from '../data/careers.js?v=646';
 import { getSeasonStats, getSeasonProjections, matchProjection, normName } from '../data/projections.js?v=638';
-import { TEAMS } from '../sections/team.js?v=928';
+import { TEAMS } from '../sections/team.js?v=929';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=677';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
@@ -112,13 +112,14 @@ export async function openPlayerModal({ name, pos, nfl, year, game = null }) {
     document.body.classList.add('pm-open');
     dialog.scrollTop = 0;
 
+    if (game) { apriPartita(content, dialog, token, { name, pos, nfl, year, game }); return; }
+
     const cacheKey = `${normName(name)}|${pos}`;
     if (_cache.has(cacheKey)) {
         const { html, color, career, awards } = _cache.get(cacheKey);
         dialog.style.setProperty('--team-color', color || '');
         content.innerHTML = html;
-        appendContextBlocks(content, { game, pos, nfl, career, awards });
-        if (game) bindPager(content, { name, pos, year, game });
+        appendAwards(content, career, awards);
         appendFullStatsLink(content, { name, pos, year });
         hydrateHeadshot(content, name, nfl, pos, year);
         hydrateJersey(content, name, nfl, year);
@@ -142,8 +143,7 @@ export async function openPlayerModal({ name, pos, nfl, year, game = null }) {
         _cache.set(cacheKey, built);
         dialog.style.setProperty('--team-color', built.color || '');
         content.innerHTML = built.html;
-        appendContextBlocks(content, { game, pos, nfl, career: built.career, awards: built.awards });
-        if (game) bindPager(content, { name, pos, year, game });
+        appendAwards(content, built.career, built.awards);
         appendFullStatsLink(content, { name, pos, year });
         hydrateHeadshot(content, name, nfl, pos, year);
         hydrateJersey(content, name, nfl, year);
@@ -158,32 +158,35 @@ export async function openPlayerModal({ name, pos, nfl, year, game = null }) {
 }
 
 /**
- * Blocchi che dipendono da DA DOVE è stata aperta la scheda, quindi composti
- * qui e non dentro buildCard (il cui HTML è cachato per giocatore e resterebbe
- * congelato sul primo contesto):
- *   - dal Game Center → "Questa partita" (le stats di quella singola gara)
- *   - da ogni altra parte → la bacheca premi di carriera
- * Sono alternativi: nel Game Center conta la partita, non la carriera.
+ * Aperta da Game Center / Live: conta la partita, non la carriera. I numeri
+ * della gara arrivano gia' col clic, quindi la scheda si disegna subito alla
+ * misura finale; dalla carriera arrivano dopo solo i badge sulla figurina, il
+ * bordo d'oro e il colore. Prima si aspettava la carriera con uno spinner e
+ * la finestra si allargava due volte (scheda pronta, poi stagione).
  */
-function appendContextBlocks(content, { game, pos, nfl, career, awards }) {
-    // Aperto da Game Center / Live: conta la partita, non la carriera. Via i
-    // totali di carriera e la tabella per stagione, che restano in tutte le
-    // altre pagine (l'HTML di buildCard è cachato, quindi si potano qui).
-    if (game) {
-        content.querySelector('.pm-big-stats')?.remove();
-        content.querySelectorAll('.pm-block').forEach(b => {
-            if (/stats by season/i.test(b.querySelector('.mc-kicker')?.textContent || '')) b.remove();
-        });
-    }
+async function apriPartita(content, dialog, token, { name, pos, nfl, year, game }) {
+    dialog.style.removeProperty('--team-color');
+    content.innerHTML = `
+        <div class="pm-layout">
+            <div class="pm-left">${paniniCard({ name, pos, nfl, compact: true })}</div>
+            <div class="pm-right">${gameBlockHtml(game, pos, nfl)}</div>
+        </div>`;
+    bindPager(content, { name, pos, year, game });
+    appendFullStatsLink(content, { name, pos, year });
+    hydrateHeadshot(content, name, nfl, pos, year);
+    hydrateJersey(content, name, nfl, year);
 
-    // Il blocco partita prende il posto lasciato libero nella colonna destra,
-    // così sta a fianco della figurina invece che sotto tutta la scheda.
-    if (game) {
-        const col = content.querySelector('.pm-right');
-        (col || content).insertAdjacentHTML('beforeend', gameBlockHtml(game, pos, nfl));
-        return;
-    }
+    const career = await getCareer(name).catch(() => null);
+    if (!career || token !== _openToken) return;
+    dialog.style.setProperty('--team-color', TEAMS[prevalentTeam(career)]?.color || '');
+    const badge = content.querySelector('.pm-panini-badges');
+    if (badge) badge.innerHTML = paniniBadgesHTML(career);
+    const hof = await getHallOfFameYear(career.name).catch(() => null);
+    if (hof && token === _openToken) content.querySelector('.pm-panini')?.classList.add('pm-panini--gold');
+}
 
+/** La bacheca premi, fuori da buildCard perche' il suo HTML e' in cache. */
+function appendAwards(content, career, awards) {
     const html = awards ? awardsBlock(career, awards) : '';
     if (html) content.insertAdjacentHTML('beforeend', html);
 }
@@ -389,6 +392,10 @@ async function caricaStagione(box, { name, pos, year, game }) {
         return;
     }
     box.innerHTML = html;
+    // La lista scorre dentro la sua altezza: si apre sulla giornata guardata.
+    const lista = box.querySelector('.pm-ssn-list');
+    const ora = lista?.querySelector('.is-now');
+    if (ora) lista.scrollTop = ora.offsetTop - (lista.clientHeight - ora.offsetHeight) / 2;
 }
 
 /** Le sigle che il calendario e Sleeper scrivono diverse per la stessa squadra. */
@@ -534,7 +541,7 @@ function stagioneHTML(partite, game, anno, pos, { calendario = null, squadra = '
             <div><b>${media.toFixed(1)}</b><span>per game</span></div>
             <div><b>${migliore ? migliore.pts.toFixed(1) : '–'}</b><span>best${migliore ? ` · ${wl(migliore.w)}` : ''}</span></div>
         </div>
-        <ol class="pm-ssn-list">${lista}</ol>
+        <ol class="pm-ssn-list" tabindex="0" aria-label="Games this season">${lista}</ol>
         <p class="pm-ssn-note">Fantasy points with the league's scoring${game?.week
             ? ` · ${wl(game.week)} ${game.projected ? 'projected, not in the totals' : `${game.gameState === 'in' ? 'live ' : ''}from this game`}` : ''}.</p>`;
 }
