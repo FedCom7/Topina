@@ -19,11 +19,11 @@
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
-import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=21';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=23';
 
 import { getWeekStats } from '../data/projections.js?v=638';
-import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=980';
-import { roseDellaLega } from './leaders.js?v=221';
+import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=982';
+import { roseDellaLega } from './leaders.js?v=223';
 import { costruisciTrend, calendarioPerSquadra, RUOLI_TREND } from '../data/player-trends.js?v=11';
 
 let initialized = false;

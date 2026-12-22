@@ -2301,6 +2301,61 @@ ES module imports use query string versioning (`?v=28`). Bump the version number
 ### CI/CD
 GitHub Actions workflow (`.github/workflows/deploy-data.yml`) auto-uploads data to Firebase RTDB when files in `data/` change on main. Uses `FIREBASE_SERVICE_ACCOUNT` secret.
 
+### History, All-Pro, Honors, Hall of Fame — quando si popolano
+
+Da sole, col giro ESPN del martedi': All-Pro dopo l'ultima giornata di regular
+season (`rsComplete`), Honors con i soli candidati da li' e i vincitori dal mercoledi'
+dopo le semifinali (`revealed`), History dopo il Super Bowl, la classe della Hall of Fame
+quando la stagione nuova compare su Firebase.
+
+1. **Un giocatore e' la sua `chiaveNome`** in honors.js e careers.js
+   (2026-12-22): ESPN ha aggiunto i suffissi nel 2026 e James Cook, in lega dal
+   2024, sarebbe stato il rookie dell'anno. `buildCareers()` e' una Map per
+   `chiaveNome`: `careers.get(nome)` col nome scritto non trova niente.
+2. **L'MVP di stagione e' uno**, quello di Honors (regular season): History lo
+   legge da li'.
+3. "Rookie" vuol dire primo anno nella NOSTRA lega, non in NFL.
+
+### Topina Honors, la cerimonia — i premi consegnati in scena
+
+Chiesta dall'utente (2026-12-22), sul modello di Night Recap e Final Whistle:
+copertina, i cinque premi di ruolo in fila, poi un premio alla volta, MVP per ultimo, albo della serata per squadra. Il
+cancello e' `js/ui/honors-avvio.js` (gira a ogni apertura e non costa niente), la
+scena `js/sections/honors-ceremony.js` (si scarica solo quando serve); i premi
+sono quelli di `getHonorsBundle`, gli stessi di `#honors`.
+
+1. **Da sola va in onda una volta per stagione e dispositivo** (segnalibro
+   `topina-honors-v1`), dal **mercoledi' prima della finale** (`serataHonors` in
+   honors.js, il giorno dopo la chiusura delle semifinali: nel 2026 il 30
+   dicembre; chiesto dall'utente) al 15 gennaio. Fino a quel giorno `revealed` e'
+   falso e i vincitori restano nascosti in tutto il sito; la fase SB_WEEK della
+   home segue invece `playoffsDone`, dal martedi'. La prima pagina e' l'attesa
+   del Super Bowl, solo parole: i loghi delle finaliste e la fascia gialla
+   sono stati scartati dall'utente (a finale giocata cambia frase). Si segna vista alla chiusura. Dopo si rivede dal tasto
+   "Watch the ceremony" di `#honors`.
+2. **Viene dopo Night Recap e Final Whistle** (z-index 3985, sopra il sipario
+   3980): aspetta che abbiano lasciato il sipario e chiuso la scena. Tiene il
+   sipario con `hn`, o la home farebbe vedere i vincitori prima.
+3. La sala e' buia in tutti e due i temi, e il logo piccolo o la foto grande
+   dipendono dallo spazio: `.hc-palco` ha una riga sola a misura
+   (`minmax(0, 1fr)`), senza la quale il testo usciva dal fondo dello schermo.
+4. **I premi di ruolo sono lame oblique a tutta altezza** (fasce sul telefono e
+   sul tablet in piedi) che entrano gia' col vincitore. Le carte col ruolo
+   sul dorso da girare e i fari a triangolo sono stati provati e scartati
+   dall'utente: i fasci ora sono ventagli sfumati (`conic-gradient`).
+5. **Ogni premio**: i candidati in grigio nelle stesse lame, una luce che li
+   passa in rassegna, il buio, un lampo solo, e la lama del vincitore che copre
+   lo schermo (`esplode`, un `clip-path` che parte dalla sua sagoma vera). Per
+   l'MVP prima esce il terzo. La busta e i candidati in cerchietti sono stati
+   scartati dall'utente. Fino al botto i fari restano oro e i candidati in
+   ordine alfabetico: il colore o l'ordine direbbero chi vince.
+6. **All-Pro Second e First Team** (chieste dall'utente) fra gli altri premi e
+   l'MVP, dopo una pausa di quattro secondi (`respiro`): la difesa della First Team e' il DPOY, prima lo direbbe. Senza punti,
+   o direbbero l'MVP.
+7. Banco: `preview-honors.html`, locale e nel .gitignore (`prova: true` mostra
+   anche la stagione in corso). Sul sito `?ceremony=2025` la forza senza
+   segnarla vista.
+
 ### Il vetro — due ricette, e non si scambiano
 
 Chiesto dall'utente (2026-12-22): tutte le card del sito hanno l'aspetto del

@@ -17,15 +17,16 @@ import { fetchFantasyData, displayName, teamNameHTML, getSeasonConfig } from '..
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
 import { mostraEsitoPartita } from './week-result.js?v=17';
 import { getLeagueData } from '../data/league-data.js?v=589';
-import { getHonorsBundle } from '../data/honors.js?v=726';
-import { buildCareers } from '../data/careers.js?v=646';
+import { getHonorsBundle } from '../data/honors.js?v=728';
+import { buildCareers } from '../data/careers.js?v=648';
+import { chiaveNome } from '../data/depth-usage.js?v=2';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=559';
 import {
     slotPairs, weekPosRanks, diffMakers, teamStatTotals, seasonAvg,
     playerComment, playerNotes, recapArticle,
 } from '../data/matchup-analysis.js?v=819';
 import { dumbbell, dotPlot, multiLine, inkFor } from '../ui/charts.js?v=15';
-import { TEAMS } from './team.js?v=929';
+import { TEAMS } from './team.js?v=931';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1007';
 
@@ -634,14 +635,14 @@ function riferimenti(bundle, careers, year) {
         modi.push({
             id: 'prev', label: annoPrec, asse: `${annoPrec} average`,
             avg: (nome) => {
-                const bs = careers.get(nome)?.bySeason?.[annoPrec];
+                const bs = careers.get(chiaveNome(nome))?.bySeason?.[annoPrec];
                 return bs?.gamesStarted ? bs.startedPts / bs.gamesStarted : 0;
             },
         });
         modi.push({
             id: 'career', label: 'All time', asse: 'all-time average',
             avg: (nome) => {
-                const c = careers.get(nome);
+                const c = careers.get(chiaveNome(nome));
                 return c?.gamesStarted ? c.startedPts / c.gamesStarted : 0;
             },
         });

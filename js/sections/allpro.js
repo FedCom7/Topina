@@ -5,9 +5,10 @@
  */
 
 import { CURRENT_SEASON } from '../data.js?v=599';
-import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=726';
-import { TEAMS } from './team.js?v=929';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=866';
+import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=728';
+import { TEAMS } from './team.js?v=931';
+import { teamPaletteVars } from '../data/team-config.js?v=538';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=868';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 
@@ -96,7 +97,7 @@ function allProFig(slot, player) {
     }
     const team = TEAMS[player.teamKey];
     return `
-    <div class="allpro-fig" style="--team-color:${team?.color || 'var(--accent-red)'}"
+    <div class="allpro-fig" style="${teamPaletteVars(player.teamKey) || '--team-color:var(--accent-red)'}"
          data-player-modal data-player-name="${player.name}" data-pos="${player.pos || ''}"
          data-nfl="${player.nfl || ''}" data-year="${currentYear}">
         <span class="allpro-fig-slot pos-${posCls}">${slot}</span>

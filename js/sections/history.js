@@ -8,7 +8,8 @@
  */
 import { fetchFantasyData, processStandings, processPlayoffStandings, getSuperBowlMatchup, getSeasonConfig, displayName, SEASONS } from '../data.js?v=599';
 import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=929';
+import { TEAMS } from './team.js?v=931';
+import { getHonorsBundle } from '../data/honors.js?v=728';
 
 let loaded = false;
 
@@ -22,12 +23,13 @@ export async function initHistory() {
     // Load all seasons in parallel
     const results = await Promise.all(
         SEASONS.map(async (year) => {
-            const data = await fetchFantasyData(year);
+            const [data, honors] = await Promise.all([
+                fetchFantasyData(year), getHonorsBundle(year).catch(() => null)]);
             if (!data) return null;
             const standings = processStandings(data, year);
             const finali = processPlayoffStandings(data, year);
             const sbMatchup = getSuperBowlMatchup(data, year);
-            const highlights = seasonHighlights(data, sbMatchup);
+            const highlights = seasonHighlights(data, sbMatchup, honors);
             // Indice del SB nella sua settimana, per il link #game/{year}/{week}/{idx}
             const config = getSeasonConfig(year);
             const sbWeekMatchups = data.weeks?.[String(config.superBowlWeek)]?.matchups || [];
@@ -122,11 +124,11 @@ function seasonIsComplete(sbMatchup) {
 
 /**
  * Highlights per-giocatore della stagione (dai dati stats settimanali):
- * MVP (più punti totali, DEF escluse), miglior prova singola da titolare,
+ * MVP (quello di Topina Honors, quindi sulla regular season: contato qui a
+ * parte, playoff compresi, nel 2022 dava un altro nome), miglior prova singola da titolare,
  * MVP del Super Bowl (miglior titolare della finale).
  */
-function seasonHighlights(data, sbMatchup) {
-    const totals = new Map(); // name -> { pos, pts }
+function seasonHighlights(data, sbMatchup, honors) {
     let bestGame = null;
 
     for (const [wkStr, wkData] of Object.entries(data.weeks || {})) {
@@ -138,10 +140,6 @@ function seasonHighlights(data, sbMatchup) {
                         if (!p?.name) continue;
                         const pos = p.position_in_team || p.position;
                         const pts = parseFloat(p.fantasy_points || 0);
-                        const t = totals.get(p.name) || { pos, pts: 0 };
-                        t.pts += pts;
-                        t.pos = pos;
-                        totals.set(p.name, t);
                         if (started && pos !== 'DEF' && (!bestGame || pts > bestGame.pts)) {
                             bestGame = { name: p.name, pos, wk: Number(wkStr), pts };
                         }
@@ -151,11 +149,8 @@ function seasonHighlights(data, sbMatchup) {
         }
     }
 
-    let mvp = null;
-    for (const [name, t] of totals) {
-        if (t.pos === 'DEF') continue;
-        if (!mvp || t.pts > mvp.pts) mvp = { name, pos: t.pos, pts: t.pts };
-    }
+    const v = honors?.awards.find(a => a.id === 'mvp')?.winner;
+    const mvp = v ? { name: v.name, pos: v.pos, pts: v.total } : null;
 
     let sbMvp = null;
     if (sbMatchup) {
@@ -197,111 +192,100 @@ function generateRecap({ year, standings, sbMatchup }) {
 
     const parts = [];
 
-    // --- ANNO 2019: L'ORIGINE ---
+    // --- 2019: l'origine ---
     if (year === '2019') {
-        parts.push(`2019, L'Anno Zero. Dove tutto ebbe inizio. Il primo storico campionato della Topina League prende il via tra l'entusiasmo generale e l'inesperienza di alcuni GM.`);
+        parts.push(`2019, Year Zero. Where it all began: the first Topina League season kicks off on pure enthusiasm and a few very green GMs.`);
         if (champion) {
-            parts.push(`Alla fine è ${champion} a scrivere il proprio nome per primo nell'albo d'oro, lasciando a ${loserName} l'amaro calice della sconfitta inaugurale.`);
+            parts.push(`In the end it is ${champion} who writes the first name in the record book, leaving ${loserName} with the first heartbreak in league history.`);
         }
         return parts.join(' ');
     }
 
-    // --- ALTRI ANNI: NARRATIVA DINAMICA E SBEFFEGGIAMENTI ---
-
-    // 1. REGULAR SEASON NARRATIVE
-    const topRecord = first.w;
-    const secondRecord = standings[1]?.w || 0;
-    const gap = topRecord - secondRecord;
+    // Le frasi si scelgono con l'anno, non a caso: la stessa stagione si
+    // racconta sempre allo stesso modo.
     const yInt = parseInt(year) || 0;
+    const scegli = (frasi, k = 0) => frasi[(yInt + k) % frasi.length];
+
+    // 1. Regular season
+    const secondName = displayName(standings[1]?.name || '');
+    const gap = first.w - (standings[1]?.w || 0);
+    const rec = `${first.w}-${first.l}`;
 
     if (first.w >= 12) {
-        const phrases = [
-            `${firstName} ha bullizzato la lega in regular season (${first.w}-${first.l}), guardando tutti dall'alto in basso con arroganza.`,
-            `Dominio imperiale di ${firstName}: record di ${first.w}-${first.l} e avversari ridotti a comparse.`,
-            `Una marcia trionfale per ${firstName}, che con un ${first.w}-${first.l} ha fatto capire subito chi comandava.`,
-        ];
-        parts.push(phrases[yInt % phrases.length]);
+        parts.push(scegli([
+            `${firstName} bullied the league in the regular season (${rec}), looking down on everyone.`,
+            `Total domination by ${firstName}: a ${rec} record, with the rest reduced to extras.`,
+            `A victory parade for ${firstName}, who made it clear early who was in charge: ${rec}.`,
+        ]));
     } else if (gap >= 3) {
-        const phrases = [
-            `${firstName} ha fatto il vuoto dietro di sé, lasciando solo le briciole agli avversari.`,
-            `${firstName} ha scavato un solco incolmabile tra sé e il resto della lega, chiudendo in vetta solitaria.`,
-            `Non c'è stata storia: ${firstName} ha preso il comando e non si è più voltato indietro.`,
-        ];
-        parts.push(phrases[(yInt + 1) % phrases.length]);
+        parts.push(scegli([
+            `${firstName} left everyone else fighting for scraps.`,
+            `${firstName} opened a gap nobody could close and finished alone at the top.`,
+            `It was never a race: ${firstName} took the lead and never looked back.`,
+        ], 1));
     } else if (gap <= 1) {
-        const phrases = [
-            `Una stagione tiratissima, decisa sul filo di lana: ${firstName} la spunta per un soffio su ${displayName(standings[1].name)}.`,
-            `Testa a testa vibrante in vetta: ${firstName} e ${displayName(standings[1].name)} si sono dati battaglia fino all'ultimo respiro.`,
-            `Regna l'equilibrio: ${firstName} conquista la vetta con il minimo scarto su un agguerrito ${displayName(standings[1].name)}.`,
-        ];
-        parts.push(phrases[(yInt + 2) % phrases.length]);
+        parts.push(scegli([
+            `A season decided at the wire: ${firstName} edges ${secondName} by a whisker.`,
+            `Neck and neck at the top: ${firstName} and ${secondName} traded blows to the very last week.`,
+            `Nothing between them: ${firstName} takes first place by the slimmest of margins over a stubborn ${secondName}.`,
+        ], 2));
     } else {
-        const phrases = [
-            `${firstName} detta legge in regular season, chiudendo con un solido record di ${first.w}-${first.l}.`,
-            `Leadership solida per ${firstName}, che si prende la testa della classifica con merito.`,
-            `${firstName} si dimostra la squadra più costante, vincendo la regular season.`,
-        ];
-        parts.push(phrases[yInt % phrases.length]);
+        parts.push(scegli([
+            `${firstName} set the pace in the regular season with a solid ${rec}.`,
+            `Steady leadership from ${firstName}, who earned the top of the standings.`,
+            `${firstName} proved the most consistent team and won the regular season.`,
+        ]));
     }
 
-    // 2. THE FLOP (Last Place) - Sbeffeggiamento
+    // 2. L'ultima in classifica
     if (last.w <= 2) {
-        const phrases = [
-            `Disastro totale per ${lastName}, che chiude come zimbello della lega con un imbarazzante ${last.w}-${last.l}.`,
-            `${lastName} riesce nell'impresa di perdere quasi tutto, una stagione horror da ${last.w}-${last.l}.`,
-            `Nulla da salvare per ${lastName}, protagonista di un campionato da incubo.`,
-        ];
-        parts.push(phrases[yInt % phrases.length]);
+        parts.push(scegli([
+            `A disaster for ${lastName}, the laughing stock of the league at an embarrassing ${last.w}-${last.l}.`,
+            `${lastName} managed to lose almost everything: a ${last.w}-${last.l} horror show.`,
+            `Nothing to save for ${lastName}, stuck in a nightmare season.`,
+        ]));
     } else if (last.w <= 4) {
-        const phrases = [
-            `Stagione da dimenticare per ${lastName}, mai davvero in partita e meritatamente fanalino di coda.`,
-            `${lastName} si deve accontentare dell'ultimo posto dopo un'annata piena di rimpianti e sconfitte.`,
-            `Cucchiaio di legno per ${lastName}, che spera di cancellare presto questa stagione mediocre.`,
-            `${lastName} chiude la fila, guardando tutti dal basso verso l'alto.`,
-        ];
-        parts.push(phrases[(yInt + 3) % phrases.length]);
+        parts.push(scegli([
+            `A season to forget for ${lastName}, never really in it and deservedly last.`,
+            `${lastName} settles for last place after a year of regrets and defeats.`,
+            `The wooden spoon goes to ${lastName}, who will want to erase this one quickly.`,
+            `${lastName} brings up the rear, looking up at everyone.`,
+        ], 3));
     }
 
-    // 3. SUPER BOWL NARRATIVE
+    // 3. Il Super Bowl
     if (champion) {
-        const isUnderdog = standings.findIndex(t => displayName(t.name) === champion) >= 2;
-        const isFirst = standings.findIndex(t => displayName(t.name) === champion) === 0;
-
+        const posto = standings.findIndex(t => displayName(t.name) === champion);
         if (parseFloat(margin) < 5) {
-            const phrases = [
-                `Il Super Bowl? Un thriller! ${champion} beffa ${loserName} per soli ${margin} punti. Una sconfitta che brucerà per anni.`,
-                `Finale al cardiopalma: ${champion} piega ${loserName} con uno scarto minimo di ${margin} punti. Che spettacolo!`,
-                `Incredibile epilogo! ${champion} sopravvive a una battaglia punto a punto contro ${loserName}.`,
-            ];
-            parts.push(phrases[yInt % phrases.length]);
+            parts.push(scegli([
+                `The Super Bowl? A thriller! ${champion} stuns ${loserName} by just ${margin} points. That one will sting for years.`,
+                `A heart-stopping final: ${champion} gets past ${loserName} by a mere ${margin} points. What a show!`,
+                `What an ending! ${champion} survives a point-by-point battle with ${loserName}.`,
+            ]));
         } else if (parseFloat(margin) > 35) {
-            const phrases = [
-                `Massacro al Super Bowl: ${champion} annienta ${loserName} con un distacco umiliante di ${margin} punti.`,
-                `Non c'è mai stata partita: ${champion} demolisce ${loserName} in una finale a senso unico.`,
-                `Una lezione di football: ${champion} spazza via ${loserName} con un margine di ${margin} punti.`,
-            ];
-            parts.push(phrases[(yInt + 1) % phrases.length]);
-        } else if (isUnderdog) {
-            const phrases = [
-                `Clamoroso al Super Bowl! ${champion} ribalta ogni pronostico e zittisce i critici battendo il favorito ${loserName}.`,
-                `La favola si compie: partiti come underdog, i ${champion} salgono sul tetto del mondo superando ${loserName}.`,
-                `Contro ogni previsione, ${champion} si prende l'anello beffando la favorita ${loserName}.`,
-            ];
-            parts.push(phrases[(yInt + 2) % phrases.length]);
-        } else if (isFirst) {
-            const phrases = [
-                `${champion} completa l'opera: dominio in regular season e anello al dito. Una stagione perfetta.`,
-                `Doppietta leggendaria per ${champion}, che dopo la regular season si prende anche il Super Bowl.`,
-                `Non ce n'è per nessuno: ${champion} conferma la sua superiorità battendo anche ${loserName} in finale.`,
-            ];
-            parts.push(phrases[(yInt + 3) % phrases.length]);
+            parts.push(scegli([
+                `A Super Bowl massacre: ${champion} annihilates ${loserName} by a humiliating ${margin} points.`,
+                `It was never a game: ${champion} demolishes ${loserName} in a one-sided final.`,
+                `A football lesson: ${champion} sweeps ${loserName} aside by ${margin} points.`,
+            ], 1));
+        } else if (posto >= 2) {
+            parts.push(scegli([
+                `Super Bowl shocker! ${champion} defies every prediction and silences the critics by beating ${loserName}.`,
+                `The fairy tale comes true: ${champion} started as the underdog and ends on top of the world, past ${loserName}.`,
+                `Against all odds, ${champion} takes the ring from ${loserName}.`,
+            ], 2));
+        } else if (posto === 0) {
+            parts.push(scegli([
+                `${champion} finishes the job: first in the regular season, ring on the finger. A perfect year.`,
+                `A legendary double for ${champion}: the regular season, then the Super Bowl.`,
+                `Nobody else gets a look in: ${champion} confirms its superiority, beating ${loserName} in the final too.`,
+            ], 3));
         } else {
-            const phrases = [
-                `Nella finalissima, ${champion} piega la resistenza di ${loserName} e si prende la gloria eterna.`,
-                `L'anello va a ${champion}, che supera ${loserName} nell'atto conclusivo della stagione.`,
-                `${champion} scrive il suo nome nell'albo d'oro battendo ${loserName} al Super Bowl.`,
-            ];
-            parts.push(phrases[yInt % phrases.length]);
+            parts.push(scegli([
+                `In the big one, ${champion} breaks ${loserName}'s resistance and takes eternal glory.`,
+                `The ring goes to ${champion}, who gets past ${loserName} in the last act of the season.`,
+                `${champion} joins the roll of honor by beating ${loserName} in the Super Bowl.`,
+            ]));
         }
     }
 

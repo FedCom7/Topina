@@ -27,7 +27,7 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1182';
+import { initHome } from './home.js?v=1185';
 import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=1';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=1';
 import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=6';
@@ -37,14 +37,14 @@ import { montaJumbotron } from '../ui/sb-jumbotron.js?v=3';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
 import { CURRENT_SEASON } from '../data.js?v=599';
 import { revealOnScroll } from '../utils/motion.js?v=3';
-import { accorpa } from '../data/waiver-moves.js?v=90';
+import { accorpa } from '../data/waiver-moves.js?v=92';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import {
     loadAll, tabelloneNfl, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=39';
+} from './home-cards.js?v=41';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -825,7 +825,7 @@ async function costruito(wrap) {
 
 /** Scopre la home vera al posto dello scheletro e mette a fuoco le card a schermo. */
 async function scopri(section, sk, { tieni = false } = {}) {
-    await Promise.all([rilasciato('nr'), rilasciato('wr')]);
+    await Promise.all([rilasciato('nr'), rilasciato('wr'), rilasciato('hn')]);
     await costruito(sk.wrap);
     section.classList.remove('hv2-wait');
     // (il replay e' entrato dalla lettera: lo scheletro non c'e' piu' da mostrare)
@@ -980,7 +980,7 @@ async function monta(root, status) {
             breaking,
             ...gc(),
             keep.allPro,
-            keep.honors,
+            keep.honors || keep.sealed,
             mvpBoard({ kicker: `Season ${D.year}`, title: 'Season leaders', cta: 'Topina Honors' }), keep.numbers,
             factsHTML(D), rivalHTML(D),
             keep.teams,

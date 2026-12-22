@@ -11,6 +11,7 @@ import {
 } from '../data.js?v=599';
 import { TEAM_KEYS } from './team-config.js?v=538';
 import { FLEX_ELIGIBLE } from './league-rules.js?v=528';
+import { chiaveNome } from './depth-usage.js?v=2';
 
 // nome raw Firebase → chiave team ('capi' | 'lasers' | 'oscurus' | 'sommo')
 function toKey(rawName) {
@@ -22,9 +23,23 @@ const _cache = {};
 
 /**
  * Bundle completo per una stagione: { players, managers, awards, allPro, revealed }
- * `revealed` = i vincitori si possono mostrare (playoff giocati → siamo
- * almeno in Super Bowl week, come la cerimonia reale alla vigilia del SB).
+ * `playoffsDone` = semifinali chiuse (siamo nella settimana del Super Bowl).
+ * `revealed` = i vincitori si possono mostrare: semifinali chiuse E arrivata la
+ * serata degli Honors. Un getter, non un valore: il bundle resta in cache e chi
+ * lascia il sito aperto dal martedi' deve poterli vedere il mercoledi'.
  */
+/**
+ * La serata degli Honors: il mercoledi' prima della finale, il giorno dopo la
+ * chiusura delle semifinali. Dal calendario NFL: la week 1 parte il giovedi'
+ * dopo il Labor Day (primo lunedi' di settembre), ogni giornata e' sette giorni
+ * dopo e si chiude il martedi'. 2026: semifinali week 16, mercoledi' 30 dicembre.
+ */
+export function serataHonors(year) {
+    const primo = new Date(+year, 8, 1);
+    const laborDay = 1 + (8 - primo.getDay()) % 7;
+    return new Date(+year, 8, laborDay + 3 + (getSeasonConfig(year).playoffWeek - 1) * 7 + 6);
+}
+
 export function getHonorsBundle(year) {
     if (!_cache[year]) _cache[year] = _build(year);
     return _cache[year];
@@ -43,7 +58,7 @@ async function _build(year) {
 
     const draftPicks = draftData ? flattenDraft(draftData) : [];
     const rsComplete = _weekPlayed(fantasyData, config.regularSeasonWeeks);
-    const revealed = _weekPlayed(fantasyData, config.playoffWeek);
+    const playoffsDone = _weekPlayed(fantasyData, config.playoffWeek);
 
     // OROY e Comeback Player of the Year servono uno storico precedente:
     // niente per la prima stagione della lega (non esiste un "prima" con cui confrontare).
@@ -56,15 +71,18 @@ async function _build(year) {
         awards: computeAwards(players, managers, draftPicks, rookieCtx),
         allPro: computeAllPro(players),
         rsComplete,
-        revealed,
+        playoffsDone,
+        get revealed() { return playoffsDone && Date.now() >= serataHonors(year).getTime(); },
     };
 }
 
 /**
  * Contesto per i premi che richiedono lo storico delle stagioni precedenti:
- * - priorNames: nomi di tutti i giocatori mai apparsi prima di `year` (per OROY)
+ * - priorNames: tutti i giocatori mai apparsi prima di `year` (per OROY)
  * - prevTotals: punti totali della stagione immediatamente precedente, per nome (per CPOY)
- * Entrambi null per la prima stagione della lega.
+ * Entrambi null per la prima stagione della lega. Un giocatore e' la sua
+ * `chiaveNome`: ESPN cambia grafia fra gli anni ("James Cook III" dal 2026), e
+ * col nome scritto un veterano diventava il rookie dell'anno.
  */
 async function _buildRookieContext(year) {
     const idx = SEASONS.indexOf(String(year));
@@ -73,14 +91,14 @@ async function _buildRookieContext(year) {
     const priorNames = new Set();
     for (const prevYear of SEASONS.slice(0, idx)) {
         const prevBundle = await getHonorsBundle(prevYear);
-        if (prevBundle) Object.keys(prevBundle.players).forEach(n => priorNames.add(n));
+        if (prevBundle) Object.keys(prevBundle.players).forEach(n => priorNames.add(chiaveNome(n)));
     }
 
     let prevTotals = null;
     const immediatePrev = await getHonorsBundle(SEASONS[idx - 1]);
     if (immediatePrev) {
         prevTotals = {};
-        Object.values(immediatePrev.players).forEach(p => { prevTotals[p.name] = p.total; });
+        Object.values(immediatePrev.players).forEach(p => { prevTotals[chiaveNome(p.name)] = p.total; });
     }
 
     return { priorNames, prevTotals };
@@ -241,7 +259,7 @@ export function computeAwards(players, managers, draftPicks, rookieCtx = {}) {
     // Niente nella prima stagione della lega: tutti sarebbero "rookie", il dato non ha senso.
     if (rookieCtx.priorNames) {
         const rookies = rank(p =>
-            p.pos !== 'DEF' && p.pos !== 'K' && !rookieCtx.priorNames.has(p.name));
+            p.pos !== 'DEF' && p.pos !== 'K' && !rookieCtx.priorNames.has(chiaveNome(p.name)));
         if (rookies.length) {
             awards.push({
                 id: 'oroy', abbr: 'OROY', name: 'Offensive Rookie of the Year',
@@ -308,8 +326,8 @@ export function computeAwards(players, managers, draftPicks, rookieCtx = {}) {
     // Niente nella prima stagione della lega: non esiste un "anno prima" con cui confrontare.
     if (rookieCtx.prevTotals) {
         const withDelta = all
-            .filter(p => p.pos !== 'DEF' && rookieCtx.prevTotals[p.name] != null)
-            .map(p => ({ ...p, delta: p.total - rookieCtx.prevTotals[p.name] }))
+            .filter(p => p.pos !== 'DEF' && rookieCtx.prevTotals[chiaveNome(p.name)] != null)
+            .map(p => ({ ...p, delta: p.total - rookieCtx.prevTotals[chiaveNome(p.name)] }))
             .sort((a, b) => b.delta - a.delta);
         if (withDelta.length) {
             awards.push({

@@ -1,9 +1,9 @@
 import { fetchFantasyData, displayName, SEASONS, getSuperBowlMatchup, getSeasonConfig } from '../data.js?v=599';
 import { TEAM_LOGOS, TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=929';
+import { TEAMS } from './team.js?v=931';
 import { buildSeasonModel, pointsComparison, marketView,
-    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona, hydrateImages } from './analysis.js?v=980';
-import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=726';
+    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona, hydrateImages } from './analysis.js?v=982';
+import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=728';
 import { recordGiocatori, fieldGoal, tdDifesa, haGiocato, STAT_CATS } from '../data/record-giocatori.js?v=6';
 import { componiRegistro, recordPrima, valoreRecord, chiRecord } from '../data/record-battuti.js?v=1';
 import { milestonesHTML } from '../ui/milestones.js?v=2';

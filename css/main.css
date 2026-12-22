@@ -2438,6 +2438,13 @@ img {
     margin-top: 4px;
     margin-bottom: 0;
 }
+/* La colonna di History e' larga 800: a corpo pieno "Capi dei Pianeti" finiva
+   nei puntini. */
+@media (min-width: 641px) {
+    .history-sb-banner .gc-banner-inner { gap: 14px; padding: 16px 18px; }
+    .history-sb-banner .gc-banner-name { font-size: 1.05rem; letter-spacing: 0.02em; }
+    .history-sb-banner .gc-banner-score { font-size: 2.2rem; }
+}
 
 .history-sb-mvp {
     font-size: 0.78rem;
@@ -9045,9 +9052,11 @@ body.nav-dd-open::after {
     font-size: 1.35rem;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
-    color: var(--team-color, var(--text-primary));
+    /* bordeaux e petrolio sul nero non si leggono: li' vale la tinta chiara */
+    color: var(--team-bright, var(--team-color, var(--text-primary)));
     white-space: nowrap;
 }
+:root[data-theme="light"] .allpro-fig-pts { color: var(--team-color, var(--text-primary)); }
 
 .allpro-fig-pts small {
     font-size: 0.6rem;
@@ -44052,4 +44061,395 @@ html.apertura-nero:not(.apertura-luce).natale body::before { visibility: hidden;
 :root:not([data-theme="light"]) .pm-game-pts { color: oklch(from var(--team-color, var(--accent-red)) max(l, .68) c h); }
 @media (prefers-reduced-transparency: reduce) {
     :root:root :is(.pm-dialog, .pick-dd-menu, .nfl-year-menu, .live-teampick-menu, .an-info-box, .gl-pop, .tt-card, .live-ritorno-box, .pp-chart-tip, .tp-tip, .nu-panel, .ng-side) { background: var(--bg-primary); }
+}
+
+/* ============================================================
+   TOPINA HONORS, LA CERIMONIA (sections/honors-ceremony.js)
+   Sala buia in tutti e due i temi, due fari che si accendono sul vincitore
+   nel colore della sua squadra. Sta un gradino sotto Final Whistle (3990) e
+   sopra il sipario (3980).
+   ============================================================ */
+.hc-overlay {
+    --luce: #f5c518;
+    --carta: #f5f0e8;
+    --text-primary: #f5f0e8;
+    --text-secondary: #cfc9be;
+    --text-muted: #9a948a;
+    position: fixed;
+    inset: 0;
+    z-index: 3985;
+    overflow: hidden;
+    background: #060507;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    color-scheme: dark;
+    animation: nr-in 0.3s ease both;
+}
+body.hc-open { overflow: hidden; }
+.hc-overlay.is-pausa *, .hc-overlay.is-pausa *::before { animation-play-state: paused !important; }
+.hc-overlay button { font-family: inherit; color: inherit; cursor: pointer; }
+.hc-overlay button:focus-visible { outline: 2px solid var(--carta); outline-offset: 3px; }
+
+/* I fari: sei, appesi in fila sopra il palco. Il fascio e' un ventaglio
+   conico: sfuma da solo ai bordi e si perde nel buio, con l'anima quasi bianca
+   (i triangoli dal bordo netto sembravano finti). Prima del nome spazzolano la
+   sala in fila, poi puntano tutti il vincitore e si accendono. */
+.hc-luci { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.hc-luci::after {          /* la luce che resta sul palco */
+    content: "";
+    position: absolute;
+    inset: 45% -20% -30%;
+    background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--luce) 30%, transparent), transparent);
+    opacity: 0.25;
+    transition: opacity 0.6s ease;
+}
+.hc-luci i {
+    position: absolute;
+    --v: 0.5vmax;      /* disegnati a meta' e ingranditi: un quarto della memoria video */
+    scale: 2;
+    top: calc(-3 * var(--v));
+    left: calc(50% + var(--k) * 19vw - 24 * var(--v));
+    width: calc(48 * var(--v));
+    height: calc(118 * var(--v));
+    background:
+        radial-gradient(circle at 50% 0, #fff 0, color-mix(in srgb, var(--luce) 60%, transparent) calc(1.6 * var(--v)), transparent calc(6 * var(--v))),
+        conic-gradient(from 169deg at 50% 0,
+            transparent 0,
+            color-mix(in srgb, var(--luce) 7%, transparent) 4deg,
+            color-mix(in srgb, var(--luce) 26%, transparent) 8.5deg,
+            color-mix(in srgb, var(--luce) 45%, #ffffff66) 11deg,
+            color-mix(in srgb, var(--luce) 26%, transparent) 13.5deg,
+            color-mix(in srgb, var(--luce) 7%, transparent) 18deg,
+            transparent 22deg);
+    -webkit-mask-image: radial-gradient(circle at 50% 0, #000, rgba(0, 0, 0, 0.45) 34%, transparent 82%);
+    mask-image: radial-gradient(circle at 50% 0, #000, rgba(0, 0, 0, 0.45) 34%, transparent 82%);
+    transform-origin: 50% 0;
+    opacity: 0.3;
+    will-change: transform, opacity;
+    transition: opacity 0.4s ease;
+    animation: hc-fruga 1.9s ease-in-out calc(var(--k) * 0.16s - 2s) infinite alternate;
+}
+.hc-overlay.is-luce .hc-luci i { opacity: 0.8; animation: hc-punta 0.95s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.hc-overlay.is-luce .hc-luci::after { opacity: 1; }
+.hc-overlay.is-fine .hc-luci i { opacity: 0.12; animation-duration: 7s; }
+/* la pausa: i fari si abbassano e rallentano */
+.hc-overlay.is-calma .hc-luci i { opacity: 0.16; animation-duration: 8s; }
+.hc-respiro h1 { font-size: clamp(2.8rem, 12vw, 7rem); animation-duration: 1.4s; }
+@keyframes hc-fruga { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+/* si chiudono tutti sul centro, lampo, e si riaprono a corona */
+@keyframes hc-punta {
+    0% { opacity: 0.3; transform: rotate(calc(var(--k) * -14deg)); }
+    28% { opacity: 1; transform: rotate(calc(var(--k) * 15deg)); }
+    100% { opacity: 0.8; transform: rotate(calc(var(--k) * 7deg)); }
+}
+@media (max-width: 560px) {
+    .hc-luci i { left: calc(50% + var(--k) * 24vw - 24 * var(--v)); }
+    .hc-luci i:is(:first-child, :last-child) { display: none; }
+}
+
+.hc-fx { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.hc-fx .live-fx { position: absolute; inset: 0; }
+
+.hc-testa {
+    position: absolute;
+    z-index: 5;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 0;
+}
+.hc-tacche { flex: 1; display: flex; gap: 4px; }
+.hc-tacche i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
+.hc-tacche b { display: block; height: 100%; background: var(--carta); transform: scaleX(0); transform-origin: 0 50%; }
+.hc-tasto { min-width: 40px; height: 40px; padding: 0 10px; border: 0; border-radius: 20px; background: none; font-size: 0.72rem; }
+.hc-tasto--testo { font-size: 0.85rem; font-weight: 600; }
+.hc-tasto:hover { background: rgba(255, 255, 255, 0.12); }
+/* tocco a sinistra = indietro, a destra = avanti, come le storie */
+.hc-zona { position: absolute; z-index: 4; top: 64px; bottom: 0; border: 0; background: none; -webkit-tap-highlight-color: transparent; }
+.hc-zona--prima { left: 0; width: 28%; }
+.hc-zona--dopo { right: 0; width: 72%; }
+.hc-zona:focus-visible { outline-offset: -6px !important; }
+.hc-overlay.is-fine :is(.hc-zona, .hc-testa) { display: none; }
+
+.hc-palco {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    padding: 64px 20px 28px;
+    text-align: center;
+}
+.hc-overlay.is-fine .hc-palco { grid-template-rows: auto; overflow-y: auto; place-items: start center; padding-top: clamp(28px, 6vh, 64px); scrollbar-width: thin; }
+.hc-palco > * { width: 100%; }
+
+/* L'attesa del Super Bowl: due righe piccole, poi la serata che si accende */
+.hc-attesa { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+.hc-attesa p { margin: 0; }
+.hc-attesa-sub { font-size: clamp(1rem, 2.6vh, 1.4rem); font-weight: 600; color: var(--text-secondary); animation: hc-sale 0.8s 0.2s ease both; }
+.hc-attesa .hc-attesa-sb { margin-top: 6px; white-space: nowrap; font: 900 min(3.2rem, clamp(1.7rem, 6vh, 3.2rem), 8vw)/1.05 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.02em; animation: hc-sale 0.8s 0.6s ease both; }
+.hc-attesa-sera { position: relative; margin: clamp(14px, 3.4vh, 34px) 0 0; font: 900 min(19vw, 32vh)/0.86 "Archivo Black", var(--font-display), sans-serif; text-transform: uppercase; letter-spacing: -0.04em; }
+.hc-attesa-sera span { display: block; }
+/* sotto il contorno spento, sopra la stessa scritta che si riempie di luce */
+.hc-attesa-sera span:first-child { color: transparent; -webkit-text-stroke: 1.5px rgba(245, 197, 24, 0.5); animation: hc-appare 0.8s 1s ease both; }
+.hc-attesa-sera span:last-child { position: absolute; inset: 0; color: transparent; background: linear-gradient(180deg, #ffe07a, #f5c518 45%, #d99a08); -webkit-background-clip: text; background-clip: text; animation: hc-accende 0.9s 1.8s cubic-bezier(0.6, 0, 0.15, 1) both; }
+@keyframes hc-accende { from { clip-path: polygon(0 0, 0 0, -12% 104%, 0 104%); } to { clip-path: polygon(0 0, 114% 0, 102% 104%, 0 104%); } }
+
+/* Copertina */
+.hc-cover h1 {
+    margin: 0;
+    font: 900 clamp(3.4rem, 15vw, 9.5rem)/0.86 "Archivo Black", var(--font-display), sans-serif;
+    letter-spacing: -0.03em;
+    animation: hc-sale 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.hc-cover-anno { margin: 14px 0 0; font: 900 clamp(1.6rem, 6vw, 3.2rem)/1 "Archivo Black", var(--font-display), sans-serif; color: #f5c518; animation: hc-sale 0.8s 0.35s ease both; }
+.hc-cover-sub { margin: 18px 0 0; font-size: clamp(1rem, 3.4vw, 1.25rem); line-height: 1.45; color: var(--text-secondary); animation: hc-sale 0.8s 0.7s ease both; }
+@keyframes hc-sale { from { opacity: 0; transform: translateY(26px); } }
+
+.hc-premio { margin: 0; font: 900 clamp(1.5rem, 6vw, 2.8rem)/1.05 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.015em; text-wrap: balance; animation: hc-sale 0.6s ease both; }
+.hc-desc { margin: 10px auto 0; max-width: 46ch; font-size: clamp(0.85rem, 2.8vw, 1rem); line-height: 1.45; color: var(--text-secondary); animation: hc-sale 0.6s 0.12s ease both; }
+
+/* I premi di ruolo: cinque lame oblique a tutta altezza. --t = quanto e'
+   inclinato il taglio; la fila sborda di altrettanto ai lati. */
+.hc-ruoli { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 18px; padding-top: calc(66px + env(safe-area-inset-top)); overflow: hidden; }
+.hc-lame { --t: 5.5vw; display: flex; margin: 0 calc(var(--t) * -1); min-height: 0; overflow: hidden; }
+.hc-lama {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    margin-left: calc(var(--t) * -1 + 5px);
+    overflow: hidden;
+    visibility: hidden;
+    container-type: inline-size;
+    clip-path: polygon(var(--t) 0, 100% 0, calc(100% - var(--t)) 100%, 0 100%);
+    background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 55%, #060507) 48%, #0b0a0d 92%);
+}
+.hc-lama:first-child { margin-left: 0; }
+.hc-lama:is(:first-child, :last-child) { flex-grow: 1.18; }     /* un pezzo sta fuori dallo schermo */
+.hc-lama::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; }
+.hc-lama-ruolo { position: absolute; top: 4%; left: var(--t); right: 0; font: 900 8.6vw/0.8 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.05em; color: #fff; }
+.hc-lama:last-child .hc-lama-ruolo { right: var(--t); }
+.hc-lama:first-child .hc-lama-testo { left: var(--t); }
+.hc-lama:first-child .hc-lama-testo > b { font-size: min(2.4rem, calc(74cqi / var(--n))); }
+.hc-lama-foto { position: absolute; left: 50%; bottom: 25%; width: 150cqi; max-width: none; height: 62%; margin-left: -75cqi; object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.hc-lama-testo { position: absolute; left: 0; right: calc(var(--t) * 0.9); bottom: clamp(18px, 4.5vh, 44px); display: grid; justify-items: center; gap: 5px; }
+.hc-lama-testo small { font-size: clamp(0.8rem, 1.2vw, 1.05rem); font-weight: 600; color: var(--text-secondary); }
+.hc-lama-testo > b { font: 900 min(2.4rem, calc(88cqi / var(--n)))/1 "Archivo Black", var(--font-display), sans-serif; text-transform: uppercase; letter-spacing: -0.02em; white-space: nowrap; }
+.hc-lama-pt { font-size: clamp(0.95rem, 1.5vw, 1.3rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.hc-lama .hc-team { font-size: clamp(0.72rem, 1.05vw, 0.95rem); white-space: nowrap; }
+.is-svelato .hc-ruoli .hc-lama { visibility: visible; animation: hc-lama 0.5s calc(var(--i) * 0.43s) cubic-bezier(0.12, 0.95, 0.25, 1) both; }
+.is-svelato .hc-ruoli .hc-lama:nth-child(even) { --da: -104%; }
+.is-svelato .hc-ruoli .hc-lama::after { animation: hc-lampo 0.45s calc(var(--i) * 0.43s + 0.12s) ease-out both; }
+.is-svelato .hc-ruoli .hc-lama-foto { animation: hc-foto-su 0.6s calc(var(--i) * 0.43s + 0.14s) cubic-bezier(0.15, 0.9, 0.25, 1) both; }
+.is-svelato .hc-ruoli .hc-lama-testo { animation: hc-sale 0.4s calc(var(--i) * 0.43s + 0.26s) ease-out both; }
+@keyframes hc-lama { from { transform: translateY(var(--da, 104%)); } }
+@keyframes hc-foto-su { from { opacity: 0; transform: translateY(18%) scale(1.18); } }
+@keyframes hc-lampo { from { opacity: 0.75; } to { opacity: 0; } }
+.hc-team { display: inline-flex; align-items: center; gap: 6px; font-size: clamp(0.78rem, 1.8vw, 1rem); font-weight: 700; color: var(--c); }
+.hc-team img { width: 1.5em; height: 1.5em; object-fit: contain; }
+@media (max-width: 560px) {
+    .hc-albo .hc-fine { flex-wrap: nowrap; gap: 6px; }
+    .hc-albo .hc-vai { padding: 14px 16px; font-size: 0.9rem; white-space: nowrap; }
+    .hc-albo .hc-link { padding: 12px 6px; font-size: 0.8rem; white-space: nowrap; }
+}
+
+/* Un premio: candidati in grigio, luce che li passa, buio, botto. */
+.hc-premio-scena { display: grid; justify-items: center; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); height: 100%; }
+.hc-premio-scena > :is(.hc-premio, .hc-desc) { position: relative; z-index: 1; }
+.hc-lame--cand, .hc-vince { grid-area: 3 / 1; }
+.hc-lame--cand { position: relative; justify-self: stretch; margin: 18px calc(var(--t) * -1 - 20px) -28px; }
+.hc-lame--cand .hc-lama { visibility: visible; background: linear-gradient(180deg, #77747c, #37353b 48%, #0b0a0d 92%); animation: hc-lama 0.5s calc(0.12s + var(--i) * 0.15s) cubic-bezier(0.12, 0.95, 0.25, 1) both; }
+.hc-lama:nth-child(even) { --da: -104%; }
+.hc-lame--cand .hc-lama-ruolo { color: rgba(255, 255, 255, 0.2); }
+.hc-lame--cand .hc-lama-foto { filter: grayscale(1) contrast(1.08); height: 72%; bottom: 17%; animation: hc-avvicina 5s 0.2s linear both; }
+.hc-lama-foto.is-logo { width: 64cqi; margin-left: -32cqi; height: 46%; bottom: 30%; object-position: 50% 50%; -webkit-mask-image: none; mask-image: none; }
+.hc-lame--cand .hc-lama-testo > b { font-size: min(3.4rem, calc(92cqi / var(--n))); }
+.hc-lame--cand .hc-lama:is(:first-child, :nth-last-child(2)) { flex-grow: 1.18; }
+.hc-lame--cand .hc-lama:first-child .hc-lama-testo > b { font-size: min(3.4rem, calc(78cqi / var(--n))); }
+@keyframes hc-avvicina { from { transform: scale(1); } to { transform: scale(1.1); } }
+/* la luce che cerca: una lama chiara che va avanti e indietro, sempre piu' in fretta */
+.hc-caccia { position: absolute; top: -10%; bottom: -10%; left: 0; width: 30%; opacity: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent); pointer-events: none; }
+.is-caccia .hc-caccia { animation: hc-caccia 1.45s ease-in-out both; }
+@keyframes hc-caccia {
+    0% { opacity: 0; transform: translateX(-100%) skewX(-6deg); }
+    10% { opacity: 1; }
+    42% { transform: translateX(330%) skewX(-6deg); }
+    74% { transform: translateX(-60%) skewX(-6deg); }
+    100% { opacity: 1; transform: translateX(300%) skewX(-6deg); }
+}
+.is-elimina .is-primo-fuori { animation: hc-fuori 0.5s cubic-bezier(0.6, 0, 0.9, 0.4) both; }
+@keyframes hc-fuori { to { transform: translateY(var(--da, 104%)); } }
+.hc-lame--cand .hc-lama-foto, .hc-lame--cand .hc-lama-testo { transition: opacity 0.12s linear; }
+.is-buio .hc-lame--cand { opacity: 0.07; }
+.is-buio .hc-caccia { display: none; }
+.is-svelato .hc-lame--cand { opacity: 0.6; }
+.is-svelato .hc-lame--cand .hc-lama { animation: hc-fuori 0.4s cubic-bezier(0.5, 0, 0.9, 0.5) both; }
+.is-svelato .hc-lame--cand .hc-lama:is(.is-lui, .is-primo-fuori) { visibility: hidden; }
+
+/* il botto: il colore della squadra parte dalla lama del vincitore */
+.hc-fondo { position: absolute; inset: 0; visibility: hidden; background: linear-gradient(180deg, color-mix(in srgb, var(--luce) 82%, #060507), color-mix(in srgb, var(--luce) 46%, #060507) 52%, #0b0a0d 90%); }
+.is-botto .hc-fondo { visibility: visible; }
+.hc-lampo { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: #fff; opacity: 0; }
+.is-botto .hc-lampo { animation: hc-lampo 0.5s ease-out; }
+.is-botto .hc-palco { animation: hc-scossa 0.55s 0.05s linear; }
+@keyframes hc-scossa { 0%, 100% { transform: none; } 12% { transform: translate(-14px, 9px); } 28% { transform: translate(12px, -8px); } 44% { transform: translate(-8px, -5px); } 62% { transform: translate(5px, 4px); } 80% { transform: translate(-2px, 1px); } }
+/* l'eco del nome: righe che scorrono dietro, solo contorno */
+.hc-eco { position: absolute; inset: 24% 0 0; z-index: -1; display: flex; flex-direction: column; justify-content: space-around; overflow: hidden; visibility: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent 88%); mask-image: linear-gradient(#000 55%, transparent 88%); }
+.is-svelato .hc-eco { visibility: visible; animation: hc-appare 0.8s 0.35s ease both; }
+.hc-eco p { margin: 0; width: max-content; font: 900 clamp(5rem, 21vh, 13rem)/0.9 "Archivo Black", var(--font-display), sans-serif; text-transform: uppercase; white-space: pre; color: transparent; -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.2); }
+.is-svelato .hc-eco p { animation: hc-scorre 14s linear both; }
+.hc-eco p:nth-child(even) { animation-direction: reverse !important; }
+@keyframes hc-scorre { to { transform: translateX(-20vw); } }
+@keyframes hc-appare { from { opacity: 0; } }
+
+.hc-vince { width: 100%; height: 100%; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); justify-items: center; visibility: hidden; }
+.is-svelato .hc-vince { visibility: visible; }
+/* Il cognome a tutta larghezza, DIETRO la testa: la misura segue le lettere. */
+.hc-insegna {
+    margin: clamp(8px, 2vh, 20px) 0 0;
+    font: 900 min(14rem, 25vh, calc(118vw / var(--n)))/0.9 "Archivo Black", var(--font-display), sans-serif;
+    text-transform: uppercase;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+    color: #fff;
+}
+.hc-foto { --su: min(5.5rem, 9vh, 10vw); position: relative; min-height: 0; height: calc(100% + var(--su)); margin-top: calc(-1 * var(--su)); max-width: 138vw; object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent); }
+.hc-foto.is-logo { align-self: center; width: min(78vw, 560px); height: 88%; margin: 0; object-position: 50% 50%; -webkit-mask-image: none; mask-image: none; }
+.is-svelato .hc-insegna { animation: hc-insegna 0.42s 0.22s cubic-bezier(0.2, 1.3, 0.35, 1) both; }
+.is-svelato .hc-foto { animation: hc-foto-su 0.5s 0.36s cubic-bezier(0.15, 0.95, 0.25, 1) both; }
+.is-svelato .hc-vince-testo { animation: hc-sale 0.45s 0.65s ease both; }
+@keyframes hc-insegna { from { opacity: 0; transform: scale(3); } }
+.is-svelato .hc-desc { color: rgba(255, 255, 255, 0.86); }
+/* schermo largo: la testa entra di piu' nel nome, come su una copertina */
+@media (min-aspect-ratio: 1/1) { .hc-foto:not(.is-logo) { --su: 15vh; } }
+.hc-vince-testo { display: flex; flex-direction: column; align-items: center; gap: 7px; padding-top: 6px; }
+.hc-nome { font: 800 clamp(1.25rem, 5vw, 2rem)/1.1 var(--font-display); }
+.hc-stat { font-size: clamp(0.88rem, 3vw, 1.1rem); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.hc-altri { font-size: 0.8rem; color: var(--text-muted); }
+
+/* telefono: le lame diventano fasce, che entrano di lato */
+@media (max-width: 900px) and (orientation: portrait) {
+    .hc-ruoli { gap: 12px; padding-bottom: env(safe-area-inset-bottom); }
+    .hc-lame { --t: 16px; flex-direction: column; margin: 0 0 -10px; }
+    .hc-lama:is(:first-child, :last-child) { flex-grow: 1; }
+    .hc-lama:nth-child(n) .hc-lama-testo { left: 37vw; }
+    .hc-lama:first-child .hc-lama-testo > b { font-size: min(5.5vw, calc(46vw / var(--n))); }
+    .hc-lama { min-height: 0; margin: calc(var(--t) * -1 + 4px) 0 0; clip-path: polygon(0 var(--t), 100% 0, 100% calc(100% - var(--t)), 0 100%); background: linear-gradient(100deg, var(--c), color-mix(in srgb, var(--c) 50%, #060507) 46%, #0b0a0d); text-align: left; }
+    .hc-lama-ruolo { inset: 0 auto 0 14px; display: grid; align-items: center; font-size: min(19vw, 11vh); }
+    .hc-lama-foto { left: auto; right: -5vw; bottom: 6px; width: 46vw; height: 96%; margin: 0; object-fit: cover; object-position: 50% 0; }
+    .hc-lama-testo { right: auto; bottom: auto; top: 50%; translate: 0 -50%; justify-items: start; gap: 2px; }
+    .hc-lama-testo small { font-size: max(0.76rem, 2.1vw); }
+    .hc-lama-testo > b { font-size: min(5.5vw, calc(46vw / var(--n))); text-shadow: 0 1px 8px #0b0a0d; }
+    .hc-lama-pt { font-size: max(0.92rem, 2.6vw); }
+    .hc-lama .hc-team { font-size: max(0.72rem, 2vw); }
+    .hc-lame--cand { margin: 14px -20px -38px; }
+    .hc-lame--cand .hc-lama { background: linear-gradient(100deg, #77747c, #37353b 46%, #0b0a0d); }
+    .hc-lame--cand .hc-lama:nth-child(n) { flex-grow: 1; }
+    .hc-lame--cand .hc-lama:nth-child(n) .hc-lama-testo { left: 20px; }
+    .hc-lame--cand .hc-lama:nth-child(n) .hc-lama-testo > b { font-size: min(9vw, calc(66vw / var(--n))); }
+    .hc-lame--cand .hc-lama-testo small { font-size: max(0.9rem, 2.6vw); }
+    .hc-lame--cand .hc-lama-foto { width: 80vw; height: 97%; bottom: 0; right: -20vw; object-fit: contain; object-position: 50% 100%; }
+    .hc-lame--cand .hc-lama-foto.is-logo { width: 32vw; height: 60%; bottom: 20%; right: 6vw; object-position: 50% 50%; }
+    .hc-lame--cand .hc-lama-ruolo { display: none; }
+    .hc-caccia { inset: 0 -10% auto; width: auto; height: 34%; background: linear-gradient(transparent, rgba(255, 255, 255, 0.42), transparent); }
+    @keyframes hc-caccia {
+        0% { opacity: 0; transform: translateY(-100%); }
+        10% { opacity: 1; }
+        42% { transform: translateY(290%); }
+        74% { transform: translateY(-60%); }
+        100% { opacity: 1; transform: translateY(260%); }
+    }
+    @keyframes hc-fuori { to { transform: translateX(var(--da, 104%)); } }
+    @keyframes hc-lama { from { transform: translateX(var(--da, 104%)); } }
+}
+
+/* Le squadre All-Pro: due file di lame, inclinate una di qua e una di la' */
+.hc-ap { position: absolute; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 16px; padding-top: calc(62px + env(safe-area-inset-top)); overflow: hidden; }
+.hc-ap em { font-style: normal; color: #c9ccd3; }
+.hc-ap.is-prima em { color: #f5c518; }
+.hc-ap-file { --t: 2.6vw; display: flex; flex-direction: column; gap: 5px; min-height: 0; }
+.hc-ap-fila { flex: 1; min-height: 0; display: flex; margin: 0 calc(var(--t) * -1); overflow: hidden; }
+.hc-ap-lama {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    margin-left: calc(var(--t) * -1 + 5px);
+    overflow: hidden;
+    visibility: hidden;
+    container-type: inline-size;
+    clip-path: polygon(var(--t) 0, 100% 0, calc(100% - var(--t)) 100%, 0 100%);
+    background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 50%, #060507) 52%, #0b0a0d 94%);
+}
+.hc-ap-lama:first-child { margin-left: 0; }
+.hc-ap-lama:is(:first-child, :last-child) { flex-grow: 1.12; }
+.hc-ap-lama:nth-child(even) { --da: -104%; }
+.hc-ap-fila:nth-child(even) .hc-ap-lama { clip-path: polygon(0 0, calc(100% - var(--t)) 0, 100% 100%, var(--t) 100%); }
+.hc-ap-ruolo { position: absolute; z-index: 1; top: 10px; left: calc(var(--t) + 12px); font: 900 clamp(1rem, 2.1vw, 1.9rem)/1 "Archivo Black", var(--font-display), sans-serif; color: #fff; }
+.hc-ap-foto { position: absolute; left: 0; bottom: 24%; width: 100%; height: 70%; object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.hc-ap-foto.is-logo { height: 44%; bottom: 36%; -webkit-mask-image: none; mask-image: none; }
+.hc-ap-testo { position: absolute; left: var(--t); right: var(--t); bottom: clamp(8px, 2vh, 18px); display: grid; justify-items: center; gap: 3px; }
+.hc-ap-testo b { font: 900 min(1.7rem, calc(100cqi / var(--n)))/1 "Archivo Black", var(--font-display), sans-serif; text-transform: uppercase; letter-spacing: -0.02em; white-space: nowrap; text-shadow: 0 1px 8px #0b0a0d; }
+.hc-ap .hc-team { font-size: clamp(0.66rem, 1vw, 0.88rem); white-space: nowrap; }
+.is-svelato .hc-ap-lama { visibility: visible; animation: hc-lama 0.45s calc(var(--i) * var(--passo)) cubic-bezier(0.12, 0.95, 0.25, 1) both; }
+.is-svelato .hc-ap-foto { animation: hc-foto-su 0.5s calc(var(--i) * var(--passo) + 0.12s) cubic-bezier(0.15, 0.9, 0.25, 1) both; }
+@media (max-width: 900px) and (orientation: portrait) {
+    .hc-ap { gap: 12px; }
+    .hc-ap-file { --t: 4.5vw; }
+    .hc-ap-ruolo { font-size: clamp(0.95rem, 4vw, 1.7rem); left: calc(var(--t) + 6px); }
+    .hc-ap-testo { left: 5px; right: 5px; }
+    .hc-ap-testo b { font-size: min(1.5rem, calc(84cqi / var(--n))); }
+    .hc-ap-foto:not(.is-logo) { left: -20%; width: 140%; max-width: none; }
+    .hc-ap .hc-team { gap: 3px; font-size: max(0.62rem, 1.9vw); }
+}
+
+/* L'albo della serata */
+.hc-albo { max-width: 860px; animation: hc-sale 0.6s ease both; }
+.hc-albo-tit { margin: 0 auto; max-width: 20ch; font: 900 clamp(1.6rem, 6vw, 3rem)/1.05 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.02em; text-wrap: balance; }
+.hc-conto { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: clamp(20px, 4vh, 36px) 0; }
+.hc-conto-sq { display: grid; align-content: start; justify-items: center; gap: 6px; font-size: 0.8rem; color: var(--text-secondary); }
+.hc-conto-sq img { width: clamp(38px, 9vw, 60px); height: clamp(38px, 9vw, 60px); object-fit: contain; }
+.hc-conto-sq b { font: 900 clamp(1.7rem, 6vw, 2.6rem)/1 "Archivo Black", var(--font-display), sans-serif; color: var(--c); }
+.hc-conto-sq i { width: 100%; height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--c) calc(var(--q) * 100%), rgba(255, 255, 255, 0.12) 0); }
+.hc-conto-sq.is-mia span { color: var(--text-primary); font-weight: 800; }
+.hc-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); column-gap: 28px; text-align: left; }
+.hc-lista li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 26px; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.hc-lista-foto { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; object-position: 50% 10%; background: color-mix(in srgb, var(--c) 32%, #111); }
+.hc-lista span { display: grid; gap: 2px; }
+.hc-lista small { font-size: 0.76rem; color: var(--text-muted); }
+.hc-lista b { font-size: 0.98rem; }
+.hc-lista-sq { width: 26px; height: 26px; object-fit: contain; }
+.hc-fine { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; margin-top: 14px; position: sticky; bottom: -28px; padding: 16px 0 20px; background: linear-gradient(transparent, #060507 30%); }
+.hc-vai { padding: 14px 30px; border: 0; border-radius: 100px; background: var(--carta); color: #16140f !important; font-weight: 800; font-size: 1rem; }
+.hc-link { padding: 12px 10px; border: 0; background: none; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+/* Il tasto nella pagina #honors */
+.hc-rivedi-riga { display: flex; justify-content: center; margin: 0 0 22px; }
+.hc-rivedi { padding: 11px 22px; border: 1px solid var(--bg-glass-border); border-radius: 100px; background: var(--lastra), var(--surface-card); box-shadow: var(--lastra-luce); color: var(--text-primary); font: 700 0.9rem/1 var(--font-body); cursor: pointer; }
+.hc-rivedi:hover { border-color: var(--text-muted); }
+
+/* telefono sdraiato: poca altezza, la foto va accanto alle parole */
+@media (max-height: 460px) {
+    .hc-palco { padding-top: 52px; padding-bottom: 12px; }
+    .hc-desc, .hc-altri { display: none; }
+    .hc-insegna { font-size: min(4rem, calc(118vw / var(--n))); }
+    .hc-lame--cand { margin-top: 8px; margin-bottom: -12px; }
+    .hc-albo-tit { max-width: none; font-size: 1.5rem; }
+    .hc-ruoli, .hc-ap { padding-top: 48px; gap: 8px; }
+    .hc-ap .hc-premio { font-size: 1.2rem; }
+    .hc-ruoli .hc-premio { font-size: 1.2rem; }
+    .hc-lama-ruolo { font-size: 6.4vw; }
+    .hc-cover h1 { font-size: 24vh; }
+    .hc-attesa { padding-top: 40px; }
+    .hc-attesa-sera { margin-top: 10px; }
+    .hc-cover-anno { font-size: 1.6rem; margin-top: 8px; }
+    .hc-cover-sub { margin-top: 8px; }
+    .hc-lama-testo { bottom: 12px; gap: 2px; }
+    .hc-lama-foto { bottom: 33%; height: 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .hc-overlay, .hc-overlay * { animation: none !important; transition: none !important; }
+    .is-svelato .hc-lame--cand { display: none; }
+    .hc-lama::after { display: none; }
 }
