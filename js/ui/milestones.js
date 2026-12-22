@@ -1,6 +1,6 @@
 /**
  * Milestones (All-Time Stats): una scheda per statistica — Passing, Rushing,
- * Receiving, Touchdowns, Fantasy — e dentro tutto quello che la riguarda.
+ * Receiving, Touchdowns, Fantasy, Kicking & Defense, piu' i premi — e dentro tutto quello che la riguarda.
  * Solo HTML; i conti e la composizione delle schede sono in
  * data/record-giocatori.js (`traguardi`).
  *
@@ -29,7 +29,7 @@ function eroeHTML({ tipo, r, unita }) {
         <img class="an-img ms-foto" src="images/fallback-player.svg" alt="" loading="lazy"
              data-player-name="${r.player}" data-team="${r.nfl || ''}" data-pos="${r.pos || ''}">
         <div class="ms-eroe-testo">
-            <div class="ms-eroe-tipo">${NOMI[tipo]}</div>
+            <div class="ms-eroe-tipo">${NOMI[tipo] || tipo}</div>
             <div class="ms-eroe-num">${r.testo || num(r.value)} <span>${unita}</span></div>
             <div class="ms-eroe-nome">${r.player}</div>
             <div class="ms-eroe-sotto">${sotto(r)}</div>
@@ -76,6 +76,7 @@ export function milestonesHTML(schede, scelta) {
     <div class="ms-schede" role="tablist">
         ${schede.map(x => `<button class="ms-scheda" role="tab" aria-selected="${x === s}" data-traguardo="${x.id}">${x.nome}</button>`).join('')}
     </div>
+    ${s.attesa ? `<p class="ms-attesa">${s.attesa}</p>` : ''}
     <div class="ms-eroi">${s.eroi.map(eroeHTML).join('')}</div>
     ${s.sezioni.map(z => {
         const pieni = z.pannelli.filter(p => p.righe.length);
@@ -87,5 +88,5 @@ export function milestonesHTML(schede, scelta) {
     </section>` : '';
     }).join('')}
     ${lineaHTML(s.primi)}
-    <p class="an-footnote st-base-nota">Since 2019, counting every week on a league roster, starters and bench, so NFL totals can be higher.</p>`;
+    <p class="an-footnote st-base-nota">${s.piede || 'Since 2019, counting every week on a league roster, starters and bench, so NFL totals can be higher.'}</p>`;
 }

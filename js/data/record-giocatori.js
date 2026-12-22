@@ -1,11 +1,11 @@
 /**
  * I record dei giocatori in All-Time Stats: griglia (partita / stagione /
- * carriera), Top 5 di carriera e "Milestones". Conti puri, niente DOM ne'
+ * carriera) e "Milestones". Conti puri, niente DOM ne'
  * rete.
  *
  * Una riga = un giocatore in una giornata, in una rosa della lega, titolare o
- * in panchina: { p, team, season, week, titolare, nostri, loro } (gli ultimi due
- * sono i punteggi della sfida). Contano TUTTE le giornate,
+ * in panchina: { p, team, season, week, titolare, nostri } (l'ultimo
+ * e' il punteggio della sua squadra). Contano TUTTE le giornate,
  * playoff e Super Bowl compresi: sono partite di regular season NFL, e senza
  * mancavano i sei TD di Kamara del Natale 2020 (la nostra W16).
  *
@@ -290,11 +290,12 @@ export function recordGiocatori(righe, cats, aperta = null, rookie = null) {
         return { titolo, righe: out.sort((a, b) => a.value - b.value).slice(0, 5) };
     });
 
+    const valore = Object.fromEntries([...cats.map(c => [c.key, c.extract]), ...Object.entries(V)]);
     const migliori = (key, dove1, filtro) => (dove1 === 'S'
         ? cinque([...annate.values()].filter(a => filtro(a.player, a.righe[a.righe.length - 1].p, a.season))
             .map(a => ({ player: a.player, value: a[key], squadre: a.squadre, season: a.season })))
         : cinque(righe.filter(r => filtro(r.p.name, r.p, r.season))
-            .map(r => ({ r, player: r.p.name, value: V[key](r.p), pari: n(r.p.fantasy_points) }))).map(dove));
+            .map(r => ({ r, player: r.p.name, value: valore[key](r.p), pari: n(r.p.fantasy_points) }))).map(dove));
     const ruoloDi = (p) => (p.position_in_team || '').toUpperCase();
 
     const rookies = !rookie ? [] : ROOKIE.map(([titolo, key, tipo]) => ({
@@ -364,10 +365,7 @@ export function recordGiocatori(righe, cats, aperta = null, rookie = null) {
         ['30+ Point Games', oltre(30)],
         ['40+ Point Games', oltre(40)],
         ['20+ Points in a Row', fila(['', p => n(p.fantasy_points) >= 20, r => r.titolare && giocata(r.p)]).righe],
-        ['Left on the Bench — Game', suPartita(righe.filter(r => !r.titolare), punti, uno).map(x => ({ ...x, panchina: false }))],
-        ['Left on the Bench — Season', suGruppo(righe.filter(r => !r.titolare), true, punti, { testo: uno })],
         ['Share of Team Points — Game', suPartita(partenze.filter(r => r.nostri > 0), r => 100 * punti(r) / r.nostri, v => `${uno(v)}%`)],
-        ['Wins as a Starter', suGruppo(partenze, false, r => (r.nostri > r.loro ? 1 : 0))],
     ].map(([titolo, lista]) => ({ titolo, righe: lista }));
 
     const imprese = IMPRESE.map(([titolo, test, testo, pari]) => ({
@@ -408,6 +406,11 @@ export function recordGiocatori(righe, cats, aperta = null, rookie = null) {
         const r = pannelli[i].righe[0], p = r && ultima.get(chiaveNome(r.player));
         return r && { tipo, unita, r: { ...r, pos: ruoloDi(p), nfl: p.nfl_team } };
     }).filter(Boolean);
+    /** Un record grande fuori dalla terna partita / stagione / carriera. */
+    const eroe = (r, tipo, unita) => {
+        const p = r && ultima.get(chiaveNome(r.player));
+        return r && { tipo, unita, r: { ...r, pos: p ? ruoloDi(p) : '', nfl: p?.nfl_team || '' } };
+    };
     const rigaPrimi = (t) => uguale(primi, t).righe;
     const DI_FILA = 'Game streaks stay within one season; byes and missed games do not break them.';
     const VELOCE = 'Fastest counts games from the first one on a league roster. Rookie means first NFL season.';
@@ -457,7 +460,10 @@ export function recordGiocatori(righe, cats, aperta = null, rookie = null) {
                 A('1,000-Yard Rec Seasons', '1,000-Yard Seasons'), A('100-Catch Seasons')] },
             { titolo: 'In a row', nota: DI_FILA, pannelli: [
                 F('100-Yard Receiving Games', '100-Yard Games'), F('Games with a TD Catch'), D('1,000-Yard Rec Years', '1,000-Yard Seasons')] },
-            { titolo: 'Tight ends', pannelli: [
+            { titolo: 'Wide receivers', nota: 'Careers, against other wide receivers only.', principale: true, pannelli: [
+                { titolo: 'Yards', righe: top5({ key: 'recYds', pos: 'WR' }) }, { titolo: 'Catches', righe: top5({ key: 'rec', pos: 'WR' }) },
+                { titolo: 'TDs', righe: top5({ key: 'recTd', pos: 'WR' }) }] },
+            { titolo: 'Tight ends', principale: true, pannelli: [
                 ...tre('recYds', 'TE').map(p => ({ ...p, titolo: `Yards, ${p.titolo}` })), R('TE — Receptions, Season', 'Catches, Season'),
                 R('TE — Receiving TDs, Season', 'TDs, Season'), { titolo: 'TDs, Career', righe: top5({ key: 'recTd', pos: 'TE' }) }] },
             { titolo: 'Running backs', pannelli: [
@@ -482,17 +488,32 @@ export function recordGiocatori(righe, cats, aperta = null, rookie = null) {
         id: 'fantasy', nome: 'Fantasy', eroi: eroi(trePunti, 'points'), primi: null,
         sezioni: [
             { titolo: 'Fantasy points', principale: true, pannelli: trePunti },
+            { titolo: 'Career points by position', principale: true, pannelli: ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'].map(pos => ({
+                titolo: pos, righe: top5({ key: 'pts', pos }).map(r => ({ ...r, testo: r.value.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) })) })) },
             { titolo: 'Week in, week out', nota: 'Starts only. Averages need 8 starts in a season, 30 in a career.', pannelli: [
                 P('Points per Start — Season', 'Average, Season'), P('Points per Start — Career', 'Average, Career'),
                 P('20+ Point Games'), P('20+ Points in a Row')] },
             { titolo: 'Monster games', nota: 'Starts only.', pannelli: [
                 P('30+ Point Games'), P('40+ Point Games'), P('Share of Team Points — Game', 'Share of Team Points')] },
-            { titolo: 'Wins and regrets', pannelli: [
-                P('Wins as a Starter'), P('Left on the Bench — Game', 'Benched, Game'), P('Left on the Bench — Season', 'Benched, Season')] },
+        ],
+    }, {
+        id: 'kickdef', nome: 'Kicking & Defense', primi: null,
+        eroi: [
+            eroe(top5({ key: 'fgMade', pos: 'K' })[0], 'Field goals', 'in a career'),
+            eroe(top5({ key: 'defTd', pos: 'DEF' })[0], 'Defensive touchdowns', 'in a career'),
+            eroe(migliori('sacks', 'G', (nome, p) => ruoloDi(p) === 'DEF')[0], 'Sacks', 'in a game'),
+        ].filter(Boolean),
+        sezioni: [
+            { titolo: 'Field goals', principale: true, pannelli: tre('fgMade', 'K') },
+            { titolo: 'Field goals from 50+ yards', principale: true, pannelli: tre('fg50', 'K') },
+            { titolo: 'Extra points', principale: true, pannelli: tre('patMade', 'K') },
+            { titolo: 'Defensive touchdowns', nota: 'Kickoff and punt returns included.', principale: true, pannelli: tre('defTd', 'DEF') },
+            { titolo: 'Sacks', principale: true, pannelli: tre('sacks', 'DEF') },
+            { titolo: 'Turnovers forced', nota: 'Interceptions and fumbles recovered.', principale: true, pannelli: tre('defTo', 'DEF') },
         ],
     }];
 
-    return { leaders, top5, traguardi: schede };
+    return { leaders, traguardi: schede, eroe };
 }
 
 /** Dalla riga di giornata a dove e quando e' successo. */

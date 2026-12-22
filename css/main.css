@@ -7794,15 +7794,6 @@ body.nav-dd-open::after {
 }
 
 /* 6 pannelli (punti per ruolo): 3+3 invece di 4+2 spaiato */
-.st-leader-grid--3 {
-    grid-template-columns: repeat(3, 1fr);
-}
-
-.st-leader-sub {
-    margin-top: 40px;
-    text-align: center;
-}
-
 .st-leader-panel {
     background: var(--bg-primary);
     border: 1px solid var(--border-subtle);
@@ -8056,6 +8047,8 @@ body.nav-dd-open::after {
     color: var(--text-muted);
 }
 
+.ms-attesa { padding: 40px 0; text-align: center; color: var(--text-muted); }
+
 .ms-sez { margin-top: 38px; }
 
 .ms-sez-tit {
@@ -8205,6 +8198,9 @@ body.nav-dd-open::after {
 }
 
 @media (max-width: 760px) {
+    /* Sette schede non stanno in riga: scorrono di lato. */
+    .ms-schede { justify-content: flex-start; gap: 20px; overflow-x: auto; scrollbar-width: none; }
+    .ms-scheda { flex-shrink: 0; margin-bottom: 0; font-size: 0.92rem; }
     .ms-eroi { grid-template-columns: 1fr; }
     .ms-eroe { flex-direction: row; align-items: center; padding: 14px 0; }
     .ms-eroe + .ms-eroe { border-left: 0; border-top: 1px solid var(--border-subtle); }

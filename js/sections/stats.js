@@ -4,8 +4,8 @@ import { TEAMS } from './team.js?v=928';
 import { buildSeasonModel, pointsComparison, marketView,
     sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona, hydrateImages } from './analysis.js?v=979';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=726';
-import { recordGiocatori, fieldGoal, tdDifesa, haGiocato, VALORI } from '../data/record-giocatori.js?v=3';
-import { milestonesHTML } from '../ui/milestones.js?v=1';
+import { recordGiocatori, fieldGoal, tdDifesa, haGiocato, VALORI } from '../data/record-giocatori.js?v=5';
+import { milestonesHTML } from '../ui/milestones.js?v=2';
 import { chiaveNome } from '../data/depth-usage.js?v=2';
 
 let loaded = false;
@@ -220,7 +220,7 @@ function calculateStats(allSeasons, rookie) {
     let maxLossStreak = { value: 0, team: '', start: '', end: '' };
 
     // Ogni giocatore di ogni rosa, giornata per giornata: record-giocatori.js ne
-    // ricava griglia, Top 5 e Milestones.
+    // ricava griglia e Milestones.
     const righeGiocatori = [];
 
     // Team aggregated stats
@@ -380,7 +380,7 @@ function calculateStats(allSeasons, rookie) {
                     for (const [list, isStarter] of [[side.starters, true], [side.bench, false]]) {
                         for (const p of list || []) {
                             if (!p?.name) continue;
-                            if (p.stats) righeGiocatori.push({ p, team: side.name, season: Number(season), week: wNum, titolare: isStarter, nostri: side === m.team1 ? s1 : s2, loro: side === m.team1 ? s2 : s1 });
+                            if (p.stats) righeGiocatori.push({ p, team: side.name, season: Number(season), week: wNum, titolare: isStarter, nostri: side === m.team1 ? s1 : s2 });
                             const pPts = parseFloat(p.fantasy_points || 0);
                             seasonPlayerTotal += pPts;
                             if (isStarter) seasonPlayerTotalStarters += pPts;
@@ -584,31 +584,14 @@ function calculateStats(allSeasons, rookie) {
     const aperta = ultima && ultima.week < getSeasonConfig(ultima.season).superBowlWeek
         ? { season: ultima.season, week: ultima.week } : null;
     const giocatori = recordGiocatori(righeGiocatori, STAT_CATS, aperta, rookie);
-    const top5By = giocatori.top5;
-
-    const top5 = {
-        defTd: top5By({ key: 'defTd' }),
-        // Kicker
-        kFg: top5By({ key: 'fgMade', pos: 'K' }),
-        kPat: top5By({ key: 'patMade', pos: 'K' }),
-
-        // Punti fantasy di carriera, per ruolo
-        ptsQB: top5By({ key: 'pts', pos: 'QB' }),
-        ptsRB: top5By({ key: 'pts', pos: 'RB' }),
-        ptsWR: top5By({ key: 'pts', pos: 'WR' }),
-        ptsTE: top5By({ key: 'pts', pos: 'TE' }),
-        ptsK: top5By({ key: 'pts', pos: 'K' }),
-        ptsDEF: top5By({ key: 'pts', pos: 'DEF' }),
-    };
-
     return {
         seasonsCount: Object.keys(allSeasons).length,
         totalGames,
         totalPoints: totalPoints.toFixed(2),
         recordLeaders: giocatori.leaders,
         traguardi: giocatori.traguardi,
+        eroe: giocatori.eroe,
         statCats: STAT_CATS,
-        top5,
         highestScore,
         lowestScore,
         largestMargin,
@@ -761,37 +744,14 @@ function renderRecords(stats) {
         <div class="record-tiles">${playerTiles.join('')}</div>
         <p class="an-footnote st-base-nota">Player numbers count every week on a league roster, starters and bench, league playoffs and Super Bowl included. Career numbers add up every team; the one shown is the latest.</p>
 
-        <div id="st-tr">${milestonesHTML(stats.traguardi, traguardo)}</div>
-
-        <h2 class="records-title st-leader-title">Top 5 All-Time</h2>
-        <h3 class="an-sub-title st-leader-sub">Kicking and Defense</h3>
-        <div class="st-leader-grid st-leader-grid--3">
-            ${leaderPanel('Field Goals — K', stats.top5.kFg)}
-            ${leaderPanel('Extra Points — K', stats.top5.kPat)}
-            ${leaderPanel('Defensive TDs', stats.top5.defTd)}
-        </div>
-
-        <h3 class="an-sub-title st-leader-sub">Career Fantasy Points by Position</h3>
-        <div class="st-leader-grid st-leader-grid--3">
-            ${leaderPanel('QB', stats.top5.ptsQB, 1)}
-            ${leaderPanel('RB', stats.top5.ptsRB, 1)}
-            ${leaderPanel('WR', stats.top5.ptsWR, 1)}
-            ${leaderPanel('TE', stats.top5.ptsTE, 1)}
-            ${leaderPanel('K', stats.top5.ptsK, 1)}
-            ${leaderPanel('DEF', stats.top5.ptsDEF, 1)}
-        </div>
-
-        <h3 class="an-sub-title st-leader-sub">Most Decorated</h3>
-        <div class="st-leader-grid st-leader-grid--3" id="st-albo">
-            <div class="st-leader-panel"><div class="st-leader-panel-title">Loading…</div></div>
-        </div>
+        <div id="st-tr">${milestonesHTML(schedeDi(stats), traguardo)}</div>
     `;
 
     bindRecordModeToggle();
     hydrateImages(document.getElementById('st-tr'));
     // I riconoscimenti arrivano dopo: leggono tutte le stagioni una per una e
     // farebbero aspettare il resto della pagina, che e' gia' pronto.
-    riempiAlbo();
+    riempiAlbo(stats);
 }
 
 /* I bundle degli honors si leggono UNA volta sola: li usano sia i pannelli dei
@@ -799,23 +759,48 @@ function renderRecords(stats) {
 let _albo = null;
 const albo = () => (_albo ||= alboDoro());
 
-/** Riempie i pannelli dei riconoscimenti quando i conti sono finiti. */
-async function riempiAlbo() {
-    const box = document.getElementById('st-albo');
-    if (!box) return;
-    let dati;
+/** La scheda Awards: finche' `alboDoro` non ha finito dice che sta caricando. */
+let schedaPremi = { id: 'awards', nome: 'Awards', attesa: 'Loading…', eroi: [], sezioni: [], piede: ' ' };
+const schedeDi = (stats) => [...stats.traguardi, schedaPremi];
+
+/** Rifa' le Milestones senza toccare la griglia sopra, che si rianimerebbe. */
+function ridisegnaTraguardi() {
+    const box = document.getElementById('st-tr');
+    if (!box || !statsCache) return;
+    box.innerHTML = milestonesHTML(schedeDi(statsCache), traguardo);
+    hydrateImages(box);
+    // Sul telefono le schede scorrono di lato: quella scelta resta in vista.
+    const barra = box.querySelector('.ms-schede'), su = barra?.querySelector('[aria-selected="true"]');
+    if (su) barra.scrollLeft = su.offsetLeft - barra.offsetLeft - (barra.clientWidth - su.offsetWidth) / 2;
+}
+
+/** Riempie la scheda Awards quando i conti sono finiti. */
+async function riempiAlbo(stats) {
+    if (!schedaPremi.attesa) return;
     try {
-        dati = await albo();
+        const { anelli, premi, primo, allpro } = await albo();
+        const gruppo = (ruolo) => premi.filter(p => p.ruolo === ruolo && p.righe.length);
+        const mvp = premi.find(p => p.id === 'mvp');
+        schedaPremi = {
+            id: 'awards', nome: 'Awards',
+            eroi: [
+                stats.eroe(anelli[0], 'Most rings', 'Super Bowls'),
+                mvp && stats.eroe(mvp.righe[0], 'Most MVPs', 'MVPs'),
+                stats.eroe(allpro[0], 'Most All-Pro selections', 'selections'),
+            ].filter(Boolean),
+            sezioni: [
+                { titolo: 'Rings and All-Pro', principale: true, pannelli: [
+                    { titolo: 'Rings', righe: anelli }, { titolo: 'All-Pro, First Team', righe: primo }, { titolo: 'All-Pro, First and Second', righe: allpro }] },
+                { titolo: 'Season awards', principale: true, pannelli: gruppo(false) },
+                { titolo: 'Best at their position', principale: true, pannelli: gruppo(true) },
+            ],
+            piede: 'Every team the player won it for is listed. All-Pro teams are picked when the regular season ends, awards and rings with the Super Bowl. A ring counts for everyone on the winning roster, bench included.',
+        };
     } catch (e) {
         console.warn('[stats] riconoscimenti non calcolabili:', e.message);
-        return;
+        schedaPremi = { ...schedaPremi, attesa: 'Awards could not be loaded. Reload the page to try again.' };
     }
-    if (!document.body.contains(box)) return;   // la pagina e' cambiata nel frattempo
-    box.innerHTML =
-        leaderPanel('Rings', dati.anelli)
-        + dati.premi.map(p => leaderPanel(p.titolo, p.righe)).join('')
-        + leaderPanel('All-Pro — First Team', dati.primo)
-        + leaderPanel('All-Pro selections', dati.allpro);
+    if (traguardo === 'awards') ridisegnaTraguardi();
 }
 
 function recordTile(value, label, holder) {
@@ -871,9 +856,8 @@ async function alboDoro() {
                 if (!a.winner) continue;
                 if (!perPremio.has(a.id)) {
                     perPremio.set(a.id, new Map());
-                    // `abbr` quando c'e' (MVP, DPOY...), altrimenti il nome
-                    // esteso: i premi di ruolo non hanno una sigla.
-                    ordine.push({ id: a.id, titolo: a.abbr || a.name });
+                    // Senza sigla sono i premi di ruolo.
+                    ordine.push({ id: a.id, titolo: a.name, ruolo: !a.abbr });
                 }
                 // Il Coach of the Year si conta a parte: e' di una squadra, e
                 // il suo posto e' fra i titoli, in All-Time Teams.
@@ -962,13 +946,13 @@ async function alboDoro() {
         .filter(r => r[campo] > 0)
         .sort((a, b) => b[campo] - a[campo] || a.player.localeCompare(b.player))
         .slice(0, 5)
-        .map(r => ({ player: r.player, team: [...r[dove]], value: r[campo] }));
+        .map(r => ({ player: r.player, sotto: squadreRiga([...r[dove]]), value: r[campo] }));
 
     return {
         anelli: cinque([...anelli.values()]),
         premi: ordine
             .filter(({ id }) => !FUORI.has(id))
-            .map(({ id, titolo }) => ({ titolo, righe: cinque([...perPremio.get(id).values()]) })),
+            .map(({ id, titolo, ruolo }) => ({ id, titolo, ruolo, righe: cinque([...perPremio.get(id).values()]) })),
         coty,
         primo: cinque([...allpro.values()], 'primo', 'squadrePrimo'),
         allpro: cinque([...allpro.values()], 'tutte'),
@@ -976,26 +960,8 @@ async function alboDoro() {
 }
 
 /** Una squadra col nome intero; piu' d'una col nome corto, o la riga va a capo. */
-const squadreRiga = (t) => (Array.isArray(t) && t.length > 1
-    ? t.map(x => (x === 'Capi dei Pianeti' ? 'Capi' : x)).join(' · ')
-    : displayName(Array.isArray(t) ? t[0] || '' : t));
-
-function leaderPanel(title, rows, decimals = 0) {
-    if (!rows.length) return `<div class="st-leader-panel"><div class="st-leader-panel-title">${title}</div></div>`;
-    const fmtVal = (v) => v.toLocaleString('en-US', {
-        minimumFractionDigits: decimals, maximumFractionDigits: decimals,
-    });
-    return `
-    <div class="st-leader-panel">
-        <div class="st-leader-panel-title">${title}</div>
-        ${rows.map((r, i) => `
-        <div class="st-leader-row${i === 0 ? ' st-leader-row--top' : ''}">
-            <span class="st-leader-rank">${i + 1}</span>
-            <span class="st-leader-name">${r.player}<span class="st-leader-team">${squadreRiga(r.team)}</span></span>
-            <span class="st-leader-value">${fmtVal(r.value)}</span>
-        </div>`).join('')}
-    </div>`;
-}
+const squadreRiga = (t) => (t.length > 1
+    ? t.map(x => (x === 'Capi dei Pianeti' ? 'Capi' : x)).join(' · ') : t[0] || '');
 
 function bindRecordModeToggle() {
     if (recordsListenerBound) return;
@@ -1007,11 +973,7 @@ function bindRecordModeToggle() {
         if (tr && statsCache) {
             // Si rifa' solo questo blocco: la griglia sopra non si rianima.
             traguardo = tr.dataset.traguardo;
-            const box = document.getElementById('st-tr');
-            if (box) {
-                box.innerHTML = milestonesHTML(statsCache.traguardi, traguardo);
-                hydrateImages(box);
-            }
+            ridisegnaTraguardi();
             return;
         }
         const btn = e.target.closest('.st-record-mode-pill');
