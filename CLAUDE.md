@@ -372,7 +372,7 @@ campo della card, dove entrano i titolari.
    Il sito rimette il colore delle finaliste, i nomi in Bevan, i loghi
    delle squadre, lo scudo NFL a metà campo e il logo del Super Bowl della
    stagione largo 10 yard sulle 25 (`Superbowl-logo/superbowl_{n}_logo.png`;
-   se manca, un disco col numero), prendendo la luce della foto pixel per
+   ci sono fino all'VIII, dal III in poi esportati da `sb-logo-svg.js`; se manca, un disco col numero), prendendo la luce della foto pixel per
    pixel. Le linee delle foto sono misurate a mano (`FOTO`): se si cambiano
    le foto si rimisurano. Bandiera e B-2 sono SVG. La bandiera si chiude
    da un lato solo, raccolta dai volontari della laterale di sopra che
@@ -2355,6 +2355,46 @@ sono quelli di `getHonorsBundle`, gli stessi di `#honors`.
 7. Banco: `preview-honors.html`, locale e nel .gitignore (`prova: true` mostra
    anche la stagione in corso). Sul sito `?ceremony=2025` la forza senza
    segnarla vista.
+
+### Semifinali e Super Bowl — il recap al posto di Final Whistle
+
+Chiesto dall'utente (2026-12-22): qualcosa di piu' pomposo per le due settimane
+che contano. Conti in `js/data/playoff-recap.js`, scene in
+`js/sections/playoff-recap.js` (si scarica solo in quelle settimane), CSS `.pf-*`.
+La sceglie `risolvi()` di week-result.js, che tiene sipario, attesa del Night
+Recap e segnalibro di sempre; se il modulo non si carica o manca qualcosa resta la
+schermata normale.
+
+1. **La regia e' una sola** (`js/ui/regia-scene.js`), condivisa con la cerimonia
+   dei premi: scene, tacche, pausa, tocchi, tastiera, foto. Una modifica li' vale
+   per tutti e due.
+2. **La sfida si racconta posto per posto** (ordine a suspense, `suspense()` in
+   playoff-recap.js, chiesto dall'utente: vantaggio piccolo fino alla fine e sorpassi;
+   `passi` e' quest'ordine, `coppie` quello classico QB → DEF del tabellino finale) e ci si ferma prima
+   dell'ultimo titolare. Il confine fra le meta' (`--x`) segue il vantaggio, con un
+   tetto basso apposta: oltre, taglierebbe il nome dell'avversaria. L'ultimo passo
+   porta sul punteggio UFFICIALE (2022 W17: i punti dei giocatori sono incompleti).
+   Sotto a ogni titolare il **sottopancia** (`cartello`, chiesto dall'utente): punti
+   che salgono sulla targa obliqua, nome, avversaria NFL e statistiche vere
+   (`riga` in playoff-recap.js, tre voci al massimo). Chi vince il posto accende
+   la targa nel colore della squadra, l'altro si smorza.
+3. **Semifinale**: si apre col logo del Super Bowl in palio; chi vince si prende lo schermo e scopre l'avversaria; a chi
+   perde si spengono le luci, con la pioggia di Final Whistle, poi il logo in grigio e
+   "Try again next year" (la foto del migliore e' stata scartata dall'utente).
+4. **Super Bowl: lo vedono tutti e quattro**, anche chi giocava per il 3° posto;
+   il piazzamento di chi guarda arriva dopo la festa, e chi giocava per il 3° posto
+   prima rivede la sua partita. Tutte le sfide, semifinali comprese, sono in nero, col logo
+   delle squadre al tratto in filigrana dietro ai giocatori (`images/filigrana/`, da
+   `scripts/loghi-tratto.py`: maschere, il colore lo mette il CSS; chiesto dall'utente). L'MVP della finale e' quello
+   di History (miglior titolare delle due). La teca dei trofei (una coppa per titolo, sul piedistallo il logo di quell'edizione da `sb-logo-svg.js`, la nuova si posa e le ante si chiudono; al posto degli stendardi, scartati dall'utente) sta in `js/ui/teca.js` ed e' la stessa,
+   ferma e chiusa (`.is-ferma`), della Trophy Room nella pagina squadra. Nel recap legge le stagioni
+   chiuse da `data/fantasy/`: se ne manca una la scena salta, o il conto sarebbe
+   sbagliato.
+5. **Oro a chi vince, argento a chi arriva secondo, bronzo il numero del terzo** (chiesto dall'utente: nome,
+   filigrana e testi; `.pf-oro`, `.pf-argento`; qui la filigrana e' il NOME, non il logo). Dietro il colore della squadra e'
+   piu' scuro apposta, o l'oro su Capi e Lasers non si leggerebbe.
+6. L'overlay e' `.pf-overlay`: cerimonia e pregame lo aspettano come gli altri.
+7. Banco: `preview-playoff-recap.html`, locale e nel .gitignore.
 
 ### Il vetro — due ricette, e non si scambiano
 

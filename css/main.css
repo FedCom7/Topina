@@ -6771,27 +6771,6 @@ body.nav-dd-open::after {
 }
 
 /* ── 02 · Bacheca ── */
-.tr-shelf {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
-    align-items: flex-end;
-    justify-content: center;
-    min-height: 130px;
-    padding: 18px 12px 16px;
-    margin-bottom: 16px;
-    border-radius: var(--radius-lg);
-    background:
-        radial-gradient(ellipse 70% 90% at 50% 100%, color-mix(in srgb, var(--team-color) 22%, transparent), transparent 70%),
-        var(--bg-glass);
-    border-bottom: 3px solid color-mix(in srgb, var(--team-2) 70%, transparent);
-}
-.tr-trophy { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.tr-trophy-logo { width: 116px; height: 94px; display: block; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .45)); transition: transform .25s var(--ease); }
-.tr-trophy:hover .tr-trophy-logo { transform: translateY(-4px) scale(1.04); }
-.tr-trophy figcaption { font: 700 0.78rem/1 var(--font-display); color: var(--text-secondary); }
-.tr-empty { margin: 0; align-self: center; color: var(--text-muted); font-size: 0.86rem; font-style: italic; }
-
 .tr-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tr-count { display: flex; flex-direction: column; gap: 2px; }
 .tr-count > b { font: 800 1.8rem/1 var(--font-display); color: var(--text-primary); }
@@ -7084,7 +7063,6 @@ body.nav-dd-open::after {
     .tc-big { flex-direction: row; }
     .tc-big-chip { height: auto; width: 72px; flex-shrink: 0; }
     .tu-sets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .tr-trophy-logo { width: 92px; height: 74px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -44452,4 +44430,371 @@ body.hc-open { overflow: hidden; }
     .hc-overlay, .hc-overlay * { animation: none !important; transition: none !important; }
     .is-svelato .hc-lame--cand { display: none; }
     .hc-lama::after { display: none; }
+}
+
+
+/* ============================================================
+   PLAYOFF E SUPER BOWL, IL RECAP (sections/playoff-recap.js)
+   Stessa sala della cerimonia (.hc-*). Sta al posto di Final Whistle (3990).
+   ============================================================ */
+.pf-overlay { z-index: 3990; }
+.pf-overlay .hc-attesa-sera { padding-inline: 0.06em; }
+.pf-overlay .hc-attesa .hc-attesa-sb { white-space: normal; padding: 0 16px; text-wrap: balance; }
+.pf-overlay .hc-attesa .hc-attesa-sub { padding: 0 20px; text-wrap: balance; }
+/* i titoli d'apertura: contorno d'oro, dentro nero */
+.pf-apre:not(.pf-terzo) .hc-attesa-sb, .pf-apre .hc-attesa-sera span { color: #060507; paint-order: stroke fill; -webkit-text-stroke: 3px #f5c518; stroke-linejoin: round; letter-spacing: 0; }
+.pf-overlay .pf-apre .hc-attesa-sera { letter-spacing: 0; }
+.pf-overlay .pf-apre:not(.pf-terzo) .hc-attesa-sb { letter-spacing: 0.02em; }
+.pf-apre .hc-attesa-sera span:first-child { -webkit-text-stroke-color: rgba(245, 197, 24, 0.35); }
+.pf-apre .hc-attesa-sera span:last-child { color: #060507; background: none; -webkit-text-stroke-width: 6px; }
+/* la finale si apre col logo di quel Super Bowl */
+.pf-logo-sb { position: relative; align-self: center; width: min(88vw, 66vh); margin-top: clamp(12px, 4vh, 36px); animation: pf-logo-sb 1s 1.2s cubic-bezier(0.2, 1.1, 0.3, 1) both; }
+.pf-logo-sb svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 40px rgba(245, 197, 24, 0.22)); }
+.pf-apre-semi .pf-logo-sb { width: clamp(84px, 17vh, 170px); margin-top: clamp(8px, 2vh, 18px); animation-delay: 0.6s; }
+.pf-overlay .pf-apre-semi .hc-attesa-sera { font-size: min(12vw, 26vh); letter-spacing: 0.045em; }
+.pf-apre-semi .hc-attesa-sera span:last-child { -webkit-text-stroke-width: clamp(3px, 0.5vw, 6px); }
+@keyframes pf-logo-sb { from { opacity: 0; transform: scale(1.5); } }
+/* spente le luci: chi perde la semifinale */
+.pf-overlay.is-spenta .hc-luci { opacity: 0.15; transition: opacity 0.7s ease; }
+
+/* La sfida. --x e' il confine fra le due meta': si sposta verso chi e' dietro. */
+.pf-duello { --x: 50%; --t: 5vw; position: absolute; inset: 0; overflow: hidden; }
+.pf-campo, .pf-filo { position: absolute; inset: 0; }
+.pf-campo--a { animation: pf-da-sx 0.6s cubic-bezier(0.12, 0.95, 0.25, 1) both; }
+.pf-campo--b, .pf-filo { clip-path: polygon(calc(var(--x) + var(--t) - var(--f, 0px)) 0, 170% 0, 170% 100%, calc(var(--x) - var(--t) - var(--f, 0px)) 100%); transition: clip-path 0.55s cubic-bezier(0.3, 1.25, 0.4, 1); }
+.pf-campo--b { animation: pf-da-dx 0.6s 0.12s cubic-bezier(0.12, 0.95, 0.25, 1) both; }
+.pf-filo { --f: 5px; background: #fff; animation: pf-da-dx 0.6s 0.12s cubic-bezier(0.12, 0.95, 0.25, 1) both; }
+@keyframes pf-da-sx { from { transform: translateX(-60%); } }
+@keyframes pf-da-dx { from { transform: translateX(100%); } }
+.pf-lato { position: absolute; top: calc(58px + env(safe-area-inset-top)); bottom: 0; width: 44%; display: flex; flex-direction: column; align-items: center; transition: opacity 0.35s ease; animation: hc-appare 0.5s 0.45s ease both; }
+.pf-lato--a { --da: -38%; left: 0; }
+.pf-lato--b { --da: 38%; right: 0; }
+.pf-conto { position: relative; z-index: 1; display: grid; justify-items: center; gap: 2px; }
+.pf-sq { display: inline-flex; align-items: center; gap: 0.5em; font-weight: 800; font-size: clamp(0.9rem, 1.7vw, 1.4rem); white-space: nowrap; }
+.pf-sq img { width: 1.9em; height: 1.9em; object-fit: contain; }
+.pf-tot { font: 900 min(9.5vw, 20vh)/0.95 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; transition: opacity 0.4s ease; }
+.is-a .pf-lato--b .pf-tot, .is-b .pf-lato--a .pf-tot { opacity: 0.6; }
+.pf-giocatori { order: 2; position: relative; flex: 1; min-height: 0; width: 100%; transition: opacity 0.3s ease; }
+.pf-g { position: absolute; inset: 0; visibility: hidden; }
+.pf-g.is-ora { visibility: visible; }
+.pf-g-foto { position: absolute; left: 50%; bottom: 13%; width: 120%; height: 86%; margin-left: -60%; max-width: none; object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(#000 78%, transparent 98%); mask-image: linear-gradient(#000 78%, transparent 98%); }
+.pf-g-foto.is-logo { width: 60%; margin-left: -30%; height: 58%; bottom: 25%; object-position: 50% 50%; -webkit-mask-image: none; mask-image: none; }
+/* il sottopancia: targa dei punti, nome, partita vera; in specchio a destra */
+.pf-g-testo { --s: clamp(1.1rem, min(2.9vw, 26vw / var(--n)), 2.9rem); position: absolute; inset: auto 0 clamp(16px, 4.5vh, 40px) clamp(18px, 3vw, 52px); display: flex; align-items: center; gap: clamp(10px, 1.3vw, 20px); text-align: left; }
+/* il buio sotto al sottopancia: le maglie chiare mangiavano le scritte */
+.pf-g::after { content: ""; position: absolute; inset: auto 0 0; height: 38%; background: linear-gradient(transparent, rgba(8, 7, 10, 0.86) 62%); -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent 84%); mask-image: linear-gradient(90deg, #000 62%, transparent 84%); }
+.pf-lato--b .pf-g::after { -webkit-mask-image: linear-gradient(270deg, #000 62%, transparent 84%); mask-image: linear-gradient(270deg, #000 62%, transparent 84%); }
+.pf-g-testo { z-index: 1; }
+.pf-lato--b .pf-g-testo { inset: auto clamp(18px, 3vw, 52px) clamp(16px, 4.5vh, 40px) 0; flex-direction: row-reverse; text-align: right; }
+.pf-targa { position: relative; flex: none; min-width: 3.1em; padding: 0.24em 0.5em; text-align: center; font: 900 clamp(1.9rem, 4.3vw, 4rem)/1 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
+.pf-targa::before, .pf-targa::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #2b2833; clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
+.pf-targa::after { background: var(--c); transform: scaleX(0); transform-origin: 0 50%; }
+.pf-lato--b .pf-targa::after { transform-origin: 100% 50%; }
+.pf-targa b { position: relative; font-weight: inherit; }
+.pf-chi { min-width: 0; display: grid; gap: 5px; text-shadow: 0 1px 10px #0b0a0d, 0 0 3px #0b0a0d; }
+.pf-chi small { display: flex; gap: 0.6em; font-size: clamp(0.82rem, 1.15vw, 1.1rem); line-height: 1.1; white-space: nowrap; }
+.pf-lato--b .pf-chi small { justify-content: flex-end; }
+.pf-chi strong { font-weight: 800; }
+.pf-chi i { font-style: normal; font-weight: 600; color: #b9b4be; }
+.pf-chi span { font: 900 var(--s)/0.95 "Archivo Black", var(--font-display), sans-serif; text-transform: uppercase; letter-spacing: -0.03em; white-space: nowrap; }
+.pf-chi em { font-style: normal; font-weight: 700; font-size: clamp(0.84rem, 1.25vw, 1.2rem); line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pf-g.is-ora .is-su .pf-targa::after { transform: none; animation: pf-riempie 0.28s 0.72s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+.pf-g.is-ora .is-su .pf-targa b { color: var(--ink); animation: pf-inchiostro 0.28s 0.72s linear backwards; }
+.pf-g.is-ora .is-giu .pf-targa b, .pf-g.is-ora .is-giu .pf-chi { opacity: 0.62; animation: pf-smorza 0.3s 0.72s ease backwards; }
+@keyframes pf-riempie { from { transform: scaleX(0); } }
+@keyframes pf-inchiostro { from { color: #fff; } }
+@keyframes pf-smorza { from { opacity: 1; } }
+.pf-g.is-ora .pf-g-foto { animation: pf-entra 0.42s cubic-bezier(0.12, 0.95, 0.25, 1) both; }
+.pf-g.is-ora .pf-g-testo { animation: hc-sale 0.35s 0.1s ease both; }
+.pf-g.is-via { animation: pf-esce 0.2s ease-in both; }
+.pf-g.is-via .pf-g-testo { opacity: 0; }
+@keyframes pf-entra { from { opacity: 0; transform: translateX(var(--da)) scale(1.12); } }
+@keyframes pf-esce { from { visibility: visible; } to { opacity: 0; transform: translateX(calc(var(--da) * -0.35)); visibility: hidden; } }
+/* il posto in palio, sul confine */
+.pf-posto { position: absolute; z-index: 2; top: 50%; left: var(--x); translate: -50% -50%; pointer-events: none; transition: left 0.55s cubic-bezier(0.3, 1.25, 0.4, 1), top 0.55s cubic-bezier(0.3, 1.25, 0.4, 1); }
+.is-fiato .pf-posto { left: 50%; transition: none; }
+.pf-posto b { display: block; padding: 0.18em 0.42em; background: #fff; color: #0b0a0d; clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); font: 900 clamp(1.4rem, 3.6vw, 3rem)/1 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.03em; animation: pf-timbro 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes pf-timbro { from { opacity: 0; transform: scale(1.8); } }
+/* il fiato prima dell'ultimo */
+.pf-posto span { display: block; font: 900 clamp(1.7rem, 6vw, 4.6rem)/1 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.03em; white-space: nowrap; text-shadow: 0 2px 26px #000; animation: pf-timbro 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.is-fiato .pf-giocatori { opacity: 0.12; }
+.is-buio .pf-duello { opacity: 0; transition: opacity 0.7s ease; }
+
+/* la finale: sala nera, e dietro ai giocatori il nome della loro squadra. Le
+   scritte stanno dentro le due meta', cosi' il confine le taglia. */
+.pf-duello .pf-campo--a { --k: var(--a); --px: 22%; }
+.pf-duello .pf-campo--b { --k: var(--b); --px: 78%; }
+.pf-duello .pf-campo { background: radial-gradient(34vw 62vh at var(--px) 72%, color-mix(in srgb, var(--k) 34%, transparent), transparent), #08070a; }
+/* il logo della squadra al tratto, grande dietro al giocatore */
+.pf-marchi { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.pf-marchi i { background: color-mix(in srgb, var(--k, #fff) 60%, transparent); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.pf-campo .pf-marchi { z-index: 0; transition: opacity 0.5s; }
+.is-fiato .pf-campo .pf-marchi { opacity: 0.45; }
+.pf-campo .pf-marchi i { --l: min(92vh, 50vw); position: absolute; left: var(--px); top: 54%; width: var(--l); height: var(--l); margin: calc(var(--l) / -2); }
+.pf-campo .pf-marchi { -webkit-mask-image: linear-gradient(#000 58%, transparent 82%); mask-image: linear-gradient(#000 58%, transparent 82%); }
+.pf-duello .pf-sq { color: var(--c); }
+.pf-duello .pf-conto { text-shadow: 0 0 22px #08070a, 0 0 8px #08070a; }
+
+/* semifinale vinta: la meta' di chi vince ha preso lo schermo, e si accende */
+.is-svelato .pf-duello:has(.pf-vince) .pf-campo { background: linear-gradient(180deg, color-mix(in srgb, var(--k) 96%, #060507), color-mix(in srgb, var(--k) 54%, #060507) 55%, #0b0a0d); }
+.is-svelato .pf-campo .pf-marchi { opacity: 0; transition: none; }
+.is-svelato .pf-duello > :is(.pf-lato, .pf-posto) { opacity: 0; transition: opacity 0.25s ease; animation: none; }
+.is-svelato .pf-duello > .pf-filo { opacity: 0; transition: clip-path 0.55s, opacity 0.3s 0.4s; }
+.pf-vince, .pf-spento { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(10px, 2.6vh, 26px); padding: 60px 16px 24px; visibility: hidden; }
+.is-svelato :is(.pf-vince, .pf-spento) { visibility: visible; }
+.pf-nome { margin: 0; font: 900 min(27vh, calc(122vw / var(--n)))/0.88 "Archivo Black", var(--font-display), sans-serif; text-transform: uppercase; letter-spacing: -0.035em; white-space: nowrap; color: #fff; }
+.is-svelato .pf-nome { animation: hc-insegna 0.45s 0.3s cubic-bezier(0.2, 1.3, 0.35, 1) both; }
+.pf-verso { margin: 0; font: 900 min(5.2rem, 8.4vw, 11vh)/1 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.03em; }
+.is-svelato .pf-verso { animation: hc-sale 0.5s 1.1s ease both; }
+.pf-riga { margin: 0; padding: 0 16px; font-size: clamp(1rem, 2.4vh, 1.35rem); font-weight: 600; text-wrap: balance; }
+.is-svelato .pf-riga { animation: hc-sale 0.5s 1.6s ease both; }
+
+/* semifinale persa: le luci si spengono */
+.pf-spento { background: #060507; }
+.is-svelato .pf-spento { animation: hc-appare 0.9s ease both; }
+.pf-over { margin: 0; font: 900 min(21vw, 34vh)/0.84 "Archivo Black", var(--font-display), sans-serif; text-transform: uppercase; letter-spacing: -0.045em; color: #d9d4ca; }
+.is-svelato .pf-over { animation: hc-sale 1.2s 0.7s ease both; }
+.pf-spento .pf-riga { color: var(--text-secondary); }
+
+/* l'avversaria della finale */
+.pf-poi .hc-lama { visibility: visible; animation: hc-lama 0.5s cubic-bezier(0.12, 0.95, 0.25, 1) both; }
+.pf-poi .hc-lama-foto.is-logo { bottom: 34%; height: 42%; width: 46cqi; margin-left: -23cqi; }
+.pf-poi .hc-lama:nth-child(n) .hc-lama-testo > b { font-size: min(4rem, calc(104cqi / var(--n))); }
+.pf-poi .hc-lama-testo { gap: 9px; bottom: 9vh; }
+.pf-poi .pf-poi-lei { visibility: hidden; }
+.pf-poi .hc-lama:first-child .hc-lama-testo { left: calc(var(--t) * 0.6); }
+.is-svelato .pf-poi .pf-poi-lei { visibility: visible; animation: hc-lama 0.45s cubic-bezier(0.12, 0.95, 0.25, 1) both; }
+.is-svelato .pf-poi .pf-poi-lei::after { animation: hc-lampo 0.5s 0.12s ease-out both; }
+.is-svelato .pf-poi .hc-lama:first-child { animation: none; }
+
+/* il saluto */
+.pf-addio { height: 100%; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); justify-items: center; gap: clamp(6px, 1.6vh, 16px); padding-top: 2vh; }
+.pf-addio .hc-attesa-sub { margin: 0; }
+.pf-addio .hc-premio { font-size: min(9.5vw, 11vh, 5.4rem); color: #d6d2ca; }
+.pf-addio-logo { height: 100%; max-width: 78vw; min-height: 0; object-fit: contain; filter: grayscale(1) brightness(1.15) drop-shadow(0 0 34px rgba(255, 255, 255, 0.16)); opacity: 0.8; animation: hc-appare 1.6s 0.4s ease both; }
+.pf-addio-testo { animation: hc-sale 0.8s 0.9s ease both; }
+.pf-numeri { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px clamp(22px, 5vw, 60px); margin: clamp(12px, 3vh, 28px) 0 0; }
+.pf-numeri div { display: grid; gap: 3px; }
+.pf-numeri dt { font-size: 0.84rem; color: var(--text-muted); }
+.pf-numeri dd { order: -1; margin: 0; font: 900 clamp(1.25rem, 3.6vw, 2.2rem)/1 "Archivo Black", var(--font-display), sans-serif; letter-spacing: -0.02em; }
+
+/* l'incoronazione */
+.pf-corona { position: absolute; inset: 0; padding: calc(56px + env(safe-area-inset-top)) 16px 24px; }
+.pf-seme { position: absolute; top: 0; bottom: 0; left: calc(50% - 30px); width: 60px; pointer-events: none; }
+.pf-corona .pf-coppa { --su: 3vh; position: relative; max-width: none; -webkit-mask-image: none; mask-image: none; }
+.pf-coppa img { clip-path: inset(0 0 0.8% 0); display: block; height: 100%; width: auto; }
+.pf-coppa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.95) 50%, transparent 62%) 180% 0 / 260% 100% no-repeat; -webkit-mask: url("../Superbowl-logo/lombardi.webp") 50% 50% / contain no-repeat; mask: url("../Superbowl-logo/lombardi.webp") 50% 50% / contain no-repeat; }
+.is-svelato .pf-corona .pf-coppa { animation: pf-coppa 1.9s 0.55s cubic-bezier(0.15, 0.85, 0.25, 1) both; }
+.is-svelato .pf-coppa::after { animation: pf-luccica 1.5s 2.5s ease-in-out 3 both; }
+.is-svelato .pf-corona .hc-vince-testo { animation: hc-sale 0.6s 2.1s ease both; }
+@keyframes pf-coppa { from { transform: translateY(130%); } }
+@keyframes pf-luccica { from { background-position: 180% 0; } to { background-position: -80% 0; } }
+.pf-corona .hc-stat { color: rgba(255, 255, 255, 0.86); }
+
+/* la strada */
+.pf-strada { display: grid; justify-items: center; }
+.pf-giornate { list-style: none; display: grid; grid-template-columns: repeat(var(--g), minmax(0, 1fr)); gap: clamp(3px, 0.7vw, 9px); width: min(1040px, 100%); height: min(42vh, 380px); margin: clamp(18px, 4vh, 40px) 0 12px; padding: 0; }
+.pf-giornate li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; min-height: 0; animation: hc-appare 0.3s calc(0.5s + var(--i) * 0.13s) ease both; }
+.pf-giornate i { box-sizing: border-box; width: 100%; height: calc(var(--h) * 82%); border: 1.5px solid #77727a; border-radius: 4px 4px 0 0; transform-origin: 50% 100%; animation: pf-cresce 0.45s calc(0.5s + var(--i) * 0.13s) cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+.pf-giornate .is-vinta i, .pf-chiave .is-vinta { background: var(--c); border-color: var(--c); }
+.pf-giornate .is-po i, .pf-chiave .is-po { background: #f5f0e8; border-color: #f5f0e8; }
+.pf-giornate span { font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pf-giornate b { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); }
+.pf-giornate .is-po b { color: var(--text-primary); font-weight: 800; }
+@keyframes pf-cresce { from { transform: scaleY(0); } }
+.pf-chiave { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 0.84rem; color: var(--text-secondary); }
+.pf-chiave i { width: 12px; height: 12px; border: 1.5px solid #77727a; border-radius: 3px; }
+.pf-chiave i:not(:first-child) { margin-left: 12px; }
+
+
+/* La teca dei trofei: ante aperte, la coppa nuova arriva da davanti e si posa,
+   le ante si chiudono e un riflesso passa sul vetro. --h e' l'altezza di una coppa. */
+.pf-bacheca { --h: min(37vh, calc(84vw / (var(--n) * 0.6 + 0.18))); position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(16px, 4vh, 40px); padding: calc(46px + env(safe-area-inset-top)) 16px clamp(16px, 4vh, 40px); overflow: hidden; }
+.pf-teca { position: relative; width: max(calc(var(--h) * (0.6 * var(--n) + 0.18)), min(88vw, calc(var(--h) * 1.25))); perspective: 1400px; animation: hc-appare 0.6s ease both; }
+.pf-teca::before { content: ""; position: absolute; inset: auto -12% -7%; height: 16%; background: radial-gradient(closest-side, #000c, transparent); }
+.pf-teca-cima, .pf-teca-base { position: relative; border-radius: 3px; background: linear-gradient(180deg, #4a4037, #221c19 30%, #14100f); box-shadow: inset 0 1px 0 #ffffff40, inset 0 -2px 0 #f5c51888; }
+.pf-teca-cima { margin: 0 -10px; padding: calc(var(--h) * 0.035) 12px; text-align: center; font: 900 clamp(0.8rem, calc(var(--h) * 0.065), 1.5rem)/1.2 "Archivo Black", var(--font-display), sans-serif; color: var(--m1); white-space: nowrap; }
+.pf-teca-base { margin: 0 -14px; height: clamp(12px, calc(var(--h) * 0.08), 28px); box-shadow: inset 0 2px 0 #f5c51888, inset 0 3px 0 #ffffff20; }
+.pf-teca-vano { position: relative; padding-top: calc(var(--h) * 0.16); border: solid #2b2420; border-width: 0 7px; box-shadow: inset 1px 0 0 #f5c51866, inset -1px 0 0 #f5c51866;
+    background: linear-gradient(0deg, #0006, transparent 30%), radial-gradient(75% 85% at 50% 0, color-mix(in srgb, var(--c) 62%, #fff2cf 8%), color-mix(in srgb, var(--c) 34%, #08070a) 55%, #0b090c); }
+/* il buio finche' la coppa non e' al suo posto */
+.pf-teca-vano::after { content: ""; position: absolute; inset: 0; z-index: 1; background: #050406; opacity: 0; animation: pf-buio 0.7s 2.15s ease both; }
+@keyframes pf-buio { from { opacity: 0.62; } }
+.pf-teca .pf-marchi { z-index: 0; }
+.pf-teca .pf-marchi i { position: absolute; inset: 6% 0 32%; background: rgba(255, 235, 190, 0.2); }
+.pf-teca-posti { position: relative; display: flex; justify-content: center; align-items: flex-end; }
+.pf-tr { position: relative; z-index: 0; width: calc(var(--h) * 0.6); display: grid; justify-items: center; }
+.pf-tr.is-nuova { z-index: 4; }
+/* il faretto sopra ogni coppa */
+.pf-tr::before { content: ""; position: absolute; left: 4%; right: 4%; top: calc(var(--h) * -0.16); bottom: calc(var(--h) * 0.41); background: linear-gradient(180deg, rgba(255, 244, 212, 0.5), rgba(255, 244, 212, 0.05)); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); filter: blur(5px); }
+.pf-tr.is-nuova::before { animation: hc-appare 0.5s 2.15s ease both; }
+.pf-tr-coppa { position: relative; height: var(--h); aspect-ratio: 320/785; }
+.pf-tr-coppa img { display: block; width: 100%; height: 100%; clip-path: inset(0 0 0.8% 0); }
+.is-nuova .pf-tr-coppa { transform-origin: 50% 100%; animation: pf-posa 1.6s 0.7s cubic-bezier(0.3, 0, 0.2, 1) both; }
+@keyframes pf-posa { 0% { transform: translateY(75vh) scale(1.7); } 62% { transform: translateY(-7%) scale(1.12); } 100% { transform: none; } }
+.is-nuova .pf-tr-coppa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.95) 50%, transparent 62%) 180% 0 / 260% 100% no-repeat; -webkit-mask: url("../Superbowl-logo/lombardi.webp") 50% 50% / contain no-repeat; mask: url("../Superbowl-logo/lombardi.webp") 50% 50% / contain no-repeat; animation: pf-luccica 1.4s 4s ease-in-out 2 both; }
+/* il piedistallo, col logo di quel Super Bowl */
+.pf-tr-base { position: relative; z-index: -1; width: calc(var(--h) * 0.55); height: calc(var(--h) * 0.44); margin-top: calc(var(--h) * -0.03); padding-top: calc(var(--h) * 0.06); display: grid; place-items: center; background: linear-gradient(180deg, #3a3438 0 13%, #1b171b 13%, #0d0b0e); clip-path: polygon(7% 0, 93% 0, 100% 13%, 100% 100%, 0 100%, 0 13%); }
+.pf-tr-targa { display: grid; justify-items: center; gap: calc(var(--h) * 0.012); color: #f5c518; line-height: 1; }
+.pf-tr-targa svg { display: block; height: calc(var(--h) * 0.29); width: auto; }
+.pf-tr-targa small { font-size: max(9px, calc(var(--h) * 0.042)); font-weight: 700; }
+.is-nuova .pf-tr-targa { animation: hc-appare 0.5s 2.3s ease both; }
+/* le ante */
+.pf-anta { position: absolute; z-index: 5; top: 0; bottom: 0; width: 50%; border: 2px solid #f5c51877; background: linear-gradient(112deg, rgba(255, 255, 255, 0.16), transparent 26% 48%, rgba(255, 255, 255, 0.08) 49% 60%, transparent 61%); }
+.pf-anta--a { left: 0; transform-origin: 0 50%; animation: pf-anta-a 1.1s 2.7s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.pf-anta--b { right: 0; transform-origin: 100% 50%; animation: pf-anta-b 1.1s 2.7s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.pf-anta::after { content: ""; position: absolute; top: 44%; height: 14%; width: 4px; border-radius: 2px; background: linear-gradient(#fff0ad, #d99a08); }
+.pf-anta--a::after { right: 6px; }
+.pf-anta--b::after { left: 6px; }
+/* coppe dispari: un'anta sola, o la giuntura taglierebbe quella in mezzo */
+.pf-anta.is-sola { width: 100%; }
+@keyframes pf-anta-a { from { transform: rotateY(-112deg); } }
+@keyframes pf-anta-b { from { transform: rotateY(112deg); } }
+.pf-riflesso { position: absolute; inset: 0; z-index: 6; overflow: hidden; pointer-events: none; }
+.pf-riflesso::before { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.4) 48% 52%, transparent 60%); transform: translateX(-110%); animation: pf-passa 1.1s 3.7s ease-in-out both; }
+@keyframes pf-passa { to { transform: translateX(110%); } }
+/* nella Trophy Room della pagina squadra: chiusa e ferma, il riflesso solo al passaggio */
+.tr-teca { container-type: inline-size; margin-bottom: 22px; }
+.tr-teca > div { --m1: #ffdf70; --h: min(230px, calc((100cqi - 30px) / (var(--n) * 0.6 + 0.18))); display: flex; justify-content: center; padding-bottom: 6px; }
+.tr-teca .pf-teca { width: max(calc(var(--h) * (0.6 * var(--n) + 0.18)), min(100cqi - 30px, calc(var(--h) * 1.7))); }
+.pf-teca.is-ferma, .is-ferma .pf-anta { animation: none; }
+.pf-teca-vano::after { pointer-events: none; }
+.is-ferma .pf-teca-vano::after, .is-ferma .pf-riflesso::before { animation: none; }
+.is-ferma :is(.pf-anta, .pf-riflesso) { pointer-events: none; }
+.is-ferma .pf-tr-targa small { color: #f5c518; }
+.is-ferma .is-vuota .pf-tr-targa small { font-size: max(11px, calc(var(--h) * 0.06)); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .is-ferma:hover .pf-riflesso::before { animation: pf-passa 0.9s ease-in-out; } }
+.pf-bacheca-testo { animation: hc-sale 0.7s 2.6s ease both; }
+.pf-bacheca-testo :is(.hc-premio, .hc-desc) { animation: none; }
+
+/* il piazzamento */
+.pf-overlay .pf-posto-mio .hc-attesa-sera { font-size: min(34vw, 46vh); text-transform: none; }
+.pf-posto-mio .hc-attesa-sera span:first-child { -webkit-text-stroke-color: color-mix(in srgb, var(--c) 60%, transparent); }
+.pf-posto-mio .hc-attesa-sera span:last-child { background-image: linear-gradient(180deg, #fff, var(--c) 70%); }
+.pf-posto-mio .pf-riga { margin-top: 22px; animation: hc-sale 0.7s 2.1s ease both; }
+
+/* la chiusura: tabellino e classifica */
+.pf-fine .hc-albo-tit { max-width: 24ch; }
+.pf-fine .hc-fine { background: radial-gradient(60% 90% at 50% 62%, #060507 50%, transparent); }
+.pf-record { margin: 26px 0 0; text-align: left; border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 14px; overflow: hidden; }
+.pf-record .bk-list { padding: 16px; }
+.pf-tab { width: min(640px, 100%); margin: 28px auto 10px; }
+.pf-tab-testa, .pf-tab li { display: grid; align-items: center; }
+.pf-tab-testa { grid-template-columns: 1fr 1fr; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.24); }
+.pf-tab-sq { display: grid; grid-template-columns: 34px 1fr; align-items: center; column-gap: 10px; text-align: left; font-size: 0.88rem; font-weight: 700; color: var(--text-secondary); }
+.pf-tab-sq img { grid-row: span 2; width: 34px; height: 34px; object-fit: contain; }
+.pf-tab-sq b { font: 900 1.5rem/1 "Archivo Black", var(--font-display), sans-serif; font-variant-numeric: tabular-nums; }
+.pf-tab-sq b, .pf-tab-sq { color: #c9ced6; }
+.pf-tab-sq.is-su, .pf-tab-sq.is-su b { color: #f5c518; }
+.pf-tab-sq:last-child { grid-template-columns: 1fr 34px; text-align: right; }
+.pf-tab-sq:last-child img { grid-column: 2; grid-row: 1 / span 2; }
+.pf-tab ol { list-style: none; margin: 0; padding: 0; }
+.pf-tab li { grid-template-columns: minmax(0, 1fr) 3.2em 3em 3.2em minmax(0, 1fr); gap: 6px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.92rem; }
+.pf-tab li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.pf-tab li span:last-child { text-align: right; }
+.pf-tab li b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.pf-tab li b.is-su { font-weight: 800; color: var(--text-primary); }
+.pf-tab li i { font-style: normal; font-size: 0.76rem; color: var(--text-muted); }
+.pf-tab-tit { margin: 30px 0 -12px; font-size: 1.05rem; }
+.pf-classifica { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: min(760px, 100%); margin: 28px auto 0; padding: 0; }
+.pf-classifica li { display: grid; justify-items: center; align-content: start; gap: 8px; font-size: 0.84rem; color: var(--text-secondary); }
+.pf-classifica b { font: 900 clamp(1.3rem, 4vw, 2rem)/1 "Archivo Black", var(--font-display), sans-serif; color: var(--c); }
+.pf-classifica img { width: clamp(40px, 10vw, 68px); aspect-ratio: 1; object-fit: contain; }
+.pf-classifica .is-mia span { color: var(--text-primary); font-weight: 800; }
+
+/* Oro a chi vince, argento a chi arriva secondo: nome, filigrana e parole. Il
+   colore della squadra dietro si scurisce, o l'oro su Capi e Lasers sparirebbe. */
+.pf-oro { --metallo: linear-gradient(180deg, #fff0ad, #f5c518 48%, #d99a08); --m1: #ffdf70; --m2: #f0cd62; }
+.pf-argento { --metallo: linear-gradient(180deg, #ffffff, #c9ced6 48%, #8b929d); --m1: #e3e6eb; --m2: #bfc4cc; }
+:is(.pf-oro, .pf-argento) :is(.pf-nome, .hc-insegna, .pf-verso) { color: transparent; background: var(--metallo); -webkit-background-clip: text; background-clip: text; }
+:is(.pf-oro, .pf-argento) .hc-eco p { -webkit-text-stroke-color: color-mix(in srgb, var(--m1) 62%, transparent); }
+:is(.pf-oro, .pf-argento) :is(.pf-riga, .hc-stat, .hc-team, .hc-desc, .hc-attesa-sub, .pf-chiave, .pf-numeri dt) { color: var(--m2); }
+:is(.pf-oro, .pf-argento) :is(.hc-nome, .hc-premio, .hc-attesa-sb, .pf-numeri dd) { color: var(--m1); }
+.pf-overlay:has(.pf-oro) .hc-luci { --luce: #f5c518; }
+.pf-overlay:has(.pf-oro) .hc-fondo { background: linear-gradient(180deg, color-mix(in srgb, var(--luce) 52%, #060507), color-mix(in srgb, var(--luce) 28%, #060507) 52%, #0b0a0d 90%); }
+.pf-vince { background: rgba(6, 5, 7, 0.5); }
+.is-svelato .pf-vince { animation: hc-appare 0.35s 0.15s ease both; }
+.pf-corona .hc-eco { inset: 0; -webkit-mask-image: linear-gradient(#000 72%, transparent 88%); mask-image: linear-gradient(#000 72%, transparent 88%); }
+/* dietro alle parole l'argento si attenua */
+.pf-vince .hc-eco { inset: 0; }
+.pf-posto-mio .hc-eco { inset: 0; -webkit-mask-image: radial-gradient(75vmin 34vh at 50% 50%, rgba(0, 0, 0, 0.18) 60%, #000); mask-image: radial-gradient(75vmin 34vh at 50% 50%, rgba(0, 0, 0, 0.18) 60%, #000); }
+@media (max-height: 460px) { .pf-posto-mio .hc-eco { -webkit-mask-image: radial-gradient(95vmin 75vh at 50% 60%, rgba(0, 0, 0, 0.14) 60%, #000); mask-image: radial-gradient(95vmin 75vh at 50% 60%, rgba(0, 0, 0, 0.14) 60%, #000); } }
+.pf-posto-mio.pf-argento .hc-attesa-sera span:last-child { background-image: var(--metallo); }
+/* il terzo posto e' di bronzo */
+.pf-posto-mio.pf-terzo-posto .hc-attesa-sera span:last-child { background-image: linear-gradient(180deg, #f6c79c, #cd7f42 48%, #8f4f22); }
+.pf-posto-mio.pf-terzo-posto .hc-attesa-sera span:first-child { -webkit-text-stroke-color: rgba(205, 127, 66, 0.6); }
+.pf-posto-mio.pf-argento .hc-attesa-sera span:first-child { -webkit-text-stroke-color: rgba(201, 206, 214, 0.6); }
+.pf-oro:not(.is-gialla) .pf-giornate .is-po i, .pf-oro:not(.is-gialla) .pf-chiave .is-po { background: #f5c518; border-color: #f5c518; }
+.pf-oro .pf-giornate .is-po :is(b, span) { color: #ffdf70; }
+.pf-classifica li:nth-child(1) :is(b, span) { color: #f5c518; }
+.pf-classifica li:nth-child(2) :is(b, span) { color: #c9ced6; }
+.pf-classifica li:nth-child(3) :is(b, span) { color: #d98f55; }
+/* chi ha perso resta d'argento anche dentro una frase d'oro */
+.pf-secondo, .pf-mvp.is-del-secondo .hc-team { color: #d5dae2 !important; }
+
+/* in piedi: le due meta' una sopra l'altra */
+@media (max-width: 900px) and (orientation: portrait) {
+    .pf-duello { --t: 24px; }
+    .pf-campo--b, .pf-filo { clip-path: polygon(0 calc(var(--x) + var(--t) - var(--f, 0px)), 100% calc(var(--x) - var(--t) - var(--f, 0px)), 100% 170%, 0 170%); }
+    .pf-campo .pf-marchi i { --l: min(48vh, 92vw); left: 68%; top: var(--py); }
+    .pf-campo--a .pf-marchi { -webkit-mask-image: linear-gradient(#000 28%, transparent 42%); mask-image: linear-gradient(#000 28%, transparent 42%); }
+    .pf-campo--b .pf-marchi { -webkit-mask-image: linear-gradient(#000 80%, transparent 95%); mask-image: linear-gradient(#000 80%, transparent 95%); }
+    .pf-duello .pf-campo--a { --px: 78%; --py: 30%; }
+    .pf-duello .pf-campo--b { --px: 78%; --py: 82%; }
+    .pf-duello .pf-campo { background: radial-gradient(70vw 26vh at var(--px) var(--py), color-mix(in srgb, var(--k) 38%, transparent), transparent), #08070a; }
+    @keyframes pf-da-sx { from { transform: translateY(-60%); } }
+    @keyframes pf-da-dx { from { transform: translateY(100%); } }
+    .pf-lato { left: 0; right: 0; width: auto; display: block; text-align: left; }
+    .pf-lato--a { bottom: 53%; }
+    .pf-lato--b { top: 56%; bottom: env(safe-area-inset-bottom); }
+    .pf-conto { position: absolute; left: 18px; top: 8%; justify-items: start; }
+    .pf-sq { font-size: max(0.92rem, 2.2vw); }
+    .pf-tot { font-size: min(19vw, 11vh); }
+    .pf-giocatori { position: absolute; inset: 0; }
+    .pf-g { overflow: hidden; }
+    .pf-g-foto { left: auto; right: -25vw; bottom: 0; margin: 0; width: 94vw; height: 82%; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+    .pf-g-foto.is-logo { width: 34vw; height: 62%; right: 6vw; bottom: 18%; margin: 0; }
+    .pf-g-testo, .pf-lato--b .pf-g-testo { --s: min(7vw, 58vw / var(--n), 3rem); inset: auto 18px 10% 18px; gap: 12px; flex-direction: row; text-align: left; }
+    .pf-lato--b .pf-chi small { justify-content: flex-start; }
+    .pf-lato--b .pf-targa::after { transform-origin: 0 50%; }
+    .pf-g::after, .pf-lato--b .pf-g::after { height: 56%; background: linear-gradient(transparent, rgba(8, 7, 10, 0.82) 48%, rgba(8, 7, 10, 0.82) 74%, transparent 88%); -webkit-mask-image: linear-gradient(90deg, #000 66%, transparent); mask-image: linear-gradient(90deg, #000 66%, transparent); }
+    .pf-targa { font-size: min(8.4vw, 5vh, 3.6rem); }
+    .pf-chi { gap: 3px; }
+    .pf-chi small { font-size: max(0.8rem, 1.9vw); }
+    .pf-chi em { font-size: max(0.84rem, 2vw); }
+    .pf-posto { left: 14%; top: calc(var(--x) + var(--t) * 0.72); }
+    .pf-posto span { font-size: 9vw; }
+    .pf-nome { font-size: min(calc(118vw / var(--p)), calc(46vh / var(--r))); }
+    .pf-nome span { display: block; }
+    .pf-verso { font-size: 10.4vw; }
+    .pf-poi .hc-lama:nth-child(n) .hc-lama-testo { left: 22px; top: 50%; bottom: auto; gap: 6px; }
+    .pf-poi .hc-lama:nth-child(n) .hc-lama-testo > b { font-size: min(9vw, calc(98vw / var(--n))); }
+    .pf-poi .hc-lama-foto.is-logo { right: -6vw; left: auto; margin: 0; bottom: 24%; width: 40vw; height: 52%; opacity: 0.9; }
+    .pf-poi .hc-lama-testo small { font-size: 0.95rem; }
+    .pf-corona .pf-nome { font-size: min(calc(118vw / var(--p)), calc(27vh / var(--r))); }
+    .pf-corona .pf-coppa { --su: 2.5vh; }
+    .pf-giornate { height: 34vh; }
+    .pf-giornate span { display: none; }
+    .pf-giornate b { font-size: 0.68rem; }
+    .pf-tab li { font-size: 0.84rem; grid-template-columns: minmax(0, 1fr) 2.9em 2.7em 2.9em minmax(0, 1fr); gap: 4px; }
+    .pf-tab-sq { font-size: 0.8rem; }
+}
+@media (max-height: 460px) {
+    .pf-lato { top: 44px; }
+    .pf-conto { grid-auto-flow: column; align-items: center; gap: 14px; }
+    .pf-tot { font-size: 15vh; }
+    .pf-g-foto { bottom: 17%; height: 80%; }
+    .pf-g-testo, .pf-lato--b .pf-g-testo { bottom: 10px; }
+    .pf-chi { gap: 2px; }
+    .pf-corona .pf-nome { font-size: min(20vh, calc(122vw / var(--n))); }
+    .pf-corona .pf-coppa { --su: 3vh; }
+    .pf-giornate { height: 36vh; margin-top: 10px; }
+    .pf-strada .pf-chiave { display: none; }
+    .pf-numeri { margin-top: 8px; }
+    .pf-poi .hc-lama-testo { bottom: 14px; gap: 3px; }
+    .pf-posto-mio .pf-riga { margin-top: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pf-g.is-via { visibility: hidden; }
+    .is-buio .pf-duello { opacity: 1; }      /* si va avanti a mano: il risultato resta a schermo */
 }

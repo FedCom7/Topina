@@ -29,7 +29,7 @@ import {
     getSeasonConfig, getWeekCount, getSuperBowlMatchup,
 } from '../data.js?v=599';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=931';
+import { TEAMS } from './team.js?v=934';
 import { getLeagueData } from '../data/league-data.js?v=589';
 import { getHonorsBundle } from '../data/honors.js?v=728';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
@@ -61,7 +61,7 @@ import { getHistoryIndex } from '../data/player-history.js?v=597';
 import { predictSeason } from '../data/draft-predictions.js?v=698';
 import { evaluateLeague } from '../data/team-eval.js?v=598';
 import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=71';
-import { computeGrades, makeEvaluator } from './draftgrades.js?v=916';
+import { computeGrades, makeEvaluator } from './draftgrades.js?v=919';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

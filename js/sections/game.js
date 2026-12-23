@@ -15,7 +15,7 @@
 
 import { fetchFantasyData, displayName, teamNameHTML, getSeasonConfig } from '../data.js?v=599';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { mostraEsitoPartita } from './week-result.js?v=17';
+import { mostraEsitoPartita } from './week-result.js?v=29';
 import { getLeagueData } from '../data/league-data.js?v=589';
 import { getHonorsBundle } from '../data/honors.js?v=728';
 import { buildCareers } from '../data/careers.js?v=648';
@@ -26,7 +26,7 @@ import {
     playerComment, playerNotes, recapArticle,
 } from '../data/matchup-analysis.js?v=819';
 import { dumbbell, dotPlot, multiLine, inkFor } from '../ui/charts.js?v=15';
-import { TEAMS } from './team.js?v=931';
+import { TEAMS } from './team.js?v=934';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1007';
 

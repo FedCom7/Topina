@@ -4,9 +4,9 @@
  */
 import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=931';
+import { TEAMS } from './team.js?v=934';
 import { playerImageService } from '../services/player-image-service.js?v=536';
-import { initPlayerModal, paniniCard, hydratePaniniBadges } from '../components/player-modal.js?v=868';
+import { initPlayerModal, paniniCard, hydratePaniniBadges } from '../components/player-modal.js?v=871';
 import { db } from '../firebase-config.js?v=17';
 import { fetchDraftStatus } from '../data/espn-fantasy.js?v=181';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';

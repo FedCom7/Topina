@@ -33,14 +33,14 @@ const playoffChiusi = (data, anno) =>
 
 /** Manda in onda la cerimonia di un anno. Torna false se non e' il momento. */
 export async function mostraCerimonia(anno, opz) {
-    const m = await import('../sections/honors-ceremony.js?v=13');
+    const m = await import('../sections/honors-ceremony.js?v=17');
     return m.cerimonia(anno, opz);
 }
 
 /** Aspetta che Night Recap e Final Whistle abbiano finito (sipario e scena). */
 async function finitiGliAltri() {
     await Promise.all([rilasciato('nr'), rilasciato('wr')]);
-    const occupato = () => document.querySelector('.nr-overlay, .wr-overlay');
+    const occupato = () => document.querySelector('.nr-overlay, .wr-overlay, .pf-overlay');
     if (!occupato()) return;
     await new Promise(ok => {
         const oss = new MutationObserver(() => { if (!occupato()) { oss.disconnect(); ok(); } });
