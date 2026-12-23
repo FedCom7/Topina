@@ -27,13 +27,15 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1185';
+import { initHome } from './home.js?v=1186';
 import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=1';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=1';
 import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=6';
 import { rilasciato } from '../ui/sipario.js?v=1';
-import { montaPregame } from '../ui/sb-pregame.js?v=18';
+import { montaPregame } from '../ui/sb-pregame.js?v=19';
 import { montaJumbotron } from '../ui/sb-jumbotron.js?v=3';
+import { vestiHero } from '../ui/hero-reveal.js?v=1';
+import { montaBusta } from '../ui/honors-envelope.js?v=1';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
 import { CURRENT_SEASON } from '../data.js?v=599';
 import { revealOnScroll } from '../utils/motion.js?v=3';
@@ -1034,29 +1036,60 @@ async function monta(root, status) {
         });
     }
     jumbotron(hero, sb, D);
+    montaBusta(keep.sealed);
     arrivi(mosaic, D);
-    temaDiFase(phase, D.year);
+    logoDiFase(hero, sb, phase, D, !!status);
+    // nel banco (che passa `status`) il tema lo sceglie la pulsantiera
+    if (!status) temaDiFase(phase, D.year);
     return { phase, year: D.year };
 }
 
+/** Il tema della pagina in ogni fase finale. */
+const TEMA_FASE = { PLAYOFFS: 'playoffs', SB_WEEK: 'superbowl' };
+
 /**
- * Lo stile dei playoff (argento su barra, accenti e card, filigrana nell'hero).
- * Vince sul Natale, come dice `temaAuto`. La fase la sa solo la home, quindi
- * la ricorda in un segnalibro (`topina-tema-fase`) che il <head> di index.html
- * legge al giro dopo: così le altre pagine e la prossima apertura partono già
- * col tema giusto, senza un lampo di Natale. Scade da solo dopo 14 giorni.
+ * Il logo dei playoff / Super Bowl nella copertina, col suo reveal: le squadre
+ * in corsa (tutte e quattro, o le due finaliste) col loro miglior giocatore
+ * della stagione. Kicker e difese restano fuori: non hanno una faccia.
+ */
+function logoDiFase(hero, sb, phase, D, banco) {
+    const tema = TEMA_FASE[phase];
+    if (!tema) return;
+    const chiavi = phase === 'PLAYOFFS' ? TEAM_KEY_LIST : [sb?.dataset.sbA, sb?.dataset.sbB].filter(k => T[k]);
+    const migliori = seasonLeaders(D).filter(p => ['QB', 'RB', 'WR', 'TE'].includes(p.pos));
+    vestiHero(hero, {
+        tema,
+        year: (phase === 'SB_WEEK' && sb?.dataset.sbYear) || D.year,
+        squadre: chiavi.map(key => ({
+            key, name: T[key].name, logo: T[key].logo, color: T[key].color,
+            top: migliori.find(p => p.key === key) || null,
+        })),
+        forza: banco,
+    }).catch(e => console.warn('[reveal]', e.message));
+}
+
+/**
+ * Lo stile dei playoff (argento) e della settimana del Super Bowl (oro) su
+ * barra, accenti e card. Vince sul Natale, come dice `temaAuto`. La fase la sa
+ * solo la home, quindi la ricorda in un segnalibro (`topina-tema-fase`) che il
+ * <head> di index.html legge al giro dopo: così le altre pagine e la prossima
+ * apertura partono già col tema giusto, senza un lampo di Natale. Scade da
+ * solo dopo 14 giorni. Una fase forzata (`?phase=`) non si ricorda: è una prova.
  */
 function temaDiFase(phase, year) {
     const html = document.documentElement;
-    try {
-        if (phase === 'PLAYOFFS') localStorage.setItem('topina-tema-fase', `playoffs:${Date.now()}`);
-        else localStorage.removeItem('topina-tema-fase');
-    } catch (e) { /* storage pieno o negato: il tema vale solo per questa visita */ }
-    if (phase !== 'PLAYOFFS') return;
+    const tema = TEMA_FASE[phase];
+    if (!new URLSearchParams(location.search).has('phase')) {
+        try {
+            if (tema) localStorage.setItem('topina-tema-fase', `${tema}:${Date.now()}`);
+            else localStorage.removeItem('topina-tema-fase');
+        } catch (e) { /* storage pieno o negato: il tema vale solo per questa visita */ }
+    }
+    if (!tema) return;
     // se il Natale era già partito si smonta: neve, cappello e cumuli
     if (html.classList.contains('natale')) import('../ui/natale.js?v=5').then(m => m.spegniNatale());
-    import('../lab/home-themes.js?v=20')
-        .then(m => m.avviaTema('playoffs', { year }))
+    import('../lab/home-themes.js?v=21')
+        .then(m => m.avviaTema(tema, { year }))
         .catch(e => console.warn('[tema]', e.message));
 }
 

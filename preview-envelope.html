@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Honors envelope — Topina League</title>
+    <!--
+        STRUMENTO DI SVILUPPO, non fa parte del sito.
+
+        La busta dei Topina Honors della home (js/ui/honors-envelope.js, il
+        modulo vero). Sul sito c'è solo fra la fine della regular season e la
+        serata degli Honors. Mezza card e card intera, perché l'altezza e la
+        larghezza le decide chi le sta accanto. Si apre da preview.html#envelope.
+        `?theme=light`, `?open=1` la tiene aperta.
+    -->
+    <link rel="stylesheet" href="css/main.css?v=1615">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { padding: 20px 16px; }
+        #palco { max-width: 1152px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #palco .mosaic-card { grid-column: auto; opacity: 1; transform: none; }
+        #palco .mosaic-card:nth-child(1) { min-height: 598px; }
+        #palco .mosaic-card:nth-child(3) { grid-column: 1 / -1; }
+        @media (max-width: 760px) { #palco { grid-template-columns: minmax(0, 1fr); } #palco .mosaic-card:nth-child(1) { min-height: 360px; } }
+    </style>
+</head>
+<body>
+    <div id="palco"></div>
+    <script type="module">
+        import { bustaHTML, montaBusta } from './js/ui/honors-envelope.js?v=1';
+        const q = new URLSearchParams(location.search);
+        if (q.get('theme') === 'light') document.documentElement.dataset.theme = 'light';
+        const palco = document.getElementById('palco');
+        palco.innerHTML = bustaHTML(2026).repeat(3);
+        [...palco.children].forEach(c => q.get('open') ? c.classList.add('is-aperta') : montaBusta(c));
+    </script>
+</body>
+</html>

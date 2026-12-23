@@ -15,7 +15,7 @@
  * Come il cappello di Babbo Natale sulla A, ogni tema posa qualcosa su una
  * lettera di TOPINA (`ornamento`): il tacchino sulla T, il berretto militare
  * sulla A, il nastro rosa sulla A. Playoffs e Super Bowl invece hanno il loro
- * logo in filigrana nella copertina. Salute to Service ha in più il passaggio
+ * logo vero (js/ui/hero-reveal.js). Salute to Service ha in più il passaggio
  * di un caccia (`caccia`), la sola animazione chiesta.
  *
  * Playoffs e Super Bowl sono diversi dagli altri: non decorano, CAMBIANO IL
@@ -29,7 +29,6 @@
 
 import { T } from '../sections/home-cards.js?v=41';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=589';
-import { superBowlLogoSVG } from '../ui/sb-logo-svg.js?v=14';
 
 export const TEMI = {
     none:         { label: 'None' },
@@ -360,42 +359,6 @@ function ornamento(tema, hero) {
     }).observe(h1);
 }
 
-// ─── Filigrane: il logo dei playoff e del Topina Bowl ────────────
-
-/*
- * Il logo dei playoff. Il Game Center cerca Logos/nfl-playoffs.png, che nel
- * repo non c'è (là ripiega sul Topina Bowl): questo è uno nostro, nello
- * stesso linguaggio dello scudetto della lega (leagueShieldSVG) — scudo,
- * quattro stelle, la fascia PLAYOFFS — a un colore solo, perché è una
- * filigrana.
- */
-function playoffMarkSVG(year) {
-    const stella = (x, y, r) => `<polygon points="${Array.from({ length: 10 }, (_, i) => {
-        const rr = i % 2 ? r * 0.44 : r, a = (-90 + i * 36) * Math.PI / 180;
-        return `${(x + Math.cos(a) * rr).toFixed(1)},${(y + Math.sin(a) * rr).toFixed(1)}`;
-    }).join(' ')}"/>`;
-    return `<svg class="th-wm" viewBox="0 0 240 260" aria-hidden="true" fill="currentColor">
-        <path d="M30 20 H210 V120 C210 186 164 224 120 242 C76 224 30 186 30 120 Z" fill="none" stroke="currentColor" stroke-width="10" stroke-linejoin="round"/>
-        <g>${stella(72, 52, 14)}${stella(104, 52, 14)}${stella(136, 52, 14)}${stella(168, 52, 14)}</g>
-        <defs><mask id="th-po-band"><rect width="240" height="260" fill="#fff"/>
-            <text x="120" y="126.5" text-anchor="middle" font-family="'Inter Tight',system-ui,sans-serif" font-size="30" font-weight="900" letter-spacing="4" fill="#000">PLAYOFFS</text></mask></defs>
-        <path d="M6 96 H234 L222 116 L234 136 H6 L18 116 Z" mask="url(#th-po-band)"/>
-        <text x="120" y="188" text-anchor="middle" font-family="'Inter Tight',system-ui,sans-serif" font-size="38" font-weight="900" letter-spacing="2">${year || ''}</text>
-    </svg>`;
-}
-
-function filigrana(tema, hero, year) {
-    if (!hero || hero.querySelector('.th-wm-box')) return;
-    let art = '';
-    // il file vero, se c'è (lo stesso percorso che cerca il Game Center:
-    // PLAYOFF_MARK in sb-logo-svg.js); se manca, si scopre quello disegnato
-    if (tema === 'playoffs') art = `<img class="th-wm th-wm--img" src="Logos/nfl-playoffs.png" alt=""
-        onerror="this.nextElementSibling.style.display='';this.remove()">${playoffMarkSVG(year).replace('<svg ', '<svg style="display:none" ')}`;
-    else if (tema === 'superbowl' && year) art = superBowlLogoSVG({ year, crop: true, className: 'th-wm', idPrefix: 'thwm' });
-    if (!art) return;
-    hero.insertAdjacentHTML('afterbegin', `<div class="th-wm-box th-wm-box--${tema}" aria-hidden="true">${art}</div>`);
-}
-
 // ─── Salute to Service: il sorvolo ───────────────────────────────
 
 /*
@@ -587,10 +550,11 @@ function caccia(hero) {
 // ─── Avvio ───────────────────────────────────────────────────────
 
 /**
- * Accende un tema sulla pagina già disegnata. `ctx.year` è la stagione (per
- * la filigrana dei playoff e del Topina Bowl). Il Natale passa da natale.js.
+ * Accende un tema sulla pagina già disegnata. Il logo dei playoff e del Super
+ * Bowl nella copertina non sta qui: dipende dalla fase, non dal tema
+ * (js/ui/hero-reveal.js). Il Natale passa da natale.js.
  */
-export async function avviaTema(tema, ctx = {}) {
+export async function avviaTema(tema) {
     const html = document.documentElement;
     Object.keys(TEMI).forEach(t => html.classList.remove(`tema-${t}`));
     if (!tema || tema === 'none') return;
@@ -613,6 +577,5 @@ export async function avviaTema(tema, ctx = {}) {
     segni(tema, root);
     ambiente(tema, hero);
     ornamento(tema, hero);
-    filigrana(tema, hero, ctx.year);
     if (tema === 'salute') caccia(hero);
 }

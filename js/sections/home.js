@@ -38,6 +38,7 @@
 import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, flattenDraft, getPlayoffMatchups, getSuperBowlMatchup, CURRENT_SEASON } from '../data.js?v=599';
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import { getHonorsBundle } from '../data/honors.js?v=728';
+import { bustaHTML } from '../ui/honors-envelope.js?v=1';
 import { electHallOfFame } from '../data/hall-of-fame.js?v=637';
 import { TEAMS } from './team.js?v=931';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
@@ -792,14 +793,9 @@ async function cardHallOfFame({ season }) {
     });
 }
 
+/** La busta sigillata: la card intera, vedi js/ui/honors-envelope.js. */
 function cardHonorsSealed({ season }) {
-    return card({
-        glow: 'var(--accent-amber)',
-        kicker: `Topina Honors ${season.year}`,
-        title: 'The envelopes are sealed',
-        body: `<p class="mc-text">Regular season in the books: the winners are set and will be revealed on Honors night, the Wednesday before the Super Bowl.</p>`,
-        cta: 'See the finalists', href: '#honors',
-    });
+    return bustaHTML(season.year);
 }
 
 function cardAllPro({ bundle, season }) {

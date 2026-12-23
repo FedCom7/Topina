@@ -53,13 +53,13 @@
          main.css, la neve in js/ui/natale.js. -->
     <script>
         (function () {
-            var d = new Date(), m = d.getMonth(), po = false;
-            // i playoff battono il Natale: li ricorda la home (topina-tema-fase)
+            var d = new Date(), m = d.getMonth(), po = '';
+            // playoff e Super Bowl battono il Natale: li ricorda la home (topina-tema-fase)
             try {
                 var f = (localStorage.getItem('topina-tema-fase') || '').split(':');
-                po = f[0] === 'playoffs' && Date.now() - +f[1] < 14 * 864e5;
+                if (/^(playoffs|superbowl)$/.test(f[0]) && Date.now() - +f[1] < 14 * 864e5) po = f[0];
             } catch (e) { }
-            if (po) document.documentElement.classList.add('tema-playoffs');
+            if (po) document.documentElement.classList.add('tema-' + po);
             else if (m === 11 || (m === 0 && d.getDate() === 1)) document.documentElement.classList.add('natale');
         })();
     </script>
@@ -96,9 +96,9 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1612">
-    <link rel="stylesheet" href="css/home-themes.css?v=12">
-    <link rel="stylesheet" href="css/home-themes-reds.css?v=2">
+    <link rel="stylesheet" href="css/main.css?v=1615">
+    <link rel="stylesheet" href="css/home-themes.css?v=13">
+    <link rel="stylesheet" href="css/home-themes-reds.css?v=3">
     <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
          scaricano SUBITO, non quando il parser arriva in fondo al body:
          senza, a cache vuota il sipario restava nero per un secondo. -->
@@ -769,7 +769,7 @@
             caricaPagina(document.getElementById(sez));
         }
     </script>
-    <script type="module" src="js/app.js?v=1720"></script>
+    <script type="module" src="js/app.js?v=1722"></script>
 
 </body>
 

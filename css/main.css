@@ -44451,3 +44451,151 @@ body.hc-open { overflow: hidden; }
     .is-svelato .hc-lame--cand { display: none; }
     .hc-lama::after { display: none; }
 }
+
+/* ══ Copertina: logo dei playoff / Super Bowl e reveal (js/ui/hero-reveal.js) ══ */
+.hr-logo { display: block; width: auto; }
+.hr-logo :is(img, svg) { display: block; height: 100%; width: auto; max-width: none; }
+/* il logo dei playoff e' scuro: sul fondo scuro un filo chiaro, come uno sticker */
+.hr-logo--playoffs img { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 6px 14px rgb(0 0 0 / .45)); }
+.hr-logo--superbowl svg { filter: drop-shadow(0 6px 14px rgb(0 0 0 / .5)); }
+html[data-theme="light"] .hr-badge .mc-hero-content .hr-logo--playoffs img { filter: drop-shadow(0 6px 14px rgb(0 0 0 / .2)); }
+.mc-hero.hr-badge .mc-pill { display: none; }
+.mc-hero.hr-badge .mc-hero-content { gap: 14px; }
+.mc-hero.hr-badge .mc-hero-content .hr-logo { height: clamp(74px, 9vw, 104px); }
+/* lo scheletro della home ha gia' le misure del badge: all'arrivo niente salto */
+.mc-hero.hr-badge .mc-wordmark,
+html:is(.tema-playoffs, .tema-superbowl) .sk-hero-card .mc-wordmark { font-size: clamp(3.2rem, 9.4vw, 7.2rem); }
+html:is(.tema-playoffs, .tema-superbowl) .sk-hero-card .mc-hero-content { gap: 14px; }
+html:is(.tema-playoffs, .tema-superbowl) .sk-hero-card .mc-pill { visibility: hidden; height: clamp(74px, 9vw, 104px); }
+
+.hr-scena { position: absolute; inset: 0; z-index: 5; overflow: hidden; background: #050607; border-radius: inherit; }
+.mc-hero.hr-volo .mc-hero-content { z-index: 6; }
+/* `visibility`: finche' il reveal non parte la scena e' solo nera */
+.hr-scena:not(.is-on) > .hr-lame { visibility: hidden; }
+.hr-lame { --t: 46px; position: absolute; inset: 0 calc(var(--t) * -1); display: flex; }
+.hr-lama {
+    position: relative;
+    flex: 1;
+    margin-left: calc(var(--t) * -1 + 3px);
+    clip-path: polygon(var(--t) 0, 100% 0, calc(100% - var(--t)) 100%, 0 100%);
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 35%, #000));
+}
+.hr-lama:first-child { margin-left: 0; }
+.hr-stemma { position: absolute; left: 50%; top: 8%; height: 34%; translate: -50% 0; opacity: .28; max-width: none; }
+.hr-foto { position: absolute; left: 50%; bottom: 0; height: 74%; translate: -50% 0; max-width: none; }
+.hr-nome {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    gap: 5px;
+    padding: 46px 0 16px;
+    text-align: center;
+    background: linear-gradient(transparent, rgb(0 0 0 / .8));
+    color: #fff;
+}
+.hr-nome b { font: 900 clamp(.72rem, 1.7vw, 1.25rem)/1 var(--font-display); text-transform: uppercase; }
+.hr-nome small { font: 600 clamp(.6rem, 1vw, .78rem)/1 var(--font-body); opacity: .75; }
+.hr-buio, .hr-lampo { position: absolute; inset: 0; background: #050607; opacity: 0; }
+.hr-lampo { background: #fff; }
+.hr-colpo { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; }
+.hr-colpo .hr-logo { height: 250px; }
+@media (max-width: 760px) {
+    .hr-lame { --t: 20px; }
+    .hr-colpo .hr-logo { height: 170px; }
+    .hr-foto { height: 52%; }
+    .hr-stemma { height: 20%; }
+    /* quattro lame in 370px: "SMITH-NJIGBA" ci sta solo cosi', e la squadra la dicono colore e stemma */
+    .hr-nome { padding-bottom: 14px; }
+    .hr-nome b { font-size: .6rem; }
+    .hr-nome small { display: none; }
+}
+
+/* ══ La busta dei Topina Honors (js/ui/honors-envelope.js) ══
+   La card e' la busta: carta scura, fodera e sigillo d'oro, biglietto avorio.
+   Uguale nei due temi, come la sala della cerimonia. */
+.env-card {
+    --env-oro: #d4af37;
+    min-height: 400px;
+    padding: 0;
+    justify-content: flex-end;
+    perspective: 1100px;
+    border-color: rgb(212 175 55 / .35);
+    color: #f5f0e8;
+    background:
+        repeating-linear-gradient(45deg, rgb(0 0 0 / .16) 0 1px, transparent 1px 9px),
+        repeating-linear-gradient(-45deg, rgb(0 0 0 / .16) 0 1px, transparent 1px 9px),
+        linear-gradient(180deg, #7d5f1a, #c9a13a 45%, #6b5015);
+}
+.env-card > * { position: absolute; }
+.env-lettera {
+    inset: 5% 7% 24%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding-top: 5%;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #fbf6ea, #e9dfc8);
+    box-shadow: 0 -2px 18px rgb(0 0 0 / .35), inset 0 0 0 1px rgb(150 118 40 / .4), inset 0 0 0 7px #fbf6ea, inset 0 0 0 8px rgb(150 118 40 / .4);
+    color: #2a2115;
+    text-align: center;
+    transform: translateY(46%);
+    transition: transform .55s cubic-bezier(.5, 0, .3, 1);
+}
+.env-lettera span { font: 600 clamp(.95rem, 1.6vw, 1.15rem)/1.2 var(--font-body); }
+.env-lettera b { font: 900 clamp(1.7rem, 3.4vw, 2.5rem)/1 var(--font-display); letter-spacing: -.03em; }
+.env-lettera small { font: 600 .82rem/1.2 var(--font-body); color: #6d5a34; }
+.env-tasca, .env-linguetta svg { overflow: visible; }
+.env-tasca { inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 -3px 8px rgb(0 0 0 / .4)); }
+.env-tasca path { stroke: rgb(212 175 55 / .28); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.env-lato { fill: #1b1814; }
+.env-lato--dx { fill: #191612; }
+.env-fondo { fill: #24201a; }
+.env-linguetta {
+    inset: 0 0 auto;
+    height: 62%;
+    transform-origin: 50% 0;
+    transition: transform .7s cubic-bezier(.45, .05, .3, 1) .3s;
+    filter: drop-shadow(0 5px 10px rgb(0 0 0 / .5));
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+.env-linguetta > svg { width: 100%; height: 100%; display: block; }
+.env-linguetta > svg path { fill: #2b261f; stroke: rgb(212 175 55 / .45); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.env-sigillo { position: absolute; left: 50%; bottom: -30px; width: 88px; translate: -50% 0; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .5)); }
+.env-sigillo svg { display: block; width: 100%; }
+.env-cera { fill: var(--env-oro); }
+.env-conio { fill: #b8932a; stroke: #8a6a17; stroke-width: 1.5; }
+.env-filo { fill: none; stroke: #f0d787; stroke-width: 1; }
+.env-sigillo text { font: 900 31px var(--font-display); letter-spacing: -1px; fill: #f7e6a8; }
+.env-tocca { inset: 0; width: 100%; border: 0; border-radius: inherit; background: none; cursor: pointer; }
+.env-tocca:focus-visible { outline: 2px solid var(--env-oro); outline-offset: -4px; }
+/* il testo sta stampato sulla tasca e lascia passare il tocco, tranne il link */
+.env-card > .env-testo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 0 20px 24px;
+    text-align: center;
+    pointer-events: none;
+}
+.env-testo .mc-kicker, .env-testo .mc-cta { color: #dcbf6a; }
+.env-testo .mc-cta { padding-top: 6px; pointer-events: auto; }
+/* aperta: prima la linguetta, poi sale il biglietto; al ritorno il contrario */
+.env-card.is-aperta .env-linguetta { transform: rotateX(178deg); transition-delay: 0s; }
+.env-card.is-aperta .env-lettera { transform: none; transition: transform .8s cubic-bezier(.2, .9, .25, 1) .42s; }
+@media (hover: hover) {
+    .env-card:not(.is-aperta):hover .env-linguetta { transform: rotateX(14deg); transition-duration: .35s; transition-delay: 0s; }
+}
+@media (max-width: 760px) {
+    .env-card { min-height: 360px; }
+    .env-lettera { padding-top: 4%; gap: 4px; }
+    .env-lettera small { font-size: .74rem; }
+    .env-sigillo { width: 72px; bottom: -24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .env-card :is(.env-linguetta, .env-lettera) { transition: none !important; }
+}

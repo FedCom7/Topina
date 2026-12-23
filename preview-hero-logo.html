@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" class="tema-playoffs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Hero reveal — Topina League</title>
+    <!--
+        STRUMENTO DI SVILUPPO, non fa parte del sito.
+
+        Il logo dei playoff e del Super Bowl nella copertina della home, col
+        reveal delle squadre. Sul sito va in onda una volta al giorno e solo in
+        due settimane l'anno: qui a comando. Il modulo è quello vero
+        (js/ui/hero-reveal.js); di finto ci sono solo i giocatori d'esempio.
+
+        `?t=playoffs|superbowl`, `?theme=light`. Si apre anche dall'hub:
+        preview.html#hero.
+    -->
+    <link rel="stylesheet" href="css/main.css?v=1615">
+    <link rel="stylesheet" href="css/home-themes.css?v=13">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { padding: 20px 16px; }
+        .lab { max-width: 1152px; margin: 0 auto; display: grid; gap: 14px; }
+        .lab nav { display: flex; gap: 8px; flex-wrap: wrap; }
+        .lab button { padding: 8px 16px; border-radius: 99px; border: 1px solid var(--border-card); background: var(--bg-glass); color: var(--text-primary); font: 600 .85rem var(--font-body); cursor: pointer; }
+        .lab button.is-on { background: var(--text-primary); color: var(--bg-primary); }
+        .lab .mc-hero { opacity: 1; transform: none; min-height: 432px; }
+    </style>
+</head>
+<body>
+    <div class="lab">
+        <nav>
+            <button data-tema="playoffs">Playoffs</button>
+            <button data-tema="superbowl">Super Bowl</button>
+            <button data-replay>Replay</button>
+            <button data-badge>Badge only</button>
+            <button data-luce>Light / dark</button>
+        </nav>
+        <div id="palco"></div>
+    </div>
+    <script type="module">
+        import { vestiHero } from './js/ui/hero-reveal.js?v=1';
+        import { TEAM_PALETTE } from './js/data/team-config.js';
+
+        // esempi: sul sito è il miglior giocatore della stagione di ogni squadra
+        const SQUADRE = {
+            capi: ['Capi dei Pianeti', 'Christian McCaffrey', 'RB', 'SF'],
+            lasers: ['Lasers', 'Josh Allen', 'QB', 'BUF'],
+            oscurus: ['Oscurus', 'Jaxon Smith-Njigba', 'WR', 'SEA'],
+            sommo: ['Sommo', 'Jahmyr Gibbs', 'RB', 'DET'],
+        };
+        const q = new URLSearchParams(location.search);
+        const html = document.documentElement;
+        if (q.get('theme') === 'light') html.dataset.theme = 'light';
+        let tema = q.get('t') === 'superbowl' ? 'superbowl' : 'playoffs';
+
+        function disegna(soloBadge = false) {
+            html.className = 'tema-' + tema;
+            document.querySelectorAll('[data-tema]').forEach(b => b.classList.toggle('is-on', b.dataset.tema === tema));
+            const palco = document.getElementById('palco');
+            palco.innerHTML = `<article class="mosaic-card mc-in mc-hero"><div class="mc-hero-content">
+                <span class="mc-pill">Playoffs 2026</span>
+                <h1 class="mc-wordmark"><span class="mc-word mc-word--outline">Topina</span><span class="mc-word mc-word--fill">League</span></h1>
+                <p class="mc-tagline">Four franchises. One crown. Since 2019.</p></div></article>`;
+            const chiavi = tema === 'playoffs' ? Object.keys(SQUADRE) : ['capi', 'oscurus'];
+            vestiHero(palco.firstElementChild, {
+                tema, year: 2026, forza: true,
+                squadre: soloBadge ? [] : chiavi.map(key => {
+                    const [name, giocatore, pos, nfl] = SQUADRE[key];
+                    return { key, name, logo: `Team%20Logo/team_${key}_transparent.png`, color: TEAM_PALETTE[key].identity, top: { name: giocatore, pos, nfl } };
+                }),
+            });
+        }
+        document.querySelectorAll('[data-tema]').forEach(b => b.onclick = () => { tema = b.dataset.tema; disegna(); });
+        document.querySelector('[data-replay]').onclick = () => disegna();
+        document.querySelector('[data-badge]').onclick = () => disegna(true);
+        document.querySelector('[data-luce]').onclick = () => {
+            if (html.dataset.theme === 'light') delete html.dataset.theme; else html.dataset.theme = 'light';
+        };
+        disegna();
+    </script>
+</body>
+</html>

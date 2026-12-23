@@ -5,442 +5,335 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
-    <title>Preview hub — Topina League</title>
+    <title>Preview — Topina League</title>
     <!--
         STRUMENTO DI SVILUPPO, non fa parte del sito. `npm run preview` lo apre
         da solo (scripts/dev-server.mjs).
 
-        Un solo posto per raggiungere QUALUNQUE schermata del sito con un
-        clic, senza costruire l'URL a mano: le sezioni dirette (in app.js:
-        SECTIONS), le pagine squadra, qualche deep-link di esempio per le
-        route con parametri (#game/…, #draftgrades/…, #nfl-team/…), e per la
-        home — che da sola cambia faccia cinque volte l'anno (js/sections/
-        home.js, registro MOSAIC) — i controlli di fase/stagione/settimana.
+        TUTTE le preview del progetto stanno qui, una linguetta a testa
+        (#site, #home, #hero…), come nella preview di F1Live: comandi a
+        sinistra, palco a destra.
 
-        Non simula niente: ogni pulsante porta a index.html coi dati VERI.
-        Se una schermata si vede bene qui, si vede bene anche navigando.
+        OGNI PREVIEW NUOVA SI AGGIUNGE A `BANCHI`, qui sotto, e alla voce
+        `tabs` del manifest di Project Manager. Una preview che non è in
+        questo elenco è una preview che non si trova.
 
-        I laboratori di componente restano a parte, linkati in fondo — scopo
-        diverso, si sarebbero solo accavallati qui: score-bug e player card
-        (varianti/tema/stato di UN componente, non di una pagina), field (il
-        campo del Game Center rifatto in SVG contro il wallpaper di oggi),
-        SB logo (il numero romano ricalcato sui PNG storici), sticker (gli
-        adesivi dell'hero squadra, sei tagli sui quattro colori), loaders (le
-        animazioni di caricamento, ferme o al rallentatore — l'unico banco che
-        si riaggiorna da solo quando si salva un file) e Night Recap (il replay
-        delle partite di notte, su gare vere e passo per passo: qui non si
-        potrebbe mostrare, perché va in onda da solo qualche martedì l'anno).
+        - `#site` è il sito vero, coi dati veri: le sezioni di js/app.js
+          (SECTIONS), gli indirizzi con parametri e, per la home, fase,
+          stagione, tema. L'indirizzo ricorda la schermata: #site/standings.
+        - le altre linguette aprono i banchi `preview-*.html` in un riquadro.
+          Quelli con `locale: true` sono nel .gitignore: la linguetta compare
+          solo se il file c'è su questa macchina.
+
+        Il riquadro ha la larghezza vera scelta in Width e si rimpicciolisce
+        per stare nella finestra (la scala è scritta sotto): così le media
+        query scattano come su quello schermo.
     -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;800;900&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg: #0a0a0b;
-            --panel: #141416;
+            --panel: #131316;
             --line: rgba(255, 255, 255, .12);
-            --text: #f5f0e8;
-            --muted: #8b8b90;
-            --accent: #B8433A;
+            --text: #f2f2f2;
+            --muted: #9a9aa3;
             --amber: #f59e0b;
+            --display: 'Inter Tight', system-ui, sans-serif;
         }
 
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
-        /* Altezza DEFINITA, non min-height: l'iframe si misura in percentuale
-           sul suo contenitore, e con un'altezza automatica collassava a una
-           striscia di 150px. */
         body {
             margin: 0;
-            height: 100vh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
+            padding-bottom: 40px;
             background: var(--bg);
             color: var(--text);
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: 'Inter', system-ui, sans-serif;
         }
 
-        header {
-            position: sticky;
-            top: 0;
-            z-index: 5;
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px 18px;
-            padding: 12px 18px;
-            border-bottom: 1px solid var(--line);
-            background: var(--panel);
+        .head { padding: 20px 20px 12px; }
+        .head h1 { margin: 0 0 6px; font: 900 1.15rem var(--display); }
+        .head p { margin: 0; max-width: 80ch; font-size: .8rem; line-height: 1.55; color: var(--muted); }
+        .tag {
+            display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+            background: var(--amber); color: #000; font-size: .62rem; font-weight: 800; vertical-align: middle;
         }
 
-        h1 {
-            margin: 0;
-            font-family: 'Inter Tight', sans-serif;
-            font-size: 1rem;
-            font-weight: 900;
-            letter-spacing: -.02em;
-            flex: none;
+        .tabs {
+            position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 20px;
+            background: rgba(10, 10, 11, .96); border-block: 1px solid var(--line);
+            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
         }
-
-        h1 small {
-            display: block;
-            font-family: 'Inter', sans-serif;
-            font-size: .65rem;
-            font-weight: 600;
-            letter-spacing: .1em;
-            text-transform: uppercase;
-            color: var(--muted);
+        .tabs a {
+            padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap;
+            color: var(--muted); text-decoration: none; font-size: .76rem; font-weight: 700;
         }
+        .tabs a:hover { color: var(--text); background: rgba(255, 255, 255, .08); }
+        .tabs a.on { color: #000; background: var(--amber); border-color: var(--amber); }
 
-        .row {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 10px 18px;
-            width: 100%;
+        section { padding: 22px 20px 10px; }
+        section > h2 { margin: 0 0 4px; font: 900 1.05rem var(--display); }
+        section > .sub { margin: 0 0 16px; font-size: .8rem; color: var(--muted); max-width: 90ch; line-height: 1.5; }
+
+        .grid { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 22px; align-items: start; }
+
+        .ctl { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+        .ctl h3 { margin: 16px 0 8px; font-size: .74rem; color: var(--muted); font-weight: 700; }
+        .ctl h3:first-child, .ctl [hidden] + h3 { margin-top: 0; }
+        .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: .8rem; }
+        .row > label { flex: 0 0 72px; color: var(--muted); }
+        .row :is(select, input) {
+            flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 7px;
+            background: #1b1b20; color: var(--text); font: inherit;
         }
+        [hidden] { display: none !important; }
 
-        .group {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px;
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        button, .btn {
+            padding: 6px 11px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 999px;
+            background: rgba(255, 255, 255, .06); color: var(--text); font: 600 .74rem 'Inter', system-ui, sans-serif;
+            cursor: pointer; text-decoration: none;
         }
+        button:hover, .btn:hover { background: rgba(255, 255, 255, .17); }
+        button.on { background: var(--amber); border-color: var(--amber); color: #000; }
+        :is(button, a, select, input):focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
-        .group>label {
-            font-size: .62rem;
-            font-weight: 700;
-            letter-spacing: .12em;
-            text-transform: uppercase;
-            color: var(--muted);
-            margin-right: 2px;
-        }
-
-        button,
-        select,
-        input {
-            padding: 7px 13px;
+        .stage { min-width: 0; }
+        .stage-box {
+            overflow: hidden;
             border: 1px solid var(--line);
-            border-radius: 100px;
-            background: transparent;
-            color: var(--muted);
-            font: inherit;
-            font-size: .78rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: color .15s, border-color .15s, background-color .15s;
+            border-radius: 10px;
+            background: repeating-conic-gradient(#121214 0% 25%, #0e0e10 0% 50%) 0 0 / 24px 24px;
+        }
+        iframe { display: block; border: 0; background: #000; transform-origin: 0 0; }
+        .note { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: .74rem; color: var(--muted); }
+        .note code { font-family: ui-monospace, Menlo, monospace; user-select: all; overflow-wrap: anywhere; }
+
+        /* Una schermata sola: scorre il pannello, mai la pagina. Una sezione
+           aperta col suo `#` nel riquadro farebbe scorrere anche l'hub. */
+        @media (min-width: 981px) {
+            body { height: 100vh; padding: 0; overflow: clip; display: flex; flex-direction: column; }
+            section { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-bottom: 14px; }
+            .grid { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+            .ctl { align-self: start; max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+            .stage { display: flex; flex-direction: column; min-height: 0; }
+            .stage-box { flex: 1; min-height: 0; height: auto; }
         }
 
-        button:hover {
-            color: var(--text);
-        }
-
-        button[aria-pressed="true"] {
-            color: var(--text);
-            border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-            background: color-mix(in srgb, var(--accent) 18%, transparent);
-        }
-
-        .examples button[aria-pressed="true"] {
-            border-color: color-mix(in srgb, var(--amber) 55%, transparent);
-            background: color-mix(in srgb, var(--amber) 16%, transparent);
-        }
-
-        select,
-        input {
-            cursor: auto;
-            color: var(--text);
-            border-radius: 8px;
-        }
-
-        input {
-            width: 84px;
-            text-align: center;
-        }
-
-        .spacer {
-            flex: 1;
-        }
-
-        .url {
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: .7rem;
-            color: var(--muted);
-            user-select: all;
-        }
-
-        .stage {
-            flex: 1 1 auto;
-            min-height: 0;
-            /* senza min-height:0 un flex item non scende sotto il contenuto e
-               l'iframe non ha più un'altezza definita da cui partire */
-            display: flex;
-            justify-content: center;
-            padding: 18px;
-            background:
-                repeating-linear-gradient(45deg, rgba(255, 255, 255, .015) 0 10px, transparent 10px 20px);
-        }
-
-        iframe {
-            width: 100%;
-            height: 100%;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            background: #000;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
-        }
-
-        .hint {
-            flex: none;
-            margin: 0;
-            padding: 10px 18px 12px;
-            border-top: 1px solid var(--line);
-            background: var(--panel);
-            font-size: .72rem;
-            line-height: 1.5;
-            color: var(--muted);
-        }
-
-        .hint code {
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            color: var(--amber);
-        }
-
-        .hint a {
-            color: var(--text);
-        }
-
-        .labnav {
-            margin: 4px 0 0;
-            font-size: .68rem;
-            color: var(--muted);
-        }
-
-        .labnav a {
-            color: var(--muted);
-        }
-
-        .labnav a:hover {
-            color: var(--text);
-        }
-
-        .labnav .current {
-            color: var(--text);
-            font-weight: 700;
+        @media (max-width: 980px) {
+            .stage-box { height: 75vh; }
+            .grid { grid-template-columns: minmax(0, 1fr); }
+            .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
         }
     </style>
 </head>
 
 <body>
-    <header>
-        <h1>Preview hub<small>Topina League</small></h1>
-        <p class="labnav">
-            <span class="current">Preview hub</span> ·
-            <a href="preview-scorebug.html">Score-bug lab</a> ·
-            <a href="preview-player-card.html">Player card lab</a> ·
-            <a href="preview-field.html">Field lab</a> ·
-            <a href="preview-sb-logo.html">SB logo lab</a> ·
-            <a href="preview-stickers.html">Sticker lab</a> ·
-            <a href="preview-loaders.html">Loaders lab</a> ·
-            <a href="preview-night-recap.html">Night Recap lab</a> ·
-            <a href="preview-home-lab.html">Home card lab</a> ·
-            <a href="index.html">Real site</a>
-        </p>
-
-        <div class="row">
-            <div class="group" id="sections">
-                <label>Screen</label>
-            </div>
-            <div class="group examples" id="examples">
-                <label>Examples</label>
-            </div>
-        </div>
-
-        <div class="row" id="homeControls">
-            <div class="group" id="phases">
-                <label>Phase</label>
-            </div>
-            <div class="group">
-                <label>Season</label>
-                <select id="year"></select>
-            </div>
-            <div class="group" id="weekGroup">
-                <label>Week</label>
-                <input id="week" type="number" min="1" max="18" placeholder="auto">
-            </div>
-            <div class="group" id="daysGroup">
-                <label>Days</label>
-                <input id="days" type="number" min="1" max="60" placeholder="auto">
-            </div>
-            <div class="group" id="themes">
-                <label>Theme</label>
-            </div>
-            <div class="group" id="sbGroup">
-                <label>Super Bowl</label>
-                <span id="sbmodes"></span>
-            </div>
-        </div>
-
-        <div class="row">
-            <div class="group" id="sizes">
-                <label>Width</label>
-            </div>
-            <div class="spacer"></div>
-            <span class="url" id="url"></span>
-        </div>
+    <header class="head">
+        <h1>Topina League preview <span class="tag">DEV</span></h1>
+        <p>Every screen and every test bench in one place. Pick a tab, set it up on the left, look at it on the right.</p>
     </header>
+    <nav class="tabs" id="tabs" aria-label="Previews"></nav>
 
-    <div class="stage">
-        <iframe id="frame" title="Screen preview"></iframe>
-    </div>
-
-    <p class="hint">
-        Every screen renders from the <strong>real</strong> data — nothing is mocked. <strong>Screen</strong> jumps
-        straight to a section; <strong>Examples</strong> are sample deep-links for the routes that need parameters
-        (a game recap, a draft grade team page, an NFL team hub). Picking <strong>Home</strong> reveals its own
-        phase/season/week/days controls, because the home mosaic changes shape five times a year and most of those
-        moments only happen once a season. Looking for a component lab instead (variants, theme, state of one card)?
-        Use the links above.
-    </p>
+    <section>
+        <h2 id="titolo"></h2>
+        <p class="sub" id="sub"></p>
+        <div class="grid">
+            <div class="ctl" id="ctl"></div>
+            <div class="stage">
+                <div class="stage-box" id="box"><iframe id="frame" title="Preview"></iframe></div>
+                <p class="note"><code id="url"></code><span id="scala"></span></p>
+            </div>
+        </div>
+    </section>
 
     <script>
-        // Le sezioni dirette sono quelle in js/app.js: SECTIONS, più le
-        // quattro pagine squadra (TEAM_KEYS_NAV) — aggiungendone una là,
-        // aggiungerla anche qui.
-        const SECTIONS = [
-            ['Home', 'home'], ['Game Center', 'game-center'], ['Live', 'live'],
-            ['Standings', 'standings'], ['Playoffs', 'playoffs'], ['Teams', 'teams'],
-            ['Analysis', 'analysis'], ['Draft', 'draft'], ['Draft Grades', 'draftgrades'],
-            ['Projections', 'projections'], ['Stats', 'stats'], ['History', 'history'],
-            ['Honors', 'honors'], ['All-Pro', 'allpro'], ['Hall of Fame', 'halloffame'],
-            ['Magazine', 'magazine'], ['Players', 'players'],
-            ['Capi (team)', 'team-capi'], ['Lasers (team)', 'team-lasers'],
-            ['Oscurus (team)', 'team-oscurus'], ['Sommo (team)', 'team-sommo'],
+        /*
+         * I banchi. `varianti` = scorciatoie [etichetta, query] del banco;
+         * `w` = larghezza di partenza (0 = quella del riquadro).
+         */
+        const BANCHI = [
+            { id: 'site', nome: 'Site', titolo: 'The real site', sub: 'Every section with the real data, nothing mocked. Home has extra controls, because it changes shape five times a year.', w: 1280 },
+            {
+                id: 'home', nome: 'Home cards', file: 'preview-home-lab.html', titolo: 'Home cards', sub: 'The home in every phase, the gallery of all its cards, the special themes and the loading skeleton.', w: 1280,
+                varianti: [['New home', ''], ['All cards', 'view=cards'], ['Playoffs', 'phase=PLAYOFFS'], ['Super Bowl week', 'phase=SB_WEEK'],
+                    ['Super Bowl pregame', 'phase=SB_WEEK&pregame=1'], ['Stadium screen', 'phase=SB_WEEK&jumbo=1'],
+                    ['Skeleton', 'loading=hold'], ['Replay intro', 'phase=REGULAR_SEASON&loading=tuffo']],
+            },
+            {
+                id: 'hero', nome: 'Hero reveal', file: 'preview-hero-logo.html', titolo: 'Hero reveal', sub: 'The playoff and Super Bowl logo on the home cover, with the team reveal. On the site it plays once a day.', w: 1280,
+                varianti: [['Playoffs', 't=playoffs'], ['Super Bowl', 't=superbowl'], ['Playoffs, light', 't=playoffs&theme=light'], ['Super Bowl, light', 't=superbowl&theme=light']],
+            },
+            {
+                id: 'envelope', nome: 'Honors envelope', file: 'preview-envelope.html', titolo: 'Honors envelope', sub: 'The sealed envelope on the home page, until the awards are revealed. Click it to open and close it.', w: 1280,
+                varianti: [['Dark', ''], ['Light', 'theme=light'], ['Always open', 'open=1']],
+            },
+            { id: 'recap', nome: 'Night Recap', file: 'preview-night-recap.html', titolo: 'Night Recap', sub: 'The replay of the night games, on eight real games, step by step.' },
+            { id: 'loaders', nome: 'Loaders', file: 'preview-loaders.html', titolo: 'Loaders', sub: 'Every loading animation, still or in slow motion.' },
+            { id: 'scorebug', nome: 'Score bug', file: 'preview-scorebug.html', titolo: 'Score bug', sub: 'The matchup scoreboard in all its states, variants and widths.' },
+            { id: 'playercard', nome: 'Player card', file: 'preview-player-card.html', titolo: 'Player card', sub: 'The sticker-album card used in the player sheet, Hall of Fame, Draft Recap and All-Pro.' },
+            { id: 'field', nome: 'Field', file: 'preview-field.html', titolo: 'Field', sub: 'The Game Center field drawn in SVG, next to the current wallpaper.' },
+            { id: 'sblogo', nome: 'Super Bowl logo', file: 'preview-sb-logo.html', titolo: 'Super Bowl logo', sub: 'The Roman numeral logos: tune one edition, then see the whole series.' },
+            { id: 'stickers', nome: 'Stickers', file: 'preview-stickers.html', titolo: 'Stickers', sub: 'The helmet stickers of the team pages, on the four team colors.' },
+            // locali: nel .gitignore, compaiono solo dove il file c'è
+            { id: 'whistle', nome: 'Final Whistle', file: 'preview-week-result.html', titolo: 'Final Whistle', sub: 'The weekly win or loss screen, on real closed weeks.', locale: true },
+            { id: 'honors', nome: 'Honors ceremony', file: 'preview-honors.html', titolo: 'Honors ceremony', sub: 'The season awards, handed out on stage.', locale: true },
+            { id: 'analysis', nome: 'Analysis', file: 'preview-analysis.html', titolo: 'Analysis', sub: 'The season story and its charts.', locale: true },
+            { id: 'stadium', nome: 'Stadium 3D', file: 'preview-gamecenter-3d.html', titolo: 'Stadium 3D', sub: 'The Game Center stadium: crowd, choreographies, warm-up.', locale: true },
+            { id: 'playermodal', nome: 'Player sheet', file: 'preview-player-modal.html', titolo: 'Player sheet', sub: 'The player sheet opened from Live and Game Center.', locale: true },
+            { id: 'bye', nome: 'Bye stamp', file: 'preview-bye-stamp.html', titolo: 'Bye stamp', sub: 'The stamp on players who are on a bye.', locale: true },
+            { id: 'gameday', nome: 'Game Day icon', file: 'preview-gameday-icon.html', titolo: 'Game Day icon', sub: 'The Home Screen icon of Game Day.', locale: true },
         ];
-        // Route con parametri: un esempio a testa, non un form da compilare.
-        const EXAMPLES = [
-            ['Game recap', 'game/2024/1/0'],
-            ['Draft grade · team', 'draftgrades/2024/capi'],
-            ['NFL team hub', 'nfl-team/KC'],
+
+        // Le schermate del sito: quelle di SECTIONS in js/app.js, le pagine
+        // squadra e un esempio per ogni indirizzo con parametri.
+        const SCHERMATE = [
+            ['League', [['Home', 'home'], ['Game Center', 'game-center'], ['Live', 'live'], ['Standings', 'standings'], ['Playoffs', 'playoffs'], ['Analysis', 'analysis'], ['Magazine', 'magazine'], ['Game recap', 'game/2024/1/0']]],
+            ['Teams', [['All teams', 'teams'], ['Capi', 'team-capi'], ['Lasers', 'team-lasers'], ['Oscurus', 'team-oscurus'], ['Sommo', 'team-sommo']]],
+            ['Draft', [['Draft Recap', 'draft'], ['Draft Grades', 'draftgrades'], ['Grade, one team', 'draftgrades/2024/capi'], ['Draft Review', 'draftreview'], ['Draft Analysis', 'draftanalysis'], ['Projections', 'projections'], ['Manager DNA', 'managerdna']]],
+            ['Players', [['Players', 'leaders'], ['Trends', 'trends'], ['NFL Teams', 'depth'], ['Waivers', 'waivers'], ['Search', 'players']]],
+            ['History', [['Seasons', 'history'], ['All-Time Stats', 'stats'], ['Honors', 'honors'], ['All-Pro', 'allpro'], ['Hall of Fame', 'halloffame']]],
+            ['NFL', [['Game Day', 'nfl-games'], ['NFL team', 'nfl-team/KC'], ['Tactics', 'nfl-tactics'], ['NFL Honors', 'nfl-honors']]],
         ];
-        const PHASES = ['PRESEASON', 'REGULAR_SEASON', 'PLAYOFFS', 'SB_WEEK', 'OFFSEASON'];
-        // I temi speciali vivono ancora solo nel Home card lab: "Auto" è il sito
-        // com'è (il Natale si accende da solo), gli altri aprono il lab sulla
-        // stessa fase col tema scelto.
-        const THEMES = [['Auto', 'auto'], ['None', 'none'], ['Christmas', 'christmas'], ['Thanksgiving', 'thanksgiving'],
+        const FASI = [['Today', ''], ['Preseason', 'PRESEASON'], ['Regular season', 'REGULAR_SEASON'], ['Playoffs', 'PLAYOFFS'], ['Super Bowl week', 'SB_WEEK'], ['Offseason', 'OFFSEASON']];
+        // I temi speciali vivono nel banco della home: scegliendone uno la
+        // stessa fase si apre là, col tema forzato.
+        const TEMI = [['Auto', 'auto'], ['None', 'none'], ['Christmas', 'christmas'], ['Thanksgiving', 'thanksgiving'],
             ['Salute to Service', 'salute'], ['Crucial Catch', 'crucial'], ['Playoffs', 'playoffs'], ['Super Bowl', 'superbowl']];
-        // Solo in SB week: la card della finale con il suo pregame, oppure l'hero
-        // trasformato nel maxischermo dello stadio (card Topina "Jumbotron").
-        const SBMODES = [['Final card', 'card'], ['Pregame intro', 'pregame'], ['Stadium screen', 'jumbo']];
-        const SIZES = [['Phone', 390], ['Tablet', 768], ['Laptop', 1280], ['Full', 0]];
-        const FALLBACK_YEARS = ['2019', '2020', '2021', '2022', '2023', '2024', '2025'];
+        const LARGHEZZE = [['Phone', 390], ['Tablet', 768], ['Laptop', 1280], ['Desktop', 1600], ['Fit', 0]];
 
-        // mode: 'section' (Screen pills, home compreso) oppure 'example'
-        // (deep-link fisso). I due gruppi si escludono a vicenda.
-        const state = { mode: 'section', section: 'home', example: '', phase: 'PRESEASON', year: '', week: '', days: '', width: 0, theme: 'auto', sb: 'card' };
         const $ = (id) => document.getElementById(id);
+        const stato = { schermata: 'home', fase: '', anno: '', week: '', days: '', tema: 'auto', variante: {}, w: {} };
+        let anni = ['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026'];
+        let presenti = BANCHI.filter(b => !b.locale);
 
-        function pills(host, items, onPick, label = (v) => v) {
-            items.forEach(v => {
-                const value = Array.isArray(v) ? v[1] : v;
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.textContent = label(v);
-                b.dataset.value = value;
-                b.onclick = () => onPick(value);
-                host.appendChild(b);
-            });
+        // dal telefono si parte dalla larghezza del telefono
+        const larghezza = (b) => stato.w[b.id] ?? (innerWidth < 760 ? 390 : b.w ?? 0);
+
+        // l'indirizzo: #banco, e per il sito #site/<schermata>
+        function attuale() {
+            const [id, ...resto] = location.hash.slice(1).split('/');
+            const b = presenti.find(x => x.id === id) || presenti[0];
+            if (b.id === 'site' && resto.length) stato.schermata = resto.join('/');
+            return b;
         }
 
-        pills($('sections'), SECTIONS, (v) => { state.mode = 'section'; state.section = v; render(); }, v => v[0]);
-        pills($('examples'), EXAMPLES, (v) => { state.mode = 'example'; state.example = v; render(); }, v => v[0]);
-        pills($('phases'), PHASES, (v) => { state.phase = v; render(); }, v => v.replace('_', ' '));
-        pills($('themes'), THEMES, (v) => { state.theme = v; render(); }, v => v[0]);
-        pills($('sbmodes'), SBMODES, (v) => { state.sb = v; render(); }, v => v[0]);
-        pills($('sizes'), SIZES, (v) => { state.width = v; render(); }, v => v[0]);
-
-        ['week', 'days'].forEach(k => $(k).oninput = () => { state[k] = $(k).value; render(); });
-        $('year').onchange = () => { state.year = $('year').value; render(); };
-
-        function render() {
-            const isHome = state.mode === 'section' && state.section === 'home';
-
-            document.querySelectorAll('#sections button').forEach(b =>
-                b.setAttribute('aria-pressed', state.mode === 'section' && b.dataset.value === state.section));
-            document.querySelectorAll('#examples button').forEach(b =>
-                b.setAttribute('aria-pressed', state.mode === 'example' && b.dataset.value === state.example));
-            document.querySelectorAll('#phases button').forEach(b =>
-                b.setAttribute('aria-pressed', b.dataset.value === state.phase));
-            document.querySelectorAll('#themes button').forEach(b =>
-                b.setAttribute('aria-pressed', b.dataset.value === state.theme));
-            document.querySelectorAll('#sbmodes button').forEach(b =>
-                b.setAttribute('aria-pressed', b.dataset.value === state.sb));
-            document.querySelectorAll('#sizes button').forEach(b =>
-                b.setAttribute('aria-pressed', String(b.dataset.value) === String(state.width)));
-
-            $('homeControls').style.display = isHome ? '' : 'none';
-            // Week serve solo alla regular season, Days solo alla preseason:
-            // mostrare campi che non fanno niente confonde e basta.
-            $('weekGroup').style.display = state.phase === 'REGULAR_SEASON' ? '' : 'none';
-            $('sbGroup').style.display = state.phase === 'SB_WEEK' ? '' : 'none';
-            $('daysGroup').style.display = state.phase === 'PRESEASON' ? '' : 'none';
-
-            let url;
-            if (state.mode === 'example') {
-                url = `index.html#${state.example}`;
-            } else if (isHome) {
-                const q = new URLSearchParams({ phase: state.phase });
-                if (state.year) q.set('year', state.year);
-                if (state.week && state.phase === 'REGULAR_SEASON') q.set('week', state.week);
-                if (state.days && state.phase === 'PRESEASON') q.set('days', state.days);
-                // Le combinazioni giuste: SB week = tema Super Bowl e struttura
-                // della home di home-v2 (il lab la monta); Playoffs = tema
-                // Playoffs. Con "Auto" l'hub sceglie da sé, gli altri temi si
-                // possono comunque forzare a mano.
-                const auto = { SB_WEEK: 'superbowl', PLAYOFFS: 'playoffs' }[state.phase];
-                const tema = state.theme !== 'auto' ? state.theme : auto;
-                const sbExtra = state.phase === 'SB_WEEK' && state.sb !== 'card';
-                if (tema || sbExtra) {
-                    if (tema) q.set('theme', tema);
-                    if (state.phase === 'SB_WEEK' && state.sb === 'jumbo') q.set('jumbo', '1');
-                    if (state.phase === 'SB_WEEK' && state.sb === 'pregame') q.set('pregame', '1');
-                    // la cornice dell'hub è già larga quanto scelto: il lab ci
-                    // entra come pagina incorporata, senza la sua barra
-                    q.set('embed', '1');
-                    url = `preview-home-lab.html?${q}`;
-                } else url = `index.html?${q}`;
-            } else {
-                url = `index.html#${state.section}`;
+        function indirizzo(b) {
+            if (b.file) {
+                const v = stato.variante[b.id] ?? b.varianti?.[0][1] ?? '';
+                return b.file + (v ? `?${v}` : '');
             }
-
-            $('url').textContent = url;
-            const frame = $('frame');
-            if (frame.dataset.url !== url) { frame.dataset.url = url; frame.src = url; }
-            frame.style.maxWidth = state.width ? state.width + 'px' : '';
+            if (stato.schermata !== 'home') return `index.html#${stato.schermata}`;
+            const q = new URLSearchParams();
+            if (stato.fase) q.set('phase', stato.fase);
+            if (stato.anno) q.set('year', stato.anno);
+            if (stato.week && stato.fase === 'REGULAR_SEASON') q.set('week', stato.week);
+            if (stato.days && stato.fase === 'PRESEASON') q.set('days', stato.days);
+            if (stato.fase === 'PLAYOFFS' || stato.fase === 'SB_WEEK') q.set('reveal', '1');
+            if (stato.tema !== 'auto') {
+                q.set('theme', stato.tema);
+                q.set('embed', '1');   // senza la barra del banco
+                return `preview-home-lab.html?${q}`;
+            }
+            return `index.html${q.size ? `?${q}` : ''}`;
         }
 
-        // Gli anni si chiedono a Firebase come fa data.js, così la tendina non
-        // invecchia da sola a ogni stagione nuova.
-        (async function years() {
-            let list = FALLBACK_YEARS;
-            try {
-                const r = await fetch('https://topina-9cd75-default-rtdb.firebaseio.com/fantasy.json?shallow=true');
-                const keys = Object.keys(await r.json() || {});
-                const found = keys.map(k => (k.match(/fantasy_data_(\d{4})/) || [])[1]).filter(Boolean).sort();
-                if (found.length) list = found;
-            } catch { /* offline: si tiene il fallback */ }
+        const chips = (voci, scelto, attr) => `<div class="chips">${voci.map(([nome, v]) =>
+            `<button type="button" data-${attr}="${v}" class="${String(v) === String(scelto) ? 'on' : ''}" aria-pressed="${String(v) === String(scelto)}">${nome}</button>`).join('')}</div>`;
 
-            const sel = $('year');
-            sel.innerHTML = '<option value="">auto (latest played)</option>'
-                + list.map(y => `<option value="${y}">${y}</option>`).join('');
-        })();
+        function pannello(b) {
+            const w = larghezza(b);
+            let html = '';
+            if (b.id === 'site') {
+                html += SCHERMATE.map(([g, voci]) => `<h3>${g}</h3>${chips(voci, stato.schermata, 'schermata')}`).join('');
+                if (stato.schermata === 'home') {
+                    html += `<h3>Home phase</h3>${chips(FASI, stato.fase, 'fase')}<h3>Home options</h3>
+                        <div class="row"><label for="anno">Season</label><select id="anno" data-campo="anno"><option value="">Latest</option>${anni.map(y => `<option${y === stato.anno ? ' selected' : ''}>${y}</option>`).join('')}</select></div>
+                        <div class="row"><label for="tema">Theme</label><select id="tema" data-campo="tema">${TEMI.map(([n, v]) => `<option value="${v}"${v === stato.tema ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
+                    if (stato.fase === 'REGULAR_SEASON') html += `<div class="row"><label for="week">Week</label><input id="week" data-campo="week" type="number" min="1" max="18" placeholder="Auto" value="${stato.week}"></div>`;
+                    if (stato.fase === 'PRESEASON') html += `<div class="row"><label for="days">Days left</label><input id="days" data-campo="days" type="number" min="1" max="60" placeholder="Auto" value="${stato.days}"></div>`;
+                }
+            } else if (b.varianti) {
+                html += `<h3>Jump to</h3>${chips(b.varianti, stato.variante[b.id] ?? b.varianti[0][1], 'variante')}`;
+            }
+            return html + `<h3>Width</h3>${chips(LARGHEZZE, w, 'w')}
+                <h3>Page</h3><div class="chips"><button type="button" data-ricarica>Reload</button><a class="btn" id="fuori" target="_blank" rel="noopener">Open in a new tab</a></div>`;
+        }
 
-        render();
+        function disegna() {
+            const b = attuale();
+            $('tabs').innerHTML = presenti.map(x => `<a href="#${x.id}" class="${x === b ? 'on' : ''}"${x === b ? ' aria-current="page"' : ''}>${x.nome}</a>`).join('');
+            $('tabs').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+            $('titolo').textContent = b.titolo;
+            $('sub').textContent = b.sub;
+            $('ctl').innerHTML = pannello(b);
+            const url = indirizzo(b), frame = $('frame');
+            $('url').textContent = url;
+            $('fuori').href = url;
+            if (frame.dataset.url !== url) carica(url);
+            misura();
+        }
+
+        // Un riquadro NUOVO a ogni cambio: cambiando solo il `#` dell'indirizzo
+        // la pagina non si ricaricherebbe, e i cambi non finiscono nella
+        // cronologia (il tasto indietro torna alla linguetta di prima).
+        function carica(url) {
+            const f = document.createElement('iframe');
+            f.id = 'frame';
+            f.title = 'Preview';
+            f.dataset.url = url;
+            f.src = url;
+            // dentro l'hub i link fra i banchi sono doppi: ci sono le linguette
+            const y = scrollY;
+            f.addEventListener('load', () => {
+                scrollTo(0, y);   // il `#` della sezione tira giù anche l'hub
+                try { f.contentDocument.head.insertAdjacentHTML('beforeend', '<style>.labnav{display:none!important}</style>'); } catch { /* niente */ }
+            });
+            $('frame').replaceWith(f);
+        }
+
+        function misura() {
+            const b = attuale(), box = $('box'), f = $('frame');
+            const W = box.clientWidth, H = box.clientHeight;
+            const w = larghezza(b) || W;
+            const k = Math.min(1, W / w);
+            f.style.width = `${w}px`;
+            f.style.height = `${H / k}px`;
+            f.style.transform = `translateX(${Math.max(0, (W - w * k) / 2)}px) scale(${k})`;
+            $('scala').textContent = `${Math.round(w)} px wide${k < 1 ? `, shown at ${Math.round(k * 100)}%` : ''}`;
+        }
+
+        $('ctl').addEventListener('click', (e) => {
+            const t = e.target.closest('button');
+            if (!t) return;
+            const b = attuale(), d = t.dataset;
+            if ('ricarica' in d) { carica($('frame').dataset.url); misura(); return; }
+            if ('schermata' in d) { location.hash = `site/${d.schermata}`; return; }
+            if ('fase' in d) stato.fase = d.fase;
+            if ('variante' in d) stato.variante[b.id] = d.variante;
+            if ('w' in d) stato.w[b.id] = +d.w;
+            disegna();
+        });
+        $('ctl').addEventListener('change', (e) => {
+            const c = e.target.dataset.campo;
+            if (c) { stato[c] = e.target.value; disegna(); }
+        });
+        window.addEventListener('hashchange', disegna);
+        new ResizeObserver(misura).observe($('box'));
+
+        // i banchi locali che ci sono davvero su questa macchina
+        Promise.all(BANCHI.map(async b => !b.locale || (await fetch(b.file, { method: 'HEAD' }).catch(() => null))?.ok))
+            .then(ok => { presenti = BANCHI.filter((_, i) => ok[i]); disegna(); });
+
+        // gli anni da Firebase, come data.js: la tendina non invecchia
+        fetch('https://topina-9cd75-default-rtdb.firebaseio.com/fantasy.json?shallow=true').then(r => r.json()).then(o => {
+            const trovati = Object.keys(o || {}).map(k => (k.match(/fantasy_data_(\d{4})/) || [])[1]).filter(Boolean).sort();
+            if (trovati.length) { anni = trovati; if (attuale().id === 'site') $('ctl').innerHTML = pannello(attuale()), $('fuori').href = indirizzo(attuale()); }
+        }).catch(() => { });
+
+        disegna();
     </script>
 </body>
 

@@ -353,40 +353,6 @@ html:is(.tema-playoffs, .tema-superbowl) :is(.mosaic .mosaic-card:not(.mc-hero),
     filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
 }
 
-/* il logo dei playoff e del Topina Bowl in filigrana, dietro la scritta */
-.th-wm-box {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    pointer-events: none;
-}
-.th-wm {
-    /* a destra della card, un po' storto: dietro la scritta solo di striscio */
-    position: absolute;
-    right: 4%;
-    top: 50%;
-    translate: 0 -50%;
-    rotate: -12deg;
-    height: 112%;
-    width: auto;
-    max-width: none;
-}
-.th-wm-box--playoffs .th-wm { color: #dfe6ee; opacity: 0.1; }
-/* il PNG vero dei playoff: a colori come il logo, lo si porta all'argento
-   come fa l'oro col Topina Bowl */
-.th-wm-box--playoffs .th-wm--img { height: 78%; opacity: 0.1; filter: grayscale(1) brightness(1.7); }
-/* il logo del Topina Bowl è a colori: in filigrana diventa oro e basta */
-.th-wm-box--superbowl .th-wm {
-    height: 108%;
-    opacity: 0.09;
-    filter: grayscale(1) sepia(1) saturate(2.2) brightness(1.15);
-}
-@media (max-width: 760px) {
-    .th-wm { right: -8%; }
-}
 html[class*="tema-"] .mc-hero-content { z-index: 2; }
 
 /* la scia del caccia: tutta la copertina, dietro alla scritta */
