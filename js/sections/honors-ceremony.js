@@ -13,61 +13,27 @@
 
 import { getHonorsBundle } from '../data/honors.js?v=728';
 import { TEAM_PALETTE, TEAM_LOGOS } from '../data/team-config.js?v=538';
-import { TEAMS, _sbRoman } from './team.js?v=931';
+import { _sbRoman } from './team.js?v=934';
 import { fetchFantasyData, getSuperBowlMatchup, SEASONS } from '../data.js?v=599';
-import { playerImageService } from '../services/player-image-service.js?v=536';
 import { montaLivello, razziDaiLati, coriandoliAttorno } from '../ui/live-fx.js?v=38';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
+import { ORO, esc, ridotto, colore, squadra, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=4';
 
 const RUOLI = ['k', 'te', 'wr', 'rb', 'qb'];
 const PREMI = ['steal', 'cpoy', 'oroy', 'dpoy', 'opoy', 'coach', 'mvp'];
-const ORO = '#f5c518';
-
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const ridotto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const colore = (k) => TEAM_PALETTE[k]?.bright || ORO;
-const squadra = (k) => TEAMS[k]?.name || '';
 const nomeDi = (a, v) => a.kind === 'coach' ? squadra(v.teamKey) : v.name;
 
 /** Le righe di #honors scrivono "305,7 pt": qui numeri e unita' all'inglese. */
 const stat = (s) => String(s ?? '').replace(/(\d),(\d)/g, '$1.$2').replace(/\bpt\b/g, 'pts');
 
-/** Il cognome per la scritta grande, senza Jr/III; difese e squadre: l'ultima
- *  parola ("Steelers"), tranne le nostre, che hanno nomi propri. */
-function insegna(a, v) {
-    if (a.kind === 'coach') return squadra(v.teamKey);
-    const p = v.name.trim().split(/\s+/);
-    while (p.length > 1 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(p[p.length - 1])) p.pop();
-    return v.pos === 'DEF' ? p[p.length - 1] : p.slice(1).join(' ') || p[0];
-}
+const insegna = (a, v) => a.kind === 'coach' ? squadra(v.teamKey) : cognome(v);
 
 let foto = new Map();           // nome → URL gia' risolta
 const srcDi = (a, v) => a.kind === 'coach'
     ? TEAM_LOGOS[squadra(v.teamKey)] : foto.get(v.name) || 'images/fallback-player.svg';
 const imgHTML = (a, v, cls) => `<img class="${cls}${a.kind === 'coach' || v.pos === 'DEF' ? ' is-logo' : ''}" src="${esc(srcDi(a, v))}" alt=""
     onerror="this.onerror=null;this.src='images/fallback-player.svg'">`;
-const chip = (k) => k ? `<span class="hc-team" style="--c:${colore(k)}"><img src="${TEAM_LOGOS[squadra(k)] || ''}" alt="">${esc(squadra(k))}</span>` : '';
-
-/** Le foto prima di cominciare: una busta che si apre su una sagoma grigia
- *  butta via il momento. Con un tetto, poi si va in onda con quello che c'e'. */
-async function preparaFoto(premi, allPro, anno) {
-    foto = new Map();
-    const voci = new Map();
-    for (const a of premi) if (a.kind === 'player') for (const v of [a.winner, ...a.finalists.slice(0, 3)]) voci.set(v.name, v);
-    for (const v of allPro) voci.set(v.name, v);
-    const tutte = Promise.allSettled([...voci.values()].map(async v => {
-        const url = await playerImageService.getPlayerImageUrl(v.name, v.nfl, v.pos, anno);
-        if (!url) return;
-        foto.set(v.name, url);
-        await new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = url; });
-    }));
-    await Promise.race([tutte, new Promise(ok => setTimeout(ok, 4500))]);
-}
-
-/* ─── Le scene ───────────────────────────────────────────────────────
- * Ogni scena: l'HTML, quando cambia fase (`fasi`: [ms, classe]), quale fase e'
- * quella che svela (`svela`: un tocco prima ci salta, dopo passa oltre) e
- * quanto dura. */
+/* ─── Le scene (come sono fatte: ui/regia-scene.js) ──────────────────── */
 
 /** Si apre con l'attesa della finale: solo parole, e la serata a tutto
  *  schermo: prima il contorno, poi i fari la accendono (i loghi delle finaliste
@@ -118,18 +84,6 @@ const ruoli = (premi) => ({
     entra: (palco) => palco.querySelectorAll('[data-conta]').forEach((el, i) => contaSu(el, i * PASSO_RUOLO + 180)),
 });
 
-/** I punti corrono da zero mentre la lama si ferma. */
-function contaSu(el, ritardo, durata = 750) {
-    const fine = parseFloat(el.dataset.conta), t0 = performance.now() + ritardo;
-    el.textContent = '0.0';
-    const passo = (ora) => {
-        const q = Math.min(1, Math.max(0, (ora - t0) / durata));
-        el.textContent = (fine * (1 - (1 - q) ** 3)).toFixed(1);
-        if (q < 1 && el.isConnected) requestAnimationFrame(passo);
-    };
-    requestAnimationFrame(passo);
-}
-
 /** Un premio: i candidati in grigio nelle stesse lame dei ruoli, una luce che li
  *  passa in rassegna, il buio, e la lama del vincitore che esplode a tutto
  *  schermo nel colore della sua squadra. Per l'MVP prima se ne va l'ultimo. */
@@ -144,7 +98,7 @@ function premio(a) {
     const caccia = eliminato ? 3500 : 1900, buio = caccia + (mvp ? 2000 : 1400), svela = buio + (mvp ? 900 : 420);
     return {
         html: `<div class="hc-premio-scena" style="--c:${colore(w.teamKey)}">
-            <div class="hc-eco" aria-hidden="true">${[0, 1, 2, 3].map(() => `<p>${`${esc(scritta)} `.repeat(giriEco(scritta))}</p>`).join('')}</div>
+            ${ecoHTML(scritta)}
             <h2 class="hc-premio">${esc(a.name)}</h2>
             <p class="hc-desc">${esc(a.desc)}</p>
             <div class="hc-lame hc-lame--cand">
@@ -171,31 +125,19 @@ function premio(a) {
         </div>`,
         fasi: [...(eliminato ? [[2300, 'is-elimina']] : []), [caccia, 'is-caccia'], [buio, 'is-buio'], [svela, 'is-svelato']],
         svela: 'is-svelato', dura: svela + (mvp ? 8000 : 4800),
-        festa: { colori: [colore(w.teamKey), '#ffffff', ORO], mvp },
+        botto: (scena) => botto(scena, [colore(w.teamKey), '#ffffff', ORO], mvp),
     };
 }
 
-/** Quante volte ripetere il nome nell'eco: quanto basta a coprire lo schermo e la
- *  deriva. Ogni riga e' un livello del compositor: con otto ripetizioni fisse
- *  era larga tredicimila pixel, e la pagina finiva la memoria video. */
-function giriEco(nome) {
-    const corpo = Math.max(80, Math.min(208, innerHeight * 0.21));
-    return Math.ceil(innerWidth * 1.3 / ((nome.length + 0.4) * 0.7 * corpo));
-}
-
-/** Il fondo colorato parte dalla sagoma della lama del vincitore, dov'e' in quel
- *  momento (obliqua su desktop, a fascia sul telefono), e copre lo schermo. */
-function esplode(fondo, lama) {
-    const W = innerWidth, H = innerHeight, m = Math.max(W, H) * 0.3;
-    const r = lama?.getBoundingClientRect();
-    if (!r?.width || !fondo.animate) return;
-    const poli = (...p) => `polygon(${p.map(([x, y]) => `${Math.round(x)}px ${Math.round(y)}px`).join(',')})`;
-    const fascia = r.width > r.height * 1.6, t = fascia ? 16 : W * 0.055;
-    const da = fascia
-        ? poli([r.left, r.top + t], [r.right, r.top], [r.right, r.bottom - t], [r.left, r.bottom])
-        : poli([r.left + t, r.top], [r.right, r.top], [r.right - t, r.bottom], [r.left, r.bottom]);
-    fondo.animate([{ clipPath: da }, { clipPath: poli([-m, -m], [W + m, -m], [W + m, H + m], [-m, H + m]) }],
-        { duration: 520, easing: 'cubic-bezier(0.7, 0, 0.15, 1)' });
+/** Il vincitore si prende lo schermo: fondo, lampo, coriandoli. */
+function botto({ el, palco, fx }, colori, mvp) {
+    el.style.setProperty('--luce', colori[0]);
+    if (!ridotto()) esplode(el.querySelector('.hc-fondo'), palco.querySelector('.is-lui'));
+    el.classList.add('is-botto');
+    if (ridotto()) return;
+    const liv = montaLivello(fx, 'live-fx');
+    coriandoliAttorno(liv, palco.querySelector('.hc-foto'), colori, { dura: mvp ? 6000 : 2600, coriandoli: mvp ? 110 : 46 });
+    if (mvp) razziDaiLati(liv, colori, { dura: 7000, ogni: 620 });
 }
 
 /** Il respiro fra i premi e le All-Pro: sala buia, fari lenti, due righe. */
@@ -263,27 +205,25 @@ function albo(anno, premi) {
     };
 }
 
-/* ─── La regia ───────────────────────────────────────────────────────── */
-
-let overlay = null;
-
 /**
  * Va in onda. Si risolve alla chiusura (true), o subito con false se quell'anno
  * i vincitori non si possono ancora dire (`prova`, solo dal banco, li dice
  * lo stesso: sono quelli che uscirebbero oggi).
  */
 export async function cerimonia(anno, { onMontata, onChiudi, prova, valida } = {}) {
-    if (overlay) return false;
+    if (inOnda()) return false;
     // Rookie e Comeback guardano tutte le stagioni prima: se la rete ne perde una
     // uscirebbe il vincitore sbagliato. Meglio nessuna cerimonia.
     const stagioni = await Promise.all(SEASONS.filter(y => +y <= +anno).map(y => fetchFantasyData(y)));
     if (!stagioni.every(Boolean)) return false;
     const [bundle, dati] = await Promise.all([getHonorsBundle(anno), fetchFantasyData(anno)]);
-    if (!(bundle?.revealed || (prova && bundle)) || overlay) return false;
+    if (!(bundle?.revealed || (prova && bundle)) || inOnda()) return false;
     const trova = (id) => bundle.awards.find(a => a.id === id && a.winner);
     const diRuolo = RUOLI.map(trova).filter(Boolean), grandi = PREMI.map(trova).filter(Boolean);
     const squadre = { prima: diSquadra(bundle.allPro?.first), seconda: diSquadra(bundle.allPro?.second) };
-    await preparaFoto([...diRuolo, ...grandi], [...squadre.prima, ...squadre.seconda].map(x => x.player), anno);
+    foto = await preparaFoto([
+        ...[...diRuolo, ...grandi].filter(a => a.kind === 'player').flatMap(a => [a.winner, ...a.finalists.slice(0, 3)]),
+        ...[...squadre.prima, ...squadre.seconda].map(x => x.player)], anno);
     // le All-Pro stanno prima dell'MVP e dopo tutti gli altri: la difesa della
     // First Team e' il Defensive Player of the Year, prima lo direbbe
     const mvp = grandi.filter(a => a.id === 'mvp'), altri = grandi.filter(a => a.id !== 'mvp');
@@ -296,134 +236,8 @@ export async function cerimonia(anno, { onMontata, onChiudi, prova, valida } = {
         ...(squadre.seconda.length ? [allPro('Second Team', squadre.seconda)] : []),
         ...(squadre.prima.length ? [allPro('First Team', squadre.prima, true)] : []),
         ...mvp.map(premio), albo(anno, [...diRuolo, ...grandi])];
-    const el = overlay = document.createElement('div');
-    el.className = 'hc-overlay';
-    el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-modal', 'true');
-    el.setAttribute('aria-label', `Topina Honors ${anno}, the ceremony`);
-    el.innerHTML = `
-        <div class="hc-fondo" aria-hidden="true"></div>
-        <div class="hc-luci" aria-hidden="true">${[-2, -1, 0, 1, 2, 3].map(k => `<i style="--k:${k - 0.5}"></i>`).join('')}</div>
-        <div class="hc-fx" aria-hidden="true"></div>
-        <div class="hc-lampo" aria-hidden="true"></div>
-        <div class="hc-testa">
-            <div class="hc-tacche" aria-hidden="true">${scene.slice(0, -1).map(() => '<i><b></b></i>').join('')}</div>
-            <button type="button" class="hc-tasto" data-hc="pausa" aria-label="Pause">❚❚</button>
-            <button type="button" class="hc-tasto hc-tasto--testo" data-hc="salta">Skip</button>
-        </div>
-        <button type="button" class="hc-zona hc-zona--prima" data-hc="prima" aria-label="Previous award"></button>
-        <button type="button" class="hc-zona hc-zona--dopo" data-hc="dopo" aria-label="Next award"></button>
-        <div class="hc-palco" aria-live="polite"></div>`;
-    document.body.appendChild(el);
-    document.body.classList.add('hc-open');
-    const primaFuoco = document.activeElement;
-    onMontata?.();
-
-    const palco = el.querySelector('.hc-palco'), fx = el.querySelector('.hc-fx');
-    const tacche = [...el.querySelectorAll('.hc-tacche b')];
-    let i = -1, t = 0, fatte = 0, pausa = false;
-
-    const fase = (s) => {
-        const cls = s.fasi[fatte++][1];
-        palco.classList.add(cls);
-        if (cls === s.svela) {
-            el.classList.add('is-luce');
-            if (!ridotto()) s.entra?.(palco);
-            if (s.festa) {
-                el.style.setProperty('--luce', s.festa.colori[0]);
-                if (!ridotto()) esplode(el.querySelector('.hc-fondo'), palco.querySelector('.is-lui'));
-                el.classList.add('is-botto');
-            }
-            if (s.festa && !ridotto()) {
-                const liv = montaLivello(fx, 'live-fx');
-                coriandoliAttorno(liv, palco.querySelector('.hc-foto'), s.festa.colori, { dura: s.festa.mvp ? 6000 : 2600, coriandoli: s.festa.mvp ? 110 : 46 });
-                if (s.festa.mvp) razziDaiLati(liv, s.festa.colori, { dura: 7000, ogni: 620 });
-            }
-        }
-    };
-    const metti = (n) => {
-        i = Math.max(0, Math.min(scene.length - 1, n));
-        const s = scene[i];
-        t = 0; fatte = 0;
-        fx.innerHTML = '';
-        el.classList.remove('is-luce', 'is-botto');
-        el.classList.toggle('is-fine', !!s.ultima);
-        el.classList.toggle('is-calma', !!s.calma);
-        palco.className = 'hc-palco';
-        palco.innerHTML = s.html;
-        palco.scrollTop = 0;
-        el.style.setProperty('--luce', ORO);        // il colore di chi vince solo col botto: prima lo direbbero i fari
-        tacche.forEach((b, k) => { b.style.transform = `scaleX(${k < i ? 1 : 0})`; });
-        // senza animazioni non c'e' attesa: si vede il risultato e si va avanti a mano
-        if (ridotto()) while (fatte < s.fasi.length) fase(s);
-        if (s.ultima) palco.querySelector('.hc-vai').focus({ preventScroll: true });
-    };
-    const avanti = () => {
-        const s = scene[i];
-        if (s.svela && !palco.classList.contains(s.svela)) {
-            while (fatte < s.fasi.length) fase(s);
-            t = s.fasi[s.fasi.length - 1][0];
-            return;
-        }
-        metti(i + 1);
-    };
-    const metteInPausa = (v) => {
-        pausa = v;
-        el.classList.toggle('is-pausa', v);
-        const b = el.querySelector('[data-hc="pausa"]');
-        b.textContent = v ? '▶' : '❚❚';
-        b.setAttribute('aria-label', v ? 'Play' : 'Pause');
-    };
-
-    // Un orologio solo, che la pausa ferma: con un setTimeout per fase la
-    // pausa avrebbe dovuto rifare i conti di quello che mancava.
-    let ultimo = performance.now();
-    const orologio = setInterval(() => {
-        const ora = performance.now(), dt = Math.min(200, ora - ultimo);
-        ultimo = ora;
-        const s = scene[i];
-        if (pausa || document.hidden || ridotto() || s.ultima) return;
-        t += dt;
-        while (fatte < s.fasi.length && t >= s.fasi[fatte][0]) fase(s);
-        if (tacche[i]) tacche[i].style.transform = `scaleX(${Math.min(1, t / s.dura)})`;
-        if (t >= s.dura) metti(i + 1);
-    }, 50);
-
-    return new Promise(ok => {
-        const chiudi = () => {
-            clearInterval(orologio);
-            document.removeEventListener('keydown', tasti, true);
-            document.body.classList.remove('hc-open');
-            onChiudi?.();
-            el.remove();
-            overlay = null;
-            primaFuoco?.focus?.({ preventScroll: true });
-            ok(true);
-        };
-        const azioni = {
-            prima: () => metti(i - 1), dopo: avanti, pausa: () => metteInPausa(!pausa),
-            salta: () => metti(scene.length - 1), chiudi,
-            honors: () => { chiudi(); location.hash = '#honors'; },
-            daccapo: () => { metteInPausa(false); metti(0); },
-        };
-        const tasti = (e) => {
-            const a = e.key === 'Escape' ? (scene[i].ultima ? 'chiudi' : 'salta')
-                : scene[i].ultima ? '' : e.key === 'ArrowRight' ? 'dopo' : e.key === 'ArrowLeft' ? 'prima'
-                    : e.key === ' ' && !e.target.closest?.('button') ? 'pausa' : '';
-            // chi naviga da tastiera resta dentro la scena
-            if (e.key === 'Tab') {
-                const f = [...el.querySelectorAll('button')].filter(b => b.offsetParent || b.getClientRects().length);
-                const k = f.indexOf(document.activeElement);
-                e.preventDefault();
-                f[(k + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
-                return;
-            }
-            if (!a) return;
-            e.preventDefault(); e.stopPropagation();
-            azioni[a]();
-        };
-        document.addEventListener('keydown', tasti, true);
-        el.addEventListener('click', (e) => azioni[e.target.closest('[data-hc]')?.dataset.hc]?.());
-        metti(0);
+    return vaInOnda(scene, {
+        titolo: `Topina Honors ${anno}, the ceremony`, onMontata, onChiudi,
+        azioni: { honors: (chiudi) => { chiudi(); location.hash = '#honors'; } },
     });
 }

@@ -800,7 +800,7 @@ const segnaVisto = () => { try { localStorage.setItem(STORE, oggi()); } catch { 
 const forzato = () => /[?&]pregame=1\b/.test(location.search) || /preview-home-lab\.html$/.test(location.pathname);
 const ridotto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // `.hr-scena`: il reveal del logo nella copertina (hero-reveal.js) va prima
-const sipariAperti = () => document.documentElement.classList.contains('sipario-su') || document.querySelector('.nr-overlay, .wr-overlay, .hr-scena.is-vista');
+const sipariAperti = () => document.documentElement.classList.contains('sipario-su') || document.querySelector('.nr-overlay, .wr-overlay, .pf-overlay, .hr-scena.is-vista');
 
 /**
  * Monta l'intro sulla card del Super Bowl. `teams.a` è la squadra della end

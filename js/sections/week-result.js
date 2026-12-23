@@ -29,6 +29,7 @@ import {
     esitoSettimana, ultimaGiornataChiusa, segnalibroEsito, segnaEsitoVisto, segnaControllato,
     valeControllare, primaVoltaMostrabile, chiaveGiornata, piuNuova,
 } from '../data/week-result.js?v=4';
+import { turnoPlayoff } from '../data/playoff-recap.js?v=9';
 import { tieni as tieniSipario, rilascia, rilasciato } from '../ui/sipario.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -497,6 +498,14 @@ async function risolvi() {
         segnaEsitoVisto(anno, week);
         return abbassaSipario();
     }
+    if (turnoPlayoff(anno, week)) {
+        await finitoNightRecap();
+        // se la scena non si carica resta la schermata di sempre
+        const vista = await mostraRecapPlayoff(data, anno, week, chiave, {
+            onMontata: abbassaSipario, onChiudi: () => segnaEsitoVisto(anno, week),
+        }).catch(err => { console.warn('[playoff-recap] saltato:', err?.message || err); return false; });
+        if (vista) return;
+    }
     const e = esitoSettimana(data, anno, week, chiave, displayName);
     if (!e) {                       // quella giornata la mia squadra non giocava (bye dei playoff)
         segnaEsitoVisto(anno, week);
@@ -505,6 +514,13 @@ async function risolvi() {
     await finitoNightRecap();
     mostraEsito(e, { onChiudi: () => segnaEsitoVisto(anno, week) });
     abbassaSipario();
+}
+
+/** Il recap speciale di semifinali e Super Bowl (sections/playoff-recap.js): si
+ *  scarica solo in quelle due settimane. */
+export async function mostraRecapPlayoff(data, anno, week, chiave, opz = {}) {
+    const { recapPlayoff } = await import('./playoff-recap.js?v=12');
+    return recapPlayoff(data, anno, week, chiave, { pioggia, ...opz });
 }
 
 /**

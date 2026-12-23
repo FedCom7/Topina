@@ -27,7 +27,7 @@
 
 import { getWeekStats, matchProjection } from './projections.js?v=638';
 import { canonAbbr } from './nfl-schedule.js?v=559';
-import { getDraftHindsight, nk } from './draft-hindsight.js?v=9';
+import { getDraftHindsight, nk } from './draft-hindsight.js?v=12';
 
 export const OFFENSE = ['QB', 'RB', 'WR', 'TE'];
 // soglie della settimana "esplosiva": all'incirca un top-5 settimanale di ruolo

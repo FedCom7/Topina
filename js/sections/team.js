@@ -17,12 +17,13 @@ import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-da
 import { computeTeamBadges } from '../data/badges.js?v=562';
 import { stickerSVG, champStickerSVG, fitStickerTexts } from '../ui/badge-svg.js?v=521';
 import { superBowlLogoSVG, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=868';
+import { tecaHTML } from '../ui/teca.js?v=4';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=871';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { apHalfFieldSvg, sbLineup } from '../ui/field-allpro.js?v=18';
 import { hydrateFieldPhotos } from '../ui/field-formation.js?v=3';
 import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=599';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=92';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=95';
 import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=538';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
@@ -34,7 +35,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=916');
+const loadDraftGrades = () => import('./draftgrades.js?v=919');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -292,7 +293,7 @@ export function initTeam() {
         renderStickers(computeTeamBadges(league, team.key), isReigningChamp, lastComplete?.year);
         bindChapterNav(section);
         renderSeason(league, team);
-        renderShelf(at);
+        renderShelf(at, team.key);
         renderRecords(league, team.key);
         renderYears(league, team);
         renderRoster(team, league);
@@ -1039,26 +1040,18 @@ function weeklyChart(games, leagueAvg, cfg, team) {
 
 // ─── 02 · La bacheca ────────────────────────────────────────────
 
-function renderShelf(at) {
+function renderShelf(at, key) {
     const box = document.getElementById('team-shelf');
     if (!box) return;
     const finalsLost = at.sbApps.filter(y => !at.sbWins.includes(y));
-    const logos = at.sbWins.map(year => {
-        const ed = sbEdition(year);
-        ensureFaceFont(faceFor(ed));
-        return `
-        <figure class="tr-trophy" data-tip="${esc(`<b>Topina Bowl ${_sbRoman(year)}</b><br>Champions ${year}`)}">
-            ${superBowlLogoSVG({ edition: ed, crop: true, className: 'tr-trophy-logo', idPrefix: `shelf-${year}` })}
-            <figcaption>${year}</figcaption>
-        </figure>`;
-    }).join('');
     const chips = (list, cls) => list.length
         ? list.map(y => `<span class="tr-year ${cls}">${y}</span>`).join('')
         : '<span class="tr-year tr-year--none">None yet</span>';
     box.innerHTML = `
-    <div class="tr-shelf${at.sbWins.length ? '' : ' tr-shelf--empty'}">
-        ${logos || '<p class="tr-empty">The shelf is still waiting for its first Topina Bowl.</p>'}
-    </div>
+    <div class="tr-teca" style="--n:${at.sbWins.length || 1};--c:${TEAM_PALETTE[key]?.bright}"><div>
+        ${tecaHTML({ chiave: key, nome: TEAMS[key]?.name, anni: [...at.sbWins].sort((a, b) => a - b),
+        tip: (y) => `<b>Topina Bowl ${_sbRoman(y)}</b><br>Champions ${y}` })}
+    </div></div>
     <div class="tr-counts">
         <div class="tr-count">
             <b>${at.sbWins.length}</b><span>Topina Bowls</span>
