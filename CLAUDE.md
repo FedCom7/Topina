@@ -1415,6 +1415,36 @@ forzati e mescola ai recuperi quelli dei propri. `play.fumble` sta fuori da
 `play.actors` di proposito: il Live accende i protagonisti leggendo tutti gli
 `actors`.
 
+**La pagina, rifatta il 2026-12-23** (`js/ui/gameday-scena.js`, CSS `.gd-*` e
+`.gw-*`; banco `preview-gameday.html`, locale e nel .gitignore):
+
+1. **Niente frasi** (chiesto dall'utente): solo grafica, numeri e nomi. Colori
+   delle due squadre da `coloriPartita`, filigrane al tratto in
+   `images/filigrana/nfl/` (da `scripts/loghi-tratto.py nfl`).
+2. **Loghi sui caschi: specchiati e basta, mai ritoccati** (ridisegnare le
+   lettere dentro un logo girato e' stato scartato). A destra si specchiano,
+   tranne chi ha lettere da leggere (`CON_LETTERE`), dritto da tutti e due i
+   lati; il logo ESPN degli Eagles guarda al contrario, e si specchia a
+   sinistra. Vale anche per le filigrane.
+3. **Starting lineup a righe per ruolo**, posti da `getStarters` in
+   nfl-flip-card.js, con una barra fra titolari e riserve.
+4. **A partita finita, scorrendo la timeline il punteggio e' quello di quel
+   momento** (`rivista` in `statoPartita`, dai `punti` di `timelineDati`): vale
+   anche per Live e Night Recap.
+5. **Le settimane si cambiano dalle frecce nel pannello Scores**
+   (`passaGiornata`). Una settimana da giocare non apre una partita ma il muro
+   di tutte (`settimanaHTML`): lame affiancate, ospiti a sinistra, casa a
+   destra, orario italiano e canale. Cliccando si apre la partita, e indietro
+   riporta al muro; al primo kickoff si passa da soli alla partita.
+
+**Il disegno del campo** (`field-strip.js`) e' lo stesso in Game Day, Live,
+Night Recap e pagina squadra NFL: palla bianca, freccia che si assottiglia a
+punta senza alette. Il drive fin li' (`storicoDrive`) e' una linea sottile
+lungo la laterale di sotto, dritta per le corse e ad arco per i lanci, con una
+lineetta fra le azioni, gialla per le penalita' e rossa per i sack; quando
+torna indietro si sposta verso l'interno, cosi' non si accavalla. Linee
+spesse, doppie o in mezzo al campo sono state scartate dall'utente.
+
 I PNG si rifanno dalla proposta in `preview-gameday-icon.html` (locale, nel
 .gitignore). Un collegamento gia' creato non si aggiorna: va ricreato.
 

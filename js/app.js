@@ -5,7 +5,7 @@
 import { initHomeV2 } from './sections/home-v2.js?v=81';
 import { initGameCenter } from './sections/game-center.js?v=958';
 
-import { initStandings, initPlayoffs } from './sections/standings.js?v=864';
+import { initStandings, initPlayoffs } from './sections/standings.js?v=870';
 import { initDraft } from './sections/draft.js?v=900';
 import { initDraftGrades } from './sections/draftgrades.js?v=920';
 import { initDraftReview } from './sections/draft-review.js?v=13';
@@ -15,13 +15,13 @@ import { initManagerDna } from './sections/managerdna.js?v=144';
 import { initManagerDnaTeam } from './sections/managerdna-team.js?v=911';
 import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=914';
 import { initPlayerPage } from './sections/player-page.js?v=1158';
-import { initNflTeamPage } from './sections/nfl-team-page.js?v=1223';
-import { initNflGames } from './sections/nfl-games.js?v=34';
-import { initNflTactics } from './sections/nfl-tactics.js?v=23';
+import { initNflTeamPage } from './sections/nfl-team-page.js?v=1250';
+import { initNflGames } from './sections/nfl-games.js?v=62';
+import { initNflTactics } from './sections/nfl-tactics.js?v=51';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
 import { initPlayersSearch } from './sections/players-search.js?v=1024';
 import { initStats } from './sections/stats.js?v=1028';
-import { initHistory } from './sections/history.js?v=847';
+import { initHistory } from './sections/history.js?v=853';
 import { initHonors } from './sections/honors.js?v=838';
 import { initAllPro } from './sections/allpro.js?v=844';
 import { initHallOfFame } from './sections/halloffame.js?v=858';
@@ -34,8 +34,8 @@ import { initWaivers } from './sections/waivers.js?v=217';
 import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=35';
 
 import { initMagazine } from './sections/magazine.js?v=881';
-import { initLive } from './sections/live.js?v=1256';
-import { avviaNightRecap } from './sections/night-recap.js?v=73';
+import { initLive } from './sections/live.js?v=1280';
+import { avviaNightRecap } from './sections/night-recap.js?v=98';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=31';
 import { avviaCerimonia } from './ui/honors-avvio.js?v=18';
 import { initNavbar } from './ui/navbar.js?v=772';

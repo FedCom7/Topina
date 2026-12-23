@@ -608,7 +608,8 @@ const ORDINE_TITOLARI = {
         'ILB', 'LB', 'RILB', 'SLB', 'ROLB', 'LCB', 'CB', 'NB', 'RCB', 'DB', 'SS', 'S', 'FS'],
 };
 const perRuolo = (side) => (a, b) => {
-    const i = (p) => { const k = ORDINE_TITOLARI[side].indexOf(p.pos); return k === -1 ? 99 : k; };
+    // il posto esatto se c'e' (LT, C, RT…), se no il ruolo generico
+    const i = (p) => { const l = ORDINE_TITOLARI[side], s = l.indexOf(String(p.slot || '').replace(/\d$/, '').toUpperCase()), k = s === -1 ? l.indexOf(p.pos) : s; return k === -1 ? 99 : k; };
     return i(a) - i(b);
 };
 
@@ -648,20 +649,25 @@ function perRuoloInsieme(titolari, panchina) {
     })).filter(g => g.titolari.length || g.panchina.length);
 }
 
-export async function getStarters(eventId, abbr) {
+export async function getStarters(eventId, abbr, season = 0) {
     const sigla = canonAbbr(abbr || '');
     const teamId = ESPN_TEAM_IDS[sigla];
     if (!eventId || !teamId) return null;
-    const [gara, rosa] = await Promise.all([
+    const [gara, rosa, foto] = await Promise.all([
         gameRoster(eventId, teamId).catch(() => null),
         teamRoster(sigla).catch(() => null),
+        depthDelGiorno(sigla, season, eventId).catch(() => null),
     ]);
-    const nome = (id, ripiego) => rosa?.byId?.[id]?.name || ripiego || '';
+    const nome = (id, ripiego) => rosa?.byId?.[id]?.name || foto?.names?.[id] || ripiego || '';
+    // Il posto esatto (lt, c, ss…) lo dice il depth chart di quella mattina: il
+    // roster di gara scrive solo "OL" o "DB". Vale lo slot dov'e' piu' in alto.
+    const posto = (id, side) => Object.entries(foto?.[side] || {}).map(([k, l]) => [l.indexOf(String(id)), k])
+        .filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
 
     const titolari = (gara || []).filter(e => e.starter && !e.inactive && e.side);
     if (titolari.length >= 18) {
         const lato = (side) => titolari.filter(e => e.side === side)
-            .map(e => ({ id: e.id, name: nome(e.id, e.short), jersey: e.jersey, pos: e.pos }))
+            .map(e => ({ id: e.id, name: nome(e.id, e.short), jersey: e.jersey, pos: e.pos, slot: posto(e.id, side) }))
             .sort(perRuolo(side));
         // In panchina: gli attivi di quel giorno che non sono partiti titolari
         // (gli inattivi non erano a disposizione, e non stanno qui).
@@ -691,7 +697,7 @@ export async function getStarters(eventId, abbr) {
             const i = out.findIndex(p => p.key === via);
             if (i >= 0) out.splice(i, 1);
         }
-        return out.slice(0, 11).map(({ key, ...p }) => p).sort(perRuolo(side));
+        return out.slice(0, 11).map(({ key, ...p }) => ({ ...p, slot: key })).sort(perRuolo(side));
     };
     const offense = lato('offense'), defense = lato('defense');
     // Prima della partita la panchina e' il resto del depth chart: ogni nome

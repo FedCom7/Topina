@@ -14,11 +14,18 @@ const DIETRO = 'M256 290L284 350M181 254L219 304M204 218L252 286';
 const DAVANTI = 'M250 176L203 217L151 242Q124 252 124 263Q125 275 137 273L182 257L202 246M276 262L242 285L167 347M185 336C196 361 216 381 247 397M170 346C184 372 206 393 241 404L276 366L314 310';
 const clip = (x, y) => `<g transform="translate(${x} ${y}) rotate(20)"><path d="M-15 -23L15 -23L17 4Q12 21 0 23Q-12 21 -17 4Z" fill="#cfd3da" stroke="#33363d" stroke-width="2"/><path d="M-15 -23L15 -23L15.6 -13L-15.6 -13Z" fill="#fff" opacity=".75"/><circle r="9" cy="3" fill="#8b9099" stroke="#4a4e56" stroke-width="2"/><path d="M-5 3H5" stroke="#30333a" stroke-width="2.6"/></g>`;
 
-/** `id` unico nella pagina (sfumature); `verso`: da che parte guarda. */
+/**
+ * `team`: la chiave di una nostra squadra, o { shell, mask, logo, scala } per un casco
+ * qualunque (le squadre NFL di Game Day). `id` unico nella pagina (sfumature);
+ * `verso`: da che parte guarda.
+ */
 export function cascoSVG(team, id, verso = 'destra') {
-    const h = UNIFORMS[team][0].helmet, gira = verso === 'destra', u = (n) => `cs-${id}-${n}`;
-    const L = 192 * (TEAM_LOGO_SCALE[team] || 1), lx = 278, ly = 108;
-    const logo = `<image href="Team%20Logo/team_${team}_transparent.png" x="${-L / 2}" y="${-L / 2}" width="${L}" height="${L}" transform="translate(${lx} ${ly}) ${gira ? 'scale(-1 1) rotate(10)' : 'rotate(-10)'}"/>`;
+    const altro = typeof team === 'object' ? team : null;
+    const h = altro || UNIFORMS[team][0].helmet, gira = verso === 'destra', u = (n) => `cs-${id}-${n}`;
+    const L = 192 * (altro ? altro.scala || 1 : TEAM_LOGO_SCALE[team] || 1), lx = 278, ly = 108;
+    const file = altro ? altro.logo : `Team%20Logo/team_${team}_transparent.png`;
+    // `specchia`: il verso del casco in cui il logo va specchiato, cosi' com'e'.
+    const logo = !file ? '' : `<image href="${file}" x="${-L / 2}" y="${-L / 2}" width="${L}" height="${L}" transform="translate(${lx} ${ly}) ${gira ? 'scale(-1 1) rotate(10)' : 'rotate(-10)'}${altro?.specchia === verso ? ' scale(-1 1)' : ''}"/>`;
     return `<svg viewBox="106 22 340 382"${gira ? ' style="transform:scaleX(-1)"' : ''} aria-hidden="true">
     <defs>
         <radialGradient id="${u('l')}" gradientUnits="userSpaceOnUse" cx="238" cy="66" r="190"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>

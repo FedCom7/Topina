@@ -1,21 +1,26 @@
 """I loghi delle squadre ridotti a disegno al tratto, per le filigrane dei recap di
-semifinale e Super Bowl (js/sections/playoff-recap.js).
+semifinale e Super Bowl (js/sections/playoff-recap.js) e, con `nfl`, quelli delle 32
+squadre NFL per la testata di Game Day (js/ui/gameday-scena.js), presi da ESPN.
 
-    python scripts/loghi-tratto.py
+    python scripts/loghi-tratto.py [nfl]
 
 Da `Team Logo/team_{k}_transparent.png` a `images/filigrana/{k}.webp`: solo il
 canale alfa conta (contorno della sagoma e linee interne), il colore lo mette il
 CSS usando il file come maschera. Servono Pillow e numpy.
 """
+import io
 import os
+import sys
+import urllib.request
 import numpy as np
 from PIL import Image, ImageFilter
 
 LATO = 640
 os.makedirs('images/filigrana', exist_ok=True)
 
-for k in ('capi', 'lasers', 'oscurus', 'sommo'):
-    im = Image.open(f'Team Logo/team_{k}_transparent.png').convert('RGBA')
+
+def tratto(im, dove, lato=LATO):
+    im = im.convert('RGBA')
     im = im.crop(im.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox())
     q = (LATO - 80) / max(im.size)     # il margine e' lo spazio fra un logo e l'altro nelle file
     im = im.resize((round(im.width * q), round(im.height * q)), Image.LANCZOS)
@@ -39,5 +44,17 @@ for k in ('capi', 'lasers', 'oscurus', 'sommo'):
     out[..., :3] = 255
     out[..., 3] = (alfa * 255).astype(np.uint8)
     out = Image.fromarray(out).filter(ImageFilter.GaussianBlur(0.6))
-    out.save(f'images/filigrana/{k}.webp', quality=80, alpha_quality=80, method=6)
-    print(k, os.path.getsize(f'images/filigrana/{k}.webp') // 1024, 'KB')
+    if lato != LATO:
+        out = out.resize((lato, lato), Image.LANCZOS)
+    out.save(dove, quality=80, alpha_quality=80, method=6)
+    print(dove, os.path.getsize(dove) // 1024, 'KB')
+
+
+if 'nfl' in sys.argv:
+    os.makedirs('images/filigrana/nfl', exist_ok=True)
+    for k in 'ari atl bal buf car chi cin cle dal den det gb hou ind jax kc lar lac lv mia min ne no nyg nyj phi pit sea sf tb ten was'.split():
+        with urllib.request.urlopen(f'https://a.espncdn.com/i/teamlogos/nfl/500/{k}.png') as r:
+            tratto(Image.open(io.BytesIO(r.read())), f'images/filigrana/nfl/{k}.webp', 420)
+else:
+    for k in ('capi', 'lasers', 'oscurus', 'sommo'):
+        tratto(Image.open(f'Team Logo/team_{k}_transparent.png'), f'images/filigrana/{k}.webp')

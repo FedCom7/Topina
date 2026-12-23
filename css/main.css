@@ -27695,66 +27695,53 @@ a.sb:hover {
 }
 
 
-/* L'arco della giocata si disegna da solo quando compare: la lunghezza del
-   tratto parte da tutta-vuota e si riempie. E' l'animazione che racconta la
-   giocata, e costa un'unica proprieta' animabile. */
-/* Il tratto e' una RIGA: si disegna da sola col tratteggio, che parte tutto
-   vuoto e si riempie. Le linee si sovrappongono senza coprirsi — su un drive
-   intero si legge dove passa ognuna, cosa che i nastri pieni impedivano. */
-.fst-linea {
-    fill: none;
-    stroke-linecap: round;
-    animation: fst-scopri 1500ms cubic-bezier(0.3, 0.7, 0.35, 1) forwards;
-    clip-path: inset(0 100% 0 0);
-}
+/* ── La giocata: la scia di cio' che vola, la freccia di cio' che corre ──
+   I colori stanno sul gruppo e i pezzi li leggono con currentColor. Piu' chiari
+   di quelli del sito: devono staccare dall'erba, e il verde di prima spariva. */
+.fst-c-gain { color: #45f58c; }
+.fst-c-loss, .fst-c-to { color: #ff4a46; }
+.fst-c-sc { color: #ffc42e; }
+.fst-c-none { color: #eef1f3; }
+.fst-c-kick { color: #8cc1ff; }
+.fst-c-pen { color: #ffd51f; }
+.fst-tratto { --tr: var(--nr-trat, 1300ms); }
 
-.fst-linea-ombra {
-    fill: none;
-    stroke: rgba(0, 0, 0, 0.5);
-    stroke-linecap: round;
-    animation: fst-scopri 1500ms cubic-bezier(0.3, 0.7, 0.35, 1) forwards;
-    clip-path: inset(0 100% 0 0);
-}
+.fst-scia { fill: currentColor; stroke: rgba(0, 0, 0, 0.35); stroke-width: 1; }
+.fst-scia-luce { fill: #fff; opacity: 0.8; }
+.fst-ombra-volo { fill: none; stroke: rgba(0, 0, 0, 0.34); stroke-width: 5; stroke-linecap: round; }
+.fst-freccia { fill: currentColor; stroke: #fff; stroke-width: 1.7; stroke-linejoin: round; }
+.fst-freccia-sotto { fill: rgba(0, 0, 0, 0.5); }
+.fst-cancellata { fill: none; stroke: rgba(255, 255, 255, 0.7); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 9 9; }
+.fst-pallone { fill: #fff; stroke: rgba(0, 0, 0, 0.55); stroke-width: 1; }
+.fst-pallone-luce { fill: none; stroke: none; }
+.fst-pallone-riga { fill: none; stroke: #23262b; stroke-width: 1.3; stroke-linecap: round; }
+.fst-pallone-ombra { fill: rgba(0, 0, 0, 0.45); }
 
-/* Il volo: una scia di pallini. Il tratteggio con i capi tondi e il trattino
-   lungo zero disegna cerchi, non segmenti — e il dash non si puo' usare anche
-   per l'animazione, che percio' passa da un ritaglio che si allarga. */
-.fst-volo {
-    stroke-width: 6;
-    stroke-dasharray: 0.1 13;
-}
-
-.fst-volo-ombra {
-    stroke-width: 8.5;
-    stroke-dasharray: 0.1 13;
-}
-
-
-@keyframes fst-scopri {
-    from { clip-path: inset(0 100% 0 0); }
-    to { clip-path: inset(0 -6% 0 0); }
-}
-
+:is(.fst-scia, .fst-scia-luce, .fst-velo, .fst-ombra-volo, .fst-freccia, .fst-freccia-sotto, .fst-cancellata) { animation: fst-scopri var(--tr, 1300ms) linear both; }
+/* la corsa parte forte e si ferma sul placcaggio: niente velocita' costante */
+:is(.fst-freccia, .fst-freccia-sotto) { animation-timing-function: cubic-bezier(0.3, 0.7, 0.35, 1); }
+:is(.fst-scia, .fst-scia-luce, .fst-velo, .fst-ombra-volo, .fst-freccia, .fst-freccia-sotto, .fst-cancellata).fst-linea--sx { animation-name: fst-scopri-sx; }
+@keyframes fst-scopri { from { clip-path: inset(-30% 100% -30% 0); } to { clip-path: inset(-30% -6% -30% -6%); } }
 /* Chi va verso sinistra si apre da destra: dal piede, non dall'atterraggio. */
-.fst-linea--sx {
-    animation-name: fst-scopri-sx;
-    clip-path: inset(0 0 0 100%);
-}
+@keyframes fst-scopri-sx { from { clip-path: inset(-30% 0 -30% 100%); } to { clip-path: inset(-30% -6% -30% -6%); } }
 
-@keyframes fst-scopri-sx {
-    from { clip-path: inset(0 0 0 100%); }
-    to { clip-path: inset(0 0 0 -6%); }
+.fst-vx { transform: translate(var(--dx), var(--dy)); animation: fst-vx var(--tr) linear both; }
+.fst-vr { transform: rotate(var(--r1)); animation: fst-vr var(--tr) linear both; }
+.fst-vy { animation: fst-vy var(--tr) linear both; }
+@keyframes fst-vx { from { transform: none; } to { transform: translate(var(--dx), var(--dy)); } }
+@keyframes fst-vr { from { transform: rotate(var(--r0)); } to { transform: rotate(var(--r1)); } }
+/* le due meta' di una parabola, esatte: il pallone sta sulla scia */
+@keyframes fst-vy {
+    0% { transform: none; animation-timing-function: cubic-bezier(0.333, 0.667, 0.667, 1); }
+    50% { transform: translateY(var(--su)); animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333); }
+    100% { transform: none; }
 }
+.fst-onda { fill: none; stroke: currentColor; stroke-width: 2.5; animation: fst-onda 600ms ease-out var(--tr) both; transform-box: fill-box; transform-origin: center; }
+@keyframes fst-onda { from { transform: scale(0.3); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 0.75; } }
 
 /* Calcio riportato: prima vola, poi si corre. */
-.fst-tratto--rit:not(.is-dim) :is(.fst-linea, .fst-linea-ombra):not(.fst-ritorno) {
-    animation-duration: calc(var(--nr-trat, 1500ms) * 0.6);
-}
-
-.fst-tratto--rit:not(.is-dim) .fst-ritorno {
-    animation-duration: calc(var(--nr-trat, 1500ms) * 0.4);
-    animation-delay: calc(var(--nr-trat, 1500ms) * 0.6);
-}
+.fst-tratto--rit { --tr: calc(var(--nr-trat, 1700ms) * 0.6); }
+.fst-tratto--rit .fst-ritorno { animation-duration: calc(var(--nr-trat, 1700ms) * 0.4); animation-delay: var(--tr); }
 
 /* Il piede dell'asta e la partenza della giocata: un'ellisse, perche' un
    cerchio su un piano visto di sbieco e' un'ellisse. */
@@ -27762,37 +27749,6 @@ a.sb:hover {
     fill: none;
     stroke: rgba(255, 255, 255, 0.9);
     stroke-width: 2;
-}
-
-/* Il colore lo danno le classi di NFL Hub, che qui tingono il TRATTO invece
-   del riempimento: cosi' le due viste restano d'accordo sui significati. */
-.fst-linea.pp-fd-gain { stroke: var(--accent-green); }
-.fst-linea.pp-fd-loss,
-.fst-linea.pp-fd-to { stroke: var(--accent-red); }
-.fst-linea.pp-fd-sc { stroke: var(--accent-amber); }
-.fst-linea.pp-fd-none { stroke: var(--text-muted); }
-/* Il calcio ha un colore suo: non e' terreno guadagnato, ma nemmeno un
-   fondale grigio da confondere col campo. */
-.fst-linea.pp-fd-kick { stroke: #7fb2ff; }
-/* Il giallo del fazzoletto arbitrale. */
-.fst-linea.pp-fd-pen { stroke: #f5c518; }
-
-/* L'azione cancellata dal fazzoletto: bianca e in secondo piano. E' successa
-   sul campo ma non conta, e il giallo della penalita' le deve stare davanti. */
-.fst-linea.fst-cancellata {
-    stroke: rgba(255, 255, 255, 0.68);
-}
-
-/* La corsa e' piu' scura del volo e non porta l'ombra: appoggiata sul prato
-   il contorno nero la faceva sembrare staccata dal manto. */
-.fst-corsa {
-    stroke-width: 9;
-    stroke-linecap: round;
-    filter: brightness(0.78);
-}
-
-.fst-corsa-ombra {
-    display: none;
 }
 
 /* I capi della corsa: un anello bianco all'inizio e uno alla fine, cosi' si
@@ -27803,32 +27759,19 @@ a.sb:hover {
     stroke-width: 2;
 }
 
-.fst-punta.pp-fd-gain, .fst-base.pp-fd-gain { fill: var(--accent-green); }
-.fst-punta.pp-fd-loss, .fst-base.pp-fd-loss,
-.fst-punta.pp-fd-to, .fst-base.pp-fd-to { fill: var(--accent-red); }
-.fst-punta.pp-fd-sc, .fst-base.pp-fd-sc { fill: var(--accent-amber); }
-.fst-punta.pp-fd-none, .fst-base.pp-fd-none { fill: var(--text-muted); }
-.fst-punta.pp-fd-kick, .fst-base.pp-fd-kick { fill: #7fb2ff; }
-.fst-punta.pp-fd-pen, .fst-base.pp-fd-pen { fill: #f5c518; }
+.fst-base { fill: currentColor; stroke: #fff; stroke-width: 1.5; }
 
-.fst-punta, .fst-base {
-    stroke: rgba(0, 0, 0, 0.45);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-}
-
-.fst-punta {
-    opacity: 0;
-    animation: fst-arrivo 300ms ease-out 1400ms forwards;
-}
-
-/* Le giocate gia' viste del drive restano, spente: si vede il percorso
-   dell'azione senza che rubino l'occhio a quella scelta. */
-.fst-tratto.is-dim { opacity: 0.3; }
-.fst-tratto.is-dim .fst-linea { stroke: var(--text-muted); }
-.fst-tratto.is-cur { opacity: 1; }
-
-
+/* Il drive fin li': un filo sottile lungo la laterale di sotto, un punto dove
+   comincia e una tacca fra le azioni. Giallo = penalita', rosso = sack. */
+.fst-passato { color: #fff; opacity: 0.5; }
+.fst-passato path { fill: none; stroke: currentColor; stroke-width: 1.2px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.fst-via { fill: #fff; opacity: 0.65; }
+.fst-passato.is-pen { color: #ffd84a; opacity: 0.9; }
+.fst-passato.is-sack { color: #ff6a62; opacity: 0.95; }
+.fst-tratto.is-dim:not([data-pi]) { display: none; }
+.fst-tratto[data-pi].is-dim { opacity: 0.18; }
+/* pagina squadra: tutto il drive acceso insieme, li' bastano scie e frecce */
+.fst-tratto[data-pi]:not(.is-cur) :is(.fst-velo, .fst-vx, .fst-onda, .fst-ombra-volo) { display: none; }
 
 /* Passaggio a vuoto: la palla non e' arrivata da nessuna parte, e una freccia
    direbbe il falso. */
@@ -27841,11 +27784,7 @@ a.sb:hover {
 
 .fst-x {
     opacity: 0;
-    animation: fst-arrivo 300ms ease-out 1600ms forwards;
-}
-
-@keyframes fst-traccia {
-    to { stroke-dashoffset: 0; }
+    animation: fst-arrivo 250ms ease-out var(--nr-trat, 1300ms) forwards;
 }
 
 @keyframes fst-arrivo {
@@ -27920,28 +27859,15 @@ a.sb:hover {
     -webkit-box-orient: vertical;
 }
 
-/* Sfogliando la timeline il tratto c'e' e basta: l'animazione racconta una
-   giocata che arriva, e qui non arriva niente. */
-.fst--statico .fst-linea,
-.fst--statico .fst-linea-ombra,
-.fst--statico .fst-punta,
-.fst--statico .fst-x,
-.fst--statico .fst-ritratto {
-    animation: none;
-    clip-path: none;
-    opacity: 1;
-}
+/* Sfogliando la timeline il tratto c'e' subito tutto: aspettarlo a ogni passo
+   sarebbe un impaccio. Si muove solo il pallone, svelto, lungo la sua scia. */
+.fst--statico :is(.fst-scia, .fst-scia-luce, .fst-velo, .fst-ombra-volo, .fst-freccia, .fst-freccia-sotto, .fst-cancellata, .fst-x, .fst-ritratto) { animation: none; opacity: 1; }
+.fst--statico .fst-scia-luce { opacity: 0.8; }
+.fst--statico .fst-tratto { --tr: 750ms; }
 
 @media (prefers-reduced-motion: reduce) {
-    .fst-linea,
-    .fst-linea-ombra,
-    .fst-punta,
-    .fst-x,
-    .fst-ritratto {
-        animation: none;
-        stroke-dashoffset: 0;
-        opacity: 1;
-    }
+    .fst-tratto :is(.fst-scia, .fst-scia-luce, .fst-velo, .fst-ombra-volo, .fst-freccia, .fst-freccia-sotto, .fst-cancellata, .fst-vx, .fst-vy, .fst-vr, .fst-onda), .fst-x, .fst-ritratto { animation: none; }
+    .fst-x, .fst-ritratto { opacity: 1; }
 }
 
 /* ── Timeline e recap delle giocate ─────────────────────────────────────
@@ -32306,18 +32232,7 @@ body.nr-open {
     filter: drop-shadow(0 0 3px rgba(245, 197, 24, 0.6));
 }
 
-/* L'animazione segue il passo (`--nr-trat`, scritta da `campoGiocata`), non
-   il secondo e mezzo fisso del Live. */
-.nr-campo .fst-tratto:not(.is-dim, .fst-tratto--rit) .fst-linea,
-.nr-campo .fst-tratto:not(.is-dim, .fst-tratto--rit) .fst-linea-ombra {
-    animation-duration: var(--nr-trat, 900ms);
-}
-
-.nr-campo .fst-punta {
-    animation-delay: calc(var(--nr-trat, 900ms) * 0.9);
-    animation-duration: 160ms;
-}
-
+/* L'animazione segue il passo (`--nr-trat`, scritta da `campoGiocata`). */
 .nr-campo .fst-x {
     animation-delay: var(--nr-trat, 900ms);
     animation-duration: 160ms;
@@ -32326,16 +32241,6 @@ body.nr-open {
 .nr-campo .fst-ritratto {
     animation-delay: calc(var(--nr-trat, 900ms) * 0.45);
     animation-duration: 200ms;
-}
-
-/* Le giocate già viste del drive sono lì e basta: rianimarle a ogni passo
-   le faceva ridisegnare tutte insieme. */
-.nr-campo .fst-tratto.is-dim .fst-linea,
-.nr-campo .fst-tratto.is-dim .fst-linea-ombra,
-.nr-campo .fst-tratto.is-dim .fst-punta {
-    animation: none;
-    clip-path: none;
-    opacity: 1;
 }
 
 /* Una giocata senza nessuno dei miei: si vede, ma spenta — come il testo. */
@@ -34150,6 +34055,11 @@ body.ng-side-lock { overflow: hidden; }
     padding: 10px 12px 10px 16px;
     border-bottom: 1px solid var(--border-subtle);
 }
+.ng-side-w { display: flex; align-items: center; gap: 4px; }
+.ng-side-w strong { min-width: 6.6em; text-align: center; font: 800 1.05rem/1 var(--font-display); }
+.ng-side-w button { appearance: none; width: 40px; height: 40px; padding: 0 0 3px; border: 0; border-radius: 50%; background: none; color: var(--text-primary); font: 700 1.7rem/1 var(--font-body); cursor: pointer; }
+.ng-side-w button:hover { background: var(--bg-card-hover); } .ng-side-w button:disabled { opacity: .25; cursor: default; background: none; }
+.ng-side-w button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: -2px; }
 .ng-side-close {
     display: inline-grid;
     place-items: center;
@@ -34356,107 +34266,6 @@ body.ng-side-lock { overflow: hidden; }
        mezzo rubavano spazio alle etichette */
     .ng-cmp .live-cmpteam-bar { display: none; }
 }
-
-/* Game day: i titolari in campo, undici d'attacco e undici di difesa */
-.ng-xi-title {
-    margin: 0 0 4px;
-    font: 800 0.8rem/1.2 var(--font-body);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-}
-.ng-xi-note { margin: 0 0 10px; font-size: 0.78rem; color: var(--text-muted); }
-.ng-xi .ng-team { display: flex; flex-direction: column; gap: 8px; }
-.ng-xi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-    gap: 12px 8px;
-    margin-bottom: 6px;
-}
-.ng-xi-p {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 3px;
-    min-width: 0;
-    text-align: center;
-}
-.ng-xi-foto {
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: var(--bg-tertiary);
-    border: 1px solid var(--bg-glass-border);
-}
-.ng-xi-foto img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
-.ng-xi-pos {
-    font: 700 0.62rem/1 var(--font-body);
-    letter-spacing: 0.04em;
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-}
-.ng-xi-nome {
-    font-size: 0.74rem;
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--text-primary);
-    overflow-wrap: anywhere;
-}
-@media (max-width: 560px) {
-    .ng-xi-grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
-    .ng-xi-foto { width: 50px; height: 50px; }
-}
-
-/* Game day: la panchina, una riga per reparto */
-.ng-bench { display: flex; flex-direction: column; gap: 10px; }
-.ng-bench-row {
-    display: grid;
-    grid-template-columns: 2.4rem minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
-    padding-top: 8px;
-    border-top: 1px solid var(--border-subtle);
-}
-.ng-bench-ruolo {
-    font: 800 0.68rem/1 var(--font-display);
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-}
-.ng-bench-fila {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    scrollbar-color: #000 transparent;
-    padding-bottom: 2px;
-}
-.ng-bench-fila { align-items: flex-start; }
-.ng-bench-fila .ng-xi-p { flex: 0 0 78px; }
-.ng-bench-fila .ng-xi-foto { width: 50px; height: 50px; }
-.ng-bench-fila .ng-xi-nome { font-size: 0.7rem; }
-/* la panchina un passo indietro: foto piu' piccole e nome piu' spento */
-.ng-bench-fila .ng-xi-p.is-bench .ng-xi-foto { width: 42px; height: 42px; margin-top: 4px; }
-.ng-bench-fila .ng-xi-p.is-bench .ng-xi-nome { color: var(--text-secondary); font-weight: 500; }
-/* il confine fra titolari e panchina dello stesso ruolo */
-.ng-xi-sep {
-    flex: 0 0 1px;
-    align-self: stretch;
-    margin: 4px 4px;
-    background: var(--text-muted);
-    opacity: 0.6;
-}
-.ng-xi-legend {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0 0 2px 3.2rem;
-    font: 700 0.62rem/1 var(--font-body);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-}
-.ng-xi-legend i { width: 1px; height: 12px; background: var(--text-muted); opacity: 0.6; }
 
 /* Game Day (#nfl-games): la barra in alto porta il titolo della giornata al
    posto di impostazioni e ricerca. Solo su questa pagina: la classe (sull'html)
@@ -45702,3 +45511,135 @@ html[data-theme="light"] .cl-numeri span:nth-child(3) { --met: #b0652a; } html[d
 @keyframes sl-su { from { transform: translateY(16px); opacity: 0; } }
 @keyframes sl-logo { from { transform: scale(.4); opacity: 0; } }
 @keyframes sl-urto { 0% { transform: translateX(calc(var(--da) * 90%)); opacity: 0; } 45% { transform: translateX(calc(var(--da) * -16%)) rotate(calc(var(--da) * -9deg)); opacity: 1; } 68% { transform: translateX(calc(var(--da) * 7%)) rotate(calc(var(--da) * 4deg)); } 100% { transform: none; } }
+
+/* ============================================================
+   GAME DAY — la testata della partita, i protagonisti, le viste (js/ui/gameday-scena.js)
+   ============================================================ */
+.gd-hero { --taglio: 50%; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto) auto minmax(0, 1fr); align-items: center; gap: 0 clamp(10px, 1.8vw, 26px); min-height: 380px; padding: 26px 30px; box-sizing: border-box; border-radius: var(--radius-xl); overflow: hidden; isolation: isolate; color: #fff; background: #0b0c10; }
+/* ogni meta' e' larga quanto la testata e tagliata in obliquo: chi vince si allarga */
+.gd-meta { --c: var(--a); position: absolute; inset: 0; z-index: -1; overflow: hidden; background: radial-gradient(ellipse 46% 80% at 18% 42%, color-mix(in srgb, var(--c) 82%, #fff 12%), transparent 78%), linear-gradient(100deg, color-mix(in srgb, var(--c) 74%, #000), color-mix(in srgb, var(--c) 48%, #000) 60%); transition: clip-path .8s cubic-bezier(.2, .9, .2, 1), filter .5s; }
+.gd-meta--h { --c: var(--h); background: radial-gradient(ellipse 46% 80% at 82% 42%, color-mix(in srgb, var(--c) 82%, #fff 12%), transparent 78%), linear-gradient(260deg, color-mix(in srgb, var(--c) 74%, #000), color-mix(in srgb, var(--c) 48%, #000) 60%); }
+.gd-meta--a { clip-path: polygon(0 0, calc(var(--taglio) + 5%) 0, calc(var(--taglio) - 5%) 100%, 0 100%); }
+.gd-meta i { position: absolute; top: 50%; left: -3%; width: 44%; aspect-ratio: 1; translate: 0 -50%; background: #fff; opacity: .16; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.gd-meta--h i { left: auto; right: -3%; }
+.vince-a { --taglio: 58%; } .vince-h { --taglio: 42%; }
+.vince-a .gd-meta--h, .vince-h .gd-meta--a { filter: grayscale(.75) brightness(.5); }
+.vince-a :is(.gd-sq--h, .gd-punti--h), .vince-h :is(.gd-sq--a, .gd-punti--a) { opacity: .55; }
+.vince-a .gd-sq--h .gd-casco, .vince-h .gd-sq--a .gd-casco { filter: grayscale(.6); }
+.gd-sq { display: grid; justify-items: center; text-align: center; min-width: 0; }
+.gd-casco { width: min(100%, 232px); } .gd-casco svg { display: block; width: 100%; filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .5)); }
+.gd-sq h2 { margin: 12px 0 0; font: 900 clamp(1.2rem, 2.3vw, 1.9rem)/1 var(--font-display); letter-spacing: -.02em; }
+.gd-sq p { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 22px; margin: 7px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; } .gd-sq p svg { width: 28px; }
+.gd-punti { font: 900 clamp(4.4rem, 9.6vw, 8.4rem)/.9 var(--font-display); letter-spacing: -.06em; font-variant-numeric: tabular-nums; text-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
+.gd-mid { display: grid; justify-items: center; gap: 5px; text-align: center; font-weight: 600; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
+.gd-mid b { font: 900 1.5rem/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; } .gd-mid .gd-dd { font: 800 1.15rem/1.1 var(--font-display); }
+.gd-hero.is-pre { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); } .gd-mid .gd-conta { font-size: clamp(2rem, 4.4vw, 3.5rem); letter-spacing: -.03em; }
+.gd-to { display: inline-flex; gap: 4px; } .gd-to u { width: 16px; height: 5px; border-radius: 2px; background: #fff; } .gd-to u.is-off { opacity: .28; }
+.is-redzone .gd-dd { color: #ff8a7a; }
+
+/* il campo: niente tabellone doppio, il vantaggio sotto e basso */
+.ng-field .fst { display: flex; flex-direction: column; margin: 0; } .ng-field .fst-bug { display: none; } .ng-field .fst-campo { margin-top: -6%; }
+.ng-field .fst-tl { --tl-flow: 64px; }
+.ng-field .fst-tl-bar { opacity: .95; } .ng-field .fst-tl-team { font-size: .95rem; }
+.ng-game.is-pre :is(.ng-field, .gd-stelle, .gd-viste) { display: none; }
+
+.gd-stars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.gd-star { position: relative; height: 290px; border-radius: var(--radius-xl); overflow: hidden; isolation: isolate; color: #fff; background: linear-gradient(165deg, color-mix(in srgb, var(--c) 92%, #fff), color-mix(in srgb, var(--c) 40%, #000)); }
+.gd-star-logo { position: absolute; inset: -6% -34% 26% 14%; background: #fff; opacity: .28; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.gd-star > img { position: absolute; left: 50%; bottom: 92px; height: 178px; max-width: none; translate: -50% 0; }
+.gd-star > div { position: absolute; inset: auto 0 0; padding: 40px 16px 14px; background: linear-gradient(transparent, rgba(0, 0, 0, .84) 40%); }
+.gd-star small { display: block; min-height: 1.3em; font-size: .82rem; font-weight: 600; }
+.gd-star strong { display: block; font: 800 1.02rem/1.2 var(--font-display); white-space: nowrap; overflow: hidden; }
+.gd-star b { display: block; margin: 3px 0 4px; font: 900 2.1rem/1 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .gd-star em { margin-left: 5px; font: 700 .95rem var(--font-display); letter-spacing: 0; }
+
+.gd-scelte { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; } .gd-lati { display: none; }
+.ng-game:not([data-vista="lineups"]) .ng-lineups, .ng-game[data-vista="lineups"] .ng-stats, .ng-game:not([data-vista="team"]) .ng-cmp, .ng-game:not([data-vista="players"]) .ng-stats .ng-teams { display: none; }
+.ng-cmp { padding: 18px 20px; } .ng-cmp .live-cmpteam-row { grid-template-columns: 5.6rem 1fr 5.6rem; padding: 9px 0; }
+.ng-cmp .live-cmpteam-val { font: 800 1.45rem/1 var(--font-display); } .ng-cmp .live-cmpteam-val.is-top { font-weight: 900; }
+.ng-cmp .live-cmpteam-label { font-size: .88rem; color: var(--text-secondary); margin-bottom: 7px; }
+.ng-cmp .live-cmpteam-bar { display: flex; gap: 3px; height: 10px; border-radius: 5px; background: none; } .ng-cmp .live-cmpteam-bar::after { content: ""; flex: 1; min-width: 0; background: var(--ch); }
+.ng-cmp .live-cmpteam-fill, .ng-cmp .live-cmpteam-fill.is-inverse { flex: none; border-radius: 0; background: var(--ca); }
+.ng-cmp .is-extra { display: none; } .is-tutte .ng-cmp .is-extra { display: grid; padding: 5px 0; } .ng-cmp .is-extra .live-cmpteam-val { font-size: 1rem; } .ng-cmp .is-extra .live-cmpteam-bar { height: 5px; }
+.gd-tutte { appearance: none; display: block; margin: 12px auto 0; padding: 10px 18px; min-height: 44px; border: 0; background: none; color: var(--text-primary); font: 700 .95rem var(--font-body); cursor: pointer; } .gd-tutte:hover { text-decoration: underline; text-underline-offset: 5px; }
+.gd-tutte span + span, .is-tutte .gd-tutte span:first-child { display: none; } .is-tutte .gd-tutte span + span { display: inline; }
+
+@media (max-width: 1000px) { .gd-stars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+    .gd-hero, .gd-hero.is-pre { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; min-height: 0; padding: 18px 12px 20px; }
+    .gd-sq { order: 1; } .gd-punti { order: 2; text-align: center; font-size: 5.2rem; margin-top: 8px; } .gd-mid { order: 3; grid-column: 1 / -1; margin-top: 10px; grid-auto-flow: column; align-items: baseline; justify-content: center; gap: 12px; }
+    .is-pre .gd-mid { grid-auto-flow: row; margin-top: 18px; gap: 5px; } .gd-mid .gd-conta { font-size: 2.5rem; }
+    .gd-casco { width: min(100%, 132px); } .gd-meta i { width: 74%; top: 34%; left: -14%; } .gd-meta--h i { left: auto; right: -14%; }
+    .ng-field .fst-tl { --tl-flow: 54px; }
+    .gd-star { height: 236px; } .gd-star > img { height: 136px; bottom: 84px; } .gd-star > div { padding: 34px 12px 10px; } .gd-star b { font-size: 1.7rem; } .gd-star small { font-size: .78rem; } .gd-star strong { font-size: .95rem; }
+    .gd-viste { width: 100%; display: flex; } .gd-viste > * { flex: 1; min-height: 42px; }
+    /* una squadra alla volta: due impilate facevano sette schermate */
+    .gd-lati { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-bottom: 1px solid var(--border-subtle); }
+    .gd-lati button { appearance: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-secondary); font: 700 .95rem var(--font-body); cursor: pointer; } .gd-lati img { width: 28px; height: 28px; object-fit: contain; }
+    .gd-lati button.active { color: var(--text-primary); border-color: var(--ca); } .gd-lati button.active:last-child { border-color: var(--ch); }
+    .ng-stats .ng-team-h, .ng-lineups .ng-team-h { display: none; } [data-vista="team"] .gd-lati { display: none; } [data-lato="a"] .ng-teams > :last-child, [data-lato="h"] .ng-teams > :first-child { display: none; }
+    .ng-cmp { padding: 14px; } .ng-cmp .live-cmpteam-bar { display: flex; } .ng-cmp .live-cmpteam-row { grid-template-columns: 4.6rem 1fr 4.6rem; } .ng-cmp .live-cmpteam-val { font-size: 1.2rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .gd-meta { animation: gd-entra .7s cubic-bezier(.2, .9, .2, 1) backwards; --da: -40%; } .gd-meta--h { --da: 40%; }
+    .gd-casco { animation: sl-urto .95s .1s backwards; --da: -1; } .gd-sq--h .gd-casco { --da: 1; }
+    :is(.gd-sq h2, .gd-sq p, .gd-punti, .gd-mid) { animation: sl-su .4s .45s ease-out backwards; }
+}
+@keyframes gd-entra { from { transform: translateX(var(--da)); opacity: 0; } }
+
+/* la settimana da giocare: una lama obliqua per partita, trasferta a sinistra, casa a destra */
+.is-settimana .ng-games-bar { display: none; }
+.gw { --t: 44px; display: grid; gap: 6px; border-radius: var(--radius-xl); overflow: hidden; }
+.gw-fila { display: flex; height: 236px; }
+.gw-lama { appearance: none; position: relative; flex: 1 1 0; min-width: 0; container-type: size; display: block; margin: 0 0 0 calc(var(--t) * -1 + 6px); padding: 0; border: 0; color: #fff; background: #0b0c10; font-family: var(--font-body); cursor: pointer; clip-path: polygon(var(--t) 0, 100% 0, calc(100% - var(--t)) 100%, 0 100%); }
+/* la prima e l'ultima finiscono dritte sul bordo */
+.gw-lama:first-child { margin-left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--t)) 100%, 0 100%); } .gw-lama:last-child { clip-path: polygon(var(--t) 0, 100% 0, 100% 100%, 0 100%); } .gw-lama:only-child { clip-path: none; }
+.gw-meta { --c: var(--a); position: absolute; inset: 0; overflow: hidden; background: radial-gradient(ellipse 40% 75% at 24% 46%, color-mix(in srgb, var(--c) 84%, #fff 10%), transparent 85%), linear-gradient(color-mix(in srgb, var(--c) 78%, #000), color-mix(in srgb, var(--c) 42%, #000)); clip-path: polygon(0 0, calc(50% + var(--t) / 2) 0, calc(50% - var(--t) / 2) 100%, 0 100%); transition: filter .25s; }
+.gw-meta--h { --c: var(--h); background: radial-gradient(ellipse 40% 75% at 76% 46%, color-mix(in srgb, var(--c) 84%, #fff 10%), transparent 85%), linear-gradient(color-mix(in srgb, var(--c) 78%, #000), color-mix(in srgb, var(--c) 42%, #000)); clip-path: polygon(calc(50% + var(--t) / 2) 0, 100% 0, 100% 100%, calc(50% - var(--t) / 2) 100%); }
+.gw-meta i { position: absolute; top: 50%; left: -8%; width: min(64%, 330px); aspect-ratio: 1; translate: 0 -50%; background: #fff; opacity: .14; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; } .gw-meta--h i { left: auto; right: -8%; }
+.gw-sq { position: absolute; left: 0; bottom: 16px; width: 50%; display: grid; justify-items: center; text-align: center; padding: 0 14px 0 8px; box-sizing: border-box; } .gw-sq--h { left: 50%; padding: 0 8px 0 14px; }
+.gw-casco { width: min(100%, 124px); transition: transform .3s cubic-bezier(.2, 1.3, .4, 1); } .gw-casco svg { display: block; width: 100%; filter: drop-shadow(0 9px 10px rgba(0, 0, 0, .5)); }
+.gw-sq b { margin-top: 7px; font: 900 clamp(.78rem, 5.9cqi, 1.3rem)/1 var(--font-display); letter-spacing: -.03em; white-space: nowrap; } .gw-sq small { margin-top: 4px; min-height: 1.1em; font-size: .82rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gw-ora { position: absolute; top: 14px; left: 50%; translate: -50% 0; display: grid; justify-items: center; gap: 3px; white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .75); } .gw-ora b { font: 900 1.5rem/1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .gw-ora small { font-size: .8rem; font-weight: 600; } .gw-ora em { font: 800 .8rem/1 var(--font-body); font-style: normal; }
+/* in basso la lama e' spostata a sinistra di tutto il taglio: i nomi la seguono */
+.gw-sq :is(b, small) { translate: calc(var(--t) * -.22) 0; } .gw-lama:not(:last-child) .gw-sq--h :is(b, small) { translate: calc(var(--t) * -.62) 0; } .gw-lama:not(:last-child) .gw-sq--h .gw-casco { translate: calc(var(--t) * -.2) 0; } .gw-lama:first-child .gw-sq--a :is(b, small) { translate: calc(var(--t) * -.1) 0; }
+@container (min-width: 520px) { .gw-casco { width: 146px; } .gw-sq { bottom: 14px; } .gw-ora { top: 50%; translate: -50% -50%; } .gw-ora b { font-size: 2.9rem; } .gw-ora small { font-size: 1rem; } .gw-ora em { font-size: 1rem; margin-top: 3px; } }
+.gw-lama:hover .gw-meta { filter: brightness(1.22); } .gw-lama:hover .gw-sq--a .gw-casco { transform: translateX(7px) rotate(4deg); } .gw-lama:hover .gw-sq--h .gw-casco { transform: translateX(-7px) rotate(-4deg); }
+.gw-lama:focus-visible::after { content: ""; position: absolute; inset: 8px calc(var(--t) + 4px); border: 2px solid #fff; border-radius: 6px; }
+.gw-lama:disabled { cursor: default; }
+@media (max-width: 1000px) { .gw { --t: 30px; } .gw-fila { height: 200px; } @container (min-width: 520px) { .gw-casco { width: 114px; } } }
+@media (max-width: 760px) {
+    /* sul telefono fasce una sotto l'altra, tagliate in obliquo */
+    .gw { --t: 26px; gap: 0; margin-top: 4px; } .gw-fila { display: contents; }
+    .gw-lama, .gw-lama:nth-child(n) { --s: 12px; height: 128px; margin: calc(var(--s) * -1 + 5px) 0 0; clip-path: polygon(0 var(--s), 100% 0, 100% calc(100% - var(--s)), 0 100%); }
+    .gw-fila:first-child .gw-lama:first-child { margin-top: 0; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--s)), 0 100%); } .gw-fila:last-child .gw-lama:last-child { clip-path: polygon(0 var(--s), 100% 0, 100% 100%, 0 100%); }
+    .gw-sq { bottom: 13px; width: 38%; padding: 0; } .gw-sq--h { left: 62%; } .gw-casco { width: 78px; } .gw-sq b { margin-top: 3px; font-size: .95rem; } .gw-sq small { display: none; } .gw-lama:nth-child(n) .gw-sq :is(b, .gw-casco) { translate: none; }
+    .gw-ora { top: 50%; translate: -50% -50%; } .gw-ora b { font-size: 1.55rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .gw-lama { --e: min(calc(var(--k) * 55ms), 700ms); animation: gw-entra .5s var(--e) cubic-bezier(.12, .95, .25, 1) backwards; }
+    .gw-sq { --da: -46px; animation: gw-urto .5s calc(var(--e) + .16s) cubic-bezier(.2, 1.2, .4, 1) backwards; } .gw-sq--h { --da: 46px; } .gw-ora { animation: gw-ora .3s calc(var(--e) + .36s) ease-out backwards; }
+}
+@keyframes gw-entra { from { transform: translateY(-40px); opacity: 0; } }
+@keyframes gw-urto { from { transform: translateX(var(--da)); opacity: 0; } }
+@keyframes gw-ora { from { opacity: 0; } }
+
+/* le formazioni: una meta' per squadra nei suoi colori, una riga per ruolo, titolari | panchina */
+.gd-xi-poster { display: grid; grid-template-columns: 1fr 1fr; border-radius: var(--radius-xl); overflow: hidden; color: #fff; background: #0b0c10; }
+.gd-xi-m { --c: var(--a); position: relative; isolation: isolate; min-width: 0; padding: 20px 26px 18px 18px; } .gd-xi-m--h { --c: var(--h); padding: 20px 14px 18px 30px; }
+.gd-xi-m::before { content: ""; position: absolute; inset: 0 -4% 0 0; z-index: -2; background: radial-gradient(ellipse 80% 50% at 50% 34%, color-mix(in srgb, var(--c) 84%, #fff 10%), transparent 88%), linear-gradient(color-mix(in srgb, var(--c) 72%, #000), color-mix(in srgb, var(--c) 36%, #000)); }
+.gd-xi-m--a { z-index: 1; } .gd-xi-m--a::before { clip-path: polygon(0 0, 100% 0, 92.4% 100%, 0 100%); } .gd-xi-m--h::before { inset: 0 0 0 -4%; }
+.gd-xi-m > i { position: absolute; z-index: -1; inset: 0 3%; background: #fff; opacity: .13; -webkit-mask: center 34% / contain no-repeat; mask: center 34% / contain no-repeat; }
+.gd-xi-m h3 { margin: 0; font: 900 1.8rem/1.1 var(--font-display); letter-spacing: -.03em; } .gd-xi-chiave { display: flex; align-items: center; gap: 9px; margin: 5px 0 4px; font-size: .88rem; } .gd-xi-chiave i { width: 2px; height: 14px; background: #fff; }
+.gd-xi-riga { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; border-top: 1px solid rgba(255, 255, 255, .16); } .gd-xi-riga h4 { margin: 0; font: 900 1.15rem var(--font-display); letter-spacing: -.02em; }
+.gd-xi-fila { display: flex; padding: 8px 0 7px; overflow: auto hidden; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .4) transparent; overscroll-behavior-x: contain; }
+.gd-xi-barra { flex: none; width: 2px; margin: 8px 7px; border-radius: 1px; background: #fff; opacity: .75; }
+.gd-xi-p { flex: 0 0 82px; min-width: 0; display: grid; justify-items: center; align-content: start; text-align: center; } .gd-xi-p.is-panca { flex-basis: 70px; padding-top: 18px; }
+.gd-xi-p img { height: 78px; max-width: none; margin: 0 -40px; filter: drop-shadow(0 5px 8px rgba(0, 0, 0, .45)); -webkit-mask: linear-gradient(#000 66%, transparent 97%); mask: linear-gradient(#000 66%, transparent 97%); } .is-panca img { height: 60px; opacity: .82; } .gd-xi-p img.is-vuota { opacity: .35; }
+.gd-xi-p strong { position: relative; max-width: 100%; margin-top: -5px; font: 800 .86rem/1.1 var(--font-display); letter-spacing: -.01em; text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 12px rgba(0, 0, 0, .7); } .is-panca strong { font-size: .76rem; font-weight: 700; } .gd-xi-p .is-lungo { font-size: .76rem; letter-spacing: -.045em; } .is-panca .is-lungo { font-size: .67rem; }
+.gd-xi-p small { font-size: .75rem; opacity: .85; } .gd-xi-p small b { font-weight: 800; } .gd-xi-p > span { white-space: nowrap; font: 700 .75rem/1.3 var(--font-body); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+    .gd-xi-poster { grid-template-columns: minmax(0, 1fr); } [data-lato="a"] .gd-xi-m--h, [data-lato="h"] .gd-xi-m--a { display: none; } .gd-xi-m, .gd-xi-m--h { padding: 16px 0 14px 12px; } .gd-xi-m::before, .gd-xi-m--h::before { inset: 0; clip-path: none; }
+    .gd-xi-riga { grid-template-columns: 38px minmax(0, 1fr); } .gd-xi-fila { scrollbar-width: none; } .gd-xi-p { flex-basis: 76px; } .gd-xi-p.is-panca { flex-basis: 68px; }
+}
+@media (prefers-reduced-motion: no-preference) { .gd-xi-riga { animation: gd-sale .55s calc(var(--i) * 70ms) cubic-bezier(.2, .9, .2, 1) backwards; } .gd-xi-m > i { animation: sl-logo .8s cubic-bezier(.2, .9, .2, 1) backwards; } }
+@keyframes gd-sale { from { transform: translateY(30px); opacity: 0; } }

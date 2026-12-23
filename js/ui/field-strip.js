@@ -41,6 +41,9 @@ const EZ = 0.115;                             // quota di campo presa da una end
 // griglia invece che un campo.
 const LINEA_DA = 0.05;
 const LINEA_A = 0.95;
+// Lo storico del drive corre fra i numeri e la linea laterale di sotto. Ogni
+// volta che il drive cambia verso scala di una corsia: vedi `storicoDrive`.
+const V_STORICO = 0.915, V_STORICO_MIN = 0.78, CORSIA = 0.065;
 const SPESSORE = 3;
 
 /** Punto del campo: `u` da 0 (end zone sinistra) a 1 (destra), `v` da 0
@@ -57,7 +60,7 @@ const punto = (u, v) => P(u, v).map(n => n.toFixed(1)).join(',');
 /* Gli id di `defs` e `clipPath` vivono nel documento, non nell'SVG che li
    contiene: con due strisce a schermo la seconda ereditava le definizioni
    della prima. Ogni istanza si prende il suo suffisso. */
-let nIstanza = 0;
+let nIstanza = 0, nTratto = 0;
 let ID = '0';
 const rifId = (nome) => `fst-${nome}-${ID}`;
 
@@ -364,10 +367,83 @@ function pali(lato) {
  * Il ritratto sta appeso a un'asta verticale piantata dove la palla e'
  * arrivata, non sospeso a mezz'aria.
  */
+/* ── Com'e' fatta una giocata ─────────────────────────────────────────
+ *
+ * Due cose diverse, che si riconoscono prima di leggere:
+ *  - cio' che VOLA e' una scia che si allarga verso l'arrivo, col pallone vero
+ *    in testa, la sua ombra sull'erba e il velo di luce fra la scia e terra;
+ *  - cio' che CORRE e' una freccia sdraiata sul prato, calcolata in yard e poi
+ *    messa in prospettiva: fatta in pixel sembrava incollata sopra al disegno.
+ * Le giocate gia' viste sono la CATENA del drive (`.fst-passato`), da dov'e'
+ * partito fin li': tutte sulla stessa linea, dritte le corse, a palombella i lanci.
+ */
+const n1 = (n) => n.toFixed(1);
+const coloreDi = (poss) => poss === 'home' ? 'var(--fst-casa)' : poss === 'away' ? 'var(--fst-osp)' : '#fff';
+/** Come `uDaYard`, ma puo' entrare nella end zone: un touchdown finisce dentro. */
+const uLibera = (y) => EZ + (Math.max(-9, Math.min(109, y)) / 100) * (1 - 2 * EZ);
+
+/** La scia: una quadratica con spessore, sottile alla partenza e piena all'arrivo. */
+function scia(x1, y1, cx, cy, x2, y2, da, a) {
+    const su = [], giu = [], N = 30;
+    for (let i = 0; i <= N; i++) {
+        const t = i / N, q = 1 - t, w = da + (a - da) * t;
+        const x = q * q * x1 + 2 * q * t * cx + t * t * x2, y = q * q * y1 + 2 * q * t * cy + t * t * y2;
+        const tx = q * (cx - x1) + t * (x2 - cx), ty = q * (cy - y1) + t * (y2 - cy), l = Math.hypot(tx, ty) || 1;
+        su.push(`${n1(x - ty / l * w)},${n1(y + tx / l * w)}`);
+        giu.unshift(`${n1(x + ty / l * w)},${n1(y - tx / l * w)}`);
+    }
+    return `M${su.join('L')}L${giu.join('L')}Z`;
+}
+
+/** La freccia sul prato da una yard all'altra; '' se lo spostamento non fa una freccia. */
+// Non i 53 yard veri: il disegno schiaccia la profondita' molto piu' della
+// larghezza, e con la misura vera una freccia di traverso aveva la punta storta.
+const LARGO_CAMPO = 24;
+function freccia(ya, yb, va, vb) {
+    const dz = (vb - va) * LARGO_CAMPO, dist = Math.hypot(yb - ya, dz);
+    if (dist < 1) return '';
+    // un nastro solo che nell'ultimo tratto si affila fino alla punta: niente alette
+    const punta = Math.min(6, dist * 0.55) / dist, asta = 0.78;
+    // parte dritta e poi piega verso il lato della corsa
+    const c = (t) => { const k = t * t * (3 - 2 * t); return [ya + (yb - ya) * t, va * LARGO_CAMPO + dz * k]; };
+    const lati = [[], []], N = 22;
+    const giu = (y, z) => punto(uLibera(y), z / LARGO_CAMPO);
+    const norma = (t) => {
+        const [a0, b0] = c(Math.max(0, t - 0.02)), [a1, b1] = c(Math.min(1, t + 0.02)), l = Math.hypot(a1 - a0, b1 - b0) || 1;
+        return [-(b1 - b0) / l, (a1 - a0) / l];
+    };
+    for (let i = 0; i <= N; i++) {
+        const t = i / N, [y, z] = c(t), [ny, nz] = norma(t);
+        const w = asta * Math.min(0.72 + 0.28 * t, (1 - t) / punta);
+        lati[0].push(giu(y + ny * w, z + nz * w));
+        lati[1].unshift(giu(y - ny * w, z - nz * w));
+    }
+    return `M${[...lati[0], ...lati[1]].join('L')}Z`;
+}
+
+const frecciaSVG = (d, cls = '') => !d ? '' : `
+            <path class="fst-freccia-sotto ${cls}" d="${d}" transform="translate(0,3.2)"/>
+            <path class="fst-freccia ${cls}" d="${d}"/>`;
+
+const PALLONE = `<path class="fst-pallone" d="M-12.5,0Q-6,-8.2 0,-8.2T12.5,0Q6,8.2 0,8.2T-12.5,0Z"/>
+                <path class="fst-pallone-luce" d="M-9,-2.6Q0,-8 9,-2.6"/>
+                <path class="fst-pallone-riga" d="M-8.2,-4.6Q-6.6,0 -8.2,4.6M8.2,-4.6Q6.6,0 8.2,4.6M-4,-1.4H4M-2.4,-3.2V.4M0,-3.2V.4M2.4,-3.2V.4"/>`;
+
 /**
- * Il tratto di una giocata: una RIGA che disegna un arco, non un nastro
- * pieno. Le linee si sovrappongono senza coprirsi, e su un drive intero si
- * legge dove passa ognuna — i nastri affiancati diventavano una macchia.
+ * Il pallone in volo. La parabola e' scomposta: avanza a velocita' costante
+ * (`fst-vx`) mentre sale e scende (`fst-vy`) — cosi' basta il CSS, e resta
+ * esattamente sulla scia, che si scopre alla stessa velocita'.
+ */
+function inVolo(x1, y1, cx, cy, x2, y2, gx, gy) {
+    const pend = (dx, dy) => Math.atan(dy / (dx || 0.01)) * 180 / Math.PI;
+    return `
+            <g transform="translate(${n1(x1)},${n1(y1)})"><g class="fst-vx" style="--dx:${n1(gx - x1)}px;--dy:${n1(gy - y1)}px"><ellipse class="fst-pallone-ombra" rx="10" ry="3.6"/></g></g>
+            <g transform="translate(${n1(x1)},${n1(y1)})"><g class="fst-vx" style="--dx:${n1(x2 - x1)}px;--dy:${n1(y2 - y1)}px"><g class="fst-vy" style="--su:${n1((cy - (y1 + y2) / 2) / 2)}px"><g class="fst-vr" style="--r0:${n1(pend(cx - x1, cy - y1))}deg;--r1:${n1(pend(x2 - cx, y2 - cy))}deg">
+                ${PALLONE}</g></g></g></g>`;
+}
+
+/**
+ * Il tratto di una giocata.
  */
 function tratto(g, possesso, corrente, lato, attr = '') {
     // Su un calcio il ritorno comincia dove la palla ATTERRA, non dalla
@@ -401,11 +477,14 @@ function tratto(g, possesso, corrente, lato, attr = '') {
      * ("to BUF 3"), la FINE DEL RITORNO dal tabellino (`end`). La `start` del
      * tabellino, su un calcio, non e' nessuna delle tre.
      */
+    const spostata = !!g.penalita && /enforced/i.test(g.testo || '') && g.toEZFine !== g.toEZ;
     const a = (allontana && g.atterra != null)
         ? g.atterra
-        : g.toEZFine != null
+        // un incompleto per ESPN finisce dov'e' cominciato: vale la profondita' del lancio
+        // (non se una penalita' l'ha spostato: li' la fine e' quella vera)
+        : g.toEZFine != null && (!incompleto || spostata)
             ? yardAssoluta(g.toEZFine, possesso)
-            : Math.max(0, Math.min(100, da + yards * verso));
+            : Math.max(0, Math.min(100, da + (yards || (incompleto ? (g.profondita === 'deep' ? 18 : 8) : 0)) * verso));
     const vDa = 0.55;
     // Un calcio parte e arriva in mezzo al campo: non ha un lato, e mandarne
     // l'arrivo di traverso lasciava il ritorno a partire dal centro mentre la
@@ -421,7 +500,10 @@ function tratto(g, possesso, corrente, lato, attr = '') {
      * annullata, che si disegna a parte.
      */
     const annulla = !!(g.penalita && g.annullata);
-    const vA = annulla ? vDa : vLato;
+    // su una giocata corta lo spostamento di lato si riduce: la freccia diventava
+    // tutta traversa, con la punta larga il doppio dell'asta
+    // (e chi perde yard torna indietro dritto)
+    const vA = annulla || (!aereo && !allontana && yards < 0) ? vDa : vDa + (vLato - vDa) * Math.min(1, (Math.abs(a - da) + (aereo ? 6 : 2)) / 15);
 
     const f = (n) => n.toFixed(1);
 
@@ -450,15 +532,23 @@ function tratto(g, possesso, corrente, lato, attr = '') {
      * normale 6. Sulle giocate ordinarie invece la formula normale resta
      * quella giusta (74 su 75), quindi la deroga vale solo qui.
      */
-    const inizio = !allontana ? da
+    // Una corsa parte da DIETRO la linea, come il running back: quella da due
+    // yard cosi' si vede, e quanto ha guadagnato lo dice la linea di scrimmage.
+    // Sack e perdite partono dalla linea e tornano indietro.
+    const corre = !aereo && !annulla && yards >= 0 && !/sacked/i.test(g.testo || '');
+    const inizio = corre ? da - 4 * verso
+        : !allontana ? da
         : g.parte != null ? g.parte
         : Math.max(0, Math.min(100, 100 - g.toEZ));
-    const [x1, y1] = P(uDaYard(inizio), vDa);
+    const [x1, y1] = P(uLibera(inizio), vDa);
     // Un field goal finisce FRA I PALI, non su una yard line: l'arrivo e' il
     // centro della traversa della porta che si sta attaccando.
+    // un touchdown finisce DENTRO la end zone, non sulla linea
+    const dentro = (y) => (g.segna && y <= 0.5 ? -5 : g.segna && y >= 99.5 ? 105 : y);
+    const aDis = calcio || allontana ? a : dentro(a);
     const [x2, y2] = calcio
         ? centroPorta(verso > 0 ? 'r' : 'l')
-        : P(uDaYard(a), vA);
+        : P(uLibera(aDis), vA);
 
     // L'arco: un solo punto di controllo, alzato sopra la corda. Sul calcio
     // la palla parte da terra e arriva alta, quindi la gobba sta piu' avanti.
@@ -477,19 +567,10 @@ function tratto(g, possesso, corrente, lato, attr = '') {
     const picco = annulla ? 0
         : allontana ? Math.max(60, Math.min(145, Math.abs(a - inizio) * 2.2))
         : calcio ? 70
-        : aereo ? Math.max(14, Math.min(56, Math.abs(a - da) * 0.9))
+        : aereo ? Math.max(20, Math.min(62, Math.abs(a - da) * 1.1))
         : 0;
     const cx = calcio ? x1 + (x2 - x1) * 0.5 : (x1 + x2) / 2;
     const cy = Math.min(y1, y2) - picco * 2;
-    const d = picco === 0
-        ? `M${f(x1)},${f(y1)} L${f(x2)},${f(y2)}`
-        : `M${f(x1)},${f(y1)} Q${f(cx)},${f(cy)} ${f(x2)},${f(y2)}`;
-
-    // La punta guarda dove arriva la palla: su una quadratica la tangente
-    // finale e' il lato che va dal controllo all'arrivo.
-    const ang = picco === 0
-        ? Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI
-        : Math.atan2(y2 - cy, x2 - cx) * 180 / Math.PI;
     const senzaPunta = incompleto || (calcio && !g.buono);
 
     // Il calcio non e' terreno guadagnato: grigio se entra, rosso se no.
@@ -508,14 +589,7 @@ function tratto(g, possesso, corrente, lato, attr = '') {
     const sx = (da, a) => (a < da ? ' fst-linea--sx' : '');
     const stato = corrente === null ? '' : corrente ? ' is-cur' : ' is-dim';
 
-    // Il pallone per aria lascia una scia di PALLINI — e' un volo, non un
-    // solco; la corsa e' una barra piena appoggiata sul prato, perche' li' il
-    // terreno lo si guadagna passo per passo. Due gesti diversi per due cose
-    // diverse, che con lo stesso tratto si confondevano.
-    // La riga della penalita' e' una barra piena anche se la giocata
-    // annullata era un passaggio: la scia di pallini racconta un volo, e li'
-    // non vola niente.
-    const classe = (aereo && !annulla) ? 'fst-volo' : 'fst-corsa';
+    const vola = aereo && !annulla;
 
     // Il RITORNO: dalla caduta a dove il ricevitore viene fermato. Fa parte
     // della stessa giocata del calcio, quindi si accende insieme a lui invece
@@ -540,16 +614,8 @@ function tratto(g, possesso, corrente, lato, attr = '') {
     if (allontana && g.atterra != null && fineRit != null) {
         const fine = fineRit;
         if (Math.abs(fine - a) > 0.5) {
-            const [rx1, ry1] = P(uDaYard(a), vDa);
-            const [rx2, ry2] = P(uDaYard(fine), vA);
-            const rd = `M${f(rx1)},${f(ry1)} L${f(rx2)},${f(ry2)}`;
-            const rang = Math.atan2(ry2 - ry1, rx2 - rx1) * 180 / Math.PI;
-            ritorno = `
-                <path class="fst-linea fst-corsa pp-fd-gain fst-ritorno${sx(rx1, rx2)}" d="${rd}"/>
-                <path class="fst-punta pp-fd-gain"
-                      transform="translate(${f(rx2)},${f(ry2)}) rotate(${rang.toFixed(1)})"
-                      d="M3,0 L-12,-6.5 L-8,0 L-12,6.5 Z"/>
-                <ellipse class="fst-fine" cx="${f(rx2)}" cy="${f(ry2)}" rx="6.5" ry="3"/>`;
+            const [rx1] = P(uDaYard(a), vDa), [rx2, ry2] = P(uLibera(dentro(fine)), vA);
+            ritorno = `<g class="fst-c-${g.segna ? 'sc' : 'gain'}">${frecciaSVG(freccia(a, dentro(fine), vDa, vA), `fst-ritorno${sx(rx1, rx2)}`)}</g>`;
             xFine = rx2;
         }
     }
@@ -569,40 +635,47 @@ function tratto(g, possesso, corrente, lato, attr = '') {
         const [ax2, ay2] = P(uDaYard(aAnn), vLato);
         annX = ax2; annY = ay2;
         cancellata = `
-            <path class="fst-linea fst-corsa fst-cancellata${sx(ax1, ax2)}"
+            <path class="fst-cancellata${sx(ax1, ax2)}"
                   d="M${f(ax1)},${f(ay1)} L${f(ax2)},${f(ay2)}"/>
             <g class="fst-x" transform="translate(${f((ax1 + ax2) / 2)},${f((ay1 + ay2) / 2)})">
                 <path d="M-9,-9 L9,9"/><path d="M9,-9 L-9,9"/></g>`;
     }
 
-    // Dove arriva la palla lo dice gia' l'asta col ritratto: la freccia sotto
-    // ci finiva in mezzo e non si leggeva ne' l'una ne' l'altra. Resta solo
-    // quando il ritratto non c'e'.
-    // Niente punta sulle corse: il tratto giace sul prato e la freccia,
-    // disegnata di piatto sopra, sembrava appartenere a un altro piano.
-    const puntaServe = !senzaPunta && !g.fotoA && picco > 0;
+    // L'ombra corre sull'erba: su un field goal arriva al piede della porta.
+    const [gx, gy] = calcio ? P(verso > 0 ? 1 : 0, 0.5) : [x2, y2];
+    const largo = allontana || calcio ? 3.6 : 3.2, idV = rifId(`velo${++nTratto}`);
+    const volo = !vola ? '' : `
+            <linearGradient id="${idV}" gradientUnits="userSpaceOnUse" x1="0" y1="${f(Math.min(y1, y2) - picco)}" x2="0" y2="${f(Math.max(y1, y2))}">
+                <stop offset="0" stop-color="currentColor" stop-opacity=".42"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+            <path class="fst-ombra-volo${sx(x1, x2)}" d="M${f(x1)},${f(y1 - 0.1)}L${f(gx)},${f(gy)}"/>
+            <path class="fst-velo${sx(x1, x2)}" fill="url(#${idV})" d="M${f(x1)},${f(y1)}Q${f(cx)},${f(cy)} ${f(x2)},${f(y2)}L${f(gx)},${f(gy)}Z"/>
+            <path class="fst-scia${sx(x1, x2)}" d="${scia(x1, y1, cx, cy, x2, y2, 1.2, largo)}"/>
+            <path class="fst-scia-luce${sx(x1, x2)}" d="${scia(x1, y1, cx, cy, x2, y2, 0.2, largo * 0.3)}"/>`;
+    // Cosa lascia nello storico del drive. Calci, lanci a vuoto e palle perse
+    // non lo spostano e non ci entrano. Bordo giallo = penalita' applicata,
+    // rosso = sack.
+    const passo = allontana || calcio || (incompleto && !spostata) || g.persa || Math.abs(a - da) < 0.5 ? null
+        : { da, a, vola, indietro: (a - da) * verso < 0,
+            classe: spostata ? ' is-pen' : /sacked/i.test(g.testo || '') ? ' is-sack' : '' };
     return {
         // `x2` e' dove arriva il PALLONE; su un calcio col ritorno la giocata
         // finisce piu' in la', dove il ricevitore viene fermato. Chi deve
         // sapere "dov'e' finita" — la festa — guarda `xFine`.
-        x1, y1, x2, y2, xFine, calcio, buono: !!g.buono, senzaPunta,
+        passo, x1, y1, x2, y2, xFine, calcio, buono: !!g.buono, senzaPunta,
         // Fine dell'azione annullata: e' li' che il ricevitore era arrivato,
         // e li' va il suo ritratto. Appeso alla fine della riga gialla — che
         // e' la misura del fallo, non una corsa — i due volti finivano
         // appiccicati sulla stessa yard.
         annX, annY,
-        svg: `<g class="fst-tratto${stato}${ritorno ? ' fst-tratto--rit' : ''}"${attr ? ' ' + attr : ''}>
-            <path class="fst-linea-ombra ${classe}-ombra${sx(x1, x2)}" d="${d}"/>
+        svg: `<g class="fst-tratto fst-c-${cat}${stato}${ritorno ? ' fst-tratto--rit' : ''}"${attr ? ' ' + attr : ''}>
+            ${volo}
             ${cancellata}
-            <path class="fst-linea ${classe} pp-fd-${cat}${sx(x1, x2)}" d="${d}"/>
+            ${vola ? '' : frecciaSVG(freccia(inizio, aDis, vDa, vA), sx(x1, x2))}
             ${ritorno}
-            ${((!aereo || annulla) && !ritorno) ? `<ellipse class="fst-fine"
-                cx="${f(x2)}" cy="${f(y2)}" rx="6.5" ry="3"/>` : ''}
-            ${!puntaServe ? '' : `<path class="fst-punta pp-fd-${cat}"
-                transform="translate(${f(x2)},${f(y2)}) rotate(${ang.toFixed(1)})"
-                d="M3,0 L-12,-6.5 L-8,0 L-12,6.5 Z"/>`}
-            ${g.fotoDa ? '' : `<ellipse class="fst-base pp-fd-${cat}"
-                cx="${f(x1)}" cy="${f(y1)}" rx="6.5" ry="3"/>`}
+            <ellipse class="fst-base" cx="${f(x1)}" cy="${f(y1)}" rx="7" ry="3.2"/>
+            ${ritorno || calcio || (!vola && Math.hypot(x2 - x1, y2 - y1) > 9) ? '' : `<ellipse class="fst-fine" cx="${f(x2)}" cy="${f(y2)}" rx="7" ry="3.2"/>`}
+            ${vola && !incompleto && !calcio ? `<ellipse class="fst-onda" cx="${f(x2)}" cy="${f(y2)}" rx="16" ry="7"/>` : ''}
+            ${vola ? inVolo(x1, y1, cx, cy, x2, y2, gx, gy) : ''}
         </g>`,
     };
 }
@@ -612,6 +685,43 @@ function tratto(g, possesso, corrente, lato, attr = '') {
  * le altre smorzate — la stessa lettura del campo di NFL Hub. Cambiando drive
  * si azzera e si riparte, perche' il disegno e' costruito da capo ogni volta.
  */
+/**
+ * Lo storico del drive fino a `corrente`: dritte le corse, a palombella i
+ * lanci, una tacca fra le azioni. Quando la squadra torna indietro (sack,
+ * penalita', perdita) la linea entra di una corsia verso il centro del campo, e
+ * di un'altra quando riavanza: si comincia contro la laterale, la yard resta quella vera e niente si accavalla.
+ * Le corsie si contano su TUTTO il drive, o la catena si sposterebbe mentre lo
+ * si riguarda.
+ */
+function storicoDrive(lista, corrente, possesso, prima, conVia) {
+    const f = (n) => n.toFixed(1);
+    let corsia = 0, verso = false;
+    const passi = lista.map((x, k) => {
+        const p = tratto(x, x.possesso || possesso, false).passo;
+        if (!p) return null;
+        const da = corsia;
+        if (p.indietro !== verso) { corsia++; verso = p.indietro; }
+        return { ...p, k, corsia, prec: da };
+    }).filter(Boolean);
+    const passoCorsia = corsia ? Math.min(CORSIA, (V_STORICO - V_STORICO_MIN) / corsia) : 0;
+    const v = (c) => V_STORICO - c * passoCorsia;
+    const pezzi = passi.filter(p => p.k < corrente).map(p => {
+        const [x1, y] = P(uDaYard(p.da), v(p.corsia)), [x2] = P(uDaYard(p.a), v(p.corsia));
+        const alto = Math.min(corsia ? 6 : 12, Math.max(3, Math.abs(x2 - x1) * 0.15));
+        // il gradino segue la riga della yard, che in prospettiva e' inclinata
+        const [x0, y0] = P(uDaYard(p.da), v(p.prec));
+        const d = `M${p.prec !== p.corsia ? `${f(x0)},${f(y0)}L` : ''}${f(x1)},${f(y)}`
+            + (p.vola ? `Q${f((x1 + x2) / 2)},${f(y - 2 * alto)} ` : 'L') + `${f(x2)},${f(y)}`;
+        const t = 2.6;
+        return `<g class="fst-passato${p.classe}"><path d="${d}"/><path class="fst-passato-tacca" d="M${f(x2)},${f(y - t)}V${f(y + t)}"/></g>`;
+    });
+    if (conVia) {
+        const poss = lista[prima].possesso || possesso, [x, y] = P(uDaYard(yardAssoluta(lista[prima].toEZ, poss)), v(0));
+        pezzi.push(`<ellipse class="fst-via" cx="${f(x)}" cy="${f(y)}" rx="3" ry="2.1"/>`);
+    }
+    return pezzi.join('');
+}
+
 function tracciaGiocate(lista, corrente, possesso, g, esito = null) {
     if (!lista?.length) return '';
     const f = (n) => n.toFixed(1);
@@ -628,7 +738,7 @@ function tracciaGiocate(lista, corrente, possesso, g, esito = null) {
     let segno = '';
     if (gCur.tipo === 'incomplete') {
         segno = `<g class="fst-x" transform="translate(${f(cur.x2)},${f(cur.y2)})">
-            <path d="M-10,-10 L10,10"/><path d="M10,-10 L-10,10"/></g>`;
+            <path d="M-15,-6.5L15,6.5M15,-6.5L-15,6.5"/></g>`;
     } else if (cur.calcio && !cur.buono) {
         segno = `<g class="fst-x" transform="translate(${f(cur.x2)},${f(cur.y2)})">
             <path d="M-11,-9 L11,-9 L-11,9 L11,9"/></g>`;
@@ -659,8 +769,7 @@ function tracciaGiocate(lista, corrente, possesso, g, esito = null) {
      * dallo sfondo senza toccare il colore, che resta quello vero della
      * squadra — il nero di Pittsburgh compreso.
      */
-    const colore = (poss) => poss === 'home' ? 'var(--fst-casa)'
-        : poss === 'away' ? 'var(--fst-osp)' : '#fff';
+    const colore = coloreDi;
     const possDa = gCur.possesso || possesso;
     const altro = possDa === 'home' ? 'away' : possDa === 'away' ? 'home' : null;
     const cDa = colore(possDa);
@@ -706,9 +815,14 @@ function tracciaGiocate(lista, corrente, possesso, g, esito = null) {
             <rect x="-34" y="-17" width="68" height="30" rx="15"/>
             <text x="0" y="5">${esc(esito.testo)}</text>
         </g>`;
+    // Da dove e' partito il drive: la prima azione che non e' un calcio.
+    const prima = lista.findIndex(x => x.tipo !== 'kick' && x.toEZ != null);
+    const storico = prima >= 0 && prima < corrente
+        ? storicoDrive(lista, corrente, possesso, prima, gCur.tipo !== 'kick') : '';
     return `
     ${los}
-    ${pezzi.map(x => x.svg).join('')}
+    ${storico}
+    ${pezzi.length ? pezzi[pezzi.length - 1].svg : ''}
     ${segno}
     ${foto}
     ${etichettaEsito}`;
@@ -881,7 +995,7 @@ export const pallaPossesso = () => `
 /** Riga di mezzo dello scorebug: quarto e orologio sopra, situazione sotto. */
 function situazione(s) {
     if (s.stato === 'pre') return `<span class="fst-quando">${esc(s.orologio || 'Kickoff')}</span>`;
-    if (s.stato === 'post') return '<span class="fst-quando">Final</span>';
+    if (s.stato === 'post' && !s.rivista) return '<span class="fst-quando">Final</span>';
     const q = s.periodo ? `${s.periodo}${['st', 'nd', 'rd', 'th'][Math.min(s.periodo, 4) - 1]}` : '';
     // Solo un down vero (1-4). ESPN manda down -1 e distanza 0 sui timeout
     // ufficiali e sulle righe di servizio ("GAME"): scritto cosi' com'era usciva
@@ -1000,7 +1114,7 @@ function campoSVG(s, contenuto = '') {
 export function campoHTML(s, contenuto = '') {
     ID = String(++nIstanza);
     const cCasa = s.home?.color || 'var(--accent-red)';
-    const cOsp = s.away?.color2 || s.away?.color || 'var(--accent-blue)';
+    const cOsp = coloreOspite(s) || 'var(--accent-blue)';
     return `
     <div class="fst fst--solo${s.statico ? ' fst--statico' : ''}"
          style="--fst-casa:${cCasa};--fst-osp:${cOsp}">
@@ -1092,7 +1206,35 @@ function tintaSuNero(...cand) {
     return base ? `color-mix(in srgb, ${base} 55%, #fff)` : (cand.find(Boolean) || '#9aa0a6');
 }
 
+/** Due colori troppo vicini per dire due squadre: i rossi di Patriots e Chiefs. */
+export function vicini(a, b) {
+    const n = (c) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(c || '').trim()); return m ? parseInt(m[1], 16) : null; };
+    const x = n(a), y = n(b);
+    if (x == null || y == null) return false;
+    const d = (k) => ((x >> k) & 255) - ((y >> k) & 255);
+    return Math.sqrt(2 * d(16) ** 2 + 4 * d(8) ** 2 + 3 * d(0) ** 2) < 130;
+}
+
+/** I colori delle due squadre leggibili sul nero, e mai uguali fra loro. */
+export function tinteDue(home, away) {
+    const chiara = (c) => {                       // un esadecimale, o non si confronta
+        const l = luminanza(c);
+        if (l == null) return null;
+        if (l >= 0.1) return c;
+        const v = parseInt(String(c).replace('#', ''), 16);
+        return '#' + [16, 8, 0].map(k => Math.round(((v >> k) & 255) * 0.55 + 255 * 0.45).toString(16).padStart(2, '0')).join('');
+    };
+    const casa = tintaSuNero(home?.color, home?.color2);
+    const base = luminanza(casa) != null ? casa : chiara(home?.color);
+    const prove = [luminanza(away?.color2) >= 0.1 ? away.color2 : null, chiara(away?.color), chiara(away?.color2)].filter(Boolean);
+    return { casa: base || casa, osp: prove.find(c => !vicini(c, base)) || (prove.length ? '#eceef2' : tintaSuNero(away?.color2, away?.color)) };
+}
+
+/** Come le maglie: la casa col primo colore, l'ospite con l'altro se si distingue. */
+const coloreOspite = (s) => (s.away?.color2 && !vicini(s.away.color2, s.home?.color) ? s.away.color2 : s.away?.color) || s.away?.color2;
+
 function timelineHTML(t, s) {
+    const tinte = tinteDue(s.home, s.away);
     const { n, i, margine = [], quarti = [], segni = [], perse = [] } = t;
     const max = Math.max(7, ...margine.map(Math.abs));
     // y in percento dell'altezza: 50 e' la parita', 6 e 94 i bordi
@@ -1130,7 +1272,7 @@ function timelineHTML(t, s) {
                 title="${esc(p.titolo)}" aria-label="${esc(p.titolo)}"></button>`;
     return `
         <div class="fst-tl" data-chiave="${esc(t.chiave || '')}"
-             style="--p:${pctTl(i, n).toFixed(3)}%;--tl-casa:${tintaSuNero(s.home?.color, s.home?.color2)};--tl-osp:${tintaSuNero(s.away?.color2, s.away?.color)}">
+             style="--p:${pctTl(i, n).toFixed(3)}%;--tl-casa:${tinte.casa};--tl-osp:${tinte.osp}">
             <button class="fst-tl-btn" type="button" data-fst-step="-1" aria-label="Previous play">‹</button>
             <div class="fst-tl-stack">
                 <div class="fst-tl-flow">
@@ -1206,7 +1348,7 @@ export function fieldStripHTML(s) {
      * stesso colore e si distinguono a colpo d'occhio.
      */
     const cCasa = s.home.color || 'var(--accent-red)';
-    const cOsp = s.away.color2 || s.away.color || 'var(--accent-blue)';
+    const cOsp = coloreOspite(s) || 'var(--accent-blue)';
     const g = s.giocata;
     /*
      * Da che parte dello SCOREBUG va la festa. La conversione e' INVERTITA e
