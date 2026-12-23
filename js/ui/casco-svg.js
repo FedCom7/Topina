@@ -4,8 +4,8 @@
  * forma scelta dall'utente (nessun marchio del produttore). I colori sono quelli
  * del casco Home di ogni squadra: tinta sotto, luci e ombre sopra in bianco e nero.
  */
-import { UNIFORMS } from './uniform-svg.js?v=5';
-import { TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
+import { UNIFORMS } from './uniform-svg.js?v=6';
+import { TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
 
 const CALOTTA = 'M131 204C124 172 126 140 139 116C152 86 180 58 216 41C254 23 302 22 341 34C357 39 370 45 375 53L381 67C394 78 406 93 412 109L420 133C421 152 412 168 401 187L391 214L380 262C371 267 361 262 355 262C351 286 345 301 329 312L311 322C318 306 318 292 311 284L279 243C276 226 279 208 286 192C288 180 292 174 298 168L262 158C249 159 240 164 234 170C221 181 211 198 200 214L145 240C138 228 133 217 131 204Z';
 const DENTRO = 'M196 216L234 168L262 156L300 166L284 200L278 240L312 284L316 318L286 338L262 302L238 298L222 254L190 243Z';
@@ -18,7 +18,7 @@ const clip = (x, y) => `<g transform="translate(${x} ${y}) rotate(20)"><path d="
 export function cascoSVG(team, id, verso = 'destra') {
     const h = UNIFORMS[team][0].helmet, gira = verso === 'destra', u = (n) => `cs-${id}-${n}`;
     const L = 192 * (TEAM_LOGO_SCALE[team] || 1), lx = 278, ly = 108;
-    const logo = `<image href="Team%20Logo/team_${team}_transparent.png" x="${-L / 2}" y="${-L / 2}" width="${L}" height="${L}" transform="translate(${lx} ${ly}) ${gira ? 'scale(-1 1) rotate(10)' : 'rotate(-10)'}"/>`;
+    const logo = `<image href="Team%20Logo/team_${team}.svg" x="${-L / 2}" y="${-L / 2}" width="${L}" height="${L}" transform="translate(${lx} ${ly}) ${gira ? 'scale(-1 1) rotate(10)' : 'rotate(-10)'}"/>`;
     return `<svg viewBox="106 22 340 382"${gira ? ' style="transform:scaleX(-1)"' : ''} aria-hidden="true">
     <defs>
         <radialGradient id="${u('l')}" gradientUnits="userSpaceOnUse" cx="238" cy="66" r="190"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".45" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>

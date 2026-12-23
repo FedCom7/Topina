@@ -5,7 +5,7 @@
  */
 
 import { getSeasonConfig, getSuperBowlMatchup, processPlayoffStandings, displayName } from '../data.js?v=599';
-import { TEAM_KEYS } from './team-config.js?v=538';
+import { TEAM_KEYS } from './team-config.js?v=539';
 
 const P = (v) => Number.parseFloat(v) || 0;
 const chiave = (t) => TEAM_KEYS[displayName(t?.name)] || null;

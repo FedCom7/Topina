@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Team logos — Topina League</title>
+    <!--
+        STRUMENTO DI SVILUPPO, non fa parte del sito.
+
+        I loghi in SVG (scripts/logos/trace-logos.py) accanto ai PNG che il sito
+        usa oggi. Ogni colore è un livello <g id fill>: i campioni sotto lo
+        cambiano dal vivo, che è come si faranno le versioni speciali.
+        Si apre anche dall'hub: preview.html#logos.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --fondo: #0a0a0b; --testo: #f2f2f2; --linea: rgba(128, 128, 128, .35); }
+        :root[data-fondo="light"] { --fondo: #f5f5f7; --testo: #111; }
+        :root[data-fondo="field"] { --fondo: #2f6b35; --testo: #fff; }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 20px 16px 48px; background: var(--fondo); color: var(--testo); font-family: 'Inter', system-ui, sans-serif; }
+        main { max-width: 1152px; margin: 0 auto; display: grid; gap: 40px; }
+        nav { display: flex; gap: 8px; }
+        button { padding: 8px 16px; border: 1px solid var(--linea); border-radius: 99px; background: none; color: inherit; font: 600 .85rem 'Inter', system-ui, sans-serif; cursor: pointer; }
+        button[aria-pressed="true"] { background: var(--testo); color: var(--fondo); }
+        header { display: flex; justify-content: space-between; align-items: center; }
+        h2 { margin: 0; font: 800 1.3rem 'Inter Tight', system-ui, sans-serif; }
+        .coppia { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        figure { margin: 0; min-width: 0; }
+        figure img, figure svg { display: block; width: 100%; height: auto; }
+        .sovrapposti .coppia { grid-template-columns: minmax(0, 720px); justify-content: center; }
+        .sovrapposti figure { grid-area: 1 / 1; }
+        .sovrapposti figure:last-child { opacity: var(--mix, .5); }
+        .sovrapposti figcaption { visibility: hidden; }
+        .mix { display: none; align-items: center; gap: 8px; font-size: .85rem; }
+        .sovrapposti .mix { display: flex; }
+        nav { flex-wrap: wrap; }
+        figcaption { font-size: .85rem; text-align: center; }
+        .livelli { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; }
+        .livelli label { display: flex; align-items: center; gap: 8px; font-size: .85rem; }
+        .livelli input { width: 32px; height: 32px; padding: 0; border: 1px solid var(--linea); border-radius: 8px; background: none; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <main>
+        <nav aria-label="Background">
+            <button data-f="dark" aria-pressed="true">Dark</button>
+            <button data-f="light" aria-pressed="false">Light</button>
+            <button data-f="field" aria-pressed="false">Field</button>
+            <button data-sovrapponi aria-pressed="false">Overlay</button>
+            <label class="mix">PNG <input type="range" min="0" max="1" step="0.01" value="0.5"> SVG</label>
+        </nav>
+    </main>
+    <script type="module">
+        const SQUADRE = { capi: 'Capi dei Pianeti', lasers: 'Lasers', oscurus: 'Oscurus', sommo: 'Sommo' };
+        // `?style=rivalry`: le versioni di scripts/logos/build-rivalry.mjs
+        const rivalry = new URLSearchParams(location.search).get('style') === 'rivalry';
+        const main = document.querySelector('main');
+
+        const sorgenti = await Promise.all(Object.keys(SQUADRE).map(async k => {
+            const r = await fetch(`Team%20Logo/team_${k}${rivalry ? '_rivalry' : ''}.svg`);
+            if (!r.ok) throw new Error(`${k}: ${r.status}`);
+            return [k, await r.text()];
+        }));
+        for (const [k, svg] of sorgenti) {
+            const box = document.createElement('section');
+            box.innerHTML = `
+                <header><h2>${SQUADRE[k]}</h2><button data-reset>Reset colors</button></header>
+                <div class="coppia">
+                    <figure><img src="Team%20Logo/team_${k}_transparent.png" alt="${SQUADRE[k]}, current logo"><figcaption>Current PNG</figcaption></figure>
+                    <figure>${svg}<figcaption>${rivalry ? 'Rivalry' : 'New SVG'}</figcaption></figure>
+                </div>
+                <div class="livelli"></div>`;
+            const campioni = [...box.querySelectorAll('svg > g')].map(g => {
+                const label = document.createElement('label');
+                const input = Object.assign(document.createElement('input'), { type: 'color', value: g.getAttribute('fill') });
+                const base = input.value;
+                input.oninput = () => g.setAttribute('fill', input.value);
+                label.append(input, g.id.replace('-', ' '));
+                box.querySelector('.livelli').append(label);
+                return () => { input.value = base; input.oninput(); };
+            });
+            box.querySelector('[data-reset]').onclick = () => campioni.forEach(f => f());
+            main.append(box);
+        }
+
+        document.querySelector('.mix input').oninput = (e) => main.style.setProperty('--mix', e.target.value);
+        document.querySelector('nav').onclick = (e) => {
+            const s = e.target.closest('[data-sovrapponi]');
+            if (s) s.setAttribute('aria-pressed', main.classList.toggle('sovrapposti'));
+            const f = e.target.dataset.f;
+            if (!f) return;
+            document.documentElement.dataset.fondo = f;
+            document.querySelectorAll('nav [data-f]').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
+        };
+    </script>
+</body>
+</html>

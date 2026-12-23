@@ -36,23 +36,23 @@ import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
 import { getSeasonStats, getWeekStats } from '../data/projections.js?v=638';
 import { getAdvancedPlayers } from '../data/context-score.js?v=687';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
-import { teamLogoUrl } from '../data/player-search-core.js?v=628';
+import { teamLogoUrl } from '../data/player-search-core.js?v=629';
 import { canonAbbr } from '../data/nfl-schedule.js?v=559';
 import { bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
 import {
     nuoviFiltri, ruoloValido, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa, pallinoRosa,
-} from '../ui/filtri-giocatori.js?v=27';
-import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=986';
-import { roseDellaLega } from './leaders.js?v=227';
-import { finestraStagione } from './player-trends.js?v=85';
-import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=75';
-import { partite, lineeTitolari } from '../data/player-trends.js?v=11';
+} from '../ui/filtri-giocatori.js?v=42';
+import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=1001';
+import { roseDellaLega } from './leaders.js?v=242';
+import { finestraStagione } from './player-trends.js?v=100';
+import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=90';
+import { partite, lineeTitolari } from '../data/player-trends.js?v=12';
 import { puntiDifesa } from '../data/punti-difesa.js?v=1';
 import { scoreProjectedStats } from '../data/scoring.js?v=594';
 import {
     tassiLega, tdAttesi, puntiAttesi, costanza, calendario, alberi, MISURE_ALBERO,
-} from '../data/player-signals.js?v=8';
+} from '../data/player-signals.js?v=9';
 
 const RUOLI = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 

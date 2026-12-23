@@ -4531,8 +4531,8 @@ body.nav-dd-open::after {
 
 /* Restava a 1 colonna qui sotto (carta a piena larghezza, enorme) perché la
    figurina non reggeva larghezze piccole. Ora la carta stessa si adatta
-   (vedi i @container su .pm-panini in main.css: sotto i 215px via logo e
-   traguardi, sotto i 129px anche il ruolo) esattamente come nel mosaico Home
+   (vedi i @container su .pm-panini in main.css: sotto i 170px via i
+   traguardi, sotto i 110px anche il nome di battesimo) esattamente come nel mosaico Home
    — quindi 2 colonne anche qui, non serve più lo scroll di 60 card una alla
    volta. */
 @media (max-width: 480px) {
@@ -4568,24 +4568,9 @@ body.nav-dd-open::after {
     position: relative;
 }
 
-.draft-fig-card .pm-panini {
-    margin: 0;
-    /* La cornice metallica tinta del colore del franchise che ha draftato */
-    background: linear-gradient(150deg,
-        color-mix(in srgb, var(--team-color) 30%, #e8e8e8) 0%,
-        color-mix(in srgb, var(--team-color) 55%, #a8a8a8) 22%,
-        color-mix(in srgb, var(--team-color) 18%, #f7f7f7) 45%,
-        color-mix(in srgb, var(--team-color) 60%, #888888) 68%,
-        color-mix(in srgb, var(--team-color) 32%, #d8d8d8) 100%);
-}
-
-/* Solo qui la fascia dei traguardi (.pm-panini-top) condivide l'angolo in alto
-   a destra con un altro overlay, il numero di pick (.draft-fig-pick, fino a
-   #60 su 15 giri × 4 squadre): senza questo margine i due si sovrappongono
-   (visto con "3× MVP ★★★ 4× AP1" sopra "#3" — la pillola copriva il numero). */
-.draft-fig-card .pm-panini-top {
-    right: 54px;
-}
+/* il fondo è della squadra NFL, la cornice di chi l'ha scelto */
+.draft-fig-card .pm-panini { margin: 0; --bordo: var(--team-color); --spesso: 4px; }
+.draft-fig-card .pm-panini-badges { top: max(17cqi, 38px); }
 
 .draft-fig-pick {
     position: absolute;
@@ -5395,7 +5380,7 @@ body.nav-dd-open::after {
     padding-bottom: 110px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     /* il box copre anche la zona sticker: lascia passare il mouse,
        i figli (titolo, chips, popover) lo riattivano */
     pointer-events: none;
@@ -5414,64 +5399,22 @@ body.nav-dd-open::after {
     z-index: 5;
 }
 
-.th-kicker {
-    font-size: 0.72rem;
-    font-weight: 500;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: color-mix(in srgb, var(--team-color) 55%, white 35%);
-}
+.th-kicker { font-size: 1rem; font-weight: 600; color: var(--text-secondary); }
 
 .th-name {
     font-family: var(--font-display);
     font-size: clamp(2.6rem, 6.5vw, 5.2rem);
-    font-weight: 800;
+    font-weight: 900;
     color: var(--text-primary);
     line-height: 1.02;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     width: fit-content;
     /* larghezza = testo reale: serve al calcolo dell'arco di sticker */
-    text-shadow:
-        0 2px 20px rgba(0, 0, 0, 0.7),
-        0 0 60px color-mix(in srgb, var(--team-color) 35%, transparent);
 }
 
-.th-quickstats {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: 10px;
-}
-
-.th-chip {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 12px 20px;
-    border-radius: var(--radius-lg);
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid color-mix(in srgb, var(--team-color) 28%, transparent);
-    backdrop-filter: blur(var(--blur-sm));
-    -webkit-backdrop-filter: blur(var(--blur-sm));
-    animation: cell-rise 0.5s var(--ease) both;
-    animation-delay: calc(var(--chip-i, 0) * 90ms + 0.2s);
-}
-
-.th-chip-value {
-    font-family: var(--font-display);
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    line-height: 1.1;
-}
-
-.th-chip-label {
-    font-size: 0.62rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-}
+.th-quickstats { display: flex; gap: 14px 40px; flex-wrap: wrap; margin: 12px 0 0; }
+.th-quickstats dt { font-size: .84rem; color: var(--text-secondary); }
+.th-quickstats dd { margin: 0; font: 800 clamp(1.5rem, 2.4vw, 2rem)/1.15 var(--font-display); letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 
 /* ── Bento grid ── */
 .team-bento {
@@ -5502,9 +5445,7 @@ body.nav-dd-open::after {
 .cell-dna     { grid-column: span 4; }
 .cell-drafts  { grid-column: span 8; }
 .cell-rival   { grid-column: span 4; }
-.cell-identity { grid-column: span 4; }
-.cell-colors  { grid-column: span 8; }
-.cell-uniform { grid-column: span 12; }
+.cell-identity { grid-column: span 12; }
 .cell-players { grid-column: span 12; }
 
 /* Una riga sola, tre colonne: il mercato a sinistra, il campo in piedi al
@@ -5553,7 +5494,7 @@ body.nav-dd-open::after {
 
 .sticker {
     position: absolute;
-    width: 96px;
+    width: 92px;
     aspect-ratio: 96 / 56;
     padding: 0;
     background: none;
@@ -5585,122 +5526,59 @@ body.nav-dd-open::after {
     z-index: 5;
 }
 
-/* ── SVG sticker: colori derivati dal team ──────────────────────────
-   Due tinte e basta: `paint` è il fondo dell'adesivo, `ink` è l'inchiostro.
-   Sono variabili perché dentro un marchio i dettagli si ricavano per
-   SOTTRAZIONE — buchi color fondo dentro la sagoma piena — e quei buchi devono
-   sapere qual è il fondo. Vedi js/ui/badge-svg.js. */
+/* ── Gli adesivi: due tinte (`--stk-paint` fondo, `--stk-ink` inchiostro, scritte
+   da stickerSVG) più la pellicola trasparente che avanza attorno alla stampa.
+   L'ombra è corta: un adesivo sta attaccato, non galleggia. */
 .stk-svg {
-    --stk-paint: color-mix(in srgb, var(--team-color) 70%, white 22%);
-    --stk-ink: color-mix(in srgb, var(--team-color) 32%, black);
     display: block;
-    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
     overflow: visible;
+    filter: drop-shadow(0 1px 1px rgb(0 0 0 / .55)) drop-shadow(0 2px 3px rgb(0 0 0 / .3));
 }
+.stk-film { fill: none; stroke: color-mix(in srgb, var(--stk-paint) 62%, #fff); stroke-width: 1.8; }
+.stk-base, .stk-cut { fill: var(--stk-paint); }
+.stk-fill { fill: var(--stk-ink); }
+.stk-line, .stk-type { fill: none; stroke: var(--stk-ink); }
+.stk-line { stroke-linecap: round; stroke-linejoin: round; }
+.stk-type { stroke-linecap: square; stroke-linejoin: miter; stroke-miterlimit: 1.9; }
+.stk-line--cut, .stk-type--cut { stroke: var(--stk-paint); }
+.stk-shine { fill: #fff; opacity: .16; }
 
-/* Piatto, senza bordo: come gli sticker Michigan reali */
-.stk-oval {
-    fill: var(--stk-paint);
-}
-
-.stk-glyph {
-    fill: var(--stk-ink);
-}
-
-.stk-line {
-    fill: none;
-    stroke: var(--stk-ink);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-/* Il "vuoto" dentro un marchio: l'occhio della topina, la stella sulla coppa,
-   i lacci del pallone. Va in tinta col FONDO, non col bianco. */
-.stk-lace {
-    fill: none;
-    stroke: var(--stk-paint);
-    stroke-width: 2.4;
-    stroke-linecap: round;
-}
-
-/* Archivo Black è la faccia dei numeri di questa casa (vedi field-gc-svg.js e
-   sb-logo-svg.js): pesante, terminali piatti, è quella che somiglia ai numeri
-   stampati sugli helmet sticker veri. Il corpo lo decide il codice — dipende da
-   quanto è lunga la parola — quindi qui non si fissa. */
-.stk-txt {
-    font-family: 'Archivo Black', var(--font-display), system-ui, sans-serif;
-    font-weight: 400;
-    fill: var(--stk-ink);
-}
-
-/* Le righe piccole: etichette e annate. Inter Tight è più leggibile di Archivo
-   sotto i 10px, dove i terminali pieni si impastano. */
-.stk-txt--sm,
-.stk-txt--arc {
-    font-family: var(--font-display);
-    font-weight: 800;
-}
-
-/* Sticker Super Bowl (numero romano) */
-.stk-sb-label {
-    font-family: var(--font-body);
-    font-weight: 800;
-    font-size: 7px;
-    letter-spacing: 0.18em;
-    fill: var(--stk-ink);
-}
-
-.stk-sb-roman {
-    font-family: 'Archivo Black', var(--font-display), system-ui, sans-serif;
-    font-weight: 400;
-    font-size: 26px;
-    fill: var(--stk-ink);
-}
-
-.stk-sb-year {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 9px;
-    letter-spacing: 0.08em;
-    fill: var(--stk-ink);
-}
-
-/* ── La rosa schierata (cell-roster) ── */
-.cell-roster .nfl-fd2 {
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-}
-
-/* Il campo in piedi non ha bisogno dello scorrimento orizzontale che serve a
-   quello disteso: è già stretto. */
-.cell-roster .mc-apfield-scroll {
-    overflow: visible;
-}
-
-/* Centrato nella sua colonna. Il campo in piedi è quasi quadrato, e foto e
-   nomi sono in unità del disegno: crescono con lui. A 480px le foto venivano
-   di 33px e non si riconosceva nessuno; a due terzi della riga arrivano sui
-   50. Il tetto resta per gli schermi molto larghi, dove un campo più alto
-   dello schermo non si guarda in una volta. */
-.cell-roster .nfl-fd2--half {
-    max-width: 720px;
-    margin: 0 auto;
-}
-/* dischi più grandi del normale (r 22, vedi apHalfFieldSvg) e scritte in proporzione */
-.cell-roster .nfl-fd-name { font-size: 10.5px; }
-.cell-roster .nfl-fd-pos { font-size: 9px; }
-.cell-roster .nfl-fd-slot[data-player-modal] { cursor: pointer; }
-.cell-roster .nfl-fd-slot[data-player-modal]:hover .nfl-fd-disc {
-    stroke: var(--team-bright, var(--team-color));
-    stroke-width: 3;
+/* ── I titolari (cell-roster): mezzo campo dall'alto ── */
+.cell-roster { display: flex; flex-direction: column; }
+#team-roster { flex: 1; display: grid; }
+/* misure in cqi, cioe' sulla larghezza del campo */
+.tl-campo { --disco: 11.6cqi; position: relative; container-type: inline-size; overflow: hidden; isolation: isolate; aspect-ratio: 100 / 90; border-radius: var(--radius-lg); color: #fff; background: #1f6330; }
+.tl-erba { position: absolute; z-index: -4; left: 0; top: 0; width: 100%; height: 100cqi; background: linear-gradient(#256f37, #1d5c2d); }
+.tl-erba svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tl-campo::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .32' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.5 -.52'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 110px 110px; opacity: .2; pointer-events: none; }
+.tl-banda { fill: #fff; opacity: .065; } .tl-meta { fill: var(--team-color); } .tl-pali { fill: #ff7a1a; }
+.tl-linee { stroke: #fff; fill: none; opacity: .82; } .tl-numeri { font: 800 46px/1 var(--font-display); letter-spacing: .12em; text-anchor: middle; fill: #fff; opacity: .5; }
+.tl-scritta { position: absolute; z-index: -2; left: 0; right: 0; top: 0; height: 16.6cqi; display: grid; place-items: center; font: 900 14.5cqi/1 var(--font-display); letter-spacing: -.02em; text-transform: uppercase; white-space: nowrap; color: #fff; } .tl-scritta.is-lunga { font-size: 9.8cqi; }
+.tl-stemma { position: absolute; z-index: -2; left: 50%; top: 78cqi; width: 23cqi; aspect-ratio: 1; object-fit: contain; transform: translate(-50%, -50%); opacity: .9; }
+/* la luce dello stadio cade al centro, i bordi restano in ombra */
+.tl-luci { position: absolute; z-index: -1; inset: 0; background: radial-gradient(70% 62% at 50% 46%, rgba(255, 255, 255, .15), transparent 62%), radial-gradient(82% 82% at 50% 48%, transparent 52%, rgba(0, 0, 0, .5)); }
+.tl-ol { position: absolute; left: var(--x); top: 33.5cqi; width: 5cqi; aspect-ratio: 1; box-sizing: border-box; border: .45cqi solid rgba(255, 255, 255, .72); border-radius: 50%; transform: translate(-50%, -50%); }
+/* un giocatore: il cerchio nel colore, la testa che esce dal bordo, la targhetta */
+.tl-uomo { position: absolute; left: var(--x); top: calc(var(--y) - var(--disco) / 2); transform: translateX(-50%); display: grid; justify-items: center; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-align: center; cursor: pointer; animation: tl-entra .45s cubic-bezier(.2, 1.2, .4, 1) var(--d) backwards; }
+@keyframes tl-entra { from { opacity: 0; transform: translateX(-50%) scale(.6); } }
+.tl-disco { position: relative; display: block; width: var(--disco); aspect-ratio: 1; box-sizing: border-box; border: .42cqi solid #fff; border-radius: 50%; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--team-color) 78%, #fff), var(--team-color) 60%, color-mix(in srgb, var(--team-color) 65%, #000)); box-shadow: 0 1.1cqi 2cqi rgba(0, 0, 0, .5); transition: transform .22s cubic-bezier(.2, 1.3, .4, 1); }
+.tl-disco > span { position: absolute; left: 0; right: 0; bottom: 0; height: 130%; overflow: hidden; border-radius: 0 0 50cqi 50cqi; }
+.tl-foto { position: absolute; left: 50%; bottom: 0; width: 158%; max-width: none; aspect-ratio: 350 / 254; object-fit: contain; object-position: 50% 100%; transform: translateX(-50%); filter: drop-shadow(0 0 .7cqi rgba(0, 0, 0, .45)); }
+.tl-foto[data-pos="DEF"] { width: 74%; bottom: 12%; aspect-ratio: 1; object-position: 50% 50%; } .tl-foto[src*="fallback"] { width: 100%; aspect-ratio: 1; opacity: .5; }
+.tl-uomo:has([data-pos="DEF"]) .tl-disco { background: #f4f5f7; }
+.tl-targa { position: relative; display: grid; justify-items: center; min-width: 9.6cqi; margin-top: -1.9cqi; border-radius: .9cqi; overflow: hidden; background: #0b0e12; box-shadow: 0 .7cqi 1.5cqi rgba(0, 0, 0, .45); }
+.tl-targa b { justify-self: stretch; padding: .32cqi 1cqi .38cqi; background: var(--team-color); font: 900 max(14px, 2.3cqi)/1.1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.tl-targa strong { padding: .4cqi 1cqi 0; font: 800 max(11.5px, 1.85cqi)/1.2 var(--font-display); letter-spacing: -.015em; white-space: nowrap; } .tl-targa small { padding: 0 1cqi .55cqi; font: 600 max(10px, 1.42cqi)/1.2 var(--font-body); color: rgba(255, 255, 255, .78); white-space: nowrap; }
+/* il migliore della giornata: targhetta bianca e un alone di luce */
+.is-top .tl-targa { background: #fff; color: #0b0e12; } .is-top .tl-targa b { color: #fff; } .is-top .tl-targa small { color: rgba(0, 0, 0, .68); } .is-top .tl-disco { box-shadow: 0 0 0 .9cqi rgba(255, 255, 255, .34), 0 0 6cqi 2.4cqi rgba(255, 255, 255, .42); }
+.tl-uomo:is(:hover, :focus-visible) { z-index: 5; } .tl-uomo:is(:hover, :focus-visible) .tl-disco { transform: translateY(-.6cqi) scale(1.12); } .tl-uomo:focus-visible { outline: 0; } .tl-uomo:focus-visible .tl-targa { outline: 2px solid #fff; outline-offset: 2px; } .tl-uomo.is-vuoto { cursor: default; opacity: .75; }
+@media (max-width: 768px) {
+    .tl-campo { --disco: 14cqi; aspect-ratio: 100 / 134; } .tl-erba { height: 100%; } .tl-erba svg { height: 100cqi; } .tl-uomo { left: clamp(12.4%, var(--x), 87.6%); top: calc(var(--my) - var(--disco) / 2); } .tl-ol { top: 51cqi; width: 5.4cqi; } .tl-stemma { top: 115cqi; width: 27cqi; } .tl-targa { border-radius: 5px; }
 }
 
 /* ── La panchina (cell-bench) ── */
-/* La panchina è alta quanto il campo accanto (la riga della griglia le
-   stira insieme) e le sette righe — sei riservisti e lo slot IR — si dividono
-   quell'altezza in parti uguali. Così combaciano a ogni larghezza, invece di
-   tarare un numero che vale per uno schermo solo. */
+/* Alta quanto il campo accanto: sei riservisti e lo slot IR si dividono l'altezza in
+   parti uguali, cosi' le due card combaciano a ogni larghezza. */
 .cell-bench {
     display: flex;
     flex-direction: column;
@@ -5711,12 +5589,11 @@ body.nav-dd-open::after {
 }
 .tb-list {
     flex: 1;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-auto-rows: 1fr;
     gap: 4px;
 }
 .tb-list > * {
-    flex: 1 1 0;
     min-height: 58px;
 }
 
@@ -5904,34 +5781,6 @@ body.nav-dd-open::after {
     color: var(--team-color);
 }
 
-/* ── I colori (cell-colors): .tc-chip/.tc-name/.tc-hex/.tc-why servono
-   anche ai bottoni .tc-big e .tc-mini dei capitoli ── */
-.tc-chip {
-    height: 52px;
-    border-radius: var(--radius-md);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.tc-name {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 0.82rem;
-    margin-right: 8px;
-}
-
-/* Il codice si mostra perché è quello che si copia per cambiarlo. */
-.tc-hex {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.72rem;
-    color: var(--text-muted);
-}
-
-.tc-why {
-    margin: 3px 0 0;
-    font-size: 0.72rem;
-    line-height: 1.45;
-    color: var(--text-muted);
-}
 
 .team-empty {
     margin: 0;
@@ -6015,15 +5864,7 @@ body.nav-dd-open::after {
     color: var(--text-muted);
 }
 
-.team-bio {
-    font-size: 0.92rem;
-    line-height: 1.75;
-    color: var(--text-secondary);
-    font-style: italic;
-    margin: 0;
-    border-left: 3px solid var(--team-color, var(--accent-red));
-    padding-left: 16px;
-}
+.team-bio { margin: 0; font-size: 1rem; line-height: 1.65; color: var(--text-secondary); }
 
 /* ── Franchise Players ── */
 /* Franchise players: carosello di figurine Panini (riusa lo stile .allpro-*) */
@@ -6216,8 +6057,6 @@ body.nav-dd-open::after {
     .cell-years,
     .cell-dna,
     .cell-drafts,
-    .cell-identity,
-    .cell-colors,
     .cell-rival {
         grid-column: span 12;
     }
@@ -6227,9 +6066,6 @@ body.nav-dd-open::after {
         grid-column: span 12;
     }
 
-    .cell-roster .nfl-fd2--half {
-        max-width: 640px;
-    }
 }
 
 @media (max-width: 767px) {
@@ -6266,19 +6102,9 @@ body.nav-dd-open::after {
         top: 30px;
     }
 
-    .th-watermark {
-        height: 90%;
-        right: -20%;
-    }
-
-    .th-chip {
-        flex: 1 1 40%;
-        padding: 10px 14px;
-    }
-
-    .team-bento {
-        margin-top: -56px;
-    }
+    .th-watermark { height: 90%; right: -20%; }
+    .th-quickstats { gap: 10px 28px; }
+    .team-bento { margin-top: -56px; }
 
     .tp-grid {
         gap: 12px;
@@ -6292,12 +6118,9 @@ body.nav-dd-open::after {
 
 @media (prefers-reduced-motion: reduce) {
     .th-glow-a,
-    .th-glow-b {
-        animation: none;
-    }
+    .th-glow-b { animation: none; }
 
     .bento-cell,
-    .th-chip,
     .sticker,
     .sb-sticker,
     .h2h-bar-fill {
@@ -6315,7 +6138,7 @@ body.nav-dd-open::after {
    green di Sommo e il bordeaux di Oscurus su nero non si leggono.
    ═══════════════════════════════════════════════ */
 
-#team .tw-more { color: var(--team-bright, var(--team-color)); }
+#team .tw-more { color: var(--text-primary); }
 
 /* ── La barra dei capitoli ── */
 .tp-nav {
@@ -6356,61 +6179,37 @@ body.nav-dd-open::after {
     transition: background var(--dur-fast, .15s) var(--ease), color var(--dur-fast, .15s) var(--ease);
 }
 .tp-nav-btn:hover { color: var(--text-primary); background: var(--bg-glass); }
-.tp-nav-n {
-    font-size: 0.64rem;
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-}
 .tp-nav-btn.is-active {
     color: #fff;
-    background: linear-gradient(135deg, var(--team-color), color-mix(in srgb, var(--team-color) 60%, var(--team-2)));
+    background: color-mix(in srgb, var(--team-color) 78%, #000);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 16%, transparent);
 }
-.tp-nav-btn.is-active .tp-nav-n { color: rgba(255, 255, 255, 0.7); }
 
 /* ── Capitolo ── */
 .tp-chapter {
-    padding-top: 28px;
-    scroll-margin-top: calc(var(--nav-height) + 64px);
+    padding-top: 60px;
+    scroll-margin-top: calc(var(--nav-height) + 24px);
 }
+.tp-chapter:first-of-type { padding-top: 34px; }
 
-.tp-ch-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 14px;
-    flex-wrap: wrap;
+.tp-ch-head { display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; margin-bottom: 20px; }
+.tp-ch-title { margin: 0; font: 600 .95rem/1.3 var(--font-body); letter-spacing: 0; color: var(--text-secondary); }
+.tp-ch-sub { font-size: .84rem; color: var(--text-muted); }
+.tp-ch-head .tp-ch-ans { flex-basis: 100%; max-width: none; margin: 0; min-height: 1.2em; }
+
+/* il pannello pieno nel colore di chi porta le variabili: testi sempre bianchi */
+.tp-pieno {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    color: #fff;
+    border: 0;
+    background: linear-gradient(115deg, color-mix(in srgb, var(--team-color) 32%, #000), color-mix(in srgb, var(--team-color) 68%, #000));
 }
-.tp-ch-n {
-    font: 700 0.72rem/1 var(--font-display);
-    letter-spacing: 0.1em;
-    color: var(--team-bright, var(--team-color));
-}
-.tp-ch-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: clamp(1.3rem, 2.4vw, 1.75rem);
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    color: var(--text-primary);
-}
-/* le tre strisce della manica, nei tre colori: il motivo della divisa fa da
-   segnatempo fra un capitolo e l'altro */
-.tp-ch-stripe {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 2px;
-    width: 42px;
-}
-.tp-ch-stripe i { display: block; height: 3px; border-radius: 2px; }
-.tp-ch-stripe i:nth-child(1) { background: var(--team-color); }
-.tp-ch-stripe i:nth-child(2) { background: var(--team-2); }
-.tp-ch-stripe i:nth-child(3) { background: var(--team-3); box-shadow: 0 0 0 1px var(--border-subtle); }
-.tp-ch-sub {
-    margin-left: auto;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-}
+.tp-pieno > .pf-marchi { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.tp-pieno > .pf-marchi i { position: absolute; right: -8%; top: -10%; width: 62%; height: 120%; background: #fff; opacity: .12; }
+/* accanto ai pannelli pieni le card restano neutre, o il velo di colore li spegne */
+#team .bento-cell:not(.tp-pieno) { --tinta: none; }
 
 .tp-grid {
     display: grid;
@@ -6476,123 +6275,62 @@ body.nav-dd-open::after {
 .ts-wrap {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 28px;
-    align-items: start;
+    gap: 16px;
+    align-items: stretch;
 }
-.ts-record { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
-.ts-record-n {
-    font-family: var(--font-display);
-    font-size: clamp(2.6rem, 5vw, 3.6rem);
-    font-weight: 800;
-    line-height: 1;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-}
-.ts-record-lab { font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
-.ts-record-lab b { color: var(--team-bright, var(--team-color)); }
-.ts-kpis {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-    margin-bottom: 14px;
-}
-.ts-kpi {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 10px 12px;
-    border-radius: var(--radius-md);
-    background: var(--bg-glass);
-    border: 1px solid var(--border-subtle);
-}
-.ts-kpi b { font: 800 1.12rem/1.1 var(--font-display); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.ts-kpi span { font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
-.ts-kpi small { font-size: 0.68rem; color: var(--text-secondary); }
+.ts-left { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; padding: 26px; border-radius: var(--radius-xl); }
+.ts-record { display: flex; flex-direction: column; gap: 6px; }
+.ts-record-n { font: 900 clamp(4rem, 7.4vw, 6.4rem)/.9 var(--font-display); letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.ts-record-lab { font-size: 1rem; font-weight: 600; }
+.ts-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; margin: 0; }
+.ts-kpis dt { font-size: .8rem; color: rgba(255, 255, 255, .8); }
+.ts-kpis dd { margin: 0; font: 800 1.45rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
+.ts-kpis .ts-kpi-nota { font: 500 .78rem/1.3 var(--font-body); color: rgba(255, 255, 255, .8); }
 
 .ts-games { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
-.ts-game {
-    padding: 10px 12px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-subtle);
-    background: linear-gradient(120deg, color-mix(in srgb, var(--opp) 16%, transparent), transparent 70%);
-}
-.ts-game-k { display: block; font-size: 0.62rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+.ts-game { padding: 11px 13px; border-radius: var(--radius-md); background: rgba(0, 0, 0, .36); }
+.ts-game-k { display: block; font-size: .78rem; color: rgba(255, 255, 255, .8); margin-bottom: 6px; }
 .ts-game-row { display: flex; align-items: center; gap: 10px; }
-.ts-game-logo { width: 34px; height: 34px; object-fit: contain; }
+.ts-game-logo { width: 38px; height: 38px; object-fit: contain; }
 .ts-game-who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.ts-game-opp { font-weight: 700; font-size: 0.86rem; color: var(--text-primary); text-decoration: none; }
+.ts-game-opp { font-weight: 700; font-size: .92rem; color: inherit; text-decoration: none; }
 .ts-game-opp:hover { text-decoration: underline; }
-.ts-game-meta { font-size: 0.74rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.ts-res { font: 800 0.9rem/1 var(--font-display); padding: 6px 8px; border-radius: 8px; }
-.ts-res--W { color: var(--accent-green); background: color-mix(in srgb, var(--accent-green) 14%, transparent); }
-.ts-res--L { color: var(--accent-red); background: color-mix(in srgb, var(--accent-red) 16%, transparent); }
-.ts-res--T { color: var(--text-muted); background: var(--bg-glass); }
+.ts-game-meta { font-size: .8rem; color: rgba(255, 255, 255, .86); font-variant-numeric: tabular-nums; }
+/* vinta piena, persa vuota: su un fondo colorato il verde e il rosso non si leggono */
+.ts-res, .h2s-chip { border: 1px solid transparent; }
+.ts-res { font: 800 .9rem/1 var(--font-display); padding: 6px 9px; border-radius: 8px; }
+.ts-res--W, .h2s-chip--W { background: #fff; color: #111; }
+.ts-res--L, .ts-res--T, .h2s-chip--L, .h2s-chip--T { background: rgba(0, 0, 0, .34); border-color: rgba(255, 255, 255, .3); color: #fff; }
 
+.ts-wrap > .ts-chart { display: flex; flex-direction: column; grid-column: auto !important; }
+.ts-chart .ts-svg { margin: auto 0; }
 .ts-chart-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
-.ts-chart-title { font-weight: 700; font-size: 0.86rem; color: var(--text-primary); }
+.ts-chart-title { font: 700 1.02rem/1.2 var(--font-display); color: var(--text-primary); }
 
 /* ── 01 · Scontri diretti della stagione ── */
-.ts-h2h-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 10px;
-    margin: 26px 0 10px;
-    padding-top: 20px;
-    border-top: 1px solid var(--border-subtle);
-}
-.ts-h2h-note { font-size: 0.72rem; color: var(--text-muted); }
+.ts-h2h-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 28px 0 12px; }
+.ts-h2h-note { font-size: .84rem; color: var(--text-muted); }
 .ts-h2h { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.h2s-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 14px 16px;
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-subtle);
-    border-top: 3px solid color-mix(in srgb, var(--opp) 80%, var(--text-muted));
-    background: linear-gradient(160deg, color-mix(in srgb, var(--opp) 12%, transparent), transparent 60%), var(--bg-glass);
-}
-.h2s-head { display: flex; align-items: center; gap: 10px; }
-.h2s-logo { width: 40px; height: 40px; object-fit: contain; }
+.h2s-card { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: var(--radius-xl); }
+.h2s-head { display: flex; align-items: center; gap: 12px; }
+.h2s-logo { width: 48px; height: 48px; object-fit: contain; }
 .h2s-who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.h2s-name { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); text-decoration: none; }
+.h2s-name { font: 800 1.05rem/1.2 var(--font-display); color: inherit; text-decoration: none; }
 .h2s-name:hover { text-decoration: underline; }
-.h2s-opp { font-size: 0.7rem; color: var(--text-muted); }
-.h2s-rec { font: 800 1.45rem/1 var(--font-display); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.h2s-status { font-size: 0.76rem; font-weight: 600; color: var(--text-secondary); }
-.h2s-card.is-up .h2s-status { color: var(--accent-green); }
-.h2s-card.is-down .h2s-status { color: var(--accent-red); }
+.h2s-opp { font-size: .8rem; color: rgba(255, 255, 255, .8); }
+.h2s-rec { font: 900 2.3rem/1 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.h2s-status { font-weight: 600; font-size: .9rem; }
 .h2s-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.h2s-chip {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-    min-width: 42px;
-    padding: 5px 6px 4px;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    cursor: default;
-}
-.h2s-chip b { font: 800 0.82rem/1 var(--font-display); }
-.h2s-chip small { font-size: 0.6rem; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.h2s-chip--W { background: color-mix(in srgb, var(--accent-green) 16%, transparent); color: var(--accent-green); }
-.h2s-chip--L { background: color-mix(in srgb, var(--accent-red) 18%, transparent); color: var(--accent-red); }
-.h2s-chip--T { background: var(--bg-glass); color: var(--text-secondary); }
-.h2s-chip--todo { border: 1px dashed var(--bg-glass-border); color: var(--text-muted); }
-.h2s-chip--todo.is-next {
-    border-style: solid;
-    border-color: var(--team-bright, var(--team-color));
-    color: var(--text-primary);
-}
-.h2s-none { font-size: 0.74rem; color: var(--text-muted); }
+.h2s-chip { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 42px; padding: 6px 6px 5px; border-radius: 8px; cursor: default; }
+.h2s-chip b { font: 800 .9rem/1 var(--font-display); }
+.h2s-chip small { font-size: .7rem; opacity: .8; font-variant-numeric: tabular-nums; }
+.h2s-chip--todo { border: 1px dashed rgba(255, 255, 255, .5); }
+.h2s-chip--todo.is-next { border-style: solid; border-color: #fff; }
+.h2s-none { font-size: .8rem; }
 .h2s-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.h2s-stats div { display: flex; flex-direction: column; gap: 2px; }
-.h2s-stats b { font: 700 0.95rem/1.1 var(--font-display); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.h2s-stats b.is-pos { color: var(--accent-green); }
-.h2s-stats b.is-neg { color: var(--accent-red); }
-.h2s-stats span { font-size: 0.58rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.h2s-stats div { display: flex; flex-direction: column-reverse; gap: 2px; }
+.h2s-stats b { font: 800 1.1rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.h2s-stats span { font-size: .78rem; color: rgba(255, 255, 255, .8); }
 
 @media (max-width: 1023px) {
     .ts-h2h { grid-template-columns: 1fr; }
@@ -6601,8 +6339,8 @@ body.nav-dd-open::after {
 /* ── 02 · Bacheca ── */
 .tr-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .tr-count { display: flex; flex-direction: column; gap: 2px; }
-.tr-count > b { font: 800 1.8rem/1 var(--font-display); color: var(--text-primary); }
-.tr-count > span { font-size: 0.64rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.tr-count > b { font: 900 2.3rem/1 var(--font-display); color: var(--text-primary); }
+.tr-count > span { font-size: .8rem; color: var(--text-secondary); }
 .tr-count > small { font-size: 0.7rem; color: var(--text-secondary); }
 .tr-years { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .tr-year {
@@ -6614,33 +6352,18 @@ body.nav-dd-open::after {
 .tr-year--gold { color: #fbbf24; border-color: color-mix(in srgb, var(--accent-amber) 40%, transparent); background: color-mix(in srgb, var(--accent-amber) 12%, transparent); }
 .tr-year--none { color: var(--text-muted); }
 
-.tr-lr-key { color: #fbbf24; }
-.tr-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
-.tr-rec {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 12px 14px;
-    border-radius: var(--radius-md);
-    background: var(--bg-glass);
-    border: 1px solid var(--border-subtle);
-    border-left: 3px solid var(--team-bright, var(--team-color));
-}
-.tr-rec--low { border-left-color: color-mix(in srgb, var(--text-muted) 60%, transparent); }
-.tr-rec.is-league { border-color: color-mix(in srgb, var(--accent-amber) 45%, transparent); border-left-color: #fbbf24; }
-.tr-rec-label { font-size: 0.64rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
-.tr-rec-v { font: 800 1.35rem/1.1 var(--font-display); color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.tr-rec-ctx { font-size: 0.72rem; color: var(--text-secondary); }
-.tr-rec-lr {
-    align-self: flex-start;
-    margin-top: 4px;
-    padding: 2px 7px;
-    border-radius: var(--pill-radius);
-    background: color-mix(in srgb, var(--accent-amber) 12%, transparent);
-    font-size: 0.56rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
-    color: #fbbf24;
-}
+.tr-lr-key { color: var(--oro-testo); font-weight: 700; }
+/* un elenco, non sette riquadri: il numero in colonna, a destra */
+.cell-records { display: flex; flex-direction: column; }
+#team-records { flex: 1; }
+.tr-records { display: grid; grid-auto-rows: 1fr; height: 100%; }
+.tr-rec { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; align-items: center; column-gap: 16px; padding: 9px 0; }
+.tr-rec + .tr-rec { border-top: 1px solid var(--border-subtle); }
+.tr-rec-label { font-weight: 700; color: var(--text-primary); }
+.tr-rec-ctx { grid-row: 2; font-size: .82rem; color: var(--text-secondary); }
+.tr-rec-ctx em { font-style: normal; font-weight: 700; margin-left: 6px; color: var(--oro-testo); }
+.tr-rec-v { grid-area: 1 / 2 / 3 / 3; font: 900 1.9rem/1 var(--font-display); letter-spacing: -.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+#team { --oro-testo: #fbbf24; } :root[data-theme="light"] #team { --oro-testo: #8a5a00; }
 
 /* ── 03 · Anno per anno ── */
 .hist-row--btn {
@@ -6657,6 +6380,17 @@ body.nav-dd-open::after {
     border-color: color-mix(in srgb, var(--team-bright, var(--team-color)) 55%, transparent);
     background: color-mix(in srgb, var(--team-color) 12%, transparent);
 }
+/* le stagioni una sotto l'altra, alte quanto il grafico; piene quelle vinte */
+#team-history { display: grid; grid-auto-rows: 1fr; gap: 8px; }
+#team-history .hist-row { position: relative; isolation: isolate; overflow: hidden; min-height: 50px; padding: 8px 14px; border-radius: var(--radius-lg); background: var(--lastra), var(--surface-card); box-shadow: var(--lastra-luce); }
+#team-history .hist-row.is-champ { background: linear-gradient(100deg, color-mix(in srgb, var(--team-color) 30%, #000), color-mix(in srgb, var(--team-color) 78%, #000) 80%); }
+#team-history .is-champ > :is(.hist-year, .hist-record, .hist-pf, .hist-chip) { color: #fff; }
+#team-history .is-champ .hist-chip { background: rgba(0, 0, 0, .34); border-color: rgba(255, 255, 255, .3); }
+#team-history .pf-marchi { position: absolute; inset: 0; z-index: -1; } #team-history .pf-marchi i { position: absolute; right: 22%; top: -60%; width: 40%; height: 220%; background: #fff; opacity: .15; }
+#team-history .hist-year { font-size: 1.15rem; font-weight: 800; width: 52px; } #team-history .hist-record { font-variant-numeric: tabular-nums; } #team-history .hist-pf { white-space: nowrap; }
+#team-history .hist-chip { font-size: .76rem; letter-spacing: 0; text-transform: none; }
+#team-history .hist-row:not(.is-champ) .hist-chip:not(.hist-chip--live), #ty-detail .hist-chip--runnerup { color: var(--text-primary); }
+#team-history .hist-row.is-selected { border-color: var(--text-primary); } #team-history .hist-row:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 .ty-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .ty-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: var(--pill-radius); background: var(--bg-glass); border: 1px solid var(--border-subtle); }
 .ty-seg-btn {
@@ -6677,18 +6411,12 @@ body.nav-dd-open::after {
 .ty-crown { fill: #fbbf24; }
 .ty-crown-sw { display: inline-block; width: 12px; height: 10px; background: #fbbf24; clip-path: polygon(0 100%, 0 20%, 25% 55%, 50% 0, 75% 55%, 100% 20%, 100% 100%); }
 
-.ty-detail {
-    margin-top: 12px;
-    padding: 14px 16px;
-    border-radius: var(--radius-lg);
-    background: var(--bg-glass);
-    border: 1px solid var(--border-subtle);
-}
+.ty-detail { margin-top: 16px; padding-top: 18px; border-top: 1px solid var(--border-subtle); }
 .ty-d-title { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ty-d-title b { font: 800 1.3rem/1 var(--font-display); color: var(--text-primary); }
 .ty-d-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
 .ty-d-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ty-d-item > span { font-size: 0.6rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+.ty-d-item > span { font-size: .8rem; color: var(--text-secondary); }
 .ty-d-item > b { font: 700 0.98rem/1.2 var(--font-display); color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .ty-d-item small { font-size: 0.68rem; color: var(--text-muted); font-weight: 500; }
 .ty-d-link { color: inherit; text-decoration: none; }
@@ -6696,13 +6424,15 @@ body.nav-dd-open::after {
 .ty-d-muted { color: var(--text-muted); font-weight: 500; font-size: 0.8rem; }
 
 /* ── 05 · Draft e allenatore ── */
-.td-dna { display: flex; flex-direction: column; gap: 6px; height: 100%; }
-.td-kicker { font-size: 0.64rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--team-bright, var(--team-color)); }
-.td-arch { margin: 2px 0 4px; font: 800 1.6rem/1.1 var(--font-display); color: var(--text-primary); }
-.td-blurb { margin: 0; font-size: 0.86rem; line-height: 1.55; color: var(--text-secondary); }
-.td-dna .tw-more { margin-top: auto; padding-top: 10px; }
+.cell-dna > div:last-child { height: 100%; }
+.td-dna { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; height: 100%; }
+.td-kicker { font-size: .84rem; color: rgba(255, 255, 255, .84); }
+.td-arch { margin: 0; font: 900 clamp(1.8rem, 2.8vw, 2.4rem)/1.02 var(--font-display); letter-spacing: -.02em; }
+.td-blurb { margin: 0; font-size: .95rem; line-height: 1.5; }
+.td-dna .dna-conf { color: #fff; border-color: rgba(255, 255, 255, .4); background: rgba(0, 0, 0, .3); }
+#team .td-dna .tw-more { margin-top: auto; padding-top: 10px; color: #fff; }
 
-.td-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.td-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .td-tile {
     display: flex;
     flex-direction: column;
@@ -6727,8 +6457,8 @@ body.nav-dd-open::after {
     animation: td-shimmer 1.2s linear infinite;
 }
 @keyframes td-shimmer { to { background-position: -200% 0; } }
-.td-score { font-size: 0.7rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.td-first { font-size: 0.66rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.td-score { font-size: .78rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.td-first { font-size: .74rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ── 06 · Rivalità ── */
 .cell-rival {
@@ -6765,136 +6495,49 @@ body.nav-dd-open::after {
 .rv-ext b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .rv-ext small { color: var(--text-muted); }
 
-/* ── 07 · Colori ── */
-.tc-main { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.tc-big {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-glass);
-    cursor: pointer;
-    text-align: left;
-    font: inherit;
-    color: inherit;
-    transition: transform .15s var(--ease);
-}
-.tc-big:hover { transform: translateY(-2px); }
-.tc-big-chip {
-    height: 86px;
-    background: var(--sw);
-    box-shadow: inset 0 0 0 1px var(--border-subtle);
-}
-.tc-big-meta { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px 12px; }
-.tc-big .tc-why { font-size: 0.7rem; line-height: 1.4; color: var(--text-muted); }
-.tc-big.is-copied .tc-hex,
-.tc-mini.is-copied .tc-hex { color: var(--accent-green); }
-.tc-derived { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.tc-mini {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 5px 10px 5px 5px;
-    border-radius: var(--pill-radius);
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-glass);
-    font: inherit; color: inherit; cursor: pointer;
-}
-.tc-mini .tc-chip { width: 20px; height: 20px; border-radius: 50%; }
-.tc-mini .tc-name { font-size: 0.74rem; margin: 0; }
+/* ── Indice #teams ── */
+.tix { display: grid; grid-template-columns: minmax(0, 1fr) clamp(130px, 17vw, 220px); grid-template-rows: 1fr auto auto; column-gap: 14px; min-height: 300px; padding: 26px 28px; box-sizing: border-box; border-radius: var(--radius-xl); text-decoration: none;
+    transition: transform var(--dur-med) var(--ease), box-shadow var(--dur-med) var(--ease); animation: cell-rise var(--dur-slow) var(--ease) both; animation-delay: calc(var(--card-i, 0) * 80ms); }
+.tix h2 { margin: 0; font: 900 clamp(1.8rem, 3.2vw, 2.7rem)/1 var(--font-display); letter-spacing: -.02em; color: #fff; }
+.tix-casco { grid-area: 1 / 2 / 3 / 3; align-self: center; } .tix-casco svg { display: block; width: 100%; filter: drop-shadow(0 16px 18px rgba(0, 0, 0, .5)); transition: transform var(--dur-med) var(--ease); }
+.tix dl { display: flex; gap: 24px; margin: 18px 0 0; min-height: 46px; } .tix dt { font-size: .84rem; color: rgba(255, 255, 255, .82); } .tix dd { margin: 0; font: 800 1.4rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
+.tix-titoli { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; height: 60px; margin-top: 14px; } .tix-titoli span { width: 74px; height: 60px; } .tix-titoli svg { display: block; width: 100%; height: 100%; } .tix-titoli small { font-size: .9rem; color: rgba(255, 255, 255, .82); }
+.tix:focus-visible { outline: 3px solid var(--text-primary); outline-offset: 3px; }
+@media (hover: hover) { .tix:hover { transform: translateY(-4px); box-shadow: 0 14px 40px rgba(0, 0, 0, .4); } .tix:hover .tix-casco svg { transform: rotate(-4deg) scale(1.04); } }
+@media (max-width: 767px) { .tix { min-height: 250px; padding: 20px; grid-template-columns: minmax(0, 1fr) 128px; } .tix dl { gap: 16px; } .tix dd { font-size: 1.2rem; } }
+@media (prefers-reduced-motion: reduce) { .tix { animation: none; } .tix, .tix-casco svg { transition: none; } }
 
-/* ── 07 · Divise ── */
+/* ── 07 · Franchigia ── */
 .uni-svg { display: block; width: 100%; height: auto; overflow: visible; }
 .uni-edge { stroke: color-mix(in srgb, var(--text-primary) 30%, transparent); stroke-width: 5; stroke-linejoin: round; }
 .uni-word { font-family: 'Archivo Black', var(--font-display), sans-serif; font-size: 46px; letter-spacing: 3px; }
 
-.tu-wrap {
-    display: grid;
-    grid-template-columns: minmax(220px, 4fr) minmax(0, 8fr);
-    gap: 28px;
-    align-items: center;
-}
-.tu-stage {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    padding: 20px 10px 14px;
-    border-radius: var(--radius-lg);
-    background:
-        radial-gradient(ellipse 60% 55% at 50% 42%, color-mix(in srgb, var(--team-color) 30%, transparent), transparent 72%),
-        radial-gradient(ellipse 50% 8% at 50% 96%, rgba(0, 0, 0, .45), transparent 70%),
-        var(--bg-glass);
-}
-.tu-figure { width: min(190px, 100%); }
-.tu-figure .uni-svg { filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .35)); animation: tu-pop .35s var(--ease); }
-@keyframes tu-pop { from { transform: scale(.97); opacity: .6; } to { transform: none; opacity: 1; } }
-.tu-caption { font-size: 0.76rem; color: var(--text-secondary); text-align: center; }
-
-.tu-controls { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.tu-sets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.tu-set {
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    padding: 12px 8px 10px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-glass);
-    cursor: pointer;
-    font: inherit; color: inherit;
-    transition: border-color .15s, transform .15s var(--ease);
-}
-.tu-set:hover { transform: translateY(-2px); }
-.tu-set .uni-svg { width: 52px; }
-.tu-set.is-active { border-color: var(--team-bright, var(--team-color)); background: color-mix(in srgb, var(--team-color) 12%, transparent); }
-.tu-set-label { font-weight: 700; font-size: 0.8rem; color: var(--text-primary); }
-.tu-set-note { font-size: 0.66rem; color: var(--text-muted); text-align: center; line-height: 1.3; }
-
-.tu-mix { display: flex; flex-direction: column; gap: 8px; }
-.tu-mix-k { font-size: 0.64rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted); }
-.tu-mix-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.tu-mix-label { width: 62px; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); }
-.tu-swatch {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 10px 4px 4px;
-    border-radius: var(--pill-radius);
-    border: 1px solid var(--border-subtle);
-    background: transparent;
-    font: 500 0.72rem/1 var(--font-body);
-    color: var(--text-secondary);
-    cursor: pointer;
-}
-.tu-swatch span { width: 18px; height: 18px; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 25%, transparent); }
-.tu-swatch.is-active { border-color: var(--team-bright, var(--team-color)); color: var(--text-primary); background: color-mix(in srgb, var(--team-color) 12%, transparent); }
-.tu-num { display: inline-flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); margin-top: 4px; }
-.tu-num input {
-    width: 54px; padding: 6px 8px;
-    border-radius: 8px; border: 1px solid var(--border-subtle);
-    background: var(--bg-glass); color: var(--text-primary);
-    font: 700 0.9rem/1 'Archivo Black', var(--font-display), sans-serif; text-align: center;
-}
+.cell-identity { display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; gap: 32px; align-items: center; }
+.fr-casco svg { display: block; width: 100%; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .4)); }
+.fr-colori { display: flex; flex-wrap: wrap; gap: 12px 22px; margin-top: 18px; }
+.fr-colori button { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--text-primary); font: 600 .84rem/1.3 var(--font-body); text-align: left; cursor: pointer; }
+.fr-colori i { width: 38px; height: 38px; border-radius: 10px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 28%, transparent); }
+.fr-colori code { display: block; min-width: 8ch; font-size: .76rem; font-weight: 400; color: var(--text-secondary); }
+.fr-divise { display: grid; grid-template-columns: repeat(4, 74px); gap: 16px; }
+.fr-divise figure { margin: 0; text-align: center; } .fr-divise figcaption { margin-top: 8px; font-size: .78rem; line-height: 1.25; min-height: 2.5em; color: var(--text-secondary); }
 
 @media (max-width: 1023px) {
-    .ts-wrap,
-    .tu-wrap { grid-template-columns: 1fr; }
-    .tu-figure { width: min(200px, 70%); }
+    .ts-wrap { grid-template-columns: 1fr; }
+    .cell-identity { grid-template-columns: 150px minmax(0, 1fr); gap: 22px; } .fr-divise { grid-column: 1 / -1; grid-template-columns: repeat(4, minmax(0, 84px)); justify-content: space-around; }
 }
 
 @media (max-width: 767px) {
-    .tp-chapter { padding-top: 20px; }
-    .tp-ch-sub { margin-left: 0; width: 100%; }
-    .ts-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tp-chapter { padding-top: 46px; }
+    .ts-left { padding: 20px; }
+    .td-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cell-history { grid-column: span 12; }
     .tr-counts { grid-template-columns: 1fr 1fr 1fr; }
     .tr-count > b { font-size: 1.4rem; }
     .ty-d-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .tc-main { grid-template-columns: 1fr; }
-    .tc-big { flex-direction: row; }
-    .tc-big-chip { height: auto; width: 72px; flex-shrink: 0; }
-    .tu-sets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cell-identity { grid-template-columns: minmax(0, 1fr); } .fr-casco { width: 130px; } .fr-divise { gap: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .tu-figure .uni-svg,
     .td-wait { animation: none; }
 }
 
@@ -16195,355 +15838,62 @@ body.pm-open { overflow: hidden; }
 /* Figurina Panini (proporzioni fisse 464×631, stesso stile delle card della
    pagina Hall of Fame — js/data/hall-of-fame.js decide chi è eletto davvero):
    cornice dorata solo per i veri eletti, bianca/argento per tutti gli altri. */
-/* width: 100% → si adatta al contenitore (232px nel modal via .pm-left,
-   la cella della griglia nella pagina Hall of Fame). aspect-ratio fissa. */
-/* Si misura sul CONTENITORE, non sulla finestra (stessa ragione di .sb-wrap
-   sul tabellone): la STESSA card sta a 232px nel modal, ~220 in Hall of Fame,
-   ma solo ~150px nel mosaico Home su telefono (griglia a 2 colonne dentro una
-   card già stretta) — lì logo, traguardi e ruolo si accavallavano perché le
-   loro misure sono fisse in px e non si riducono con la carta. Le regole
-   @container sotto tolgono informazione via via che lo spazio cala, invece
-   di lasciarla sovrapporsi. */
-/* La figurina e' nera in tutti e due i temi — e' una carta da collezione, non
-   una superficie della pagina — quindi dentro tiene la palette dello scuro.
-   Senza, col tema chiaro nome, ruolo e scritte prendevano l'inchiostro scuro
-   pensato per il fondo bianco, e sulla carta nera sparivano. Ridefinire qui i
-   token vale per tutto cio' che la carta contiene, senza toccare regola per
-   regola. */
+/* La figurina (js/ui/player-card.js). Si misura tutta sulla propria larghezza
+   (cqi): la stessa carta sta a 232px nella scheda e a 150 nella home su telefono.
+   Testi bianchi in tutti e due i temi, perché il fondo è sempre pieno. */
 .pm-panini {
-    --text-primary: #f5f0e8;
-    --text-secondary: #cccccc;
-    --text-muted: #888888;
-    --accent-blue: #4f8cff;
-    --accent-green: #22c55e;
-    --accent-amber: #f59e0b;
-    --bg-glass: rgba(255, 255, 255, 0.06);
-    --bg-glass-border: rgba(255, 255, 255, 0.12);
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-card: rgba(255, 255, 255, 0.12);
-}
-
-.pm-panini {
+    --fondo: var(--nfl, var(--team-color, #33363e));
+    --text-primary: #fff;
     position: relative;
     width: 100%;
     aspect-ratio: 464 / 631;
     border-radius: 14px;
-    padding: 2px;
-    background: linear-gradient(150deg, #e8e8e8 0%, #a8a8a8 22%, #f7f7f7 45%, #888888 68%, #d8d8d8 100%);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), 0 0 24px rgba(255, 255, 255, 0.06);
-    container-type: inline-size;
-    container-name: panini;
+    container: panini / inline-size;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .38);
 }
-
-.pm-panini--gold {
-    background: linear-gradient(150deg, #f7e08b 0%, #b8860b 22%, #f5e7b0 45%, #8a6a1f 68%, #e8c95f 100%);
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), 0 0 34px rgba(212, 175, 55, 0.2);
-}
-
 .pm-panini-inner {
     position: relative;
-    display: flex;
-    flex-direction: column;
     width: 100%;
     height: 100%;
-    border-radius: 11px;
-    background: #000;
+    border-radius: inherit;
     overflow: hidden;
-}
-
-/* Nome verticale grande sul bordo sinistro, dal basso verso l'alto */
-.pm-panini-side-name {
-    position: absolute;
-    left: 5px;
-    bottom: 10px;
-    transform: rotate(180deg);
-    writing-mode: vertical-rl;
-    font-family: var(--font-display);
-    font-size: 1.1rem;
-    font-weight: 900;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: #e8c95f;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
-    white-space: nowrap;
-    max-height: 90%;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 2;
-}
-
-/* Solo cognome: stessa posizione/stile del nome intero (eredita
-   .pm-panini-side-name), nascosta finché il @container qui sopra non la
-   attiva sotto i 130px. Le due varianti non stanno mai a schermo insieme. */
-.pm-panini-side-name--short {
-    display: none;
-}
-
-.pm-panini:not(.pm-panini--gold) .pm-panini-side-name {
-    color: var(--text-primary);
-}
-
-/* Fascia dei traguardi (MVP, anelli SB, selezioni All-Pro) in overlay sopra la
-   foto: RIGA orizzontale, non più colonna — cresce in larghezza invece che in
-   altezza, così anche impilando MVP + anelli + AP1 + AP2 tutti insieme non
-   scende mai sul busto (prima, in colonna, ci arrivava). Va a capo su una
-   seconda riga solo se davvero non entrano.
-   left:44/right:8: lascia libera la colonna ruolo+logo in alto a sinistra
-   (.pm-panini-pos, ora impilata quindi stretta) e chiude a destra col margine
-   della foto, così la riga sa dove andare a capo invece di traboccare oltre
-   il bordo della carta. */
-.pm-panini-top {
-    position: absolute;
-    top: 12px;
-    left: 44px;
-    right: 8px;
-    z-index: 3;
-}
-
-/* Ruolo in alto a sinistra, col logo della squadra NFL vera SOTTO (non più
-   accanto): colonna, non riga. Niente più badge a pillola, solo testo+stemma
-   in overlay sopra la foto. Il nome resta verticale in basso, non tocca
-   questa regola. gap ridotto (4px a 1px): il logo si avvicina al testo del
-   ruolo, colonna più raccolta. */
-.pm-panini-pos {
-    position: absolute;
-    left: 8px;
-    top: 10px;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-    font-family: var(--font-display);
-    font-size: 1.1rem;
-    font-weight: 900;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: #e8c95f;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
-    white-space: nowrap;
-    pointer-events: none;
-}
-
-.pm-panini:not(.pm-panini--gold) .pm-panini-pos {
-    color: var(--text-primary); /* come .pm-panini-side-name in argento */
-}
-
-/* Fallback per i nomi lunghissimi (vedi posInline in paniniCard): riga invece
-   di colonna, così la scritta ruolo+logo resta bassa e non rischia di toccare
-   il nome che sale da sotto. */
-.pm-panini-pos--inline {
-    flex-direction: row;
-    align-items: center;
-    gap: 5px;
-}
-
-.pm-panini-pos-logo {
-    width: 24px;
-    height: 24px;
-    object-fit: contain;
-    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7));
-}
-
-.pm-panini-badges {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end; /* si accumulano verso il bordo destro, lontano dal ruolo/nome */
-    gap: 4px;
-}
-
-.pm-panini-stars {
-    font-size: 0.95rem;
-    line-height: 1;
-    color: #f5d576;
-    text-shadow: 0 0 10px rgba(245, 213, 118, 0.7);
-}
-
-.pm-panini:not(.pm-panini--gold) .pm-panini-stars {
-    color: var(--accent-amber);
-    text-shadow: none;
-}
-
-.pm-panini-allpro {
-    font-family: var(--font-display);
-    font-size: 0.52rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 1px 6px;
-    border-radius: 4px;
-    white-space: nowrap;
-}
-
-/* MVP di stagione: badge dorato più marcato, sopra gli altri */
-.pm-panini-mvp {
-    font-family: var(--font-display);
-    font-size: 0.55rem;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 2px 7px;
-    border-radius: 4px;
-    white-space: nowrap;
-    color: #1a1200;
-    background: linear-gradient(135deg, #ffe08a, #e0a72a);
-    box-shadow: 0 0 10px rgba(245, 190, 70, 0.5);
-}
-
-.pm-panini-allpro--1 {
-    background: rgba(245, 213, 118, 0.16);
-    color: #f5d576;
-    border: 1px solid rgba(245, 213, 118, 0.4);
-}
-
-.pm-panini-allpro--2 {
-    background: rgba(192, 192, 192, 0.14);
-    color: #cfcfcf;
-    border: 1px solid rgba(192, 192, 192, 0.3);
-}
-
-/* Contenitore verticale che riempie la card dall'alto fino alle info: essendo
-   più alto che largo (formato ritratto), "cover" mostra tutta l'altezza del
-   busto (testa e spalle) e taglia i lati in eccesso — niente zoom su un pezzo
-   del volto. Il margine stacca il busto dal contorno della carta invece di
-   farlo arrivare fino in fondo. */
-/* Insets via margin (non padding): così il border-box del contenitore
-   coincide con la foto. Margine destro e basso UGUALI (8px) apposta: solo così
-   un raggio singolo (non un'ellisse) può restare concentrico al bordo esterno
-   della carta lungo tutta la curva. Conto: bordo esterno .pm-panini 14px,
-   cornice metallica 2px, margine 8px → scarto 10px su entrambi gli assi →
-   raggio che mantiene lo spazio costante = 14-10 = 4px. Gli altri tre angoli
-   restano vivi (0): a sinistra e in alto il busto sfiora già la vignetta e il
-   nome verticale, un raggio lì taglierebbe la foto invece di scostarla. */
-.pm-panini-photo-wrap {
-    flex: 1;
-    position: relative;
-    z-index: 1;
-    margin: 0 8px 8px 30px;
-    min-height: 0;
-    overflow: hidden;
-    border-radius: 0 0 4px 0;
-}
-
-/* Busto intero, non ingrandito su un dettaglio: object-fit cover con il
-   contenitore in formato ritratto ritaglia i lati e tiene testa+spalle.
-   Il PNG di ESPN è già un ritaglio con sfondo trasparente (come nella pagina
-   Hall of Fame). */
-.pm-panini-photo {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: 50% 4%;
-}
-
-/* Non più un pannello SOTTO la foto (che la accorciava, rubandole altezza):
-   un'ombra sfumata SOPRA il busto, ancorata allo stesso riquadro della foto
-   (stessi left/right/bottom di .pm-panini-photo-wrap, così combaciano) e che
-   sfuma verso il trasparente salendo — il busto resta intero, il testo si
-   legge appoggiato sull'ombra invece che dentro una bolla separata.
-   pointer-events:none: è decorazione sopra un'immagine cliccabile, il click
-   deve passare oltre. */
-.pm-panini-info {
-    position: absolute;
-    left: 30px;
-    right: 8px;
-    bottom: 8px;
-    z-index: 2;
-    padding: 40px 4px 10px;
-    border-radius: 0 0 4px 0; /* stesso raggio del riquadro foto sotto */
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.5) 55%, transparent 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-    text-align: center;
-    pointer-events: none;
-}
-
-.pm-panini--gold .pm-panini-info {
-    /* stessa ombra ma virata al caldo, in tema con la cornice oro */
-    background: linear-gradient(to top, rgba(38, 26, 0, 0.88) 0%, rgba(38, 26, 0, 0.5) 55%, transparent 100%);
-}
-
-/* Non più una bolla visibile (bordo/sfondo/blur): solo il contenitore che
-   impila bio e stagioni, ora appoggiate sull'ombra di .pm-panini-info. */
-.pm-panini-bubble {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-}
-
-/* Testo chiaro: prima leggeva su una bolla chiara, ora sull'ombra scura. */
-.pm-panini-bio {
-    font-size: 0.72rem;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.82);
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
-}
-
-.pm-panini-seasons {
-    font-size: 0.82rem;
-    font-weight: 800;
+    isolation: isolate;
     color: #fff;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+    background:
+        radial-gradient(ellipse 85% 55% at 50% 36%, color-mix(in srgb, var(--fondo) 80%, #fff 14%), transparent 76%),
+        linear-gradient(165deg, color-mix(in srgb, var(--fondo) 88%, #fff 5%), color-mix(in srgb, var(--fondo) 46%, #000));
 }
+/* il filo di luce sul bordo; chi ha una cornice sua cambia --bordo */
+.pm-panini-inner::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 var(--spesso, 1px) var(--bordo, rgba(255, 255, 255, .22)); pointer-events: none; }
+.pm-panini--gold { --fondo: #9a7416; --bordo: #f3d67a; --spesso: 2px; box-shadow: 0 12px 28px rgba(0, 0, 0, .38), 0 0 34px rgba(212, 175, 55, .22); }
 
-.pm-panini--gold .pm-panini-seasons {
-    color: #f5d576; /* stesso oro di .pm-panini-stars/.pm-panini-side-name */
-}
+/* lo stemma NFL in filigrana, tagliato dal bordo. In grigio e non a sagoma piatta:
+   così si leggono le parti interne (la SF dei 49ers). Il contrasto basso alza i
+   neri, altrimenti con `screen` i loghi scuri sparirebbero. */
+.pm-panini-stemma { position: absolute; z-index: -1; right: -26cqi; top: -10cqi; width: 104cqi; height: 104cqi; object-fit: contain; filter: grayscale(1) contrast(.65) brightness(1.25); mix-blend-mode: screen; opacity: .26; }
+.pm-panini-photo { position: absolute; z-index: -1; left: 0; bottom: 14cqi; width: 100%; height: 106cqi; object-fit: cover; object-position: 50% 100%; mask-image: linear-gradient(#000 78%, transparent 98%); }
+/* le difese hanno lo stemma al posto della foto */
+.pm-panini-photo[data-pos="DEF"] { left: 14%; bottom: 40cqi; width: 72%; height: 72cqi; object-fit: contain; }
+.pm-panini-photo[src$="fallback-player.svg"] { opacity: .3; }
 
-/* ── Figurina piccola: si toglie informazione, non si accavalla ──
-   Due soglie, in ordine dal meno al più drastico. Non sono a sentimento: il
-   nome verticale ha un'altezza FISSA (non si scala con la carta) — cresce con
-   la lunghezza del nome, non con lo spazio disponibile — quindi su una carta
-   abbastanza bassa la sua cima può risalire fin dentro l'angolo del ruolo.
-   Misurato con "Christian McCaffrey" (il nome vero più lungo del roster
-   testato): a 220px di carta il nome si ferma 7px sopra il ruolo, a 210px lo
-   sconfina di 7px. Le soglie qui sotto sono tarate su quella misura, non su
-   una larghezza "che sembra piccola" a occhio.
+.pm-panini-pos { position: absolute; left: 6cqi; top: 5cqi; display: grid; gap: 1cqi; font: 900 max(14px, 11cqi)/1 var(--font-display); letter-spacing: -.02em; }
+.pm-panini-num { font-size: max(12px, 7cqi); font-weight: 800; opacity: .82; font-variant-numeric: tabular-nums; }
 
-   Sotto i ~236px (il massimo che la griglia Hall of Fame usa già) non scatta
-   mai nulla per le pagine desktop/tablet di oggi: qui si interviene dove
-   prima si accavallava davvero, cioè il mosaico Home su telefono (~150px). */
+/* traguardi in colonna a destra, dove la foto lascia posto */
+.pm-panini-badges { position: absolute; right: 5cqi; top: 5cqi; display: grid; justify-items: end; gap: 4px; }
+.pm-panini-targa { padding: 3px 6px; border-radius: 6px; font: 800 max(10px, 4.8cqi)/1.1 var(--font-display); white-space: nowrap; background: rgba(0, 0, 0, .5); color: #fff; }
+.pm-panini-targa.is-mvp { background: #f5c518; color: #1a1200; } .pm-panini-targa.is-sb { background: #fff; color: #111; } .pm-panini-targa.is-ap1 { color: #ffd95a; }
 
-/* ≤215px di contenitore (~219px di carta, il padding della cornice conta):
-   via logo squadra, fascia traguardi E bolla bio insieme — e nome ridotto al
-   cognome nella STESSA soglia, non in una più bassa: un nome intero coi soli
-   logo/traguardi tolti va comunque a sbattere contro il ruolo (è la misura
-   del nome a spingerlo su, non la presenza del logo). Il ruolo da solo resta:
-   a queste larghezze un cognome corto ci sta sempre sotto di lui. */
-@container panini (max-width: 215px) {
+/* il cognome si allarga quanto può: la misura viene dal numero di lettere */
+.pm-panini-nome { position: absolute; inset: auto 0 0; display: grid; padding: 26cqi 6cqi 5.5cqi; background: linear-gradient(transparent, rgba(0, 0, 0, .8) 62%); }
+.pm-panini-nome span { font: 600 max(11px, 6cqi)/1.2 var(--font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-panini-nome strong { font: 900 min(15cqi, calc(150cqi / var(--len)))/1.08 var(--font-display); letter-spacing: -.02em; white-space: nowrap; }
+.pm-panini-nome small { margin-top: 3px; font: 600 max(10px, 5cqi)/1.25 var(--font-body); }
+.pm-panini--gold .pm-panini-nome strong, .pm-panini--gold .pm-panini-pos { color: #ffe08a; }
 
-    .pm-panini-pos-logo,
-    .pm-panini-top,
-    .pm-panini-info {
-        display: none;
-    }
-
-    .pm-panini-side-name--full {
-        display: none;
-    }
-
-    .pm-panini-side-name--short {
-        display: block;
-    }
-}
-
-/* ≤129px (~133px di carta): anche un cognome lungo (es. "McCaffrey", il
-   più alto testato) può risalire abbastanza da toccare il ruolo. Ultimo
-   taglio: via anche quello, resta solo l'essenziale — foto e cognome. */
-@container panini (max-width: 129px) {
-    .pm-panini-pos {
-        display: none;
-    }
-}
+/* piccola: si toglie, non si accavalla */
+@container panini (max-width: 170px) { .pm-panini-badges, .pm-panini-nome small { display: none; } }
+@container panini (max-width: 110px) { .pm-panini-nome span, .pm-panini-num { display: none; } }
 
 .pm-chips {
     display: flex;
@@ -16803,7 +16153,6 @@ body.pm-open { overflow: hidden; }
     .pm-layout { flex-direction: column; align-items: center; gap: 14px; }
 
     .pm-left { flex: none; width: 200px; } /* nel modal la figurina resta compatta */
-    .pm-left .pm-panini-bio { font-size: 0.55rem; } /* card modal più stretta: evita l'ellissi */
 
     .pm-big-stats { gap: 16px; }
 
@@ -21668,15 +21017,6 @@ body.gsheet-lock { overflow: hidden; }
     display: none;
 }
 
-/* Sulla figurina della scheda giocatore sta sotto al ruolo, stessa colonna. */
-.pm-panini-num {
-    font-family: var(--font-display);
-    font-size: 0.72rem;
-    font-weight: 800;
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-}
-
 /* Lo stato fisico nella scheda del giocatore: sta in fondo alla riga del
    ruolo, e si fa notare quel tanto che basta. */
 .pm-game-inj {
@@ -26302,7 +25642,7 @@ body.gsheet-lock { overflow: hidden; }
    js/sections/home.js: due Pro Set specchiati sulla linea delle 50.
      · "The ideal lineup, lined up"  → First Team contro Second Team
      · "It all comes down to one night" → le due finaliste, con le end zone
-       tinte e i loghi dentro (variante .mc-duel--night, scura come il campo
+       nei loro colori e i segnaposto .sbm (variante .mc-duel--night, scura come il campo
        del Live)
    È il campo formazione della pagina squadra NFL (.nfl-fd2 / .nfl-fd-*,
    disegno condiviso in js/ui/field-formation.js) sdraiato: stesse classi,
@@ -26335,42 +25675,35 @@ body.gsheet-lock { overflow: hidden; }
     }
 }
 
-/* ── End zone: tinta della squadra, goal line e logo dentro ──
-   Il colore NON si usa puro: due dei quattro di lega sono scuri (#800020,
-   #1c4750) e su un campo notturno la loro end zone sparirebbe, mentre le
-   altre due griderebbero. Si schiarisce con la stessa ricetta di inkFor()
-   in js/ui/charts.js, così le quattro squadre pesano uguale. */
-.mc-duel-ez-fill {
-    fill: color-mix(in srgb, var(--team-color, var(--accent-red)) 68%, white 32%);
-    opacity: 0.5;
-}
-
+/* ── End zone: colore pieno e solo il nome, come nel Game Center ──
+   Fondo e inchiostro li scrive apEndZones() in js/ui/field-allpro.js. */
 .mc-duel-ez-goal {
-    stroke: rgba(255, 255, 255, 0.5);
-    stroke-width: 3;
+    stroke: #f2efe4;
+    stroke-width: 3.5;
 }
 
-/* Logo e sigla devono sembrare DIPINTI sul prato, non appoggiati sopra: la
-   vernice di un'end zone lascia trasparire il taglio dell'erba sotto.
-   Ci si arriva con la sola opacità. Provato anche `mix-blend-mode: overlay`,
-   che in teoria è il modo "giusto" di far reagire la vernice al fondo: su
-   una banda già scura mangiava il logo fino a farlo sparire. `luminosity`
-   lo teneva ma lo scoloriva. L'opacità semplice lascia passare le bande in
-   modo uniforme, che è esattamente l'effetto di una mano di vernice. */
-.mc-duel-ez-logo {
-    opacity: 0.88;
-}
-
-/* La letter-spacing è anche in apTextEm() (js/sections/home.js), che da qui
-   calcola quanto può essere grande il corpo: cambiandola qui va cambiata
-   anche là, o il nome non sta più nella fascia. */
+/* La letter-spacing è anche in apTextEm(): cambiandola qui va cambiata là. */
 .mc-duel-ez-name {
-    fill: #fff;
-    opacity: 0.88;
-    font-family: var(--font-display);
+    font-family: 'Archivo Black', var(--font-display), sans-serif;
     font-weight: 900;
-    letter-spacing: 0.06em;
+    font-synthesis: none;
+    letter-spacing: 0.08em;
 }
+
+/* ── I titolari della finale (sbMarker): foto sul colore della squadra,
+   anello, targhetta scura con ruolo e cognome ── */
+.sbm-ombra { fill: rgba(0, 0, 0, 0.32); }
+.sbm-anello { fill: var(--tb); }
+.sbm-filo { fill: none; stroke: rgba(255, 255, 255, 0.85); stroke-width: 1.4; }
+.sbm-targa { fill: rgba(9, 12, 16, 0.92); stroke: color-mix(in srgb, var(--tb) 75%, transparent); stroke-width: 1; }
+.sbm-nome { fill: #fff; font: 800 10.5px var(--font-display); }
+.sbm-ruolo { fill: color-mix(in srgb, var(--tb) 70%, white); font: 800 8px var(--font-display); letter-spacing: 0.04em; }
+.sbm-num circle { fill: #0c0f14; stroke: var(--tb); stroke-width: 1.4; }
+.mc-duel--night .sbm-num .nfl-fd-jersey { font-size: 9px; stroke: none; }
+/* il numero arriva dopo, dalla rosa: finché manca niente bollino vuoto */
+.sbm-num:has(.nfl-fd-jersey:empty) { display: none; }
+.sbm.is-empty { opacity: 0.6; }
+.sbm-ol path { fill: none; stroke: #f2efe4; stroke-width: 3.4; stroke-linecap: round; opacity: 0.55; }
 
 /* ── Variante notturna: il verde del Live invece del prato chiaro ──
    Stessi elementi, altri colori. Le scritte dei giocatori nascono verde
@@ -29696,12 +29029,7 @@ a.dna-ss-panel:hover { border-color: var(--team-color); }
     text-shadow: none;
 }
 
-/* Pagina squadra: i quattro riquadri sotto il nome e il riquadro che si apre
-   sopra un badge */
-:root[data-theme="light"] .th-chip {
-    background: rgba(255, 255, 255, 0.82);
-}
-
+/* Pagina squadra: il riquadro che si apre sopra un badge */
 :root[data-theme="light"] .badge-pop {
     background: rgba(255, 255, 255, 0.98);
     box-shadow: 0 16px 40px rgba(20, 18, 14, 0.16);
@@ -29835,8 +29163,6 @@ a.dna-ss-panel:hover { border-color: var(--team-color); }
 :root[data-theme="light"] .playoff-card:hover,
 :root[data-theme="light"] .hof-card-face,
 :root[data-theme="light"] .hof-card:hover .hof-card-face,
-:root[data-theme="light"] .pm-panini,
-:root[data-theme="light"] .pm-panini--gold,
 :root[data-theme="light"] .live-matchup-card {
     box-shadow: none;
 }
@@ -41085,29 +40411,15 @@ html[data-theme="light"] #analysis .dv-ruolo[style]:not(.active) { color: color-
 .sbp-fx { overflow: visible; }
 .sbp-fx { pointer-events: none; }
 
-/* lo stadio (foto), il campo (foto ritoccata in un canvas), la bandiera (SVG) sopra */
+/* lo stadio (foto), il campo (disegnato in un canvas), la bandiera sopra */
 .sbp-cam > img { max-width: none; max-height: none; }
-.sbp-field { image-rendering: auto; will-change: transform; }
+.sbp-field, .sbp-anello { image-rendering: auto; will-change: transform; }
+.sbp-anello { pointer-events: none; }
+/* il campo dell'intro rimasto come fondo della card (posaCampo) */
+.sbp-fondo { position: absolute; pointer-events: none; }
 
-/* la bandiera: livelli che si muovono solo con transform/opacity (WAAPI) */
-.sbp-turf { transform-origin: 0 0; }
-.sbp-turf > * { position: absolute; }
-/* il telo a strisce: ogni striscia è una finestra che scende, il suo
-   contenuto (la stessa immagine della bandiera, allineata) risale */
-.sbp-st { overflow: hidden; will-change: transform; }
-.sbp-st-in { position: absolute; inset: 0; background-image: var(--flag); background-size: var(--fsz); background-repeat: no-repeat; will-change: transform; }
-.sbp-st-ombra { position: absolute; left: 0; right: 0; top: 0; height: 26px; background: linear-gradient(180deg, rgba(0,0,0,0.4), rgba(0,0,0,0.12) 40%, rgba(255,255,255,0.05) 60%, rgba(0,0,0,0)); }
-.sbp-wave { position: absolute; background-repeat: no-repeat; will-change: transform; }
-/* le onde: le stesse due bande di prima (vettori 150,44 e -60,190) */
-.sbp-wave1 { background-image: repeating-linear-gradient(106.3deg, rgba(0,0,0,0.3) 0, rgba(0,0,0,0) 50px, rgba(255,255,255,0.16) 86px, rgba(0,0,0,0) 117px, rgba(0,0,0,0.3) 156.3px); }
-.sbp-wave2 { background-image: repeating-linear-gradient(197.5deg, rgba(0,0,0,0.14) 0, rgba(255,255,255,0.07) 99.6px, rgba(0,0,0,0.14) 199.2px); }
-.sbp-holders { left: 0; top: 0; will-change: transform; }
-.sbp-gather { left: 0; top: 0; width: 1000px; height: 560px; will-change: transform; }
-.sbp-gather > * { position: absolute; top: 0; }
-.sbp-fascio { height: 24px; opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
-.sbp-fascio > svg, .sbp-fascio-c { position: absolute; left: 0; top: 0; }
-.sbp-fascio-c { will-change: opacity; }
-.sbp-mani { will-change: transform; }
+/* la bandiera: il telo WebGL del Game Center (bandiera-telo.js) */
+.sbp-telo { pointer-events: none; will-change: opacity; }
 /* i flash dei telefoni in tribuna */
 .sbp-fx { width: 0; height: 0; overflow: visible; pointer-events: none; }
 .sbp-fx i, .sbp-fx > div { position: absolute; display: block; }
@@ -41125,16 +40437,17 @@ html[data-theme="light"] #analysis .dv-ruolo[style]:not(.active) { color: color-
 .sbp-b2, .sbp-b2-shadow { left: 0; top: 0; transform-origin: 50% 50%; opacity: 0; will-change: transform, opacity; }
 .sbp-b2 svg, .sbp-b2-shadow svg { display: block; }
 
-/* la card del Super Bowl: il campo è la foto dell'intro, un po' in ombra
+/* la card del Super Bowl: il campo è quello dell'intro, un po' in ombra
    (stessa tinta di .sbp-dusk, opacità = DIM in sb-pregame.js) */
 .nfl-fd2.sbp-foto :is(.nfl-fd2-band, .nfl-fd2-yl, .nfl-fd2-hash, .nfl-fd2-num, .nfl-fd2-arrow, .mc-duel-ez, .nfl-fd2-los) { display: none; }
-.sbp-card-dim { fill: #16211e; opacity: 0.42; pointer-events: none; }
+.sbp-card-dim { fill: #16211e; opacity: 0.26; pointer-events: none; }
 .nfl-fd2.sbp-foto { position: relative; }
 .nfl-fd2.sbp-foto .nfl-fd2-turf { fill: transparent; }
 .nfl-fd2.sbp-foto .nfl-fd2-svg { position: relative; }
-.sbp-card-foto { position: absolute; pointer-events: none; max-width: none; }
-/* la bandiera e la foto dello stadio su livelli propri: le onde della
-   bandiera non devono far ridipingere la foto a ogni fotogramma */
+.sbp-card-foto { position: absolute; pointer-events: none; max-width: none; will-change: transform; }
+.sbp :is(.sbp-l3, .sbp-skip) { transition: opacity 0.5s ease; }
+.sbp.is-sgombra :is(.sbp-l3, .sbp-skip) { opacity: 0; pointer-events: none; }
+/* la foto dello stadio su un livello proprio */
 .sbp-world { will-change: transform; }
 
 /* sopra la scena: la luce che cala, vignettatura, sottopancia, salta */
@@ -41218,8 +40531,8 @@ html[data-theme="light"] #analysis .dv-ruolo[style]:not(.active) { color: color-
 .nfl-fd2.sbp-pop .nfl-fd-slot > * {
     transform-box: fill-box;
     transform-origin: center;
-    animation: sbp-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both;
-    animation-delay: calc(var(--i, 0) * 55ms);
+    animation: sbp-pop 0.6s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
 }
 @keyframes sbp-pop {
     from { opacity: 0; transform: scale(0.2); }

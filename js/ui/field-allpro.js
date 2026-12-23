@@ -12,8 +12,9 @@
  * del campo VERTICALE della pagina squadra NFL: qui c'è solo il campo
  * sdraiato, le due metà e le end zone.
  */
-import { fieldMarker, fieldClipDefs } from './field-formation.js?v=3';
-import { esc } from '../data/player-search-core.js?v=628';
+import { fieldMarker, fieldClipDefs, lastName } from './field-formation.js?v=3';
+import { inchiostro } from './field-gc-svg.js?v=16';
+import { esc } from '../data/player-search-core.js?v=629';
 
 // Geometria del campo orizzontale: stesse unità (yard) e stessa larghezza
 // campo (53.3 yd) del campo formazione della pagina squadra NFL, solo
@@ -109,117 +110,108 @@ export function apMarker({ fx, fy, label, player, side, abbr, year, clipId }) {
     });
 }
 
-// Larghezza stimata di una scritta in em, per il font display in maiuscolo.
-// In un SVG generato a stringa il testo non si può misurare: serve una stima
-// per dimensionare e centrare il blocco logo+nome. Lo spazio è molto più
-// stretto di una lettera, e va contato a parte o "CAPI DEI PIANETI" (due
-// spazi) risulta più largo del vero e la scritta esce piccola.
-const AP_EZ_TRACK = 0.06;   // letter-spacing, in em (vedi .mc-duel-ez-name)
-const apTextEm = (s) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 0.66) + AP_EZ_TRACK, 0);
+// Larghezza stimata di una scritta in em (Archivo Black, maiuscolo). In un SVG
+// generato a stringa il testo non si può misurare; lo spazio è molto più
+// stretto di una lettera e va contato a parte.
+const AP_EZ_TRACK = 0.08;   // letter-spacing, in em (vedi .mc-duel-ez-name)
+const apTextEm = (s) => [...s].reduce((w, c) => w + (c === ' ' ? 0.3 : 0.7) + AP_EZ_TRACK, 0);
+
+/** Quanto può essere grande il nome nell'end zone: le stesse quote del Game Center. */
+const apEzBox = () => ({ along: AP_FD.vbH * 0.86, maxFs: apX(AP_FD.ez) * 0.66 / 0.716 });
 
 /**
- * Le misure dell'incastro logo+nome dentro l'end zone, tutte derivate dalla
- * profondità della fascia. Il logo NON dipende dalla lunghezza del nome: è
- * sempre grande uguale per tutte e quattro le squadre, perché un nome lungo
- * non è una buona ragione per avere un logo piccolo. A restringersi è solo
- * la scritta.
- */
-const apEzBox = () => {
-    const depth = apX(AP_FD.ez);
-    return {
-        depth,
-        logo: depth * 0.82,          // il logo, sempre questo
-        gap: depth * 0.82 * 0.24,    // lo stacco fra logo e scritta
-        along: AP_FD.vbH * 0.89,     // lunghezza utile: il resto è margine dal bordo campo
-        maxFs: depth * 0.66,         // oltre, la scritta sborda attraverso la fascia
-    };
-};
-
-/**
- * Le due end zone, una per lato: fascia tinta del colore della squadra, goal
- * line a chiuderla e dentro logo e nome della squadra. Il contenuto corre
- * LUNGO la fascia (ruotato di 90°), come la scritta dipinta di una end zone
- * vera vista dall'alto — non in orizzontale, che sarebbe un'etichetta
- * appoggiata sopra al campo invece che dipinta dentro.
+ * Le due end zone, come nel Game Center (`endZone` in field-gc-svg.js): colore
+ * pieno della squadra e SOLO il nome in Archivo Black, niente logo (chiesto
+ * dall'utente). Il nome corre lungo la fascia, girato verso la sua tribuna.
  *
- * Il corpo della scritta si adatta al nome, ma NON si calcola qui: quello
- * che esce da questa funzione è solo un primo posizionamento, rifatto sulle
- * misure vere da `fitEndZones()` appena il DOM esiste. Vedi lì il perché.
- *
- * Solo il campo del Super Bowl le disegna — l'All-Pro non ha due squadre a
- * cui intestarle.
+ * Sulla card del Super Bowl si vedono finché sb-pregame.js non mette il campo
+ * preparato, che ha le stesse end zone. L'All-Pro non ha due squadre a cui
+ * intestarle.
  */
 export function apEndZones(left, right) {
     const zone = (team, side) => {
-        if (!team?.color && !team?.logo) return '';
+        if (!team?.color) return '';
         const x0 = side === 1 ? 0 : apX(AP_FD.spanX - AP_FD.ez);
         const w = apX(AP_FD.ez);
         const goalX = side === 1 ? w : x0;
-        const cx = x0 + w / 2, cy = AP_FD.vbH / 2;
-        // Ruotate verso l'esterno da lati opposti, così le due scritte si
-        // leggono entrambe girando la testa dallo stesso verso.
-        const rot = side === 1 ? -90 : 90;
         const name = (team.name || '').toUpperCase();
-        const { logo: LOGO, gap: GAP, along, maxFs } = apEzBox();
-        const FS = Math.min(maxFs, (along - LOGO - GAP) / apTextEm(name));
-        const x = -(LOGO + GAP + apTextEm(name) * FS) / 2;
+        const { along, maxFs } = apEzBox();
+        const FS = Math.min(maxFs, along / apTextEm(name));
         return `
-        <g class="mc-duel-ez" style="--team-color:${team.color || 'var(--accent-red)'}">
-            <rect x="${x0.toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${AP_FD.vbH}" class="mc-duel-ez-fill"/>
+        <g class="mc-duel-ez">
+            <rect x="${x0.toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${AP_FD.vbH}" fill="${team.color}"/>
             <line x1="${goalX.toFixed(1)}" y1="0" x2="${goalX.toFixed(1)}" y2="${AP_FD.vbH}" class="mc-duel-ez-goal"/>
-            <g class="mc-duel-ez-mark" transform="translate(${cx.toFixed(1)},${cy.toFixed(1)}) rotate(${rot})">
-                ${team.logo ? `<image href="${team.logo}" x="${x.toFixed(1)}" y="${(-LOGO / 2).toFixed(1)}"
-                    width="${LOGO.toFixed(1)}" height="${LOGO.toFixed(1)}" class="mc-duel-ez-logo" preserveAspectRatio="xMidYMid meet"/>` : ''}
-                <text x="${(x + LOGO + GAP).toFixed(1)}" y="0" dominant-baseline="central"
-                      class="mc-duel-ez-name" style="font-size:${FS.toFixed(1)}px">${esc(name)}</text>
-            </g>
+            <text transform="translate(${(x0 + w / 2).toFixed(1)},${AP_FD.vbH / 2}) rotate(${side === 1 ? -90 : 90})"
+                  text-anchor="middle" dominant-baseline="central" fill="${inchiostro(team.color)}"
+                  class="mc-duel-ez-name" style="font-size:${FS.toFixed(1)}px">${esc(name)}</text>
         </g>`;
     };
     return zone(left, 1) + zone(right, 2);
 }
 
 /**
- * Rimisura e ricentra logo+nome nelle end zone, sulle larghezze VERE.
- *
- * Serve perché in un SVG costruito come stringa il testo non si può
- * misurare: `apEndZones` deve indovinare quanto sarà largo un nome, e la
- * stima sbaglia in modo diverso da nome a nome. Misurato: la stima azzeccava
- * "LASERS" e sbagliava tutti gli altri, con il risultato che il blocco
- * usciva scentrato — "SOMMO" a 12px dal bordo campo da un lato e 75
- * dall'altro, e "OSCURUS" addirittura fuori di un pixel dal campo. Non era
- * un problema di gusto: era la stima.
- *
- * Qui il testo esiste davvero, quindi `getBBox()` dice la sua larghezza
- * esatta: si ricava il corpo che riempie la fascia e si ricentra il blocco.
- * Va chiamata dopo `document.fonts.ready`, o si misurerebbe il font di
- * ripiego e i conti cambierebbero appena arriva quello vero.
- *
- * Se la misura non è disponibile (elemento non ancora a layout) non fa
- * nulla: resta il posizionamento stimato, che è approssimativo ma valido.
+ * Rimisura i nomi delle end zone sulle larghezze VERE: `apEndZones` le stima, e
+ * la stima sbaglia da nome a nome. Va chiamata a font caricati. Se la misura
+ * non è disponibile (elemento non a layout) resta la stima.
  */
 export function fitEndZones(root) {
-    const { logo: LOGO, gap: GAP, along, maxFs } = apEzBox();
-    root.querySelectorAll('.mc-duel-ez-mark').forEach((mark) => {
-        const img = mark.querySelector('.mc-duel-ez-logo');
-        const txt = mark.querySelector('.mc-duel-ez-name');
-        if (!txt) return;
-        // Larghezza per unità di corpo: si misura a un corpo noto e si scala.
-        const PROBE = 100;
-        txt.style.fontSize = `${PROBE}px`;
-        const perEm = txt.getBBox().width / PROBE;
-        if (!perEm) return;                                  // non a layout: si tiene la stima
-        const fs = Math.min(maxFs, (along - LOGO - GAP) / perEm);
-        txt.style.fontSize = `${fs.toFixed(1)}px`;
-
-        const x = -(LOGO + GAP + perEm * fs) / 2;
-        if (img) {
-            img.setAttribute('x', x.toFixed(1));
-            img.setAttribute('y', (-LOGO / 2).toFixed(1));
-            img.setAttribute('width', LOGO.toFixed(1));
-            img.setAttribute('height', LOGO.toFixed(1));
-        }
-        txt.setAttribute('x', (x + LOGO + GAP).toFixed(1));
+    const { along, maxFs } = apEzBox();
+    root.querySelectorAll('.mc-duel-ez-name').forEach((txt) => {
+        const prima = txt.style.fontSize;
+        txt.style.fontSize = '100px';
+        const perEm = txt.getBBox().width / 100;
+        txt.style.fontSize = perEm ? `${Math.min(maxFs, along / perEm).toFixed(1)}px` : prima;
     });
+}
+
+/* ── I titolari della finale ───────────────────────────────────────
+   Più grandi del marker comune (`fieldMarker`, prato chiaro della pagina
+   squadra) e coi colori della loro squadra di lega: foto sul fondo della
+   squadra, anello, e sotto una targhetta scura con ruolo e cognome, che si
+   legge anche sopra righe e numeri del campo. La linea offensiva, che non ha
+   giocatori, è una ✕ di vernice come nel Game Center. Le classi `nfl-fd-photo`
+   e `nfl-fd-jersey` restano: foto e numeri si idratano da lì. */
+const SB_R = 25;
+const SB_SET = {
+    slots: AP_PRO_SET.slots.map((s, i) => {
+        if (i === 3 || i === 4) return { ...s, fy: 15 };     // WR: la targhetta non tocca le 50
+        if (i === 7 || i === 8) return { ...s, fy: 20.1 };   // K e DEF: fuori dalla end zone
+        return s;
+    }),
+    emptyOL: AP_PRO_SET.emptyOL,
+};
+const sbDefs = (clipId, l, r) => [l, r].map((t, i) => `
+    <linearGradient id="${clipId}-g${i + 1}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${t.bright || t.color}"/><stop offset="1" stop-color="${t.ink || t.color}"/>
+    </linearGradient>`).join('');
+// larghezza stimata della targhetta: Inter Tight 10,5 (nome) e 8 (ruolo)
+const sbEm = (s) => [...s].reduce((w, c) => w + (/[ijl.'’ ]/i.test(c) && c !== 'L' && c !== 'J' ? 0.32 : /[mwMW]/.test(c) ? 0.88 : /[A-Z]/.test(c) ? 0.68 : 0.57), 0);
+
+function sbMarker({ fx, fy, label, player, side, team, year, clipId }) {
+    const half = AP_FD.spanX / 2;
+    const depth = apDepthFrac(fy) * half;
+    const x = apX(side === 1 ? depth : AP_FD.spanX - depth), y = apY(fx);
+    const at = `transform="translate(${x.toFixed(1)},${y.toFixed(1)})"`;
+    if (label === 'OL') {
+        return `<g class="nfl-fd-slot sbm-ol" ${at}><path d="M-6,-6 L6,6 M6,-6 L-6,6"/></g>`;
+    }
+    const nome = player?.name || '', R = SB_R, def = label === 'DEF';
+    const cogn = nome ? lastName(nome) : '';
+    const w = 18 + sbEm(label) * 8.4 + (cogn ? 5 + sbEm(cogn) * 10.5 : 0);
+    const m = def ? R - 6 : R;                               // le difese sono un logo: intero, col suo margine
+    return `
+    <g class="nfl-fd-slot sbm${nome ? '' : ' is-empty'}" ${at} style="--tb:${team.bright || team.color}" ${nome ? `data-player-name="${esc(nome)}" data-team="${esc(player.nfl)}"` : ''}><g>
+        <circle cx="-2" cy="5" r="${R + 3}" class="sbm-ombra"/>
+        <circle r="${R + 2.5}" class="sbm-anello"/>
+        <circle r="${R}" fill="${def ? '#f4f5f7' : `url(#${clipId}-g${side})`}"/>
+        ${nome ? `<image class="nfl-fd-photo" data-headshot data-player-name="${esc(nome)}" data-team="${esc(player.nfl)}" data-pos="${esc(label)}" data-year="${year}"
+            href="images/fallback-player.svg" x="${-m}" y="${-m}" width="${m * 2}" height="${m * 2}"
+            clip-path="url(#${clipId})" preserveAspectRatio="xMidYMid ${def ? 'meet' : 'slice'}"><title>${esc(nome)}</title></image>` : ''}
+        <circle r="${R}" class="sbm-filo"/>
+        ${nome && !def ? `<g class="sbm-num"><circle cx="19" cy="-19" r="9"/><text class="nfl-fd-jersey" x="19" y="-19" text-anchor="middle" dominant-baseline="central"></text></g>` : ''}
+        <rect x="${(-w / 2).toFixed(1)}" y="${R - 6}" width="${w.toFixed(1)}" height="17" rx="8.5" class="sbm-targa"/>
+        <text y="${R + 2.8}" text-anchor="middle" dominant-baseline="central"><tspan class="sbm-ruolo">${esc(label)}</tspan>${cogn ? `<tspan class="sbm-nome" dx="5">${esc(cogn)}</tspan>` : ''}</text>
+    </g></g>`;
 }
 
 // Il campo di gioco vero: 100 yard fra le due goal line, distese fra la fine
@@ -310,8 +302,7 @@ export function apYardNumbers() {
  * Il campo orizzontale a due formazioni: due Pro Set specchiati sulla linea
  * delle 50, uno per lato. Lo usano la card All-Pro (First contro Second
  * Team, senza end zone) e quella del Super Bowl (le due finaliste, con le
- * end zone tinte e i loghi dentro) — stesso disegno, stessa formazione,
- * cambia solo chi ci sta sopra.
+ * end zone nei loro colori e i segnaposto `sbMarker`: `finale: true`).
  *
  * `left`/`right`: `{ lineup: [{slot, player}], label, color, logo }`, dove
  * `lineup` è nell'ordine di ALLPRO_SLOTS/AP_PRO_SET e `player` può essere
@@ -329,7 +320,7 @@ export function apYardNumbers() {
  *                            sulla fascia di fuoricampo sotto la linea laterale.
  * @param {string} [o.benchName] - l'etichetta della fascia (default «BENCH»).
  */
-export function apFieldSvg({ left, right, year, clipId, cls = '', label, bench = null, benchName }) {
+export function apFieldSvg({ left, right, year, clipId, cls = '', label, bench = null, benchName, finale = false }) {
     const benchList = bench?.length ? bench : null;
     const vbH = AP_FD.vbH + (benchList ? AP_BENCH_H : 0);
     const formation = (team, side) => {
@@ -337,10 +328,11 @@ export function apFieldSvg({ left, right, year, clipId, cls = '', label, bench =
         // vuota è la SAGOMA di uno schieramento, e senza nessuno schierato
         // restavano cinque dischi grigi in mezzo al prato dell'avversaria.
         if (!team?.lineup?.length) return '';
-        const set = team.set || AP_PRO_SET;
+        const set = team.set || (finale ? SB_SET : AP_PRO_SET);
+        const segno = finale ? (o) => sbMarker({ ...o, team }) : apMarker;
         const players = (team.lineup || []).map(({ slot, player }, i) =>
-            set.slots[i] ? apMarker({ ...set.slots[i], label: slot, player, side, abbr: player?.nfl, year, clipId }) : '');
-        const ol = set.emptyOL.map(pos => apMarker({ ...pos, label: 'OL', player: null, side, clipId }));
+            set.slots[i] ? segno({ ...set.slots[i], label: slot, player, side, abbr: player?.nfl, year, clipId }) : '');
+        const ol = set.emptyOL.map(pos => segno({ ...pos, label: 'OL', player: null, side, clipId }));
         return players.join('') + ol.join('');
     };
     const midX = apX(AP_FD.spanX / 2);
@@ -353,7 +345,7 @@ export function apFieldSvg({ left, right, year, clipId, cls = '', label, bench =
     <div class="mc-apfield-scroll">
         <div class="nfl-fd2 ${cls}">
             <svg class="nfl-fd2-svg" viewBox="0 0 ${AP_FD.vbW} ${vbH}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(label)}">
-                <defs>${fieldClipDefs(clipId)}</defs>
+                <defs>${fieldClipDefs(clipId, finale ? SB_R : undefined)}${finale ? sbDefs(clipId, left, right) : ''}</defs>
                 <rect x="0" y="0" width="${AP_FD.vbW}" height="${AP_FD.vbH}" class="nfl-fd2-turf"/>
                 ${apFieldMarkings()}
                 ${apYardNumbers()}

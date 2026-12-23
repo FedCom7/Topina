@@ -2,16 +2,16 @@ import { fetchFantasyData, fetchDraftData, getWeekCount, weeksWithPending, displ
 import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
 import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=559';
-import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=538';
-import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=1';
-import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=1';
-import { TEAMS } from './team.js?v=935';
+import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=539';
+import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=2';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=2';
+import { TEAMS } from './team.js?v=951';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { prenotaEsitoPartita } from './week-result.js?v=31';
-import { initPlayerModal } from '../components/player-modal.js?v=872';
+import { prenotaEsitoPartita } from './week-result.js?v=46';
+import { initPlayerModal } from '../components/player-modal.js?v=887';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
-import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=15';
+import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
 import { markSVG, leagueShieldSVG, LEAGUE_MARK, PLAYOFF_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 
@@ -132,7 +132,7 @@ function teamScoreHTML(t) {
 export async function initGameCenter() {
     if (loaded) return;
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=11')
+    stadio = import('../ui/gc-stadio.js?v=13')
         .then(m => m.montaStadio())
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();

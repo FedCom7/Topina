@@ -36,25 +36,25 @@
  */
 
 import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, flattenDraft, getPlayoffMatchups, getSuperBowlMatchup, CURRENT_SEASON } from '../data.js?v=599';
-import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
-import { getHonorsBundle } from '../data/honors.js?v=728';
-import { bustaHTML } from '../ui/honors-envelope.js?v=2';
+import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=590';
+import { getHonorsBundle } from '../data/honors.js?v=729';
+import { bustaHTML } from '../ui/honors-envelope.js?v=3';
 import { salaHTML, montaSala } from '../ui/sala-campioni.js?v=4';
-import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
-import { electHallOfFame } from '../data/hall-of-fame.js?v=637';
-import { TEAMS } from './team.js?v=935';
+import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
+import { electHallOfFame } from '../data/hall-of-fame.js?v=638';
+import { TEAMS } from './team.js?v=951';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=872';
-import { teamsCardsHTML } from './teams.js?v=829';
+import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=887';
+import { teamsCardsHTML } from './teams.js?v=844';
 import { playerImageService } from '../services/player-image-service.js?v=536';
-import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=47';
+import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=48';
 import { revealOnScroll, countUpWithin, recountWithin, parallax, spotlight } from '../utils/motion.js?v=3';
 import { coriandoliAttorno, razziDaiLati, FESTA_PIENA } from '../ui/live-fx.js?v=38';
 import { fieldMarker, fieldClipDefs, hydrateFieldPhotos, hydrateFieldJerseys } from '../ui/field-formation.js?v=3';
-import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=18';
+import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=20';
 import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=181';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
-import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=96';
+import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=111';
 import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=559';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
@@ -67,7 +67,7 @@ import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data
 // in un modulo dati: si importa da lì invece di riscriverlo, per non avere
 // due pipeline di voto che possono scollarsi. Unico caso nel file in cui una
 // sezione ne legge un'altra — vedi loadPostDraftGrades().
-import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=920';
+import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=935';
 
 let initialized = false;
 
@@ -1411,8 +1411,8 @@ async function cardPlayoffs({ season }) {
 
 
 /**
- * La finale, disegnata: il campo visto dall'alto con le due end zone tinte,
- * i loghi delle finaliste dentro e le due formazioni titolari schierate una
+ * La finale, disegnata: il campo visto dall'alto con le due end zone nei
+ * colori delle finaliste, col loro nome dentro, e le due formazioni titolari schierate una
  * di fronte all'altra sulla linea delle 50 — lo stesso campo della card
  * All-Pro (`apFieldSvg`), qui vestito di scuro come quello del Live.
  *
@@ -1436,7 +1436,8 @@ async function cardSuperBowl({ season }) {
             // Niente `label`: il nome non va all'angolo del campo ma dipinto
             // per esteso dentro l'end zone, che se lo dimensiona da sé.
             name: team?.name || displayName(t.name),
-            color: team?.color, logo: team?.logo,
+            color: team?.color,
+            bright: TEAM_PALETTE[keyOf(t.name)]?.bright, ink: TEAM_PALETTE[keyOf(t.name)]?.ink,
         };
     };
     return card({
@@ -1447,7 +1448,7 @@ async function cardSuperBowl({ season }) {
         title: 'It all comes down to one night',
         body: apFieldSvg({
             left: side(t1), right: side(t2),
-            year: season.year, clipId: 'sb-fd-clip', cls: 'mc-duel--night',
+            year: season.year, clipId: 'sb-fd-clip', cls: 'mc-duel--night', finale: true,
             label: `Super Bowl ${season.year}: ${displayName(t1.name)} against ${displayName(t2.name)}, both lineups on the field`,
         }),
         cta: 'Follow it in the Game Center', href: '#game-center',

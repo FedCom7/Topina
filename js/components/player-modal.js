@@ -13,15 +13,18 @@
  * delegato su document; DOM del modal creato pigramente una volta sola.
  */
 
-import { getCareer, getPlayerAwards } from '../data/careers.js?v=648';
+import { getCareer, getPlayerAwards } from '../data/careers.js?v=649';
 import { getSeasonStats, getSeasonProjections, matchProjection, normName } from '../data/projections.js?v=638';
-import { TEAMS } from '../sections/team.js?v=935';
+import { TEAMS } from '../sections/team.js?v=951';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=677';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
-import { getHallOfFameYear } from '../data/hall-of-fame.js?v=637';
+import { getHallOfFameYear } from '../data/hall-of-fame.js?v=638';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
+import { paniniCard, paniniBadgesHTML } from '../ui/player-card.js?v=2';
 import { calendarioSleeper, giornateDopo, etichettaGiornata, dataBreve } from '../data/giornate-future.js?v=1';
+
+export { paniniCard, paniniBadgesHTML };
 
 const MAX_NFL_YEARS = 5;
 const FIRST_PROJ_YEAR = 2018; // Sleeper non ha proiezioni prima
@@ -647,49 +650,6 @@ async function buildCard({ name, pos, nfl, year }) {
     return { html, color, career, awards };
 }
 
-const fmtDate = (iso) => {
-    const d = new Date(iso);
-    if (isNaN(d)) return null;
-    return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
-};
-
-/** Data di nascita · altezza (m) · peso (kg), stile didascalia Panini. */
-function bioLine(info) {
-    if (!info) return '';
-    const parts = [];
-    const date = info.birth_date ? fmtDate(info.birth_date) : null;
-    if (date) parts.push(date);
-    const hIn = parseFloat(info.height);
-    if (hIn) parts.push(`${(hIn * 0.0254).toFixed(2).replace('.', ',')} m`);
-    const wLb = parseFloat(info.weight);
-    if (wLb) parts.push(`${Math.round(wLb * 0.453592)} kg`);
-    return parts.join(' · ');
-}
-
-/**
- * Figurina Panini (proporzioni fisse 464×631, stesso stile delle card della
- * Hall of Fame): dorata solo per chi è REALMENTE eletto, bianca per tutti
- * gli altri. In alto a sx il ruolo, a dx anelli SB e selezioni All-Pro; busto
- * al centro; nome scritto in verticale sul bordo sinistro; in basso data di
- * nascita/altezza/peso e squadra Topina prevalente + stagioni.
- * `info`/`career`/`hofYear`/`teamKey` sono opzionali (assenti nello
- * scheletro di caricamento, popolati a scheda pronta).
- */
-/**
- * Badge di carriera (MVP di stagione, anelli SB, All-Pro 1°/2° Team).
- * Estratto per poterlo iniettare a posteriori nelle card sparse per il sito
- * (All-Pro, Franchise Players, Draft) senza passare `career` al render.
- */
-export function paniniBadgesHTML(career) {
-    if (!career) return '';
-    const stars = career.sbWins ? '★'.repeat(Math.min(career.sbWins, 5)) : '';
-    return `
-        ${career.mvp ? `<span class="pm-panini-mvp">${career.mvp}× MVP</span>` : ''}
-        ${stars ? `<span class="pm-panini-stars">${stars}</span>` : ''}
-        ${career.firstTeam ? `<span class="pm-panini-allpro pm-panini-allpro--1">${career.firstTeam}× AP1</span>` : ''}
-        ${career.secondTeam ? `<span class="pm-panini-allpro pm-panini-allpro--2">${career.secondTeam}× AP2</span>` : ''}`;
-}
-
 /** Riempie i badge di carriera nelle card già renderizzate (foto a parte). */
 export async function hydratePaniniBadges(container) {
     const cards = container.querySelectorAll('.pm-panini');
@@ -700,65 +660,6 @@ export async function hydratePaniniBadges(container) {
         const career = await getCareer(name).catch(() => null);
         if (career) badges.innerHTML = paniniBadgesHTML(career);
     }
-}
-
-/** Stemma NFL vero della squadra (non quello Topina): stesso URL usato da
- * player-page.js::teamLogo e player-search-core.js::teamLogoUrl, duplicato
- * qui apposta (una riga) invece di importare quei moduli — player-page.js
- * importa già player-modal.js, un import inverso creerebbe un ciclo. */
-const posLogoUrl = (abbr) => `https://a.espncdn.com/i/teamlogos/nfl/500/${(abbr || '').toLowerCase()}.png`;
-
-export function paniniCard({ name, pos, nfl, info, career, hofYear, compact = false }) {
-    const gold = !!hofYear;
-    const stars = career?.sbWins ? '★'.repeat(Math.min(career.sbWins, 5)) : '';
-    const bio = bioLine(info);
-    const seasons = career ? `${career.seasons.size} Topina season${career.seasons.size === 1 ? '' : 's'}` : '';
-    const showBubble = !compact && (bio || seasons);
-    // Il nome verticale in basso è a max-height:90%: con un nome lunghissimo
-    // può salire abbastanza da toccare il ruolo in alto. Non c'è modo di
-    // misurare la sovrapposizione vera in puro CSS, quindi si stima dalla
-    // lunghezza: sopra soglia, logo accanto al ruolo (riga) invece che sotto
-    // (colonna), che occupa meno altezza. Nessun nome reale di lega la supera
-    // oggi — scatta solo nei casi estremi.
-    const posInline = name.length > 22;
-    // Sotto i 130px di carta (vedi @container "panini" in main.css, mosaico
-    // Home su telefono) il nome intero non ci sta più: si passa al solo
-    // cognome, l'ultima parola del nome — unico pezzo che serve a
-    // riconoscere il giocatore quando tutto il resto (ruolo, logo, traguardi)
-    // è già sparito.
-    // L'ultima parola non sempre e' il cognome: "James Cook III" finiva sulla
-    // figurina come "III". I suffissi si saltano e si prende la parola prima.
-    const parole = name.trim().split(/\s+/);
-    const suffisso = /^(jr|sr|ii|iii|iv|v)\.?$/i;
-    while (parole.length > 1 && suffisso.test(parole[parole.length - 1])) parole.pop();
-    const surname = parole[parole.length - 1];
-
-    return `
-    <div class="pm-panini${gold ? ' pm-panini--gold' : ''}">
-        <div class="pm-panini-inner">
-            <span class="pm-panini-side-name pm-panini-side-name--full">${name}</span>
-            <span class="pm-panini-side-name pm-panini-side-name--short">${surname}</span>
-            ${pos ? `<span class="pm-panini-pos${posInline ? ' pm-panini-pos--inline' : ''}">
-                <span>${pos}</span>
-                <span class="pm-panini-num" data-jersey hidden></span>
-                ${nfl ? `<img class="pm-panini-pos-logo" src="${posLogoUrl(nfl)}" alt="" onerror="this.style.display='none'">` : ''}
-            </span>` : ''}
-            <div class="pm-panini-top">
-                <div class="pm-panini-badges">${paniniBadgesHTML(career)}</div>
-            </div>
-            <div class="pm-panini-photo-wrap">
-                <img class="pm-headshot pm-panini-photo" src="images/fallback-player.svg" alt="${name}"
-                     data-player-name="${name}" data-team="${nfl || ''}" data-pos="${pos || ''}">
-            </div>
-            ${showBubble ? `
-            <div class="pm-panini-info">
-                <div class="pm-panini-bubble">
-                    ${bio ? `<span class="pm-panini-bio">${bio}</span>` : ''}
-                    ${seasons ? `<span class="pm-panini-seasons">${seasons}</span>` : ''}
-                </div>
-            </div>` : ''}
-        </div>
-    </div>`;
 }
 
 /** Statistiche grandi in cima alla colonna destra: i totali di carriera Topina. */

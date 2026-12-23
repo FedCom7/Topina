@@ -24,7 +24,7 @@
  * Away con maglia della Home, come fanno le squadre vere. Per questo
  * `uniformSVG` prende i tre pezzi separati e non un preset.
  */
-import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
+import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
 import { SHAPES as S } from './uniform-shapes.js?v=2';
 
 const W = '#FFFFFF';
@@ -32,10 +32,10 @@ const K = '#000000';
 const G = '#666666';   // profili, piping neutro, viti del casco
 
 const LOGO = {
-    capi: 'Team%20Logo/team_capi_transparent.png',
-    lasers: 'Team%20Logo/team_lasers_transparent.png',
-    oscurus: 'Team%20Logo/team_oscurus_transparent.png',
-    sommo: 'Team%20Logo/team_sommo_transparent.png',
+    capi: 'Team%20Logo/team_capi.svg',
+    lasers: 'Team%20Logo/team_lasers.svg',
+    oscurus: 'Team%20Logo/team_oscurus.svg',
+    sommo: 'Team%20Logo/team_sommo.svg',
 };
 
 const c = TEAM_PALETTE.capi;
@@ -236,7 +236,7 @@ function numberSVG(num, j, box, { rotate = 0, shadow = 9, line = 5 } = {}) {
 }
 
 /* Il casco: tinta unita, griglia, viti, e il logo della squadra sul fianco.
-   I quattro PNG dei loghi occupano porzioni diverse della tela (vedi
+   I quattro loghi occupano porzioni diverse della tela (vedi
    TEAM_LOGO_SCALE): la casella si scala con quel fattore, così i loghi
    risultano della stessa altezza disegnata su tutti i caschi. */
 const LOGO_BOX = 330;

@@ -28,7 +28,7 @@
  */
 
 import { LEAGUE_SCORING } from './scoring.js?v=594';
-import { tassiLega, titolariDiLega, costanza } from './player-signals.js?v=8';
+import { tassiLega, titolariDiLega, costanza } from './player-signals.js?v=9';
 
 const S = LEAGUE_SCORING;
 const n = (v) => (v == null || Number.isNaN(Number(v)) ? 0 : Number(v));

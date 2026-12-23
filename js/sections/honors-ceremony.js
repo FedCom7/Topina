@@ -11,13 +11,13 @@
  * Quando parte lo decide `ui/honors-avvio.js`.
  */
 
-import { getHonorsBundle } from '../data/honors.js?v=728';
-import { TEAM_PALETTE, TEAM_LOGOS } from '../data/team-config.js?v=538';
-import { _sbRoman } from './team.js?v=935';
+import { getHonorsBundle } from '../data/honors.js?v=729';
+import { TEAM_PALETTE, TEAM_LOGOS } from '../data/team-config.js?v=539';
+import { _sbRoman } from './team.js?v=951';
 import { fetchFantasyData, getSuperBowlMatchup, SEASONS } from '../data.js?v=599';
 import { montaLivello, razziDaiLati, coriandoliAttorno } from '../ui/live-fx.js?v=38';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { ORO, esc, ridotto, colore, squadra, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=5';
+import { ORO, esc, ridotto, colore, squadra, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=20';
 
 const RUOLI = ['k', 'te', 'wr', 'rb', 'qb'];
 const PREMI = ['steal', 'cpoy', 'oroy', 'dpoy', 'opoy', 'coach', 'mvp'];

@@ -27,8 +27,8 @@
  * (i playoff della Topina cadono a fine dicembre).
  */
 
-import { T } from '../sections/home-cards.js?v=45';
-import { TEAM_KEY_LIST } from '../data/league-data.js?v=589';
+import { T } from '../sections/home-cards.js?v=60';
+import { TEAM_KEY_LIST } from '../data/league-data.js?v=590';
 
 export const TEMI = {
     none:         { label: 'None' },
@@ -560,7 +560,7 @@ export async function avviaTema(tema) {
     if (!tema || tema === 'none') return;
     if (tema === 'christmas') {
         html.classList.add('natale');
-        const m = await import('../ui/natale.js?v=7');
+        const m = await import('../ui/natale.js?v=19');
         m.avviaNatale();
         return;
     }

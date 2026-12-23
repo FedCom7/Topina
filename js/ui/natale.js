@@ -114,7 +114,7 @@ const TITOLI = [
 /* Le card con un cumulo di neve nell'angolo. Niente di quello che Live e Game
    Day riscrivono a ogni aggiornamento: sparirebbe e tornerebbe ogni volta. */
 const CARD = [
-    '.mosaic .mosaic-card:not(.mc-hero)', '.teams-card', '.cl-sq',
+    '.mosaic .mosaic-card:not(.mc-hero)', '.teams-card', '.tix', '.cl-sq',
     '.st-leader-panel', '.bento-cell', '.team-alltime-panel', '.ng-xi .ng-team',
     '.pm-block:not(.pm-dialog *)', '.of-rosa', '.matchup-card', '#draftgrades .mosaic-card',
 ].join(',');

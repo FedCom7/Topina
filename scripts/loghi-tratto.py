@@ -3,19 +3,33 @@ semifinale e Super Bowl (js/sections/playoff-recap.js).
 
     python scripts/loghi-tratto.py
 
-Da `Team Logo/team_{k}_transparent.png` a `images/filigrana/{k}.webp`: solo il
+Da `Team Logo/team_{k}.svg` a `images/filigrana/{k}.webp`: solo il
 canale alfa conta (contorno della sagoma e linee interne), il colore lo mette il
-CSS usando il file come maschera. Servono Pillow e numpy.
+CSS usando il file come maschera. Va rilanciato dopo scripts/logos/trace-logos.py.
+Servono Pillow, numpy e node (l'SVG lo disegna @resvg/resvg-js).
 """
-import os
+import io, os, re, subprocess
 import numpy as np
 from PIL import Image, ImageFilter
 
 LATO = 640
 os.makedirs('images/filigrana', exist_ok=True)
 
+DISEGNA = '''
+const { Resvg } = require('@resvg/resvg-js');
+const svg = require('fs').readFileSync(0, 'utf8');
+process.stdout.write(new Resvg(svg).render().asPng());
+'''
+
+def logo(k):
+    svg = open(f'Team Logo/team_{k}.svg').read()
+    # senza il filo grigio esterno, che farebbe un secondo contorno
+    svg = re.sub(r'<g id="edge".*?</g>\n', '', svg)
+    png = subprocess.run(['node', '-e', DISEGNA], input=svg.encode(), stdout=subprocess.PIPE, check=True).stdout
+    return Image.open(io.BytesIO(png)).convert('RGBA')
+
 for k in ('capi', 'lasers', 'oscurus', 'sommo'):
-    im = Image.open(f'Team Logo/team_{k}_transparent.png').convert('RGBA')
+    im = logo(k)
     im = im.crop(im.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox())
     q = (LATO - 80) / max(im.size)     # il margine e' lo spazio fra un logo e l'altro nelle file
     im = im.resize((round(im.width * q), round(im.height * q)), Image.LANCZOS)

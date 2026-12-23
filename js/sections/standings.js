@@ -6,8 +6,8 @@
  */
 import { fetchFantasyData, CURRENT_SEASON, SEASONS_DESC } from '../data.js?v=599';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
-import { montaClassifica } from '../ui/classifica.js?v=2';
-import { montaStrada } from '../ui/strada-sb.js?v=3';
+import { montaClassifica } from '../ui/classifica.js?v=3';
+import { montaStrada } from '../ui/strada-sb.js?v=18';
 
 /* L'anno scelto vale per TUTTE E DUE le pagine: classifica e playoff sono lo
    stesso anno guardato da due lati. */

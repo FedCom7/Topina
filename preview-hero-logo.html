@@ -69,7 +69,7 @@
                 tema, year: 2026, forza: true,
                 squadre: soloBadge ? [] : chiavi.map(key => {
                     const [name, giocatore, pos, nfl] = SQUADRE[key];
-                    return { key, name, logo: `Team%20Logo/team_${key}_transparent.png`, color: TEAM_PALETTE[key].identity, top: { name: giocatore, pos, nfl } };
+                    return { key, name, logo: `Team%20Logo/team_${key}.svg`, color: TEAM_PALETTE[key].identity, top: { name: giocatore, pos, nfl } };
                 }),
             });
         }

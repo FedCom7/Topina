@@ -4,7 +4,7 @@
  * Niente DOM e niente rete.
  */
 import { processStandings, processPlayoffStandings, getSeasonConfig, displayName } from '../data.js?v=599';
-import { giocatore } from './playoff-recap.js?v=10';
+import { giocatore } from './playoff-recap.js?v=11';
 
 const num = (v) => parseFloat(v) || 0;
 const giocata = (m) => m?.team1 && m?.team2 && (num(m.team1.score) > 0 || num(m.team2.score) > 0);

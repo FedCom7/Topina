@@ -299,10 +299,10 @@
         const WATCH = ['css/main.css', 'js/ui/spinner.js', 'js/ui/loading-page.js', 'js/ui/loading-practice.js', 'js/ui/loading-game.js', 'js/ui/skeleton.js'];
 
         const TEAMS = [
-            ['Team%20Logo/team_oscurus_transparent.png', '#800020', 'Oscurus'],
-            ['Team%20Logo/team_capi_transparent.png', '#FF6600', 'Capi dei Pianeti'],
-            ['Team%20Logo/team_lasers_transparent.png', '#D4AF37', 'Lasers'],
-            ['Team%20Logo/team_sommo_transparent.png', '#1c4750', 'Sommo'],
+            ['Team%20Logo/team_oscurus.svg', '#800020', 'Oscurus'],
+            ['Team%20Logo/team_capi.svg', '#FF6600', 'Capi dei Pianeti'],
+            ['Team%20Logo/team_lasers.svg', '#D4AF37', 'Lasers'],
+            ['Team%20Logo/team_sommo.svg', '#1c4750', 'Sommo'],
         ];
 
         const $ = (id) => document.getElementById(id);
@@ -372,7 +372,7 @@
             ['capi', 'Capi dei Pianeti', '#FF6600', 7, 7, '1.640', '1.655', 'L2'],
             ['lasers', 'Lasers', '#D4AF37', 4, 10, '1.498', '1.786', 'L4'],
         ];
-        const logo = (k) => `Team%20Logo/team_${k}_transparent.png`;
+        const logo = (k) => `Team%20Logo/team_${k}.svg`;
         // contenuto FINTO con le classi vere, per vedere la messa a fuoco
         function finteGC() {
             const coppie = [[SQUADRE[0], SQUADRE[2], 'C.D.P_OSCURUS', '118.40', '104.26'], [SQUADRE[1], SQUADRE[3], 'LASERS_SOMMO', '131.02', '97.88']];

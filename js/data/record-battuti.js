@@ -20,7 +20,7 @@
  * (`recordGiocatori`, `calculateStats`): se cambia la', cambia qua.
  */
 import { fetchFantasyData, getSeasonConfig, displayName, SEASONS, CURRENT_SEASON } from '../data.js?v=599';
-import { TEAM_KEYS } from './team-config.js?v=538';
+import { TEAM_KEYS } from './team-config.js?v=539';
 import { chiaveNome } from './depth-usage.js?v=2';
 import { STAT_CATS } from './record-giocatori.js?v=6';
 

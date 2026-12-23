@@ -13,22 +13,22 @@
  * scorrono.
  */
 
-import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
-import { computeTeamBadges } from '../data/badges.js?v=562';
-import { stickerSVG, champStickerSVG, fitStickerTexts } from '../ui/badge-svg.js?v=521';
+import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=590';
+import { computeTeamBadges } from '../data/badges.js?v=564';
 import { sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
-import { tecaHTML } from '../ui/teca.js?v=5';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=872';
+import { tecaHTML, marchioHTML } from '../ui/teca.js?v=5';
+import { cascoSVG } from '../ui/casco-svg.js?v=2';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=887';
 import { playerImageService } from '../services/player-image-service.js?v=536';
-import { apHalfFieldSvg, sbLineup } from '../ui/field-allpro.js?v=18';
-import { hydrateFieldPhotos } from '../ui/field-formation.js?v=3';
+import { sbLineup } from '../ui/field-allpro.js?v=20';
+import { lastName } from '../ui/field-formation.js?v=3';
 import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=599';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=96';
-import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=538';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=111';
+import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=539';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
-import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=5';
+import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 
@@ -36,7 +36,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=920');
+const loadDraftGrades = () => import('./draftgrades.js?v=935');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -59,28 +59,28 @@ export const TEAMS = {
         key: 'capi',
         name: 'Capi dei Pianeti',
         color: TEAM_PALETTE.capi.identity,
-        logo: 'Team%20Logo/team_capi_transparent.png',
+        logo: 'Team%20Logo/team_capi.svg',
         bio: `Founded in 2019 with the vision of those who look far ahead, Capi dei Pianeti have always operated on a different scale. Their orange burns like the sun of a distant solar system: impossible to ignore, impossible not to recognize. Every draft has been a planned invasion, every season a conquest. They don't play in a league — they rule a universe.`,
     },
     lasers: {
         key: 'lasers',
         name: 'Lasers',
         color: TEAM_PALETTE.lasers.identity,
-        logo: 'Team%20Logo/team_lasers_transparent.png',
+        logo: 'Team%20Logo/team_lasers.svg',
         bio: `The Lasers don't shout. They cut. Since 2019, this franchise has built its identity on absolute precision: every draft pick a calculated move, every lineup a perfect formula. The gold in their emblem isn't decoration — it's the signature of those who don't make mistakes. When the Lasers fire the beam, the game is already decided.`,
     },
     oscurus: {
         key: 'oscurus',
         name: 'Oscurus',
         color: TEAM_PALETTE.oscurus.identity,
-        logo: 'Team%20Logo/team_oscurus_transparent.png',
+        logo: 'Team%20Logo/team_oscurus.svg',
         bio: `From darkness rise the dominators. Oscurus has existed since 2019 as a silent force that grows in the shadows until it's too late to stop it. Their dark maroon crest speaks of blood spilled every week, of broken defenses and victories built with iron. They don't seek the crowd's love — they seek the ring. And when they find it, no one is surprised.`,
     },
     sommo: {
         key: 'sommo',
         name: 'Sommo',
         color: TEAM_PALETTE.sommo.identity,
-        logo: 'Team%20Logo/team_sommo_transparent.png',
+        logo: 'Team%20Logo/team_sommo.svg',
         bio: `The name doesn't lie. Sommo has been, since 2019, the franchise that chose the path of strategy where others chose instinct. Their midnight green is that of deep water at night, of long-term plans, of decisions that only make sense in hindsight. There's no need to shout when you're already the strongest in the room.`,
     },
 };
@@ -94,22 +94,27 @@ const CHAPTERS = [
     ['roster', 'Roster'],
     ['draft', 'Draft & Manager'],
     ['rivals', 'Rivalries'],
-    ['identity', 'Identity'],
+    ['identity', 'Franchise'],
 ];
 
 const ordinal = (n) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 const recordStr = (w, l, t) => `${w}–${l}${t ? `–${t}` : ''}`;
 const resultOf = (g) => g.pts > g.oppPts ? 'W' : g.pts < g.oppPts ? 'L' : 'T';
 
-function chapterHead(n, id, title, sub = '') {
+/* Nome del capitolo in piccolo, poi una frase che dice già com'è andata, come in
+   Standings e League History. La frase arriva coi dati (`rispondi`). */
+function chapterHead(id, title, sub = '', risposta = '') {
     return `
     <header class="tp-ch-head">
-        <span class="tp-ch-n">${String(n).padStart(2, '0')}</span>
         <h2 class="tp-ch-title">${title}</h2>
-        <span class="tp-ch-stripe" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="tp-ch-sub" id="tp-${id}-sub">${sub}</span>
+        <p class="cl-risposta tp-ch-ans" id="tp-${id}-ans">${risposta}</p>
     </header>`;
 }
+const rispondi = (id, testo) => { const el = document.getElementById(`tp-${id}-ans`); if (el) el.textContent = testo; };
+const NUMERI = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+const aParole = (n) => NUMERI[n] || String(n);
+const elenco = (nomi) => nomi.length < 2 ? nomi.join('') : `${nomi.slice(0, -1).join(', ')} and ${nomi[nomi.length - 1]}`;
 
 /* Il corpo della pagina. Non si stampa al primo render: finche' i dati non ci
    sono al suo posto c'e' UN caricamento grosso, non venti spinnerini dentro
@@ -121,22 +126,20 @@ function pageHTML(team, spinner) {
     return `
     <div class="section-inner team-bento" id="team-bento">
         <nav class="tp-nav" id="tp-nav" aria-label="${team.name} chapters">
-            <div class="tp-nav-track">${CHAPTERS.map(([id, label], i) => `
-                <button type="button" class="tp-nav-btn" data-ch="${id}">
-                    <span class="tp-nav-n">${String(i + 1).padStart(2, '0')}</span>${label}
-                </button>`).join('')}
+            <div class="tp-nav-track">${CHAPTERS.map(([id, label]) => `
+                <button type="button" class="tp-nav-btn" data-ch="${id}">${label}</button>`).join('')}
             </div>
         </nav>
 
         <section class="tp-chapter" id="tp-season" data-ch="season">
-            ${chapterHead(1, 'season', 'This Season')}
+            ${chapterHead('season', 'This Season')}
             <div class="tp-grid">
-                <div class="bento-cell cell-season" style="--cell-i:0"><div id="team-season">${spinner}</div></div>
+                <div class="cell-season"><div id="team-season">${spinner}</div></div>
             </div>
         </section>
 
         <section class="tp-chapter" id="tp-trophies" data-ch="trophies">
-            ${chapterHead(2, 'trophies', 'Trophy Room', 'Titles, finals and franchise records')}
+            ${chapterHead('trophies', 'Trophy Room', '')}
             <div class="tp-grid">
                 <div class="bento-cell cell-shelf" style="--cell-i:1"><div id="team-shelf"></div></div>
                 <div class="bento-cell cell-records" style="--cell-i:2">
@@ -150,18 +153,15 @@ function pageHTML(team, spinner) {
         </section>
 
         <section class="tp-chapter" id="tp-years" data-ch="years">
-            ${chapterHead(3, 'years', 'Year by Year', 'Pick a season')}
+            ${chapterHead('years', 'Year by Year', 'Pick a season')}
             <div class="tp-grid">
-                <div class="bento-cell cell-history" style="--cell-i:3">
-                    <div class="bento-cell-head"><h3 class="bento-cell-title">Seasons</h3></div>
-                    <div id="team-history"></div>
-                </div>
+                <div class="cell-history" id="team-history"></div>
                 <div class="bento-cell cell-years" style="--cell-i:4"><div id="team-years"></div></div>
             </div>
         </section>
 
         <section class="tp-chapter" id="tp-roster" data-ch="roster">
-            ${chapterHead(4, 'roster', 'Roster')}
+            ${chapterHead('roster', 'Roster')}
             <div class="tp-grid">
                 <div class="bento-cell cell-roster" style="--cell-i:5">
                     <div class="bento-cell-head">
@@ -188,9 +188,9 @@ function pageHTML(team, spinner) {
         </section>
 
         <section class="tp-chapter" id="tp-draft" data-ch="draft">
-            ${chapterHead(5, 'draft', 'Draft & Manager')}
+            ${chapterHead('draft', 'Draft & Manager', '', 'Every draft, graded.')}
             <div class="tp-grid">
-                <div class="bento-cell cell-dna" style="--cell-i:8"><div id="team-dna">${spinner}</div></div>
+                <div class="bento-cell cell-dna tp-pieno" style="--cell-i:8">${marchioHTML(team.key)}<div id="team-dna">${spinner}</div></div>
                 <div class="bento-cell cell-drafts" style="--cell-i:9">
                     <div class="bento-cell-head">
                         <h3 class="bento-cell-title">Draft Grades</h3>
@@ -209,38 +209,14 @@ function pageHTML(team, spinner) {
         </section>
 
         <section class="tp-chapter" id="tp-rivals" data-ch="rivals">
-            ${chapterHead(6, 'rivals', 'Rivalries', 'Regular-season head to head')}
+            ${chapterHead('rivals', 'Rivalries', 'Regular-season head to head')}
             <div class="tp-grid" id="team-rivals"></div>
         </section>
 
         <section class="tp-chapter" id="tp-identity" data-ch="identity">
-            ${chapterHead(7, 'identity', 'Identity')}
+            ${chapterHead('identity', 'Franchise', 'Since 2019', 'The colors and the four uniforms.')}
             <div class="tp-grid">
-                <div class="bento-cell cell-identity" style="--cell-i:11">
-                    <div class="team-identity-head">
-                        <img src="${team.logo}" alt="${team.name}" class="team-identity-logo"
-                             onerror="this.style.display='none'">
-                        <div>
-                            <h3 class="bento-cell-title">The Franchise</h3>
-                            <span class="team-identity-sub">Since 2019</span>
-                        </div>
-                    </div>
-                    <p class="team-bio">${team.bio}</p>
-                </div>
-                <div class="bento-cell cell-colors" style="--cell-i:12">
-                    <div class="bento-cell-head">
-                        <h3 class="bento-cell-title">Colors</h3>
-                        <span class="bento-cell-sub">Click a colour to copy it</span>
-                    </div>
-                    <div id="team-colors"></div>
-                </div>
-                <div class="bento-cell cell-uniform" style="--cell-i:13">
-                    <div class="bento-cell-head">
-                        <h3 class="bento-cell-title">Uniforms</h3>
-                        <span class="bento-cell-sub">Pick a set, then mix helmet, jersey and pants</span>
-                    </div>
-                    <div id="team-uniform"></div>
-                </div>
+                <div class="bento-cell cell-identity" id="team-franchise" style="--cell-i:11"></div>
             </div>
         </section>
     </div>`;
@@ -270,14 +246,11 @@ export function initTeam() {
             <div class="th-content section-inner">
                 <span class="th-kicker">Topina League · Est. 2019</span>
                 <h1 class="th-name">${team.name}</h1>
-                <div class="th-quickstats" id="team-quickstats"></div>
+                <dl class="th-quickstats" id="team-quickstats"></dl>
                 <div class="badge-pop" id="badge-pop" hidden></div>
             </div>
             <div class="th-fade"></div>
         </header>
-        <!-- stessa classe del corpo vero, team-bento: ha un margin-top di
-             -84px che lo fa risalire sotto l'hero, e senza il caricamento
-             starebbe 84px piu' in basso del contenuto che sostituisce. -->
         <div class="section-inner team-bento" id="team-body">${teamLoader(team.logo, team.color, `Opening the ${team.name} vault`)}</div>
     `;
 
@@ -291,7 +264,7 @@ export function initTeam() {
         const isReigningChamp = lastComplete?.sbWinnerKey === team.key;
         renderSBStickers(at.sbWins);
         renderQuickStats(at);
-        renderStickers(computeTeamBadges(league, team.key), isReigningChamp, lastComplete?.year);
+        renderStickers(team.key, computeTeamBadges(league, team.key), isReigningChamp, lastComplete?.year);
         bindChapterNav(section);
         renderSeason(league, team);
         renderShelf(at, team.key);
@@ -303,8 +276,7 @@ export function initTeam() {
         renderDrafts(league, team);
         renderFlags(league.franchisePlayers[team.key] || []);
         renderRivals(league, team.key);
-        renderColors(team);
-        renderUniforms(team);
+        renderFranchise(team);
         bindTips(section);
         bindStickerPop(section);
     }).catch(e => {
@@ -313,9 +285,7 @@ export function initTeam() {
 }
 
 /* ─── Hero: i Topina Bowl vinti (in alto a destra, uno per titolo) ───
-   Fino al 2026-09-08 qui c'era lo sticker ovale di `badge-svg.js`: numero
-   romano dentro un ovale nei colori del team, tre righe di testo in 96×56.
-   Adesso c'è il LOGO dell'edizione — lo stesso che il Game Center dipinge sul
+   È il LOGO dell'edizione — lo stesso che il Game Center dipinge sul
    campo della finale — così il titolo del 2025 si riconosce dal suo logo e non
    da una scritta.
 
@@ -347,9 +317,9 @@ function renderQuickStats(at) {
         { label: 'Points scored', value: fmtPts(at.pf), count: at.pf, decimals: 0 },
     ];
     el.innerHTML = chips.map((c, i) => `
-        <div class="th-chip" style="--chip-i:${i}">
-            <span class="th-chip-value" ${c.count != null ? `data-count="${c.count}" data-decimals="${c.decimals}" data-suffix="${c.suffix || ''}"` : ''}>${c.value}</span>
-            <span class="th-chip-label">${c.label}</span>
+        <div style="--chip-i:${i}">
+            <dt>${c.label}</dt>
+            <dd ${c.count != null ? `data-count="${c.count}" data-decimals="${c.decimals}" data-suffix="${c.suffix || ''}"` : ''}>${c.value}</dd>
         </div>
     `).join('');
     el.querySelectorAll('[data-count]').forEach(_countUp);
@@ -360,7 +330,7 @@ function _countUp(el) {
     const decimals = parseInt(el.dataset.decimals) || 0;
     const suffix = el.dataset.suffix || '';
     const dur = 900;
-    const fmt = (v) => decimals ? v.toFixed(decimals) : Math.round(v).toLocaleString('it-IT');
+    const fmt = (v) => decimals ? v.toFixed(decimals) : Math.round(v).toLocaleString('en-US');
     const start = performance.now();
     const tick = (now) => {
         const p = Math.min((now - start) / dur, 1);
@@ -372,177 +342,47 @@ function _countUp(el) {
 }
 
 function fmtPts(n) {
-    return Math.round(n).toLocaleString('it-IT');
+    return Math.round(n).toLocaleString('en-US');
 }
 
 // ─── Hero: sticker wall (solo badge sbloccati) ───────────────────
 
 let _lastStickerArgs = null; // per ricalcolare il layout al resize
 
+/* I disegni (mascotte comprese, 170 KB) si scaricano solo qui: team.js lo
+   importa app.js, e le altre pagine non ne hanno bisogno. */
+const _stickerModules = () => Promise.all([import('../ui/badge-svg.js?v=522'), import('../ui/sticker-wall.js?v=3')]);
+
 // Le misure del titolo sono affidabili solo a layout stabile: rimanda di
 // due frame il primo calcolo (font e reflow del contenuto appena iniettato)
 function renderStickers(...args) {
-    requestAnimationFrame(() => requestAnimationFrame(() => _renderStickers(...args)));
+    _lastStickerArgs = args;
+    _stickerModules().then(mods => requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (_lastStickerArgs === args) _renderStickers(mods, ...args);   // nel frattempo si può cambiare squadra
+    }))).catch(e => console.error('Stickers load error:', e));
 }
 
-function _renderStickers(badges, isReigningChamp, champYear) {
-    _lastStickerArgs = [badges, isReigningChamp, champYear];
+function _renderStickers([{ stickerSVG, champStickerSVG }, { mountWall, wallItems }], teamKey, badges, isReigningChamp, champYear) {
     const field = document.getElementById('team-stickers');
-    const nameEl = document.querySelector('#team .th-name');
-    if (!field || !nameEl) return;
+    const name = document.querySelector('#team .th-name');
+    if (!field || !name) return;
 
-    _badgesByTile = {};
-    const jitter = (i, freq, amp) => Math.sin((i + 1) * freq) * amp;
-
-    // Lista sticker: UNO per ogni conquista (come sul casco: ogni volta
-    // che lo vinci, un nuovo adesivo) + campione in carica al centro
-    const items = [];
-    badges.filter(b => b.earned).forEach(b => {
-        b.instances.forEach((inst, k) => {
-            const tileId = `${b.id}-${k}`;
-            _badgesByTile[tileId] = { badge: b, instance: inst };
-            /* Dentro l'ovale: il numero che il badge si è portato dietro
-               (punti, striscia, margine, milestone) e in mancanza l'anno.
-               `comp` decide la forma di ciò che ci sta dentro — vedi
-               COMPOSITIONS in ui/badge-svg.js. */
-            const text = inst.iconText || inst.season || null;
-            items.push({
-                id: tileId, name: b.name, champ: false,
-                svg: stickerSVG({ comp: b.comp, icon: b.icon, label: b.label || b.name, word: b.word, text }),
-            });
-        });
-    });
+    const items = wallItems(badges, teamKey, stickerSVG);
     if (isReigningChamp) {
-        _badgesByTile['reigning-champ'] = {
-            badge: {
-                name: 'Reigning Champion',
-                description: `Holder of the ${champYear} Topina League title.`,
-                instances: [{ season: champYear, detail: 'Reigns until someone dethrones them' }],
-            },
-        };
-        // Al CENTRO della rosa: è il primo della spirale
-        items.unshift({
-            id: 'reigning-champ', name: 'Reigning Champion', svg: champStickerSVG(), champ: true,
+        items.push({
+            id: 'reigning-champ', name: 'Reigning Champion', champ: true, svg: champStickerSVG(),
+            badge: { name: 'Reigning Champion', description: `Holder of the ${champYear} Topina League title.` },
+            instance: { season: champYear, detail: 'Reigns until someone dethrones them' },
         });
     }
-
-    const kickerEl = document.querySelector('#team .th-kicker');
-    const fw0 = field.getBoundingClientRect().width;
-    const isMobile = fw0 < 640;
-    const w = isMobile ? 58 : 96;
-    const h = w * 56 / 96;
-    const GAP = 4; // sticker quasi attaccati, come sul foglio reale
-
-    // Assicura abbastanza spazio sopra il titolo per TUTTI gli sticker:
-    // adatta il padding-top dell'hero al numero di badge (contando anche
-    // le celle occupate dal campione e dagli sticker Super Bowl)
-    const contentEl = document.querySelector('#team .th-content');
-    if (contentEl) {
-        const cols = Math.max(3, Math.floor((fw0 * 0.96) / (w + GAP)));
-        const rowsNeeded = Math.ceil((items.length + 6) / cols);
-        const basePad = isMobile ? 196 : 248;
-        const sbSpace = isMobile ? 66 : 96;
-        contentEl.style.paddingTop = Math.max(basePad, sbSpace + rowsNeeded * (h + GAP) + 24) + 'px';
-    }
-
-    const fieldRect = field.getBoundingClientRect();
-    const nameRect = nameEl.getBoundingClientRect();
-    const fw = fieldRect.width;
-    const fh = fieldRect.height;
-
-    const boundY = ((kickerEl || nameEl).getBoundingClientRect().top) - fieldRect.top; // inizio fascia titolo
-    const nameLeft = nameRect.left - fieldRect.left;
-    const nameRight = nameLeft + nameRect.width;
-    const nameCx = (nameLeft + nameRight) / 2;
-    const nameBottom = (nameRect.top - fieldRect.top) + nameRect.height;
-
-    const clamp = (v, min, max) => Math.max(min, Math.min(v, max));
-
-    const cx = clamp(nameCx, w * 1.6, fw - w * 1.6);          // sopra il nome
-    const cy = Math.max(boundY - 14 - h / 2, h / 2 + 4);      // riga base appena sopra il titolo
-
-    // Griglia esagonale di celle disgiunte (zero sovrapposizioni per
-    // costruzione), riempita in ordine di distanza dal centro dello spazio
-    // vuoto: prima a cerchio, poi in orizzontale; le celle sulla fascia del
-    // titolo vengono saltate, così il surplus scivola ai lati del nome.
-    const cellW = w + GAP;
-    const cellH = h + GAP;
-    const cells = [];
-    for (let j = -3; j <= 12; j++) {
-        for (let i = -10; i <= 10; i++) {
-            const x = cx + (i + (j % 2 ? 0.5 : 0)) * cellW;
-            const y = cy - j * cellH; // j>0 = righe sopra, j<0 = fianchi del nome
-            // ordina: cerchio dal centro (la distanza verticale pesa un po' di più,
-            // così si allarga in orizzontale quando lo spazio sopra finisce)
-            cells.push({ x, y, d: Math.hypot(x - cx, (y - cy) * 1.2) });
-        }
-    }
-    cells.sort((a, b) => a.d - b.d);
-
-    const title = { left: nameLeft - 6, right: nameRight + 6, top: boundY - 6, bottom: nameBottom + 6 };
-    const boxes = []; // già piazzati
-    // Gli sticker Super Bowl (in alto a dx) sono zona occupata
-    const sbEl = document.getElementById('team-sb-stickers');
-    if (sbEl?.children.length) {
-        const r = sbEl.getBoundingClientRect();
-        boxes.push({
-            l: r.left - fieldRect.left - 4, t: r.top - fieldRect.top - 4,
-            r: r.right - fieldRect.left + 4, b: r.bottom - fieldRect.top + 4,
-        });
-    }
-    const collides = (l, t, r, btm) =>
-        (r > title.left && l < title.right && btm > title.top && t < title.bottom)
-        || boxes.some(bx => r > bx.l && l < bx.r && btm > bx.t && t < bx.b);
-
-    const nodes = items.map(it => {
-        const iw = it.champ ? w * 0.78 : w;
-        const ih = it.champ ? iw * 522 / 395 : h; // proporzioni di SB-Champ-sticker.png
-        if (it.champ) {
-            // Campione in carica: al centro, a cavallo delle righe,
-            // col fondo allineato alla riga base (come il CFP sul casco)
-            const x = cx;
-            const y = Math.max(cy + (h - ih) / 2, ih / 2 + 2);
-            boxes.push({ l: x - iw / 2, t: y - ih / 2, r: x + iw / 2, b: y + ih / 2 });
-            // Celle "hug" appiccicate ai bordi del campione: gli altri
-            // sticker lo circondano da vicino invece di lasciare vuoto
-            const hx = iw / 2 + GAP / 2 + w / 2;
-            const hugs = [
-                { x: x - hx, y: y + ih / 2 - h / 2 },       // sx in basso
-                { x: x + hx, y: y + ih / 2 - h / 2 },       // dx in basso
-                { x: x - hx, y: y + ih / 2 - h * 1.5 - GAP }, // sx in alto
-                { x: x + hx, y: y + ih / 2 - h * 1.5 - GAP }, // dx in alto
-                { x, y: y - ih / 2 - GAP / 2 - h / 2 },     // sopra, centrato
-            ];
-            cells.unshift(...hugs.map(c => ({ ...c, d: -1 })));
-            return { it, iw, ih, x, y };
-        }
-        for (const c of cells) {
-            const l = c.x - iw / 2, r = c.x + iw / 2;
-            const t = c.y - ih / 2, btm = c.y + ih / 2;
-            // mai sotto il fondo del nome (zona chips) né fuori dal campo
-            if (t < 2 || btm > nameBottom + 6 || l < 2 || r > fw - 2) continue;
-            if (collides(l - 2, t - 2, r + 2, btm + 2)) continue;
-            boxes.push({ l, t, r, b: btm });
-            return { it, iw, ih, x: c.x, y: c.y };
-        }
-        return { it, iw, ih, x: cx, y: cy }; // fallback (non dovrebbe accadere)
+    _badgesByTile = Object.fromEntries(items.map(it => [it.id, it]));
+    mountWall({
+        field, name, items,
+        content: document.querySelector('#team .th-content'),
+        kicker: document.querySelector('#team .th-kicker'),
+        stats: document.getElementById('team-quickstats'),
+        blocked: document.getElementById('team-sb-stickers'),
     });
-
-    field.innerHTML = nodes.map((nd, i) => {
-        const rot = (nd.it.champ ? -3 : jitter(i, 4.7, 7)).toFixed(1);
-        const left = nd.x - nd.iw / 2 + jitter(i, 12.9898, 1.5);
-        const top = nd.y - nd.ih / 2 + jitter(i, 78.233, 1.5);
-        return `
-        <button type="button" class="sticker${nd.it.champ ? ' sticker--champ' : ''}" data-tile="${nd.it.id}" aria-label="${nd.it.name}"
-                style="--stk-i:${i};--rot:${rot}deg;left:${left.toFixed(0)}px;top:${top.toFixed(0)}px;width:${nd.iw.toFixed(0)}px">
-            ${nd.it.svg}
-        </button>`;
-    }).join('');
-
-    /* Le scritte dentro gli sticker si misurano solo una volta che sono nel
-       documento: la stima a monte non sa quanto è larga davvero una parola, e
-       Archivo Black si scarica quando serve, non all'apertura della pagina. */
-    fitStickerTexts(field);
 
     if (!_resizeBound) {
         _resizeBound = true;
@@ -656,6 +496,8 @@ function bindChapterNav(section) {
     _chapterObs?.disconnect();
     _chapterObs = new IntersectionObserver((entries) => {
         entries.forEach(en => { if (en.isIntersecting) setActive(en.target.dataset.ch); });
+        // tornati sull'hero non c'è nessun capitolo nella fascia: vale il primo
+        if (section.querySelector('#tp-season')?.getBoundingClientRect().top > innerHeight * 0.4) setActive('season');
     }, { rootMargin: '-30% 0px -60% 0px' });
     section.querySelectorAll('.tp-chapter').forEach(ch => _chapterObs.observe(ch));
     setActive('season');
@@ -755,7 +597,18 @@ async function renderSeason(league, team) {
             ? `${s.year} · through week ${last.week}${s.complete ? ' · final' : ''}`
             : `${s.year} · last season played`;
     }
+    rispondi('season', fraseStagione(s, key));
     await disegnaStagione(box, s, team, live);
+}
+
+/** "Third of four. Won the last two." (il record è il numero grande sotto) oppure com'è finita, a stagione chiusa. */
+function fraseStagione(s, key) {
+    const t = s.perTeam[key];
+    const posto = ['', 'First', 'Second', 'Third', 'Last'][t.rank] || '';
+    if (s.complete) return t.sbWin ? 'League champions.' : t.sbAppearance ? 'Beaten in the final.' : `${posto} of four.`;
+    const st = currentStreak(t.games);
+    const n = parseInt(st.slice(1));
+    return `${posto} of four.${n > 1 && st[0] !== 'T' ? ` ${st[0] === 'W' ? 'Won' : 'Lost'} the last ${aParole(n).toLowerCase()}.` : ''}`;
 }
 
 /**
@@ -769,7 +622,7 @@ export async function montaStagione(box, key, year) {
     if (!team || !box.isConnected) return;
     if (!s?.perTeam[key]?.games.length) { box.innerHTML = '<p class="team-empty">No games played yet.</p>'; return; }
     box.setAttribute('style', teamPaletteVars(key));
-    box.innerHTML = '<div class="bento-cell cell-season"><div></div></div>';
+    box.innerHTML = '<div class="cell-season"><div></div></div>';
     bindTips(box);
     await disegnaStagione(box.querySelector('.cell-season > div'), s, team, !s.complete);
 }
@@ -801,26 +654,26 @@ async function disegnaStagione(box, s, team, live) {
     }
 
     const kpi = (v, label, extra = '') => `
-        <div class="ts-kpi"><b>${v}</b><span>${label}</span>${extra ? `<small>${extra}</small>` : ''}</div>`;
+        <div><dt>${label}</dt><dd>${v}</dd>${extra ? `<dd class="ts-kpi-nota">${extra}</dd>` : ''}</div>`;
 
     box.innerHTML = `
     <div class="ts-wrap">
-        <div class="ts-left">
+        <div class="ts-left tp-pieno">${marchioHTML(key)}
             <div class="ts-record">
                 <span class="ts-record-n">${recordStr(t.w, t.l, t.t)}</span>
                 <span class="ts-record-lab">${s.year} record${outcome ? ` · <b>${outcome}</b>` : ''}</span>
             </div>
-            <div class="ts-kpis">
+            <dl class="ts-kpis">
                 ${kpi(ordinal(t.rank || 0), 'Standing', 'of 4')}
                 ${kpi(currentStreak(games), 'Streak')}
                 ${kpi(fmtScore(avg), 'Pts / game')}
                 ${kpi(fmtPts(t.pf), 'Points for', `${ordinal(pfRank)} in league`)}
                 ${kpi(fmtPts(t.pa), 'Points against', `${ordinal(paRank)} fewest`)}
                 ${kpi(t.highGame ? fmtScore(t.highGame.pts) : '—', 'Season high', t.highGame ? `week ${t.highGame.week}` : '')}
-            </div>
+            </dl>
             <div class="ts-games">${gameCard('Last game', last, cfg)}</div>
         </div>
-        <div class="ts-chart">
+        <div class="ts-chart bento-cell">
             <div class="ts-chart-head">
                 <span class="ts-chart-title">Points by week</span>
                 <span class="tl-legend">
@@ -860,7 +713,7 @@ async function disegnaStagione(box, s, team, live) {
         const o = s.perTeam[next.opp];
         const h2h = games.filter(g => g.opp === next.opp);
         slot.insertAdjacentHTML('beforeend', `
-        <div class="ts-game ts-game--next" style="--opp:${opp.color}">
+        <div class="ts-game ts-game--next" style="${teamPaletteVars(opp.key)}">
             <span class="ts-game-k">Up next · ${weekLabel(next.week, cfg)}</span>
             <div class="ts-game-row">
                 <img src="${opp.logo}" alt="" class="ts-game-logo">
@@ -937,7 +790,7 @@ function renderSeasonH2H(box, s, key, data, cfg, espnSched = null) {
         }).join('');
         const lean = !done.length ? '' : w > l ? 'is-up' : l > w ? 'is-down' : '';
         return `
-        <div class="h2s-card ${lean}" style="--opp:${o.color}">
+        <div class="h2s-card tp-pieno ${lean}" style="${teamPaletteVars(opp)}">${marchioHTML(opp)}
             <div class="h2s-head">
                 <img src="${o.logo}" alt="" class="h2s-logo">
                 <div class="h2s-who">
@@ -962,7 +815,7 @@ function gameCard(kicker, g, cfg) {
     if (!opp) return '';
     const r = resultOf(g);
     return `
-    <div class="ts-game ts-game--${r}" style="--opp:${opp.color}">
+    <div class="ts-game ts-game--${r}" style="${teamPaletteVars(opp.key)}">
         <span class="ts-game-k">${kicker} · ${weekLabel(g.week, cfg)}</span>
         <div class="ts-game-row">
             <img src="${opp.logo}" alt="" class="ts-game-logo">
@@ -980,7 +833,7 @@ function gameCard(kicker, g, cfg) {
    della stagione si è. La media di lega è un tratto neutro, non una seconda
    serie colorata: è il metro, non un avversario. */
 function weeklyChart(games, leagueAvg, cfg, team) {
-    const W = 640, H = 230, L = 36, R = 8, T = 14, B = 40;
+    const W = 640, H = 330, L = 36, R = 8, T = 14, B = 40;
     // tutta la stagione, playoff e Super Bowl compresi: le giornate non ancora
     // giocate restano al loro posto, vuote
     const n = cfg.superBowlWeek;
@@ -1041,6 +894,10 @@ function renderShelf(at, key) {
     const box = document.getElementById('team-shelf');
     if (!box) return;
     const finalsLost = at.sbApps.filter(y => !at.sbWins.includes(y));
+    const n = at.sbWins.length, f = at.sbApps.length;
+    rispondi('trophies', !f ? 'Still waiting for a first final.'
+        : !n ? `${aParole(f)} final${f > 1 ? 's' : ''}, still no title.`
+            : `${aParole(n)} title${n > 1 ? 's' : ''} in ${aParole(f).toLowerCase()} final${f > 1 ? 's' : ''}.`);
     const chips = (list, cls) => list.length
         ? list.map(y => `<span class="tr-year ${cls}">${y}</span>`).join('')
         : '<span class="tr-year tr-year--none">None yet</span>';
@@ -1115,9 +972,8 @@ function renderRecords(league, key) {
         return `
         <div class="tr-rec${isLeague ? ' is-league' : ''}${r.dir < 0 ? ' tr-rec--low' : ''}">
             <span class="tr-rec-label">${r.label}</span>
+            <span class="tr-rec-ctx">${r.ctx || ''}${isLeague ? ' <em>League record</em>' : ''}</span>
             <b class="tr-rec-v">${r.show}</b>
-            <span class="tr-rec-ctx">${r.ctx || ''}</span>
-            ${isLeague ? '<span class="tr-rec-lr">League record</span>' : ''}
         </div>`;
     }).join('')}</div>`;
 }
@@ -1165,13 +1021,17 @@ function renderYears(league, team) {
     if (!rows.length) { list.innerHTML = '<p class="empty-state-text">No seasons played.</p>'; return; }
     _yearsState = { rows, team, metric: 'pct', year: rows[rows.length - 1].year, grades: {} };
 
+    const chiuse = rows.filter(r => r.complete);
+    const top = [...chiuse].sort((a, b) => b.pct - a.pct || b.ppg - a.ppg)[0];
+    if (top) rispondi('years', `Best season: ${top.year}, ${recordStr(top.t.w, top.t.l, top.t.t)}${top.t.sbWin ? ' and champions' : ''}.`);
+
     /* La lista è anche la vista-tabella del grafico: gli stessi numeri, in
        righe, e cliccabili come le colonne. */
     list.innerHTML = [...rows].reverse().map(r => `
-        <button type="button" class="hist-row hist-row--btn" data-year="${r.year}">
+        <button type="button" class="hist-row hist-row--btn is-${r.outcome}" data-year="${r.year}">${r.outcome === 'champ' ? marchioHTML(team.key) : ''}
             <span class="hist-year">${r.year}</span>
             <span class="hist-record">${recordStr(r.t.w, r.t.l, r.t.t)}</span>
-            <span class="hist-pf">${fmtPts(r.t.pf)} pt</span>
+            <span class="hist-pf">${fmtPts(r.t.pf)} pts</span>
             ${outcomeChip(r)}
         </button>`).join('');
     list.addEventListener('click', (e) => {
@@ -1350,12 +1210,16 @@ function renderDrafts(league, team) {
         tile.querySelector('[data-dg-score]').textContent = g ? `${g.grade}/100 · ${ordinal(g.rank)} of 4` : 'Not graded';
     };
     const run = async () => {
-        let mod;
+        let mod, migliore = null;
         try { mod = await loadDraftGrades(); } catch (e) { years.forEach(y => fill(y, null)); return; }
         for (const y of years) {
             if (!location.hash.includes(team.key)) return;
-            fill(y, await mod.seasonDraftGrade(y));
+            const dg = await mod.seasonDraftGrade(y);
+            fill(y, dg);
+            const g = dg?.byKey?.[team.key];
+            if (g && (!migliore || g.grade > migliore.grade)) migliore = { ...g, y };
         }
+        if (migliore && location.hash.includes(team.key)) rispondi('draft', `Best draft: ${migliore.y}, graded ${migliore.letter}.`);
     };
     const io = new IntersectionObserver((entries) => {
         if (entries.some(e => e.isIntersecting)) { io.disconnect(); run(); }
@@ -1371,6 +1235,7 @@ function renderDrafts(league, team) {
 function renderRivals(league, key) {
     const box = document.getElementById('team-rivals');
     if (!box) return;
+    const avanti = [], dietro = [], pari = [];
     box.innerHTML = TEAM_KEY_LIST.filter(k => k !== key).map((opp, i) => {
         const games = [];
         league.seasons.forEach(s => (s.perTeam[key]?.games || [])
@@ -1387,7 +1252,8 @@ function renderRivals(league, key) {
         const bigL = games.filter(g => resultOf(g) === 'L').sort((a, b) => a.margin - b.margin)[0];
         const streak = currentStreak(games);
         const recent = games.slice(-10);
-        const verdict = pct > 55 ? 'You own this one' : pct < 45 ? 'Their number' : 'Dead even';
+        (w > l ? avanti : l > w ? dietro : pari).push(o.name);
+        const verdict = w === l ? 'All square' : `${w > l ? 'Ahead' : 'Behind'} by ${Math.abs(w - l)}`;
         return `
         <div class="bento-cell cell-rival" style="--cell-i:${14 + i};--opp:${o.color}">
             <div class="rv-head">
@@ -1420,141 +1286,50 @@ function renderRivals(league, key) {
             </div>
         </div>`;
     }).join('');
+    const pezzi = [avanti.length && `ahead of ${elenco(avanti)}`, pari.length && `level with ${elenco(pari)}`, dietro.length && `behind ${elenco(dietro)}`].filter(Boolean).join(', ');
+    if (pezzi) rispondi('rivals', `${pezzi[0].toUpperCase()}${pezzi.slice(1)}.`);
 }
 
-// ─── 07 · Identità: colori e divise ─────────────────────────────
+// ─── 07 · La franchigia: casco, colori e divise ─────────────────
 
-/* Non è decorazione: è la legenda della palette. Le tinte arrivano da
-   TEAM_PALETTE in js/data/team-config.js, che è la fonte unica — cambiare un
-   valore là cambia hero, sticker, grafici, divise e questo blocco insieme. Il
-   codice esadecimale si mostra apposta, e si copia con un clic. */
-const COLOR_ROLES = [
-    ['identity', 'Primary', 'The franchise itself: hero, stickers, borders, jerseys.'],
-    ['secondary', 'Secondary', 'Numbers, trim and the second uniform colour.'],
-    ['tertiary', 'Tertiary', 'Stripes and accents.'],
-];
-const DERIVED_ROLES = [
-    ['bright', 'On black', 'Chart lines on a dark background'],
-    ['ink', 'Ink', 'Large fills and backdrops'],
-    ['throwback', 'Throwback', 'Only on the throwback uniform'],
-];
+/* Una card sola, da capire a colpo d'occhio. Per mescolare i pezzi delle divise
+   e vedere tutte le tinte della palette c'è il banco: preview.html#uniforms.
+   I codici arrivano da TEAM_PALETTE e si copiano con un clic. */
+const COLOR_ROLES = [['identity', 'Primary'], ['secondary', 'Secondary'], ['tertiary', 'Tertiary']];
 
-function renderColors(team) {
-    const box = document.getElementById('team-colors');
+function renderFranchise(team) {
+    const box = document.getElementById('team-franchise');
     const pal = TEAM_PALETTE[team.key];
     if (!box || !pal) return;
     box.innerHTML = `
-    <div class="tc-main">${COLOR_ROLES.map(([role, label, why]) => `
-        <button type="button" class="tc-big" data-hex="${pal[role].toUpperCase()}" style="--sw:${pal[role]}">
-            <span class="tc-big-chip"></span>
-            <span class="tc-big-meta">
-                <span class="tc-name">${label}</span>
-                <code class="tc-hex">${pal[role].toUpperCase()}</code>
-                <span class="tc-why">${why}</span>
-            </span>
-        </button>`).join('')}
+    <div class="fr-casco">${cascoSVG(team.key, 'fr', 'destra')}</div>
+    <div class="fr-testo">
+        <p class="team-bio">${team.bio}</p>
+        <div class="fr-colori">${COLOR_ROLES.map(([role, label]) => `
+            <button type="button" data-hex="${pal[role].toUpperCase()}" title="Copy ${pal[role].toUpperCase()}">
+                <i style="background:${pal[role]}"></i><span>${label}<code>${pal[role].toUpperCase()}</code></span>
+            </button>`).join('')}
+        </div>
     </div>
-    <div class="tc-derived">${DERIVED_ROLES.filter(([r]) => pal[r]).map(([role, label, why]) => `
-        <button type="button" class="tc-mini" data-hex="${pal[role].toUpperCase()}" title="${why}">
-            <span class="tc-chip" style="background:${pal[role]}"></span>
-            <span class="tc-name">${label}</span><code class="tc-hex">${pal[role].toUpperCase()}</code>
-        </button>`).join('')}
+    <div class="fr-divise">${uniformsFor(team.key).map((u, i) => `
+        <figure>${uniformSVG({ team: team.key, ...u, idPrefix: `fr-${team.key}-${i}`, label: `${u.label}: ${u.note}` })}<figcaption>${u.label}</figcaption></figure>`).join('')}
     </div>`;
     box.addEventListener('click', async (e) => {
         const b = e.target.closest('[data-hex]');
         if (!b) return;
         try { await navigator.clipboard.writeText(b.dataset.hex); } catch { return; }
-        b.classList.add('is-copied');
-        const hex = b.querySelector('.tc-hex');
-        const was = hex.textContent;
+        const hex = b.querySelector('code');
         hex.textContent = 'Copied';
-        setTimeout(() => { b.classList.remove('is-copied'); hex.textContent = was; }, 1100);
+        setTimeout(() => { hex.textContent = b.dataset.hex; }, 1100);
     });
-}
-
-/* Il guardaroba: quattro set, e i tre pezzi si possono prendere da set
-   diversi. Lo stato è di modulo e riparte da Home a ogni squadra. */
-const PIECES = [['helmet', 'Helmet'], ['jersey', 'Jersey'], ['pants', 'Pants']];
-const PIECE_SWATCH = { helmet: (u) => u.helmet.shell, jersey: (u) => u.jersey.body, pants: (u) => u.pants.body };
-
-function renderUniforms(team) {
-    const box = document.getElementById('team-uniform');
-    const sets = uniformsFor(team.key);
-    if (!box || !sets.length) return;
-    const st = { helmet: 0, jersey: 0, pants: 0, number: '10' };
-
-    box.innerHTML = `
-    <div class="tu-wrap">
-        <div class="tu-stage">
-            <div class="tu-figure" id="tu-figure"></div>
-            <span class="tu-caption" id="tu-caption"></span>
-        </div>
-        <div class="tu-controls">
-            <div class="tu-sets">${sets.map((u, i) => `
-                <button type="button" class="tu-set" data-set="${i}">
-                    ${uniformSVG({ team: team.key, ...u, idPrefix: `tus-${team.key}-${i}`, label: u.label })}
-                    <span class="tu-set-label">${u.label}</span>
-                    <span class="tu-set-note">${u.note}</span>
-                </button>`).join('')}
-            </div>
-            <div class="tu-mix">
-                <span class="tu-mix-k">Mix &amp; match</span>
-                ${PIECES.map(([p, label]) => `
-                <div class="tu-mix-row" role="radiogroup" aria-label="${label}">
-                    <span class="tu-mix-label">${label}</span>
-                    ${sets.map((u, i) => `
-                    <button type="button" class="tu-swatch" role="radio" data-piece="${p}" data-i="${i}"
-                            style="--sw:${PIECE_SWATCH[p](u)}" title="${label} from ${u.label}">
-                        <span></span>${u.label}
-                    </button>`).join('')}
-                </div>`).join('')}
-                <label class="tu-num">Number
-                    <input type="text" inputmode="numeric" maxlength="2" value="${st.number}" id="tu-number" aria-label="Jersey number">
-                </label>
-            </div>
-        </div>
-    </div>`;
-
-    const draw = () => {
-        const fig = box.querySelector('#tu-figure');
-        const h = sets[st.helmet], j = sets[st.jersey], p = sets[st.pants];
-        fig.innerHTML = uniformSVG({
-            team: team.key, helmet: h.helmet, jersey: j.jersey, pants: p.pants,
-            number: st.number || '0', idPrefix: `tu-${team.key}`, label: `${team.name} uniform`,
-        });
-        const same = st.helmet === st.jersey && st.jersey === st.pants;
-        box.querySelector('#tu-caption').textContent = same
-            ? `${h.label} · ${h.note}`
-            : `Custom · ${h.label} helmet, ${j.label} jersey, ${p.label} pants`;
-        box.querySelectorAll('.tu-set').forEach(b => b.classList.toggle('is-active', same && +b.dataset.set === st.helmet));
-        box.querySelectorAll('.tu-swatch').forEach(b => {
-            const on = st[b.dataset.piece] === +b.dataset.i;
-            b.classList.toggle('is-active', on);
-            b.setAttribute('aria-checked', on);
-        });
-    };
-    box.addEventListener('click', (e) => {
-        const set = e.target.closest('[data-set]');
-        if (set) { st.helmet = st.jersey = st.pants = +set.dataset.set; draw(); return; }
-        const sw = e.target.closest('[data-piece]');
-        if (sw) { st[sw.dataset.piece] = +sw.dataset.i; draw(); }
-    });
-    box.querySelector('#tu-number').addEventListener('input', (e) => {
-        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 2);
-        st.number = e.target.value;
-        draw();
-    });
-    draw();
 }
 
 function fmtScore(n) {
-    return (+n).toFixed(1).replace('.', ',');
+    return (+n).toFixed(1);
 }
 
-/* ─── La rosa, schierata ──────────────────────────────────────────
-   Lo stesso campo della finale in home (`ui/field-allpro.js`), ma con una
-   squadra sola: i nove titolari sulla propria metà e — sulla metà che là è
-   dell’avversaria e qui resterebbe prato vuoto — i sei di panchina.
+/* ─── La rosa ─────────────────────────────────────────────────────
+   I nove titolari in figurine e, accanto, la panchina.
 
    La giornata è l’ULTIMA CHIUSA: la settimana in corso ha punteggi a zero fino
    alla domenica, e una rosa con nove zeri non dice niente. */
@@ -1611,19 +1386,9 @@ async function renderRoster(team, league) {
         const ir = reserve.find(b => b.slot === 'RES') || null;
         const total = parseFloat(side.score);
         if (sub) sub.textContent = `Season ${year} · Week ${week}${Number.isFinite(total) ? ` · ${fmtScore(total)} pts` : ''}`;
-        /* Mezzo campo in piedi: con una squadra sola il campo disteso è per
-           metà prato vuoto, e i giocatori vengono la metà di quanto potrebbero.
-           Stessa geometria, presa a metà e girata — vedi apHalfFieldSvg. */
-        box.innerHTML = apHalfFieldSvg({
-            team: { lineup: sbLineup(side), name: team.name, color: team.color, logo: team.logo },
-            /* Alto quanto la panchina accanto (sei riservisti più lo slot IR):
-               dischi un po' più piccoli e distanze verticali compresse. */
-            year, clipId: `tm-fd-${team.key}`, cls: 'mc-duel--night', r: 22, olR: 12, depth: 0.74,
-            label: `${team.name} starting lineup, week ${week} of season ${year}`,
-        });
-        hydrateFieldPhotos(box, playerImageService);
-        decorateLineup(box, side.starters || [], year);
-        // La panchina non è più la fascia sotto il campo: è la colonna accanto.
+        const primo = (side.starters || []).filter(p => pts(p) != null).sort((a, b) => pts(b) - pts(a))[0];
+        if (primo) rispondi('roster', `${Number.isFinite(total) ? `${fmtScore(total)} points` : 'Last lineup'} in week ${week}, led by ${primo.name}.`);
+        renderLineup(box, side, team, year);
         renderBench(bench, ir, year);
     } catch (e) {
         console.error('Team roster error:', e);
@@ -1631,37 +1396,56 @@ async function renderRoster(team, league) {
     }
 }
 
-/* I punti della giornata sul campo. Non si aggiungono righe sotto al
-   giocatore — il campo è tarato perché il cognome del QB arrivi appena sopra
-   la fila dei RB, e una riga in più li sovrapporrebbe — ma si allunga la riga
-   del ruolo: "QB · 24,3". Lo si fa dopo il disegno, qui, e non dentro
-   fieldMarker: quel marcatore lo usano anche la home e la pagina NFL, che i
-   punti non li hanno. Ogni giocatore apre la sua scheda, come in panchina. */
-function decorateLineup(box, starters, year) {
-    const byName = new Map(starters.map(p => [p.name, p]));
-    box.querySelectorAll('.nfl-fd-slot[data-player-name]').forEach(g => {
-        const p = byName.get(g.dataset.playerName);
-        if (!p) return;
-        const v = parseFloat(p.fantasy_points);
-        const label = g.querySelector('.nfl-fd-pos');
-        if (label && Number.isFinite(v)) {
-            label.textContent = `${label.textContent} · ${fmtScore(v)}`;
-        }
-        g.dataset.playerModal = '';
-        g.dataset.pos = (p.position || '').toUpperCase();
-        g.dataset.nfl = p.nfl_team || '';
-        g.dataset.year = year;
-        // nel dataset va l'HTML del fumetto così com'è: escapati solo i dati
-        g.dataset.tip = `<b>${esc(p.name)}</b><br>${esc(g.dataset.pos)}${p.nfl_team ? ` · ${esc(p.nfl_team)}` : ''}`
-            + (Number.isFinite(v) ? `<br>${fmtScore(v)} pts` : '');
-    });
+/* I nove titolari su mezzo campo visto dall'alto, in formazione vera: ricevitori
+   larghi, FLEX e TE ai capi della linea, quarterback sotto centro, due running back
+   dietro, kicker e difesa in fondo. I quattro cerchi vuoti sono la linea offensiva,
+   che nel fantasy non c'e'. Ognuno apre la scheda. */
+const POSTI_CAMPO = [ // x%, y del centro in cqi, y sul telefono — nell'ordine di sbLineup
+    [50, 47, 70], [32.5, 63.5, 92], [67.5, 63.5, 92], [10.5, 28.5, 32], [89.5, 28.5, 32],
+    [74, 33.5, 51], [26, 33.5, 51], [89.5, 77, 113], [10.5, 77, 113],
+];
+const LINEA = [36, 45.3, 54.7, 64];
+function renderLineup(box, side, team, year) {
+    const punti = new Map((side.starters || []).map(p => [p.name, parseFloat(p.fantasy_points)]));
+    const nove = sbLineup(side).map((x, i) => ({ ...x, posto: POSTI_CAMPO[i], v: x.player ? punti.get(x.player.name) : NaN }));
+    const top = nove.reduce((a, b) => (b.v > (a?.v ?? 0) ? b : a), null);
+    // una riga ogni 5 yard; fra una e l'altra le tacche delle singole yard
+    const yd = Array.from({ length: 17 }, (_, i) => 170 + i * 72);
+    const tacche = yd.flatMap(y => [1, 2, 3, 4].map(n => y + n * 14.4)).map(y => `M34 ${y}h16M950 ${y}h16M402 ${y}h14M584 ${y}h14`).join('');
+    box.innerHTML = `
+    <div class="tl-campo">
+        <div class="tl-erba" aria-hidden="true">
+            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none">
+                ${yd.filter((_, i) => i % 2).map(y => `<rect class="tl-banda" x="0" y="${y}" width="1000" height="72"/>`).join('')}
+                <rect class="tl-meta" x="0" y="0" width="1000" height="170"/>
+                <g class="tl-linee"><path d="${yd.slice(1).map(y => `M28 ${y}H972`).join('')}" stroke-width="3"/><path d="${tacche}" stroke-width="2.4"/><path d="M28 170H972" stroke-width="8"/><path d="M22 0V1400M978 0V1400" stroke-width="12"/></g>
+                <g class="tl-pali"><path d="M22 163h12v14h-12zM966 163h12v14h-12z"/></g>
+                <g class="tl-numeri">${[20, 30, 40].map((n, i) => { const y = 458 + i * 144; return `<text transform="translate(162 ${y}) rotate(90)">${n}</text><text transform="translate(838 ${y}) rotate(-90)">${n}</text>`; }).join('')}</g>
+            </svg>
+        </div>
+        <img class="tl-stemma" src="${team.logo}" alt="">
+        <div class="tl-scritta${team.name.length > 9 ? ' is-lunga' : ''}" aria-hidden="true">${esc(team.name)}</div>
+        <div class="tl-luci" aria-hidden="true"></div>
+        ${LINEA.map(x => `<i class="tl-ol" style="--x:${x}%" aria-hidden="true"></i>`).join('')}
+        ${nove.map((x, i) => {
+            const [px, py, my] = x.posto, stile = `--x:${px}%;--y:${py}cqi;--my:${my}cqi;--d:${i * 50}ms`;
+            if (!x.player) return `<div class="tl-uomo is-vuoto" style="${stile}"><span class="tl-disco"></span><span class="tl-targa"><strong>Empty</strong><small>${x.slot}</small></span></div>`;
+            const pos = x.slot === 'FLEX' ? x.player.pos : x.slot, v = Number.isFinite(x.v) ? fmtScore(x.v) : '—';
+            return `
+        <button type="button" class="tl-uomo${x === top ? ' is-top' : ''}" style="${stile}" data-player-modal data-player-name="${esc(x.player.name)}"
+                data-pos="${esc(pos)}" data-nfl="${esc(x.player.nfl || '')}" data-year="${year}" aria-label="${esc(x.player.name)}, ${x.slot}, ${v} points">
+            <span class="tl-disco"><span><img class="pm-headshot tl-foto" src="images/fallback-player.svg" alt=""
+                 data-player-name="${esc(x.player.name)}" data-team="${esc(x.player.nfl || '')}" data-pos="${esc(pos)}"></span></span>
+            <span class="tl-targa"><b>${v}</b><strong>${esc(lastName(x.player.name))}</strong><small>${x.slot}${x.player.nfl ? ` · ${esc(x.player.nfl)}` : ''}</small></span>
+        </button>`;
+        }).join('')}
+    </div>`;
+    hydrateFlagImages(box);
     initPlayerModal();
 }
 
 /* ─── La panchina ────────────────────────────────────────────────
-   Stava sulla fascia di fuoricampo sotto il campo. Da colonna accanto al campo
-   ci sta meglio: i riservisti sono sei o sette e in orizzontale diventavano
-   dischi piccoli in fila, qui hanno nome, ruolo e punti della giornata. */
+   La colonna accanto al campo: righe con nome, ruolo e punti della giornata. */
 function renderBench(list, ir, year) {
     const box = document.getElementById('team-bench');
     const sub = document.getElementById('team-bench-sub');
@@ -1740,8 +1524,8 @@ function renderFlags(players) {
     const figs = players.map(p => franchiseFig(p)).join('');
     container.innerHTML = `
         <div class="allpro-car-nav tf-nav">
-            <button class="allpro-car-btn" data-dir="-1" aria-label="Precedente">‹</button>
-            <button class="allpro-car-btn" data-dir="1" aria-label="Successivo">›</button>
+            <button class="allpro-car-btn" data-dir="-1" aria-label="Previous">‹</button>
+            <button class="allpro-car-btn" data-dir="1" aria-label="Next">›</button>
         </div>
         <div class="allpro-track tf-track">${figs}</div>`;
 

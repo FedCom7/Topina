@@ -3,24 +3,25 @@
  * night" in home, nella settimana della finale.
  *
  * Tre tempi, come in TV:
- *   1. lo stadio visto dall'alto durante l'inno, con la bandiera a stelle e
- *      strisce stesa su tutto il campo e tenuta ai bordi;
- *   2. il flyover del B-2, che attraversa l'inquadratura con la sua ombra che
- *      scorre sulle tribune; poi i fumi della pirotecnica e la bandiera che
- *      viene arrotolata verso la laterale;
- *   3. la camera scende sul campo finché il campo non coincide col campo della
- *      card, che sta sotto da sempre: lì si dissolve e i titolari entrano.
+ *   1. lo stadio visto dall'alto durante l'inno, con la bandiera stesa sul
+ *      campo: è quella del Game Center (bandiera-telo.js);
+ *   2. il flyover del B-2 con la sua ombra sulle tribune, e la bandiera che si
+ *      raccoglie verso la laterale;
+ *   3. la camera scende sul campo, e le tribune, su anelli a quote diverse, si
+ *      allargano in parallasse; finché il campo coincide con
+ *      quello della card, che sta sotto da sempre: lì si dissolve e i titolari
+ *      entrano.
  *
  * Come è fatto, e perché:
  *
- * - STADIO E CAMPO SONO FOTO: le aeree del Rose Bowl 2024 di Mark Holtzman,
- *   date dall'utente e preparate da scripts/pregame-photos.py (vedi FOTO).
- *   Sul campo il sito rimette il colore delle end zone, i nomi, i loghi e il
- *   disco del Super Bowl, prendendo la luce della foto pixel per pixel.
- *   Bandiera, B-2, flash e fumi sono SVG sopra.
- * - La foto ha le proporzioni vere, la card no (end zone da 125 su 1000,
- *   560 di altezza): le goal line combaciano, e a fine zoom la foto si stira
- *   in altezza mentre la luce cala e la card prende il suo posto.
+ * - LO STADIO È UNA FOTO (Rose Bowl 2024, Mark Holtzman, data dall'utente e
+ *   preparata da scripts/pregame-photos.py). IL CAMPO È DISEGNATO, nello stile
+ *   di quello del Game Center (field-gc-svg.js); della foto del campo restano
+ *   solo i bordi, che lo raccordano allo stadio.
+ * - La foto ha le proporzioni vere, la card no (end zone da 125 su 1000, 560
+ *   di altezza). Mentre la camera scende si stira in altezza TUTTO il mondo,
+ *   stadio compreso: stirando il solo campo lo si vedeva crescere sopra le
+ *   laterali della foto.
  * - Le unità del mondo sono quelle del campo della card: 7,5 per yard, il
  *   B-2 ≈ 470.
  * - Il sole della foto viene da nord-est: l'ombra del B-2 cade a sud-ovest.
@@ -30,10 +31,9 @@
  * tocco e si rivede col tasto "Pregame" sulla card. `?pregame=1` lo forza
  * (banco di prova). Con le animazioni ridotte non parte da solo.
  */
-import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
-
-// i loghi a parità di altezza disegnata (vedi TEAM_LOGO_SCALE)
-const TEAM_LOGO_FIX = TEAM_LOGO_SCALE;
+import { TEAM_PALETTE } from '../data/team-config.js?v=539';
+import { inchiostro } from './field-gc-svg.js?v=16';
+import { telo } from './bandiera-telo.js?v=1';
 
 // ─── Il mondo ────────────────────────────────────────────────────
 
@@ -41,26 +41,25 @@ const W = 3400, H = 3000, CX = 1700, CY = 1500;
 const F = { x: 1200, y: 1220, w: 1000, h: 560 };          // il campo, come nella card
 // il campo VERO nel mondo: 120 yard a 7,5 unità (le goal line cadono su
 // quelle della card, 125 e 875), 53 yard e un terzo alte 400. La card è
-// più alta (560): alla fine lo si stira in verticale (vedi `STIRA`).
+// più alta (560): alla fine si stira tutto in verticale (vedi `Q`).
 const REAL = { x0: F.x + 50, x1: F.x + 950, y0: F.y + 80, y1: F.y + 480 };
 // le tribune nella foto dello stadio (per i flash dei telefoni)
 const BOWL = { a: 1110, b: 790 };                          // bordo alto
 const WALL = { a: 600, b: 375, n: 3 };                     // il muro a bordo campo
 
 const STORE = 'topina-sb-pregame-v1';
-const DIM = 0.42;                 // quanto la card scurisce la foto del campo (vedi .sbp-card-dim)
+const DIM = 0.26;                 // quanto la card scurisce la foto del campo (vedi .sbp-card-dim)
 
 // i tempi, in millisecondi dall'inizio
 const B2S = 470 / 52.4;            // il B-2 in unità del mondo per metro di apertura
 const TL = {
-    b2: [1500, 5400],
-    flash: [700, 6200],
-    flagOut: [5000, 6900],          // i volontari raccolgono la bandiera
-    flagCarry: [6900, 7700],        // e la portano fuori dalla laterale di sotto
-    zoom: [6500, 9900],
-    pop: 9500,
-    out: 9700,
-    end: 10600,
+    b2: [1400, 5300],
+    flash: [600, 6400],
+    flagOut: [4300, 7100],          // la bandiera si raccoglie: 2,8 s, come nel Game Center
+    flagVia: [7000, 7600],          // e il fascio sparisce
+    zoom: [6200, 10400],
+    sgombra: 9700,                  // sottopancia e Skip se ne vanno prima dell'atterraggio
+    end: 10440,                     // camera ferma: la copertura si toglie di netto
 };
 
 // ─── Utilità ─────────────────────────────────────────────────────
@@ -77,13 +76,18 @@ const hex = (c) => { const n = parseInt(String(c).replace('#', ''), 16); return 
 const cl = (v) => v < 0 ? 0 : v > 255 ? 255 : v | 0;
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp01 = (t) => t < 0 ? 0 : t > 1 ? 1 : t;
-const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-const lum = ([r, g, b]) => {
-    const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
-    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+/** La discesa: cubic-bezier(.46, 0, .16, 1), parte piano e atterra lunga. */
+const ease = (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let a = 0, b = 1, u = x;
+    for (let i = 0; i < 24; i++) {
+        const v = 3 * u * (1 - u) * (1 - u) * 0.46 + 3 * u * u * (1 - u) * 0.16 + u * u * u;
+        if (v < x) a = u; else b = u;
+        u = (a + b) / 2;
+    }
+    return 3 * u * u * (1 - u) + u * u * u;
 };
-const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-
 /** Raggio di una superellisse nella direzione th. */
 const seR = (th, a, b, n) => Math.pow(Math.pow(Math.abs(Math.cos(th) / a), n) + Math.pow(Math.abs(Math.sin(th) / b), n), -1 / n);
 /** Il numero romano del Super Bowl della lega: stagione 2019 = I. */
@@ -94,245 +98,23 @@ function roman(n) {
     return s;
 }
 
-// ─── Il campo dell'intro, la bandiera e il B-2 (SVG) ────────────
+// ─── La bandiera ─────────────────────────────────────────────────
 
-const EZ_INK = (key) => {
-    const p = TEAM_PALETTE[key];
-    if (!p) return '#ffffff';
-    const id = hex(p.identity);
-    const cands = [p.secondary, p.tertiary, '#ffffff'];
-    const good = cands.find(c => contrast(hex(c), id) >= 3.2);
-    return good || cands.sort((a, b) => contrast(hex(b), id) - contrast(hex(a), id))[0];
-};
-
-function stellaPath(cx, cy, R) {
-    let d = '';
-    for (let i = 0; i < 10; i++) {
-        const r = i % 2 ? R * 0.382 : R;
-        const a = -Math.PI / 2 + (i * Math.PI) / 5;
-        d += `${i ? 'L' : 'M'}${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`;
-    }
-    return d + 'Z';
-}
-
-/*
- * La bandiera stesa sul campo, coi portatori lungo i bordi. È fatta di
- * livelli HTML che si muovono SOLO con transform e opacity, animati dal
- * compositor (WAAPI, vedi `animaBandiera`): niente si ridisegna mentre
- * gira. Prima era un unico SVG con le onde in `gradientTransform` e il
- * rotolo in `clip-path`, riscritti a ogni fotogramma: WebKit (Safari, il
- * Project Manager) lo ridipingeva ogni volta, a ogni scala della camera.
- *
- * Coordinate: quelle della card (1000×560), schiacciate in verticale da
- * FLAG_K sul campo vero. Il tessuto va da (X0, Y0) per FW×FH.
- *   - le onde: due bande sfumate ripetute che scorrono sul tessuto, in un
- *     giro che si chiude su sé stesso (si spostano di un periodo esatto);
- *   - la chiusura, com'è dal vero: i volontari della laterale di sopra
- *     camminano attraverso il campo raccogliendo il telo, ma sono tanti e
- *     non vanno al passo: il bordo che avanza ONDEGGIA. Il telo è diviso in
- *     STRISCE verticali, una per gruppo di volontari; ogni striscia è una
- *     finestra che scende mentre il suo contenuto risale della stessa misura
- *     (il bordo si mangia la bandiera senza schiacciarla), ognuna col suo
- *     passo (`bordo`: avanzamento comune + un'onda lenta lungo il campo +
- *     poco disordine per gruppo). Sul bordo di ogni striscia il suo pezzo di
- *     stoffa raccolta, che ingrossa e si inclina un poco, e i suoi
- *     volontari. Sul fondo la bandiera arrotolata esce dalla laterale.
- */
-const FL = { X0: 128, Y0: 26, FW: 744, FH: 508 };
-// la bandiera (disegnata alta 508 su 560) copre il campo vero quasi da laterale a laterale
-const FLAG_K = (REAL.y1 - REAL.y0 - 16) / 508;
-const STRISCE = 22;
-const SW = FL.FW / STRISCE;
-// i volontari: uno ogni 15 unità lungo i bordi
-const MANI = Array.from({ length: Math.ceil((FL.FW - 6) / 15) }, (_, j) => 6 + j * 15);
-// le onde: vettori (150,44) e (-60,190) nelle coordinate del tessuto
-const ONDE = [
-    { cls: 'sbp-wave1', v: [150, 44], ms: 1765 },
-    { cls: 'sbp-wave2', v: [-60, 190], ms: 3800 },
-];
-const ONDA_M = { l: 200, t: 300 };            // margini delle onde attorno al tessuto
-
-/** La bandiera intera, come immagine: la usano tutte le strisce. */
-function bandieraImg() {
-    const { FW, FH } = FL, sh = FH / 13;
-    let s = '';
-    for (let i = 0; i < 13; i++) s += `<rect x="0" y="${(i * sh).toFixed(2)}" width="${FW}" height="${(sh + 0.4).toFixed(2)}" fill="${i % 2 ? '#f6f4ef' : '#b31942'}"/>`;
-    const cw = FW * 0.4, chh = sh * 7;
-    s += `<rect x="0" y="0" width="${cw.toFixed(1)}" height="${chh.toFixed(1)}" fill="#0a3161"/>`;
-    let stars = '';
-    for (let r = 0; r < 9; r++) {
-        const y = (r + 1) * chh / 10;
-        const n = r % 2 ? 5 : 6;
-        for (let j = 0; j < n; j++) stars += stellaPath((r % 2 ? (2 * j + 2) : (2 * j + 1)) * cw / 12, y, FH * 0.0308);
-    }
-    s += `<path d="${stars}" fill="#f6f4ef"/>`;
-    s += `<rect x="0" y="0" width="${FW}" height="${FH}" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="2"/>`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${FW * 2}" height="${FH * 2}" viewBox="0 0 ${FW} ${FH}">${s}</svg>`;
-    return `url('data:image/svg+xml,${encodeURIComponent(svg)}')`;
-}
-
-/*
- * Il pezzo di stoffa raccolta di una striscia: alto 24 (da -12 a 12), un
- * po' più largo della striscia perché si sovrapponga ai vicini e non si
- * vedano gradini. Sagoma irregolare, pieghe ondulate nei colori della
- * bandiera, ombreggiatura che lo fa tondo. Nelle strisce del cantone c'è
- * anche la versione blu, che si spegne quando il bordo ha passato le stelle
- * (lo strato di fuori è sempre l'ultima stoffa raccolta).
- */
-function fascio(i, rnd) {
-    const w = SW + 14, L = -w / 2, R = w / 2;
-    const bump = (seg) => {
-        let d = '';
-        const n = 3;
-        for (let j = 1; j <= n; j++) {
-            const x = L + (w * j) / n;
-            d += ` Q${(x - w / n / 2).toFixed(1)},${((3 + rnd() * 2.5) * seg).toFixed(2)} ${x.toFixed(1)},${((5 + rnd() * 3) * seg).toFixed(2)}`;
-        }
-        return d;
-    };
-    let back = '';
-    for (let j = 2; j >= 0; j--) {
-        const x = L + (w * j) / 3;
-        back += ` Q${(x + w / 6).toFixed(1)},${(3 + rnd() * 2.5).toFixed(2)} ${x.toFixed(1)},${(5 + rnd() * 3).toFixed(2)}`;
-    }
-    const sagoma = `M${L},-5${bump(-1)} L${R},5${back} Z`;
-    const colori = ['#7d0f2a', '#f3efe6', '#b31942', '#d9d2c4', '#8f1532', '#f6f4ef', '#a0163a'];
-    let pieghe = '';
-    for (let j = 0; j < 8; j++) {
-        const y0 = -6 + j * 1.7;
-        pieghe += `<path d="M${L},${y0.toFixed(2)} q${(w / 2).toFixed(1)},${((rnd() - 0.5) * 3).toFixed(2)} ${w.toFixed(1)},${((rnd() - 0.5) * 1.6).toFixed(2)}" fill="none" stroke="${colori[(j + i) % colori.length]}" stroke-width="${(1.2 + rnd() * 1.4).toFixed(2)}" stroke-linecap="round"/>`;
-    }
-    const id = `sbp-fs${i}`;
-    const cantone = (i + 0.5) * SW < FL.FW * 0.4;
-    const blu = `<g class="sbp-fascio-blu"><rect x="${L}" y="-12" width="${w}" height="24" fill="#0a3161"/>${Array.from({ length: 3 }, () => `<rect x="${(L + rnd() * (w - 2)).toFixed(1)}" y="${((rnd() - 0.5) * 7).toFixed(1)}" width="1.6" height="1.2" fill="#f6f4ef" opacity="0.75"/>`).join('')}</g>`;
-    const corpo = (extra) => `
-        <svg width="${w.toFixed(1)}" height="24" viewBox="${L.toFixed(1)} -12 ${w.toFixed(1)} 24" overflow="visible">
-            <defs><clipPath id="${id}${extra}"><path d="${sagoma}"/></clipPath></defs>
-            <path d="${sagoma}" fill="rgba(0,0,0,0.35)" transform="translate(0 1.8)"/>
-            <g clip-path="url(#${id}${extra})">
-                <rect x="${L}" y="-12" width="${w}" height="24" fill="#b31942"/>
-                ${extra ? blu : pieghe}
-                <rect x="${L}" y="-12" width="${w}" height="24" fill="url(#sbp-fsv)"/>
-            </g>
-        </svg>`;
-    return `<div class="sbp-fascio" style="left:${(FL.X0 + i * SW + SW / 2 - w / 2).toFixed(1)}px;width:${w.toFixed(1)}px">${corpo('')}${cantone ? `<div class="sbp-fascio-c">${corpo('b')}</div>` : ''}</div>`;
-}
-
+// da goal line a goal line e l'80% della larghezza del campo, come nel Game
+// Center (BAND in gc-stadio.js); attorno il margine del telo che si gonfia
+const BAND = { w: 742, h: 742 * 0.432 };
+const BAND_PAD = 0.06;
 function bandieraLayer() {
-    const { X0, Y0, FW, FH } = FL;
-    const rnd = mulberry(611);
-    let strisce = '', fasci = '', mani = '';
-    const ondaSize = `${FW + 2 * ONDA_M.l}px ${FH + 2 * ONDA_M.t}px`;
-    for (let i = 0; i < STRISCE; i++) {
-        const x = i * SW;
-        const w = SW + (i < STRISCE - 1 ? 1 : 0);     // un'unità di sovrapposizione: niente fessure
-        const onde = ONDE.map(o => `<i class="sbp-wave ${o.cls}" style="left:${-ONDA_M.l}px;top:${-ONDA_M.t}px;width:${(w + 2 * ONDA_M.l).toFixed(1)}px;height:${FH + 2 * ONDA_M.t}px;background-size:${ondaSize};background-position:${(-x).toFixed(1)}px 0"></i>`).join('');
-        strisce += `
-        <div class="sbp-st" style="left:${(X0 + x).toFixed(2)}px;top:${Y0}px;width:${w.toFixed(2)}px;height:${FH}px">
-            <div class="sbp-st-in" style="background-position:${(-x).toFixed(2)}px 0">${onde}</div>
-            <i class="sbp-st-ombra"></i>
-        </div>`;
-        fasci += fascio(i, rnd);
-        const dots = MANI.filter(m => m >= x && m < x + SW).map(m => `<circle cx="${(m - x).toFixed(1)}" cy="0" r="3.6"/>`).join('');
-        mani += `<svg class="sbp-mani" width="${SW.toFixed(1)}" height="8" viewBox="0 -4 ${SW.toFixed(1)} 8" overflow="visible" style="left:${(X0 + x).toFixed(2)}px;top:${Y0 - 5}px"><g fill="#1a1b1f">${dots}</g></svg>`;
-    }
-    // i portatori dei lati corti e della laterale di sotto
-    const dot = (x, y) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6"/>`;
-    let bot = '', sides = '';
-    for (const m of MANI) bot += dot(X0 + m, Y0 + FH + 5);
-    for (let y = Y0 + 12; y < Y0 + FH - 6; y += 15) sides += dot(X0 - 5, y) + dot(X0 + FW + 5, y);
-    const gente = (cls, dots) => `<svg class="sbp-holders ${cls}" width="1000" height="560" viewBox="0 0 1000 560" overflow="visible"><g fill="#1a1b1f">${dots}</g></svg>`;
-    return `
-    <div class="sbp-turf" style="left:${F.x}px;top:${(REAL.y0 + 8 - Y0 * FLAG_K).toFixed(1)}px;width:1000px;height:560px;transform:scale(1,${FLAG_K.toFixed(4)});--flag:${bandieraImg()};--fsz:${FW}px ${FH}px">
-        <svg width="0" height="0" style="position:absolute"><defs>
-            <linearGradient id="sbp-fsv" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#fff" stop-opacity="0.3"/>
-                <stop offset="0.38" stop-color="#fff" stop-opacity="0.04"/>
-                <stop offset="0.7" stop-color="#000" stop-opacity="0.22"/>
-                <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
-            </linearGradient>
-        </defs></svg>
-        ${strisce}
-        ${gente('sbp-holders--side', sides)}
-        <div class="sbp-gather">
-            ${gente('sbp-holders--bot', bot)}
-            ${fasci}
-            ${mani}
-        </div>
-    </div>`;
-}
-
-/*
- * Dove sta il bordo della striscia i (centro in xn, 0..1) al tempo u (0..1
- * della chiusura), in unità dal bordo di sopra del telo. Avanzamento comune,
- * più un'onda lenta che corre lungo il campo (i gruppi vicini sono quasi al
- * passo, quelli lontani no), più un po' di disordine per gruppo. L'onda vale
- * zero all'inizio e alla fine: si parte tutti insieme e si arriva tutti.
- */
-function bordo(xn, u, j) {
-    const base = ease(u) * FL.FH;
-    const n = 0.55 * Math.sin(xn * 6.1 + u * 4.2 + 0.7)
-        + 0.3 * Math.sin(xn * 15.3 - u * 6.5 + 2.1)
-        + 0.2 * j * Math.sin(u * 9 + xn * 40);
-    return Math.min(FL.FH, Math.max(0, base + 46 * Math.sin(Math.PI * u) * n));
-}
-
-/** Le animazioni della bandiera: onde, chiusura a strisce, uscita. */
-function animaBandiera(turf) {
-    const [r0, r1] = TL.flagOut, [c0, c1] = TL.flagCarry, dur = r1 - r0;
-    const anims = [];
-    const lin = { easing: 'linear', fill: 'forwards' };
-    // le onde: un periodo esatto, all'infinito, finché c'è il telo
-    for (const o of ONDE) {
-        for (const el of turf.querySelectorAll('.' + o.cls)) {
-            anims.push(el.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${o.v[0]}px,${o.v[1]}px)` }], { duration: o.ms, iterations: Infinity, easing: 'linear' }));
-        }
-    }
-    const strisce = turf.querySelectorAll('.sbp-st'), interni = turf.querySelectorAll('.sbp-st-in');
-    const fasci = turf.querySelectorAll('.sbp-fascio'), mani = turf.querySelectorAll('.sbp-mani');
-    const rnd = mulberry(907);
-    const N = 26, opt = { duration: dur, delay: r0, ...lin };
-    for (let i = 0; i < STRISCE; i++) {
-        const xn = (i + 0.5) / STRISCE, j = rnd() * 2 - 1;
-        const tilt = (rnd() - 0.5) * 7, fase = rnd() * 6.3;
-        // il bordo non torna mai indietro: chi raccoglie non srotola
-        let max = 0;
-        const P = Array.from({ length: N + 1 }, (_, k) => {
-            const u = k / N;
-            max = Math.max(max, bordo(xn, u, j));
-            const kk = max / FL.FH;
-            return { u, d: max, th: 7 + 30 * Math.sqrt(kk), kk, sway: Math.sin(u * Math.PI * 5 + fase) * 1.4 * Math.sin(Math.PI * u) };
-        });
-        const kf = (fn) => P.map(p => ({ offset: p.u, ...fn(p) }));
-        anims.push(strisce[i].animate(kf(p => ({ transform: `translateY(${p.d.toFixed(2)}px)` })), opt));
-        anims.push(interni[i].animate(kf(p => ({ transform: `translateY(${(-p.d).toFixed(2)}px)` })), opt));
-        anims.push(fasci[i].animate(kf(p => ({
-            transform: `translate(${p.sway.toFixed(2)}px,${(FL.Y0 + p.d - 12).toFixed(2)}px) rotate(${(tilt * Math.min(1, p.kk * 4)).toFixed(2)}deg) scaleY(${(p.th / 24).toFixed(3)})`,
-            opacity: 1,
-        })), opt));
-        anims.push(mani[i].animate(kf(p => ({ transform: `translate(${p.sway.toFixed(2)}px,${(p.d - p.th / 2 + 3).toFixed(2)}px)` })), opt));
-        const blu = fasci[i].querySelector('.sbp-fascio-c');
-        if (blu) {
-            // passate le stelle (il cantone è alto 7 strisce su 13) lo strato di fuori torna rosso
-            const fuori = P.find(p => p.kk > 7 / 13)?.u ?? 1;
-            anims.push(blu.animate([{ opacity: 1 }, { opacity: 1, offset: Math.max(0, fuori - 0.04) }, { opacity: 0, offset: Math.min(1, fuori + 0.06) }, { opacity: 0 }], opt));
-        }
-    }
-    // chi teneva i lati corti lascia subito
-    anims.push(turf.querySelector('.sbp-holders--side').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, delay: r0, easing: 'ease', fill: 'forwards' }));
-    // la bandiera arrotolata esce dalla laterale di sotto, e sparisce
-    anims.push(turf.querySelector('.sbp-gather').animate([{ transform: 'translateY(0)' }, { transform: 'translateY(70px)' }],
-        { duration: c1 - c0, delay: c0, easing: 'cubic-bezier(.45,0,.7,1)', fill: 'forwards' }));
-    anims.push(turf.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: c1 - 450, easing: 'ease', fill: 'forwards' }));
-    return anims;
+    const { w, h } = BAND, alt = h * (1 + 2 * BAND_PAD);
+    return `<canvas class="sbp-telo" style="left:${CX - w / 2}px;top:${(CY - alt / 2).toFixed(1)}px;width:${w}px;height:${alt.toFixed(1)}px"></canvas>`;
 }
 
 // ─── Le foto ─────────────────────────────────────────────────────
 //
-// Lo stadio e il campo sono le foto aeree del Rose Bowl 2024 (Mark
-// Holtzman), preparate da scripts/pregame-photos.py: il campo senza i loghi
-// del Rose Bowl e con le end zone ridotte alla sola LUCE (grigio), così il
-// colore lo mettono le finaliste; lo stadio ruotato di 180 gradi.
+// Lo stadio e i bordi del campo sono le foto aeree del Rose Bowl 2024 (Mark
+// Holtzman), preparate da scripts/pregame-photos.py: le fasce attorno al campo
+// ridotte alla sola LUCE (grigio), così il colore lo mettono le finaliste; lo
+// stadio ruotato di 180 gradi.
 // Le misure sono in pixel delle immagini: le linee di fondo (`ex`), le goal
 // line (`goal`) e le laterali (`sy`), misurate a mano. Rifacendo le foto si
 // rimisurano.
@@ -342,8 +124,6 @@ const FOTO = {
     campo: {
         src: '../../images/pregame/campo.jpg', zone: '../../images/pregame/campo-zone.png',
         w: 2250, h: 1280, ex: [181.5, 2066], sy: [227, 1054], goal: [338, 1911],
-        // il blocco pieno di ciascuna end zone (x0, y0, x1, y1)
-        blocchi: [[194, 243, 325, 1039], [1926, 246, 2054, 1038]],
     },
     stadio: { src: '../../images/pregame/stadio.jpg', w: 3040, h: 1704, ex: [1119, 1906], sy: [681, 1025] },
 };
@@ -379,10 +159,12 @@ const respiro = () => new Promise(r => setTimeout(r, 0));
 // card (le scritte e i loghi si dipingono lì, quindi sulla card sono dritti)
 // e quello stesso campo fa da sfondo alla card e da campo dell'intro. Nell'
 // intro parte schiacciato alle proporzioni vere della foto dello stadio
-// (`Q`) e si allarga fino alla card mentre la camera scende: alla fine è la
-// stessa immagine, pixel per pixel.
+// (`Q`): in altezza lo riapre la camera, insieme allo stadio, le sole end
+// zone si allargano da sé. Alla fine è la stessa immagine, pixel per pixel.
 const Q = { sy: (REAL.y1 - REAL.y0) / F.h, sx: 75 / 125 };
 const CK = 2;                                     // pixel per unità
+// quanto bordo c'è attorno al campo, in unità intere: i pixel combaciano
+const E = { x0: -140, x1: 1140, y0: -150, y1: 710 };
 
 /** Pixel della foto del campo → unità della card (0..1000 × 0..560). */
 function cardU(C) {
@@ -396,21 +178,21 @@ function cardU(C) {
 }
 
 /** I tre pezzi della foto (end zone, campo, end zone) stirati nella geometria della card. */
-function stendi(ctx, src, C, E) {
+function stendi(ctx, src, C) {
     const u = cardU(C);
     const [g0, g1] = C.goal;
     const parti = [[0, g0], [g0, g1], [g1, C.w]];
+    const k = src.width / C.w;                   // `src` può essere una copia ridotta
     const y0 = (u.y(0) - E.y0) * CK, y1 = (u.y(C.h) - E.y0) * CK;
     for (const [a, b] of parti) {
-        ctx.drawImage(src, a, 0, b - a, C.h, (u.x(a) - E.x0) * CK, y0, (u.x(b) - u.x(a)) * CK, y1 - y0);
+        ctx.drawImage(src, a * k, 0, (b - a) * k, src.height, (u.x(a) - E.x0) * CK, y0, (u.x(b) - u.x(a)) * CK, y1 - y0);
     }
 }
 
 let pronto = null;
 /**
- * Prepara il campo (una volta sola, e a pezzi per non bloccare la pagina):
- * `{ canvas, E }`, con E l'estensione in unità della card (oltre il campo
- * c'è il bordo della foto, che serve all'intro).
+ * Prepara il campo, una volta sola: il canvas copre `E`, in unità della card
+ * (oltre il campo c'è il bordo della foto, che serve all'intro).
  */
 function preparaCampo(teams, year) {
     const key = `${teams.a.key}|${teams.b.key}|${year}`;
@@ -421,195 +203,163 @@ function preparaCampo(teams, year) {
 async function costruisciCampo(teams, year) {
     const C = FOTO.campo;
     const sb = roman(Math.max(1, +year - 2018));
-    const [im, zm, logoA, logoB, nfl, sbLogo] = await Promise.all([
-        caricaImg(url(C.src)), caricaImg(url(C.zone)), caricaImg(teams.a.logo), caricaImg(teams.b.logo),
-        caricaImg(url(LOGO_NFL)), caricaImg(url(LOGO_SB(sb))),
-    ]).then(([a, b, c, e, f, g]) => [a, b, c, e, f, ritaglia(g)]);
+    const [im, zm, nfl, sbLogo] = await Promise.all([
+        caricaImg(url(C.src)), caricaImg(url(C.zone)), caricaImg(url(LOGO_NFL)), caricaImg(url(LOGO_SB(sb))),
+    ]).then(([a, b, c, d]) => [a, b, c, ritaglia(d)]);
     if (!im || !zm) throw new Error('foto del campo non trovata');
-    try { await Promise.all([document.fonts.load('40px Bevan'), document.fonts.load('800 40px "Inter Tight"')]); } catch { /* ripiego */ }
-
-    // 1. nella foto: il colore delle finaliste nelle loro zone, e la luce
-    //    di ogni pixel (quella che la vernice nuova prenderà)
-    const fc = document.createElement('canvas');
-    fc.width = C.w; fc.height = C.h;
-    const fx = fc.getContext('2d', { willReadFrequently: true });
-    // la maschera delle zone su un canvas a parte: si legge a strisce
-    const zc = document.createElement('canvas');
-    zc.width = C.w; zc.height = C.h;
-    const zx = zc.getContext('2d', { willReadFrequently: true });
-    zx.drawImage(zm, 0, 0);
-    fx.drawImage(im, 0, 0);
-    const lc = document.createElement('canvas');
-    lc.width = C.w; lc.height = C.h;
-    const lx = lc.getContext('2d', { willReadFrequently: true });
+    try { await document.fonts.load('40px "Archivo Black"'); } catch { /* ripiego */ }
     const pal = (k) => TEAM_PALETTE[k] || TEAM_PALETTE.capi;
-    const colA = hex(pal(teams.a.key).identity), colB = hex(pal(teams.b.key).identity);
-    let erba = 0, n = 0;
-    {
-        const d = fx.getImageData(500, 400, 1200, 480).data;
-        for (let y = 0; y < 480; y += 7) for (let x = 0; x < 1200; x += 7) {
-            const i = (y * 1200 + x) * 4;
-            erba += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; n++;
-        }
-    }
-    erba /= n;
-    // a strisce di righe, con un respiro fra l'una e l'altra: tutto insieme
-    // erano compiti da oltre 100 ms, che si sentivano scorrendo la pagina
-    const RIGHE = 64;
-    for (let y0 = 0; y0 < C.h; y0 += RIGHE) {
-        const hh = Math.min(RIGHE, C.h - y0);
-        const foto = fx.getImageData(0, y0, C.w, hh), d = foto.data;
-        const z = zx.getImageData(0, y0, C.w, hh).data;
-        const luce = lx.createImageData(C.w, hh), L = luce.data;
+    const tinte = [pal(teams.a.key).identity, pal(teams.b.key).identity];
+
+    // 1. i bordi, dalla foto: le fasce attorno al campo nei colori delle
+    //    finaliste. Si vedono solo da lontano: basta metà risoluzione, un
+    //    quarto dei pixel da ricolorare
+    const w = C.w / 2, h = C.h / 2;
+    const tela = (ww, hh) => { const c = document.createElement('canvas'); c.width = ww; c.height = hh; return c; };
+    const fc = tela(w, h), fx = fc.getContext('2d', { willReadFrequently: true });
+    fx.drawImage(im, 0, 0, w, h);
+    const zx = tela(w, h).getContext('2d', { willReadFrequently: true });
+    zx.drawImage(zm, 0, 0, w, h);
+    const col = tinte.map(hex);
+    const RIGHE = 80;                            // a strisce, con un respiro: niente compiti lunghi
+    for (let y0 = 0; y0 < h; y0 += RIGHE) {
+        const hh = Math.min(RIGHE, h - y0);
+        const foto = fx.getImageData(0, y0, w, hh), d = foto.data;
+        const z = zx.getImageData(0, y0, w, hh).data;
         for (let i = 0; i < d.length; i += 4) {
-            const zA = z[i] > 128, zB = z[i + 1] > 128;
-            let s;
-            if (zA || zB) {
-                s = (d[i] + d[i + 1] + d[i + 2]) / 600;
-                const c = zA ? colA : colB;
-                d[i] = cl(c[0] * s); d[i + 1] = cl(c[1] * s); d[i + 2] = cl(c[2] * s);
-            } else {
-                s = Math.min(1.15, (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) / erba);
-            }
-            L[i] = L[i + 1] = L[i + 2] = cl(s * 200); L[i + 3] = 255;
+            const c = z[i] > 128 ? col[0] : z[i + 1] > 128 ? col[1] : null;
+            if (!c) continue;
+            const l = (d[i] + d[i + 1] + d[i + 2]) / 600;
+            d[i] = cl(c[0] * l); d[i + 1] = cl(c[1] * l); d[i + 2] = cl(c[2] * l);
         }
         fx.putImageData(foto, 0, y0);
-        lx.putImageData(luce, 0, y0);
         await respiro();
     }
-
-    // 2. foto e luce stese nella geometria della card
-    const u = cardU(C);
-    const E = { x0: u.x(0), x1: u.x(C.w), y0: u.y(0), y1: u.y(C.h) };
-    const GW = Math.round((E.x1 - E.x0) * CK), GH = Math.round((E.y1 - E.y0) * CK);
-    const out = document.createElement('canvas');
-    out.width = GW; out.height = GH;
-    const o = out.getContext('2d', { willReadFrequently: true });
-    stendi(o, fc, C, E);
-    const lg = document.createElement('canvas');
-    lg.width = GW; lg.height = GH;
-    const lgx = lg.getContext('2d', { willReadFrequently: true });
-    stendi(lgx, lc, C, E);
+    const out = tela((E.x1 - E.x0) * CK, (E.y1 - E.y0) * CK);
+    const p = out.getContext('2d');
+    stendi(p, fc, C);
     await respiro();
 
-    // 3. la vernice nuova, in unità della card: dritta sulla card
-    const pc = document.createElement('canvas');
-    pc.width = GW; pc.height = GH;
-    const p = pc.getContext('2d', { willReadFrequently: true });
+    // 2. il campo, disegnato in unità della card
     p.setTransform(CK, 0, 0, CK, -E.x0 * CK, -E.y0 * CK);
+    dipingiCampo(p, teams, tinte, { nfl, sbLogo, sb });
+    return out;
+}
 
-    [[teams.a, C.blocchi[0], logoA, 0], [teams.b, C.blocchi[1], logoB, 1]].forEach(([team, [bx0, by0, bx1, by1], lgo, side]) => {
-        const P = pal(team.key);
-        const ink = EZ_INK(team.key);
-        const edge = [P.secondary, P.tertiary, '#ffffff'].find(c => c !== ink && contrast(hex(c), hex(P.identity)) >= 1.6) || '#ffffff';
-        const x0 = u.x(bx0), x1 = u.x(bx1), y0 = u.y(by0), y1 = u.y(by1);
-        const bw = x1 - x0, bh = y1 - y0;
-        p.save();
-        p.translate((x0 + x1) / 2, (y0 + y1) / 2);
-        p.rotate(side ? Math.PI / 2 : -Math.PI / 2);
-        const name = (team.name || '').toUpperCase();
-        const LOGO = bw * 0.62, GAP = bw * 0.16, along = bh * 0.9;
-        p.font = '100px Bevan, "Inter Tight", serif';
-        const fs = Math.min(bw * 0.74, (along - LOGO - GAP) / (p.measureText(name).width / 100));
-        p.font = `${fs.toFixed(1)}px Bevan, "Inter Tight", serif`;
-        const tw = p.measureText(name).width;
-        const x = -(LOGO + GAP + tw) / 2;
-        p.textBaseline = 'middle';
-        p.lineJoin = 'round';
-        p.lineWidth = Math.max(1.5, fs * 0.08);
-        p.strokeStyle = edge;
-        p.strokeText(name, x + LOGO + GAP, fs * 0.04);
-        p.fillStyle = ink;
-        p.fillText(name, x + LOGO + GAP, fs * 0.04);
-        if (lgo) {
-            const S = LOGO * (TEAM_LOGO_FIX[team.key] || 1);
-            p.drawImage(lgo, x + (LOGO - S) / 2, -S / 2, S, S);
+const YD = (y) => 125 + y * 7.5;                 // yard dalla goal line di sinistra → x della card
+const VY = F.h / 53.3;                           // unità per yard, in larghezza del campo
+const VERNICE = '#f2efe4';                       // la stessa di field-gc-svg.js
+const FACCIA = '"Archivo Black", "Inter Tight", sans-serif';
+
+/** Un ritaglio d'erba: fili chiari e scuri, ripetibile. */
+function grana() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const x = c.getContext('2d'), rnd = mulberry(77);
+    for (let i = 0; i < 9000; i++) {
+        x.fillStyle = rnd() < 0.5 ? `rgba(255,255,210,${(rnd() * 0.1).toFixed(3)})` : `rgba(0,20,0,${(rnd() * 0.16).toFixed(3)})`;
+        x.fillRect(Math.floor(rnd() * 256), Math.floor(rnd() * 256), 1, 1 + Math.floor(rnd() * 4));
+    }
+    return c;
+}
+
+/**
+ * Il campo del Game Center (field-gc-svg.js) nella geometria della card:
+ * strisce da 5 yard, vernice crema, numeri e nomi in Archivo Black, end zone
+ * piene nel colore della squadra col SOLO nome (niente logo, chiesto
+ * dall'utente). In più lo scudo NFL a metà campo e il logo del Super Bowl
+ * sulle 10, dove non ci sta sopra nessun giocatore: sulle 25 lo coprivano.
+ */
+function dipingiCampo(p, teams, tinte, { nfl, sbLogo, sb }) {
+    const H0 = F.h, mid = H0 / 2;
+    const riga = (x, y, w, h, a) => { p.globalAlpha = a; p.fillRect(x, y, w, h); p.globalAlpha = 1; };
+
+    for (let i = 0; i < 20; i++) {
+        p.fillStyle = i % 2 ? '#35694a' : '#7fa263';
+        p.fillRect(YD(i * 5), 0, 37.6, H0);
+    }
+    tinte.forEach((c, i) => { p.fillStyle = c; p.fillRect(i ? 875 : -12, -4, 137, H0 + 8); });   // un filo oltre la linea: nella foto lì c'era una fessura
+
+    // righe ogni 5 yard, tacche ogni yard sulle laterali e sulle due file di hash
+    p.fillStyle = VERNICE;
+    for (let y = 1; y < 100; y++) {
+        const x = YD(y);
+        if (y % 5 === 0) { riga(x - 0.9, 0, 1.8, H0, 0.6); continue; }
+        for (const yy of [2, H0 - 12, 23.58 * VY - 5, 29.72 * VY - 5]) riga(x - 0.7, yy, 1.4, 10, 0.62);
+    }
+    for (const x of [125, 875]) riga(x - 1.75, 0, 3.5, H0, 0.95);
+    // la linea che chiude il campo
+    // (3 unità dentro e 3 fuori: sul bordo della card non spunta la fascia)
+    riga(-3, -3, 1006, 6, 1); riga(-3, H0 - 3, 1006, 6, 1);
+    riga(-3, 3, 6, H0 - 6, 1); riga(997, 3, 6, H0 - 6, 1);
+
+    // i numeri: due yard di altezza, a cavallo della riga; in alto capovolti,
+    // la freccia verso la end zone più vicina
+    p.textBaseline = 'alphabetic';
+    const fs = 2 * VY / 0.716;
+    for (let yd = 10; yd <= 90; yd += 10) {
+        const v = String(yd <= 50 ? yd : 100 - yd);
+        for (const [yc, giu] of [[H0 * 0.22, true], [H0 * 0.78, false]]) {
+            p.save();
+            p.translate(YD(yd), yc);
+            p.globalAlpha = 0.9;
+            p.font = `${fs.toFixed(1)}px ${FACCIA}`;
+            const wd = p.measureText('0').width;
+            if (yd !== 50) {
+                const d = yd < 50 ? -1 : 1, ax = d * (3.5 + wd + 5);
+                p.beginPath();
+                p.moveTo(ax, -2.6); p.lineTo(ax + d * 7.5, 0); p.lineTo(ax, 2.6);
+                p.fill();
+            }
+            if (giu) p.rotate(Math.PI);
+            p.textAlign = 'right'; p.fillText(v[0], -3.5, VY);
+            p.textAlign = 'left'; p.fillText(v[1], 3.5, VY);
+            p.restore();
         }
+    }
+
+    // i nomi nelle end zone: le quote di `endZone` in field-gc-svg.js. Lettera
+    // per lettera, perché Safari non ha letterSpacing sul canvas
+    [teams.a, teams.b].forEach((team, i) => {
+        const nome = [...(team.name || '').toUpperCase()];
+        p.save();
+        p.translate(i ? 937.5 : 62.5, mid);
+        p.rotate(i ? Math.PI / 2 : -Math.PI / 2);
+        p.font = `100px ${FACCIA}`;
+        const em = nome.map(c => p.measureText(c).width / 100 + 0.08);
+        const tot = em.reduce((a, b) => a + b, 0) - 0.08;
+        const corpo = Math.min(H0 * 0.86 / tot, 125 * 0.66 / 0.716);
+        p.font = `${corpo.toFixed(2)}px ${FACCIA}`;
+        p.fillStyle = inchiostro(tinte[i]);
+        p.textAlign = 'left';
+        let x = -tot * corpo / 2;
+        nome.forEach((c, j) => { p.fillText(c, x, corpo * 0.358); x += em[j] * corpo; });
         p.restore();
     });
 
-    // sulle 25: il logo del Super Bowl, largo 10 yard (75 unità)
-    const mid = F.h / 2;
-    [YD(25), YD(75)].forEach((cx) => {
-        if (sbLogo) {
-            const w = 75, h = w * sbLogo.height / sbLogo.width;
-            p.drawImage(sbLogo, cx - w / 2, mid - h / 2, w, h);
-        } else {
-            discoSB(p, cx, mid, 30, sb);
-        }
-    });
-    // a metà campo: lo scudo NFL
+    for (const cx of [YD(10), YD(90)]) {
+        if (!sbLogo) { discoSB(p, cx, mid, 32, sb); continue; }
+        const k = Math.min(84 / sbLogo.width, 92 / sbLogo.height);
+        p.drawImage(sbLogo, cx - sbLogo.width * k / 2, mid - sbLogo.height * k / 2, sbLogo.width * k, sbLogo.height * k);
+    }
     if (nfl) {
-        const h = 104, w = h * nfl.width / nfl.height;
+        const h = 112, w = h * nfl.width / nfl.height;
         p.drawImage(nfl, 500 - w / 2, mid - h / 2, w, h);
-    } else {
-        discoSB(p, 500, mid, 50, sb);
-    }
+    } else discoSB(p, 500, mid, 50, sb);
 
-    // i numeri delle yard: nella foto c'erano le persone sopra e lo script
-    // li ha coperti d'erba; si ridipingono nelle due bande dove stavano
-    // (NUMERI, coordinate della foto), con la base verso la laterale vicina
-    // e la freccia verso la end zone più vicina
-    NUMERI.forEach(([r0, r1], riga) => {
-        // la card non è in scala: 7.5 unità per yard in lunghezza, di più in
-        // larghezza. I numeri si disegnano in yard vere e poi si stringono
-        // in orizzontale (sx), o verrebbero larghi il doppio.
-        const vy = (u.y(C.sy[1]) - u.y(C.sy[0])) / 53.3, sx = 7.5 / vy;
-        const yc = (u.y(r0) + u.y(r1)) / 2, hh = 2 * vy;   // 6 piedi
-        const fs = hh / 0.72;                        // altezza delle maiuscole di Bevan
-        p.font = `${fs.toFixed(1)}px Bevan, "Inter Tight", serif`;
-        p.fillStyle = '#f2f1ea';
-        p.textBaseline = 'middle';
-        for (let yd = 10; yd <= 90; yd += 10) {
-            const v = String(yd <= 50 ? yd : 100 - yd);
-            const cx = YD(yd);
-            p.save();
-            p.translate(cx, yc);
-            if (riga === 0) p.rotate(Math.PI);       // quelli di sopra si leggono dalla laterale di sopra
-            p.scale(sx, 1);
-            const gap = vy * 0.25;
-            p.textAlign = 'right'; p.fillText(v[0], -gap, fs * 0.04);
-            p.textAlign = 'left'; p.fillText(v[1], gap, fs * 0.04);
-            if (yd !== 50) {
-                const w0 = p.measureText(v[0]).width;
-                // verso la end zone più vicina, all'altezza della cima dei numeri
-                const dir = (yd < 50) === (riga === 1) ? -1 : 1;
-                const ax = dir * (w0 + gap + vy * 0.5), ay = -hh * 0.36, al = vy * 0.75, ah = vy * 0.32;
-                p.beginPath();
-                p.moveTo(ax + dir * al, ay);
-                p.lineTo(ax, ay - ah);
-                p.lineTo(ax, ay + ah);
-                p.closePath();
-                p.fill();
-            }
-            p.restore();
-        }
-    });
-    p.textAlign = 'left';
-
-    // la vernice prende la luce della foto: ombre, grana, il sole
-    for (let y0 = 0; y0 < GH; y0 += RIGHE) {
-        const hh = Math.min(RIGHE, GH - y0);
-        const pd = p.getImageData(0, y0, GW, hh).data;
-        const ld = lgx.getImageData(0, y0, GW, hh).data;
-        const G = o.getImageData(0, y0, GW, hh), gd = G.data;
-        for (let i = 0; i < gd.length; i += 4) {
-            const a = pd[i + 3] / 255;
-            if (!a) continue;
-            const t = 0.25 + 0.75 * (ld[i] / 200);
-            gd[i] = cl(gd[i] * (1 - a) + pd[i] * t * a);
-            gd[i + 1] = cl(gd[i + 1] * (1 - a) + pd[i + 1] * t * a);
-            gd[i + 2] = cl(gd[i + 2] * (1 - a) + pd[i + 2] * t * a);
-        }
-        o.putImageData(G, 0, y0);
-        await respiro();
-    }
-    return { canvas: out, E };
+    // l'erba passa anche sopra la vernice: dipinta, non appoggiata
+    p.save();
+    p.beginPath(); p.rect(0, 0, 1000, H0); p.clip();
+    p.scale(0.5, 0.5);
+    p.fillStyle = p.createPattern(grana(), 'repeat');
+    p.fillRect(0, 0, 2000, H0 * 2);
+    p.restore();
+    // la luce: più chiara da nord-est, dove nella foto c'è il sole
+    const g = p.createLinearGradient(1000, 0, 0, H0);
+    g.addColorStop(0, 'rgba(255,244,205,0.12)'); g.addColorStop(0.45, 'rgba(255,244,205,0)'); g.addColorStop(1, 'rgba(0,14,10,0.2)');
+    p.fillStyle = g;
+    p.fillRect(0, 0, 1000, H0);
 }
-
-const YD = (y) => 125 + y * 7.5;
-// le due bande dei numeri nella foto (righe della foto ritagliata: lo script lavora sull’originale, 230 più in basso): sopra e sotto
-const NUMERI = [[326, 376], [900, 952]];
 
 /** Un logo ritagliato sul suo contorno (i PNG hanno margini trasparenti). */
 function ritaglia(im) {
@@ -629,7 +379,7 @@ function ritaglia(im) {
     o.width = x1 - x0 + 2; o.height = y1 - y0 + 2;
     o.getContext('2d').drawImage(c, -x0, -y0);
     return o;
-}          // yard dalla goal line di sinistra → x della card
+}
 
 /** Il disco del Super Bowl, se manca il logo vero della stagione. */
 function discoSB(p, cx, cy, R, n) {
@@ -640,7 +390,7 @@ function discoSB(p, cx, cy, R, n) {
     p.lineWidth = R * 0.07; p.strokeStyle = '#f4f3ee'; p.stroke();
     p.fillStyle = '#d4af37';
     p.textAlign = 'center'; p.textBaseline = 'middle';
-    p.font = `${(R * 0.68).toFixed(1)}px Bevan, serif`;
+    p.font = `${(R * 0.68).toFixed(1)}px ${FACCIA}`;
     p.fillText(n, 0, R * 0.04);
     p.restore();
 }
@@ -649,26 +399,22 @@ function discoSB(p, cx, cy, R, n) {
  * Lo sfondo della card: il campo preparato, tagliato sul campo (0..1000 ×
  * 0..560), sotto i giocatori al posto del prato disegnato.
  *
- * È un <img> SOTTO lo SVG, non un <image> dentro: i titolari entrano con
+ * È lo STESSO canvas dell'intro (non una copia JPEG), su un livello suo come
+ * i pezzi dell'intro: il browser lo rimpicciolisce allo stesso modo, e quando
+ * la copertura si toglie non cambia niente. Sta SOTTO lo SVG, non un <image> dentro: i titolari entrano con
  * un'animazione sugli elementi dello SVG, che si ridisegna a ogni
  * fotogramma — con dentro una foto da 2000 pixel era il secondo scatto
  * dell'intro. Il velo scuro invece resta nello SVG: è un rettangolo pieno.
  */
 async function vestiCard(fd2, teams, year) {
-    const { canvas, E } = await preparaCampo(teams, year);
+    const canvas = await preparaCampo(teams, year);
     const svg = fd2.querySelector('.nfl-fd2-svg');
     const turf = svg?.querySelector('.nfl-fd2-turf');
     if (!turf || fd2.querySelector('.sbp-card-foto')) return;
     const cc = document.createElement('canvas');
+    cc.className = 'sbp-card-foto';
     cc.width = 1000 * CK; cc.height = F.h * CK;
     cc.getContext('2d').drawImage(canvas, E.x0 * CK, E.y0 * CK);
-    const blob = await new Promise(r => cc.toBlob(r, 'image/jpeg', 0.9));
-    if (!blob) return;
-    const img = new Image();
-    img.className = 'sbp-card-foto';
-    img.alt = '';
-    img.src = URL.createObjectURL(blob);
-    try { await img.decode(); } catch { /* si mostra comunque */ }
     const NS = 'http://www.w3.org/2000/svg';
     const dim = document.createElementNS(NS, 'rect');
     dim.setAttribute('x', '0'); dim.setAttribute('y', '0');
@@ -676,12 +422,20 @@ async function vestiCard(fd2, teams, year) {
     dim.setAttribute('class', 'sbp-card-dim');
     turf.after(dim);
     // la foto va esattamente dove lo SVG disegna il prato
+    // e ai pixel dello schermo: su mezzo pixel il browser l'arrotonda per conto
+    // suo, e al cambio con l'intro il campo si spostava di quel tanto
     const allinea = () => {
         const a = fd2.getBoundingClientRect(), r = turf.getBoundingClientRect();
         if (!r.width) return;
-        img.style.cssText = `left:${(r.left - a.left).toFixed(2)}px;top:${(r.top - a.top).toFixed(2)}px;width:${r.width.toFixed(2)}px;height:${r.height.toFixed(2)}px`;
+        const z = a.width / fd2.offsetWidth || 1, fermo = Math.abs(z - 1) < 0.002, dpr = window.devicePixelRatio || 1;
+        const px = (v) => fermo ? Math.round(v * dpr) / dpr : v;
+        const l = px(r.left), t = px(r.top), w = px(r.right) - l, h = px(r.bottom) - t;
+        const vis = cc.style.visibility;
+        cc.style.cssText = `left:${((l - a.left) / z).toFixed(4)}px;top:${((t - a.top) / z).toFixed(4)}px;width:${(w / z).toFixed(4)}px;height:${(h / z).toFixed(4)}px`;
+        cc.style.visibility = vis;
     };
-    fd2.prepend(img);
+    fd2._allinea = allinea;
+    fd2.prepend(cc);
     fd2.classList.add('sbp-foto');
     allinea();
     new ResizeObserver(allinea).observe(fd2);
@@ -692,7 +446,7 @@ async function vestiCard(fd2, teams, year) {
  * canvas, così le end zone possono partire strette come nella foto e
  * allargarsi fino a quelle della card. I bordi sfumano nella foto dello stadio.
  */
-function pezziCampo({ canvas, E }) {
+function pezziCampo(canvas) {
     const sf = 60;
     const fc = document.createElement('canvas');
     fc.width = canvas.width; fc.height = canvas.height;
@@ -708,8 +462,10 @@ function pezziCampo({ canvas, E }) {
     gy.addColorStop(1 - sf / fc.height, '#000'); gy.addColorStop(1, 'rgba(0,0,0,0)');
     f.fillStyle = gy; f.fillRect(0, 0, fc.width, fc.height);
 
-    // [da, a] in unità della card; l'origine dello stiramento: la goal line
-    const tagli = [[E.x0, 125, 125], [125, 875, null], [875, E.x1, 875]];
+    // [da, a] in unità della card; l'origine dello stiramento: la goal line.
+    // Il pezzo di mezzo passa 2 unità sotto gli altri due: senza, mentre la
+    // camera ruota fra un pezzo e l'altro si vedeva una fessura
+    const tagli = [[123, 877, null], [E.x0, 125, 125], [875, E.x1, 875]];
     return tagli.map(([a, b, ox]) => {
         const cv = document.createElement('canvas');
         cv.className = 'sbp-field';
@@ -722,12 +478,119 @@ function pezziCampo({ canvas, E }) {
     });
 }
 
-async function stadioFoto() {
+/*
+ * Le tribune, in pixel della foto: l'ellisse di fuori e il bordo del campo.
+ * `ref` è la luce media della folla al sole: sopra, la maglia è piena.
+ */
+const FOLLA = { x: 1513, y: 867, a: 977, b: 743, ia: 505, ib: [358, 318], n: 2.8, ref: 112 };   // ib: sopra, sotto
+
+/**
+ * La folla nei colori delle finaliste, ognuna dietro la sua end zone: ogni
+ * spettatore (3 pixel) tiene la luce della foto e prende la maglia della sua
+ * squadra; uno su sette è in bianco, qualcuno resta com'era. Scale, cemento,
+ * erba e tende non si toccano. A strisce di righe, senza compiti lunghi.
+ */
+async function coloraFolla(x, tinte) {
+    const f = FOLLA, W3 = 3;
+    const x0 = f.x - f.a, y0 = f.y - f.b, w = 2 * f.a, h = 2 * f.b;
+    const RIGHE = 48;
+    const caso = (a, b) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+    for (let r = 0; r < h; r += RIGHE) {
+        const hh = Math.min(RIGHE, h - r);
+        const im = x.getImageData(x0, y0 + r, w, hh), d = im.data;
+        for (let j = 0; j < hh; j++) {
+            const dy = r + j - f.b;
+            const mezza = f.a * Math.sqrt(Math.max(0, 1 - (dy * dy) / (f.b * f.b)));
+            const v = Math.abs(dy) / f.ib[dy < 0 ? 0 : 1];
+            const dentro = v < 1 ? f.ia * Math.pow(1 - Math.pow(v, f.n), 1 / f.n) : -1;
+            const cy = ((r + j) / W3) | 0;
+            for (let i = Math.ceil(f.a - mezza); i < f.a + mezza; i++) {
+                const dx = i - f.a;
+                if (Math.abs(dx) < dentro) { i = Math.floor(f.a + dentro); continue; }
+                const k = (j * w + i) * 4, R = d[k], G = d[k + 1], B = d[k + 2];
+                if (k >= d.length) break;
+                if (G > R + 10 && G > B - 6) continue;                 // erba, alberi, tende
+                const l = 0.3 * R + 0.59 * G + 0.11 * B;
+                if (l > 165 && Math.max(R, G, B) - Math.min(R, G, B) < 45) continue;   // cemento e scale
+                const cx = (i / W3) | 0, chi = caso(cx, cy);
+                if (chi > 0.93) continue;
+                let t = l / f.ref;
+                if (chi > 0.8) { const g = Math.min(238, l * 1.35); d[k] = g; d[k + 1] = g; d[k + 2] = g; continue; }
+                // a metà campo le due tifoserie si mescolano
+                const c = tinte[dx + (caso(cy, cx) - 0.5) * 260 < 0 ? 0 : 1];
+                t = Math.min(1.25, t * (0.85 + chi * 0.5));
+                // un quarto resta la foto: tinta piena sembrava un tappeto
+                d[k] = Math.min(255, 0.76 * c[0] * t + 0.24 * R); d[k + 1] = Math.min(255, 0.76 * c[1] * t + 0.24 * G); d[k + 2] = Math.min(255, 0.76 * c[2] * t + 0.24 * B);
+            }
+        }
+        x.putImageData(im, x0, y0 + r);
+        await respiro();
+    }
+}
+
+async function stadioFoto(teams) {
     const im = await caricaImg(url(FOTO.stadio.src));
     if (!im) throw new Error('foto dello stadio non trovata');
-    im.className = 'sbp-world';
-    im.alt = '';
-    return posa(im, piazza(FOTO.stadio));
+    const cv = document.createElement('canvas');
+    cv.className = 'sbp-world';
+    cv.width = FOTO.stadio.w; cv.height = FOTO.stadio.h;
+    const x = cv.getContext('2d', { willReadFrequently: true });
+    x.drawImage(im, 0, 0, cv.width, cv.height);
+    // la tinta chiara della squadra: quella scura, in ombra, sarebbe nera
+    await coloraFolla(x, [teams.a, teams.b].map(t => hex((TEAM_PALETTE[t.key] || TEAM_PALETTE.capi).bright)));
+    await respiro();
+    const anelli = ANELLI.map((a) => anello(cv, a));
+    // sotto gli anelli, dove la parallasse scopre il terreno, c'è il muro in
+    // ombra: senza, si vedrebbe la folla due volte
+    x.fillStyle = '#14181a';
+    x.fill(corona(0.01, 0.97, 1), 'evenodd');
+    return { terra: posa(cv, piazza(FOTO.stadio)), anelli };
+}
+
+/*
+ * Le tribune a gradoni: da dove comincia ogni anello (0 = bordo del campo,
+ * 1 = bordo alto) e la sua quota. Una cosa più vicina alla camera cresce più
+ * in fretta mentre si scende: `quota` dice di quanto (vedi `anelloK`).
+ */
+const ANELLI = [{ q: 0, quota: 0.12 }, { q: 0.3, quota: 0.28 }, { q: 0.55, quota: 0.44 }, { q: 0.78, quota: 0.6 }];
+const ANELLO_PX = 0.8;                        // gli anelli escono presto: bastano meno pixel
+
+/** La corona fra due altezze della tribuna (0..1), in pixel della foto × k. */
+function corona(q0, q1, k) {
+    const f = FOLLA, p = new Path2D();
+    for (const q of [q0, q1]) {
+        for (let i = 0; i < 180; i++) {
+            const th = i / 90 * Math.PI;
+            const r = seR(th, lerp(f.ia, f.a, q), lerp(f.ib[Math.sin(th) < 0 ? 0 : 1], f.b, q), lerp(f.n, 2, q));
+            p[i ? 'lineTo' : 'moveTo']((f.x + r * Math.cos(th)) * k, (f.y + r * Math.sin(th)) * k);
+        }
+        p.closePath();
+    }
+    return p;
+}
+
+/** Un anello di tribuna su un canvas suo: da `q` fino al bordo alto (il resto lo copre l'anello sopra). */
+function anello(foto, { q, quota }) {
+    const f = FOLLA, m = 8, k = ANELLO_PX;
+    const R = { x: f.x - f.a - m, y: f.y - f.b - m, w: 2 * (f.a + m), h: 2 * (f.b + m) };
+    const cv = document.createElement('canvas');
+    cv.className = 'sbp-anello';
+    cv.width = Math.round(R.w * k); cv.height = Math.round(R.h * k);
+    const x = cv.getContext('2d');
+    x.translate(-R.x * k, -R.y * k);
+    x.fill(corona(q, 1, k), 'evenodd');
+    x.globalCompositeOperation = 'source-in';
+    x.drawImage(foto, 0, 0, foto.width * k, foto.height * k);
+    // il parapetto: un filo di luce sul bordo verso il campo, l'ombra dietro
+    x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = 'rgba(0,0,0,0.3)'; x.fill(corona(q, q + 0.035, k), 'evenodd');
+    x.fillStyle = `rgba(235,232,222,${q ? 0.26 : 0.6})`; x.fill(corona(q, q + 0.008, k), 'evenodd');
+    const st = piazza(FOTO.stadio), kx = st.w / FOTO.stadio.w, ky = st.h / FOTO.stadio.h;
+    const p = { x: st.x + R.x * kx, y: st.y + R.y * ky, w: R.w * kx, h: R.h * ky };
+    posa(cv, p);
+    cv.style.transformOrigin = `${(CX - p.x).toFixed(1)}px ${(CY - p.y).toFixed(1)}px`;
+    cv._quota = quota;
+    return cv;
 }
 
 /** Il B-2 visto dall'alto, muso in su, in metri (apertura 52,4). */
@@ -763,7 +626,7 @@ function b2Svg() {
 }
 
 /**
- * Flash dei telefoni e B-2 come elementi HTML a sé: ognuno si anima con
+ * Flash dei telefoni (pochi e svelti: ognuno è un livello) e B-2 come elementi HTML a sé: ognuno si anima con
  * transform e opacity, che il browser compone senza ridisegnare. In un unico
  * SVG grande quanto il mondo ogni flash e ogni passo del B-2 costringevano a
  * ridisegnare tutto lo strato a ogni fotogramma (gli scatti dell'intro).
@@ -771,12 +634,12 @@ function b2Svg() {
 function fxHtml() {
     const rnd = mulberry(4242);
     let flashes = '';
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < 40; i++) {
         const th = rnd() * Math.PI * 2, t = 0.05 + rnd() * 0.9;
         const rin = seR(th, WALL.a, WALL.b, WALL.n), rout = seR(th, BOWL.a, BOWL.b, 2);
         const r = lerp(rin, rout, t);
         const d = (4.8 + rnd() * 3.2).toFixed(1);
-        flashes += `<i class="sbp-flash" style="left:${(CX + r * Math.cos(th)).toFixed(0)}px;top:${(CY + r * Math.sin(th)).toFixed(0)}px;width:${d}px;height:${d}px;animation-delay:${(rnd() * 3).toFixed(2)}s;animation-duration:${(1.4 + rnd() * 2.2).toFixed(2)}s"></i>`;
+        flashes += `<i class="sbp-flash" style="left:${(CX + r * Math.cos(th)).toFixed(0)}px;top:${(CY + r * Math.sin(th)).toFixed(0)}px;width:${d}px;height:${d}px;animation-delay:${(rnd() * 2).toFixed(2)}s;animation-duration:${(0.8 + rnd() * 1.2).toFixed(2)}s"></i>`;
     }
     const b2 = b2Svg();
     // il B-2 si disegna già alla sua misura nel mondo (B2S): scalato a ogni
@@ -921,16 +784,20 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
     const fr = { left: (frr.left - sr.left) / kk, top: (frr.top - sr.top) / kk, width: frr.width / kk, height: frr.height / kk };
     const SW = stage.width, SHh = stage.height;
     if (!SW || !SHh) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
     const portrait = SW / SHh < 1.15;
 
     // la camera: all'inizio tutto lo stadio, alla fine il campo della card
-    const s0 = portrait ? Math.min(SW / 1720, SHh / 2420) * 1.05 : Math.min(SW / 2450, SHh / 1720) * 1.05;
     const r0 = portrait ? 84 : -7;
-    const s1 = fr.width / F.w;
+    const largo = portrait ? Math.min(SW / 1720, SHh / 2420) * 1.05 : Math.min(SW / 2450, SHh / 1720) * 1.05;
+    // mai così larga da scoprire i bordi della foto, inclinazione compresa
+    const st = piazza(FOTO.stadio), ra = Math.abs(r0) * Math.PI / 180;
+    const s0 = Math.max(largo, 1.06 * (SW * Math.cos(ra) + SHh * Math.sin(ra)) / st.w, 1.06 * (SW * Math.sin(ra) + SHh * Math.cos(ra)) / st.h);
+    let s1 = fr.width / F.w;
     const off = { x: fr.left - stage.left, y: fr.top - stage.top };
     const c = { x: SW / 2, y: SHh / 2 };
-    const P1 = { x: F.x - (off.x - c.x) / s1, y: F.y - (off.y - c.y) / s1 };
+    // alla fine il mondo è stirato in altezza di 1/Q.sy: il centro del campo
+    // va sul centro di quello della card
+    let P1 = { x: CX - (off.x + fr.width / 2 - c.x) / s1, y: CY - (off.y + fr.height / 2 - c.y) * Q.sy / s1 };
 
     const root = cover || document.createElement('div');
     if (!cover) { root.className = 'sbp'; root.setAttribute('aria-hidden', 'true'); }
@@ -950,14 +817,17 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
     // ── il mondo: la foto dello stadio, e sopra quella del campo ──
     let stadio, pezzi;
     try {
-        const [st, campo] = await Promise.all([stadioFoto(), preparaCampo(teams, year)]);
+        const [st, campo] = await Promise.all([stadioFoto(teams), preparaCampo(teams, year)]);
         stadio = st;
         pezzi = pezziCampo(campo);
     } catch (e) { console.error('Pregame:', e); if (!cover) root.remove(); return null; }
     if (!root.isConnected) return null;
-    cam.append(stadio, ...pezzi);
-    cam.insertAdjacentHTML('beforeend', bandieraLayer() + fxHtml());
-    const turf = cam.querySelector('.sbp-turf');
+    cam.append(stadio.terra, ...pezzi);
+    cam.insertAdjacentHTML('beforeend', bandieraLayer());
+    cam.append(...stadio.anelli);
+    cam.insertAdjacentHTML('beforeend', fxHtml());
+    const bandiera = cam.querySelector('.sbp-telo');
+    telo(bandiera, { rapporto: BAND.h / BAND.w, larghezza: 1400, amp: 0.026, ombra: true, attesa: true });
     const b2 = cam.querySelector('.sbp-b2'), b2s = cam.querySelector('.sbp-b2-shadow');
     root.querySelector('.sbp-load').remove();
 
@@ -965,21 +835,41 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
     const B0 = { x: CX - 1750, y: CY + 1300 }, B1 = { x: CX + 1550, y: CY - 1400 };
     const head = Math.atan2(B1.x - B0.x, -(B1.y - B0.y)) * 180 / Math.PI;
 
-    const camTf = (s, r, P, jx = 0, jy = 0) =>
-        `translate(${(c.x + jx).toFixed(2)}px,${(c.y + jy).toFixed(2)}px) rotate(${r.toFixed(3)}deg) scale(${s.toFixed(5)}) translate(${(-P.x).toFixed(2)}px,${(-P.y).toFixed(2)}px)`;
-    const sD = s0 * 1.06, rD = r0 + (portrait ? -5 : 2.5);
+    const camTf = ({ s, r, P, k, jx, jy }) =>
+        `translate(${(c.x + jx).toFixed(3)}px,${(c.y + jy).toFixed(3)}px) rotate(${r.toFixed(4)}deg) scale(${s.toFixed(6)},${(s * k).toFixed(6)}) translate(${(-P.x).toFixed(3)}px,${(-P.y).toFixed(3)}px)`;
+    // lo scossone quando il B-2 è sopra: più frequenze insieme, sale e si spegne
+    const scossa = (t) => {
+        const p = (t - TL.b2[0]) / (TL.b2[1] - TL.b2[0]);
+        if (p <= 0.28 || p >= 0.85) return [0, 0, 0];
+        const u = (p - 0.28) / 0.57, f = Math.pow(Math.sin(Math.PI * Math.pow(u, 0.7)), 2) * Math.min(1, SW / 700 + 0.3);
+        const w = t * 0.0628;                     // 10 Hz
+        return [
+            f * (3.4 * Math.sin(w) + 1.8 * Math.sin(w * 1.63 + 1)),
+            f * (3.0 * Math.sin(w * 1.21 + 2) + 1.7 * Math.sin(w * 0.71)),
+            f * 0.14 * Math.sin(w * 0.83 + 0.5),
+        ];
+    };
+    /*
+     * La camera scivola sempre (`lento`) e la discesa le si somma da velocità
+     * zero: prima la deriva finiva di colpo dove cominciava lo zoom, e si
+     * vedeva un arresto. Scende dritta: inclinarla come un drone è stato
+     * provato e scartato dall'utente.
+     */
     const camAt = (t) => {
-        if (t < TL.zoom[0]) {
-            const k = t / TL.zoom[0];
-            return { s: lerp(s0, sD, k), r: lerp(r0, rD, k), P: { x: CX, y: CY } };
-        }
-        const e = ease(clamp01((t - TL.zoom[0]) / (TL.zoom[1] - TL.zoom[0])));
+        const lento = t / TL.zoom[0];
+        const e = ease((t - TL.zoom[0]) / (TL.zoom[1] - TL.zoom[0]));
+        const [jx, jy, jr] = scossa(t);
         return {
-            s: Math.exp(lerp(Math.log(sD), Math.log(s1), e)),
-            r: lerp(rD, 0, e),
+            s: Math.exp(lerp(Math.log(s0) + 0.06 * lento, Math.log(s1), e)),
+            r: lerp(r0 + (portrait ? -5 : 2.5) * lento, 0, e) + jr,
             P: { x: lerp(CX, P1.x, e), y: lerp(CY, P1.y, e) },
+            k: lerp(1, 1 / Q.sy, e),
+            jx, jy,
         };
     };
+    // quanto è più grande del terreno un anello a quota h, con la camera a scala
+    // s: la prospettiva vera, uguale a 1 alla partenza (dov'è la foto)
+    const anelloK = (h, s) => (1 - h * s0 / s1) / (1 - h * s / s1);
 
     /*
      * Tutto il movimento è dichiarato PRIMA di partire, come animazioni WAAPI
@@ -987,25 +877,17 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
      * in WebKit), senza JavaScript e senza ridisegnare niente a ogni
      * fotogramma. Prima un requestAnimationFrame riscriveva gli stili a ogni
      * passo, e WebKit ridipingeva il B-2 e la bandiera a ogni nuova scala
-     * della camera: il B-2 andava a scatti e la discesa non era fluida.
-     * Le curve si campionano (camera ogni 40 ms, tremito del B-2 compreso).
+     * della camera: il B-2 andava a scatti e la discesa non era fluida. Fa eccezione
+     * la bandiera, un canvas WebGL che cambia solo i suoi pixel.
+     * La curva della camera si campiona ogni 32 ms, ogni 8 durante lo scossone:
+     * a 40 ms ne prendeva tre punti per giro, e si vedeva come uno scatto.
      */
     const fermo = { easing: 'linear', fill: 'forwards' };
-    const camFrames = [];
-    const STEP = 40;
-    for (let t = 0; t <= TL.end + 0.5; t += STEP) {
-        const { s, r, P } = camAt(t);
-        const pb = (t - TL.b2[0]) / (TL.b2[1] - TL.b2[0]);
-        const rumble = pb > 0.35 && pb < 0.7 ? Math.sin((pb - 0.35) / 0.35 * Math.PI) * 1.4 : 0;
-        camFrames.push({ offset: Math.min(1, t / TL.end), transform: camTf(s, r, P, rumble * Math.sin(t * 0.09), rumble * Math.cos(t * 0.11)) });
-    }
-    camFrames.at(-1).offset = 1;
-    cam.style.transform = camFrames[0].transform;
+    cam.style.transform = camTf(camAt(0));
 
-    // il campo parte nelle proporzioni vere della foto dello stadio (end
-    // zone strette, campo basso) e mentre la camera scende si allarga fino
-    // a quello della card, che è la stessa immagine
-    const stiraTf = (cv, e) => `scale(${cv._stira ? lerp(Q.sx, 1, e).toFixed(4) : 1},${lerp(Q.sy, 1, e).toFixed(4)})`;
+    // il campo parte nelle proporzioni vere della foto dello stadio; in altezza
+    // lo riapre la camera (`k`), le end zone si allargano fino a quelle della card
+    const stiraTf = (cv, e) => `scale(${cv._stira ? lerp(Q.sx, 1, e).toFixed(4) : 1},${Q.sy.toFixed(4)})`;
     for (const cv of pezzi) cv.style.transform = stiraTf(cv, 0);
 
     const bpos = (k, x, y, sc) => `translate(${(x - 27 * sc).toFixed(1)}px,${(y - 11 * sc).toFixed(1)}px) rotate(${head.toFixed(2)}deg)`;
@@ -1018,9 +900,39 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
 
     const avvia = async () => {
     const anims = [];
+    // si atterra sul campo della card com'è ADESSO (al montaggio stava ancora
+    // entrando), già allineato ai pixel dello schermo
+    fd2._allinea?.();
+    const foto = fd2.querySelector('.sbp-card-foto');
+    if (foto) {
+        // anche la copertura su un pixel intero: il browser la arrotonda, e il
+        // campo dentro si sposterebbe con lei
+        const r0 = body.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+        const su = (v) => (Math.round(v * dpr) / dpr - v).toFixed(4);
+        root.style.left = `${su(r0.left)}px`; root.style.top = `${su(r0.top)}px`;
+        root.style.right = 'auto'; root.style.bottom = 'auto';
+        root.style.width = `${Math.round(r0.right * dpr) / dpr - Math.round(r0.left * dpr) / dpr}px`;
+        root.style.height = `${Math.round(r0.bottom * dpr) / dpr - Math.round(r0.top * dpr) / dpr}px`;
+        const a = root.getBoundingClientRect(), b = foto.getBoundingClientRect(), z = r0.width / SW || 1;
+        s1 = b.width / z / F.w;
+        P1 = { x: CX - ((b.left + b.width / 2 - a.left) / z - c.x) / s1, y: CY - ((b.top + b.height / 2 - a.top) / z - c.y) * Q.sy / s1 };
+    }
+    const camFrames = [], anelliFrames = stadio.anelli.map(() => []);
+    for (let t = 0, i = 0; t < TL.zoom[1]; i++) {
+        const cm = camAt(t), offset = t / TL.end;
+        camFrames.push({ offset, transform: camTf(cm) });
+        stadio.anelli.forEach((el, j) => anelliFrames[j].push({ offset, transform: `scale(${anelloK(el._quota, cm.s).toFixed(5)})` }));
+        t += t >= TL.b2[0] && t < TL.b2[1] ? 8 : 32;
+    }
+    const arrivo = camTf(camAt(TL.zoom[1]));
+    camFrames.push({ offset: TL.zoom[1] / TL.end, transform: arrivo }, { offset: 1, transform: arrivo });
     anims.push(cam.animate(camFrames, { duration: TL.end, ...fermo }));
+    stadio.anelli.forEach((el, j) => {
+        anelliFrames[j].push({ offset: 1, transform: `scale(${anelloK(el._quota, s1).toFixed(5)})` });
+        anims.push(el.animate(anelliFrames[j], { duration: TL.end, ...fermo }));
+    });
     const NZ = 30, zoomOpt = { duration: TL.zoom[1] - TL.zoom[0], delay: TL.zoom[0], ...fermo };
-    for (const cv of pezzi) {
+    for (const cv of pezzi.filter(z => z._stira)) {
         anims.push(cv.animate(Array.from({ length: NZ + 1 }, (_, i) => ({ offset: i / NZ, transform: stiraTf(cv, ease(i / NZ)) })), zoomOpt));
     }
     const volo = { duration: TL.b2[1] - TL.b2[0], delay: TL.b2[0], easing: 'linear', fill: 'none' };
@@ -1033,18 +945,46 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
         { transform: bpos(0, B0.x - 430, B0.y + 430, sc), opacity: 1 },
         { transform: bpos(1, B1.x - 430, B1.y + 430, sc), opacity: 1 },
     ], volo));
-    anims.push(...animaBandiera(turf));
+    anims.push(bandiera.animate([{ opacity: 1 }, { opacity: 0 }], { duration: TL.flagVia[1] - TL.flagVia[0], delay: TL.flagVia[0], easing: 'ease', fill: 'forwards' }));
     // a fine zoom la luce cala fin dove la tiene la card (`.sbp-card-dim`,
     // stesso colore): l'ultimo fotogramma e la card sono la stessa immagine
-    const cala = { duration: 1100, delay: TL.zoom[1] - 1100, ...fermo };
+    const cala = { duration: 2200, delay: TL.zoom[1] - 2300, ...fermo, easing: 'ease-in-out' };
     anims.push(dusk.animate([{ opacity: 0 }, { opacity: DIM }], cala));
     anims.push(vig.animate([{ opacity: 1 }, { opacity: 0 }], cala));
     try { await anims[0].ready; } catch { /* annullata */ }
 
-    const captions = [[0, 'National Anthem'], [TL.b2[0] + 600, 'B-2 Spirit flyover'], [TL.zoom[0] + 400, 'Starting lineups']];
-    let finito = false, popped = false;
+    const captions = [[0, 'National Anthem'], [TL.b2[0] + 600, 'B-2 Spirit flyover'], [TL.zoom[0] + 900, 'Starting lineups']];
+    let finito = false;
     const timers = [];
     const dopo = (ms, f) => timers.push(setTimeout(() => { if (!finito && root.isConnected) f(); }, ms));
+
+    /*
+     * Atterrata la camera non si scambia niente: il campo che si è visto
+     * scendere passa SOTTO i titolari, nello stesso punto e con le stesse
+     * trasformazioni, e fa da fondo alla card al posto del canvas di
+     * `vestiCard`. Con due elementi diversi, anche identici, il browser li
+     * campiona su pixel diversi e il campo dava un colpetto. Al primo
+     * ridimensionamento torna quello della card (`_allinea`).
+     */
+    const posaCampo = () => {
+        if (!foto?.isConnected) return;
+        const a = root.getBoundingClientRect(), b = fd2.getBoundingClientRect(), z = b.width / fd2.offsetWidth || 1;
+        const fondo = document.createElement('div');
+        fondo.className = 'sbp-fondo';
+        fondo.style.cssText = `left:${((a.left - b.left) / z).toFixed(4)}px;top:${((a.top - b.top) / z).toFixed(4)}px;width:${root.style.width};height:${root.style.height}`;
+        const cam2 = cam.cloneNode(false);
+        cam2.style.transform = arrivo;
+        for (const cv of pezzi) cv.style.transform = stiraTf(cv, 1);
+        cam2.append(...pezzi);
+        fondo.append(cam2);
+        fd2._togliFondo?.();
+        foto.after(fondo);
+        foto.style.visibility = 'hidden';
+        const larga = fd2.offsetWidth;
+        const ro = new ResizeObserver(() => { if (fd2.offsetWidth !== larga) fd2._togliFondo?.(); });
+        ro.observe(fd2);
+        fd2._togliFondo = () => { ro.disconnect(); fondo.remove(); foto.style.visibility = ''; fd2._togliFondo = null; };
+    };
 
     return new Promise((resolve) => {
         const chiudi = (subito) => {
@@ -1052,25 +992,34 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
             finito = true;
             timers.forEach(clearTimeout);
             window.removeEventListener('resize', onResize);
-            if (!popped) pop(fd2);
-            root.classList.add('is-out');
-            if (subito) root.classList.add('is-fast');
-            setTimeout(() => { anims.forEach(a => a.cancel()); root.remove(); resolve(); }, subito ? 350 : 900);
+            // il campo dell'intro resta e diventa il fondo della card
+            if (!subito) posaCampo();
+            const via = () => { anims.forEach(a => a.cancel()); root.remove(); resolve(); };
+            pop(fd2);
+            // atterrata, la scena è già il campo della card: si toglie di netto,
+            // nello stesso fotogramma in cui partono i titolari. Una dissolvenza
+            // fra due immagini uguali si vedrebbe. Solo lo Skip sfuma
+            if (!subito) { root.remove(); via(); return; }
+            root.classList.add('is-out', 'is-fast');
+            setTimeout(via, 350);
         };
         root.querySelector('.sbp-skip').addEventListener('click', () => chiudi(true));
         const onResize = () => chiudi(true);
         window.addEventListener('resize', onResize);
 
         root.classList.add('is-in', 'is-flash');
+        bandiera._parti?.();
+        dopo(TL.flagOut[0], () => bandiera._raccogli?.(TL.flagOut[1] - TL.flagOut[0]));
+        dopo(TL.flagVia[1] + 50, () => bandiera.remove());      // libera il contesto WebGL
         // sottopancia: si riavvia con WAAPI, senza forzare un layout
         captions.forEach(([at, txt]) => dopo(at, () => {
             capT.textContent = txt;
             capT.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease', fill: 'both' });
         }));
         dopo(TL.flash[1], () => root.classList.remove('is-flash'));
-        dopo(TL.pop, () => { popped = true; pop(fd2); });
-        dopo(TL.out, () => root.classList.add('is-out'));
-        dopo(TL.end, () => chiudi(false));
+        dopo(TL.sgombra, () => root.classList.add('is-sgombra'));
+        // la fine la dice la camera, non un timer: mai prima che sia ferma
+        anims[0].finished.then(() => chiudi(false), () => {});
         // se la scena viene tolta da fuori (cambio pagina), si chiude
         const guarda = setInterval(() => { if (finito || !root.isConnected) { clearInterval(guarda); if (!finito) { finito = true; timers.forEach(clearTimeout); resolve(); } } }, 500);
     });

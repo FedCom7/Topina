@@ -14,8 +14,8 @@
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { seasonRead, seasonRowsHTML, seasonStatusHTML, SEASON_LEGEND, VERDICT_LABEL } from '../ui/dna-season.js?v=2';
 import { dumbbell, multiLine, waterfall, inkFor } from '../ui/charts.js?v=15';
-import { TEAMS } from './team.js?v=935';
-import { TEAM_LOGO_SCALE, TEAM_PALETTE } from '../data/team-config.js?v=538';
+import { TEAMS } from './team.js?v=951';
+import { TEAM_LOGO_SCALE, TEAM_PALETTE } from '../data/team-config.js?v=539';
 
 const KEYS = ['capi', 'lasers', 'oscurus', 'sommo'];
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');

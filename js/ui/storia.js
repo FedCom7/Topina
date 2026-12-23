@@ -2,14 +2,14 @@
  * League History (CSS `.sl-*`): il muro degli stendardi in cima, poi una scena per
  * stagione nel colore del campione. I conti in js/data/storia-lega.js.
  */
-import { arrivo, filo, racconto, stagioneChiusa } from '../data/storia-lega.js?v=1';
+import { arrivo, filo, racconto, stagioneChiusa } from '../data/storia-lega.js?v=2';
 import { fetchFantasyData, SEASONS, teamAbbr } from '../data.js?v=599';
-import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=538';
+import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=539';
 import { playerImageService } from '../services/player-image-service.js?v=536';
-import { cascoSVG } from './casco-svg.js?v=1';
+import { cascoSVG } from './casco-svg.js?v=2';
 import { sbEdition, toRoman } from './sb-logo-svg.js?v=15';
 import { logoSB, marchioHTML } from './teca.js?v=5';
-import { contaSu, esc } from './regia-scene.js?v=5';
+import { contaSu, esc } from './regia-scene.js?v=20';
 
 const k = (nome) => TEAM_KEYS[nome];
 const n1 = (v) => v.toFixed(1);
@@ -79,7 +79,7 @@ function scena(s, prima) {
  * "Up for grabs" racconterebbero una storia falsa.
  */
 export async function caricaStoria() {
-    const { getHonorsBundle } = await import('../data/honors.js?v=728');
+    const { getHonorsBundle } = await import('../data/honors.js?v=729');
     const tutte = await Promise.all(SEASONS.map(async (y) => {
         const d = await fetchFantasyData(y).catch(() => null)
             || await fetch(`data/fantasy/fantasy_data_${y}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);

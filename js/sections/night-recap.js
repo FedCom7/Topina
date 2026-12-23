@@ -43,7 +43,7 @@
  */
 
 import { CURRENT_SEASON, displayName } from '../data.js?v=599';
-import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
+import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import { getWeekSchedule, getCurrentNflWeek, canonAbbr } from '../data/nfl-schedule.js?v=559';
 import { fetchLeagueWeek, teamAbbrFromName } from '../data/espn-fantasy.js?v=181';

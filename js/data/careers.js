@@ -15,8 +15,8 @@ import {
     fetchFantasyData, fetchDraftData, flattenDraft,
     SEASONS, getSeasonConfig, getSuperBowlMatchup, displayName,
 } from '../data.js?v=599';
-import { TEAM_KEYS } from './team-config.js?v=538';
-import { getHonorsBundle } from './honors.js?v=728';
+import { TEAM_KEYS } from './team-config.js?v=539';
+import { getHonorsBundle } from './honors.js?v=729';
 import { normName } from './projections.js?v=638';
 import { chiaveNome } from './depth-usage.js?v=2';
 

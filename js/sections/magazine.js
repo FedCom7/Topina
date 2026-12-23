@@ -28,10 +28,10 @@ import {
     displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON,
     getSeasonConfig, getWeekCount, getSuperBowlMatchup,
 } from '../data.js?v=599';
-import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=935';
-import { getLeagueData } from '../data/league-data.js?v=589';
-import { getHonorsBundle } from '../data/honors.js?v=728';
+import { TEAM_KEYS } from '../data/team-config.js?v=539';
+import { TEAMS } from './team.js?v=951';
+import { getLeagueData } from '../data/league-data.js?v=590';
+import { getHonorsBundle } from '../data/honors.js?v=729';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { weekPosRanks, recapArticle, diffMakers, statLine, playerComment, seasonAvg, teamStatTotals } from '../data/matchup-analysis.js?v=819';
 import {
@@ -51,7 +51,7 @@ import {
     DRAFT_STEAL_LINES, DRAFT_REACH_LINES, DRAFT_NOTE_LEADS, DRAFT_CLOSERS,
 } from '../data/magazine-voices.js?v=519';
 import { playerImageService } from '../services/player-image-service.js?v=536';
-import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=15';
+import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
 import { leagueShieldSVG, markSVG, LEAGUE_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 // Edizione post-draft: il voto NON si ricalcola qui. Si importa lo stesso
@@ -62,7 +62,7 @@ import { getHistoryIndex } from '../data/player-history.js?v=597';
 import { predictSeason } from '../data/draft-predictions.js?v=698';
 import { evaluateLeague } from '../data/team-eval.js?v=598';
 import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=71';
-import { computeGrades, makeEvaluator } from './draftgrades.js?v=920';
+import { computeGrades, makeEvaluator } from './draftgrades.js?v=935';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

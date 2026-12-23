@@ -15,7 +15,7 @@
  */
 
 import { CURRENT_SEASON, fetchFantasyData, getSeasonConfig } from '../data.js?v=599';
-import { serataHonors } from '../data/honors.js?v=728';
+import { serataHonors } from '../data/honors.js?v=729';
 import { tieni, rilascia, rilasciato } from './sipario.js?v=1';
 
 const CHIAVE = 'topina-honors-v1';      // segnalibro: l'ultima stagione vista
@@ -33,7 +33,7 @@ const playoffChiusi = (data, anno) =>
 
 /** Manda in onda la cerimonia di un anno. Torna false se non e' il momento. */
 export async function mostraCerimonia(anno, opz) {
-    const m = await import('../sections/honors-ceremony.js?v=18');
+    const m = await import('../sections/honors-ceremony.js?v=33');
     return m.cerimonia(anno, opz);
 }
 

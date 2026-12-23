@@ -2,7 +2,7 @@
  * League History: carica le stagioni chiuse e passa la mano a js/ui/storia.js, che le
  * disegna. I conti stanno in js/data/storia-lega.js.
  */
-import { caricaStoria, montaStoria } from '../ui/storia.js?v=2';
+import { caricaStoria, montaStoria } from '../ui/storia.js?v=17';
 
 let loaded = false;
 

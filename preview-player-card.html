@@ -21,13 +21,7 @@
         Come preview-scorebug.html: il CSS è quello VERO del sito
         (css/main.css) e le foto passano dal servizio VERO
         (js/services/player-image-service.js, nessuna dipendenza da Firebase).
-        paniniCard/paniniBadgesHTML/bioLine invece sono COPIATE qui sotto e non
-        importate da player-modal.js — quel modulo importa anche
-        sections/team.js per TEAMS, che a sua volta ha un top-level await su
-        Firebase (data.js): esattamente la ragione per cui lo score-bug lab
-        copia i dati squadra invece di importare team.js. Un banco grafico non
-        deve dipendere da una connessione. Se cambia la funzione vera,
-        allineare la copia qui sotto.
+        La figurina è il modulo vero (js/ui/player-card.js), senza copie.
 
         I giocatori sono VERI (nomi, ruoli, foto). Carriera Topina, bio e
         bacheca premi sono INVENTATI apposta: servono stati che un giocatore
@@ -40,7 +34,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;800;900&display=swap"
         rel="stylesheet">
     <!-- il CSS VERO del sito: se una cosa si vede bene qui, si vede bene là -->
-    <link rel="stylesheet" href="css/main.css?v=1448">
+    <link rel="stylesheet" href="css/main.css?v=1643">
     <style>
         /* Cromatura del banco di prova, non del sito — vedi preview-scorebug.html
            per lo stesso ragionamento sul perché è deliberatamente diversa. */
@@ -381,12 +375,7 @@
 
         <section class="lab-case">
             <h2>Responsive — la stessa carta, sempre più stretta</h2>
-            <p>Sotto i 200px il logo squadra e la fascia traguardi spariscono (restano ruolo, foto, nome per
-                intero); sotto i 130px sparisce anche il ruolo e il nome si riduce al solo cognome. Le soglie sono
-                <code>@container</code> sulla carta stessa (<code>container-name: panini</code> in main.css), non sulla
-                finestra: la stessa card si comporta così ovunque diventi così stretta, mosaico Home compreso — è lì
-                che si è visto il problema per la prima volta (~150px, due colonne dentro una card di home già
-                stretta).</p>
+<p>Tutto si misura sulla larghezza della carta. Sotto i 170px spariscono i traguardi, sotto i 110px il nome di battesimo.</p>
             <div class="lab-gallery" id="gallery-responsive"></div>
         </section>
 
@@ -407,77 +396,12 @@
     <script type="module">
         import { playerImageService } from './js/services/player-image-service.js?v=536';
 
-        // ─── Copiate da js/components/player-modal.js (paniniCard, paniniBadgesHTML,
-        // bioLine) — vedi il commento in testa al file sul perché non sono importate.
-        // Se la funzione vera cambia, allineare qui. ─────────────────────────────
-        const fmtDate = (iso) => {
-            const d = new Date(iso);
-            if (isNaN(d)) return null;
-            return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' });
-        };
-
-        function bioLine(info) {
-            if (!info) return '';
-            const parts = [];
-            const date = info.birth_date ? fmtDate(info.birth_date) : null;
-            if (date) parts.push(date);
-            const hIn = parseFloat(info.height);
-            if (hIn) parts.push(`${(hIn * 0.0254).toFixed(2).replace('.', ',')} m`);
-            const wLb = parseFloat(info.weight);
-            if (wLb) parts.push(`${Math.round(wLb * 0.453592)} kg`);
-            return parts.join(' · ');
-        }
-
-        function paniniBadgesHTML(career) {
-            if (!career) return '';
-            const stars = career.sbWins ? '★'.repeat(Math.min(career.sbWins, 5)) : '';
-            return `
-                ${career.mvp ? `<span class="pm-panini-mvp">${career.mvp}× MVP</span>` : ''}
-                ${stars ? `<span class="pm-panini-stars">${stars}</span>` : ''}
-                ${career.firstTeam ? `<span class="pm-panini-allpro pm-panini-allpro--1">${career.firstTeam}× AP1</span>` : ''}
-                ${career.secondTeam ? `<span class="pm-panini-allpro pm-panini-allpro--2">${career.secondTeam}× AP2</span>` : ''}`;
-        }
-
-        function paniniCard({ name, pos, nfl, info, career, hofYear, compact = false }) {
-            const gold = !!hofYear;
-            const bio = bioLine(info);
-            const seasons = career ? `${career.seasons.size} Topina season${career.seasons.size === 1 ? '' : 's'}` : '';
-            const showBubble = !compact && (bio || seasons);
-            const posInline = name.length > 22; // vedi commento in player-modal.js::paniniCard
-            const surname = name.trim().split(/\s+/).pop(); // idem, sotto i 130px di carta
-
-            return `
-            <div class="pm-panini${gold ? ' pm-panini--gold' : ''}">
-                <div class="pm-panini-inner">
-                    <span class="pm-panini-side-name pm-panini-side-name--full">${name}</span>
-                    <span class="pm-panini-side-name pm-panini-side-name--short">${surname}</span>
-                    ${pos ? `<span class="pm-panini-pos${posInline ? ' pm-panini-pos--inline' : ''}">
-                        <span>${pos}</span>
-                        ${nfl ? `<img class="pm-panini-pos-logo" src="https://a.espncdn.com/i/teamlogos/nfl/500/${nfl.toLowerCase()}.png" alt="" onerror="this.style.display='none'">` : ''}
-                    </span>` : ''}
-                    <div class="pm-panini-top">
-                        <div class="pm-panini-badges">${paniniBadgesHTML(career)}</div>
-                    </div>
-                    <div class="pm-panini-photo-wrap">
-                        <img class="pm-headshot pm-panini-photo" src="images/fallback-player.svg" alt="${name}"
-                             data-player-name="${name}" data-team="${nfl || ''}" data-pos="${pos || ''}">
-                    </div>
-                    ${showBubble ? `
-                    <div class="pm-panini-info">
-                        <div class="pm-panini-bubble">
-                            ${bio ? `<span class="pm-panini-bio">${bio}</span>` : ''}
-                            ${seasons ? `<span class="pm-panini-seasons">${seasons}</span>` : ''}
-                        </div>
-                    </div>` : ''}
-                </div>
-            </div>`;
-        }
-        // ─── Fine copia ──────────────────────────────────────────────────────────
+        import { paniniCard } from './js/ui/player-card.js?v=2';
 
         // Le quattro squadre VERE (colori), copiate come nello score-bug lab —
         // stesso motivo: niente import di team.js/data.js qui dentro.
         const TEAM_COLORS = {
-            capi: '#FF6600', lasers: '#D4AF37', oscurus: '#800020', sommo: '#1c4750',
+            capi: '#FF6600', lasers: '#D4AF37', oscurus: '#800020', sommo: '#004C54',
         };
 
         // Preset di giocatori VERI (nome/pos/squadra NFL) scelti perché hanno una
@@ -640,8 +564,8 @@
             host.innerHTML = [
                 galleryItem('Modal · scheda giocatore (232px reale, qui 220 per allineare la griglia)', modalCard),
                 galleryItem('Hall of Fame · griglia (oro, con bolla bio/stagioni)', hofCard),
-                galleryItem('Draft Recap · cornice tinta squadra (qui Lasers)', draftCard),
-                galleryItem('All-Pro / Franchise Players · cornice argento', allproCard),
+                galleryItem('Draft Recap · cornice di chi l’ha scelto (qui Lasers)', draftCard),
+                galleryItem('All-Pro / Franchise Players', allproCard),
             ].join('');
             hydrate(host);
         }
@@ -662,7 +586,7 @@
             // Foto assente apposta: niente hydrate() su questa, resta il
             // fallback-player.svg che la card monta di default.
             const noPhoto = wrapFor('modal', null, 220, paniniCard({
-                name: 'Giocatore Sconosciuto', pos: 'RB', nfl: '', compact: true,
+                name: 'Unknown Player', pos: 'RB', nfl: '', compact: true,
             }));
             const skeleton = wrapFor('modal', null, 220, paniniCard({
                 name: 'In caricamento…', pos: '', nfl: '', compact: true,
@@ -670,7 +594,7 @@
 
             host.innerHTML = [
                 galleryItem('Bacheca piena + oro: MVP×3, 5 anelli, AP1×4, AP2×3, bolla bio', stacked),
-                galleryItem('Nome lunghissimo: il testo verticale sul bordo', longName),
+                galleryItem('Nome lungo: il cognome si stringe', longName),
                 galleryItem('Foto non trovata → silhouette di fallback (nessuna hydrate)', noPhoto),
                 galleryItem('Scheletro di caricamento: niente ruolo, niente badge', skeleton),
             ].join('');
@@ -688,8 +612,8 @@
         function buildResponsiveGallery() {
             const host = $('#gallery-responsive');
             const WIDTHS = [
-                [236, 'Normale (= max Hall of Fame)'], [216, 'Soglia logo/traguardi/cognome'],
-                [150, '≈ mosaico Home telefono, il bug di partenza'], [129, 'Soglia ruolo'], [90, 'Micro'],
+                [236, 'Normale (= max Hall of Fame)'], [200, 'Scheda su telefono'],
+                [150, 'Mosaico Home su telefono: via i traguardi'], [100, 'Solo ruolo e cognome'],
             ];
             // McCaffrey apposta: il nome vero più lungo testato, quello che ha
             // dettato le soglie sopra (vedi il commento in main.css).

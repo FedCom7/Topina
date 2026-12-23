@@ -11,8 +11,8 @@
  * pulsanti: resta a schermo finche' non si chiude.
  */
 
-import { TEAM_PALETTE, TEAM_LOGOS } from '../data/team-config.js?v=538';
-import { TEAMS } from '../sections/team.js?v=935';
+import { TEAM_PALETTE, TEAM_LOGOS } from '../data/team-config.js?v=539';
+import { TEAMS } from '../sections/team.js?v=951';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 
 export const ORO = '#f5c518';

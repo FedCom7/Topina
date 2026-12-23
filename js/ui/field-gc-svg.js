@@ -107,7 +107,7 @@ const FONT = "font-family:'Archivo Black',var(--font-display,'Inter Tight'),syst
  * cremino sparisce. Stessa idea di `inkFor()` in js/ui/charts.js, tenuta qui
  * in tre righe per non tirarsi dietro un modulo intero.
  */
-function inchiostro(hex) {
+export function inchiostro(hex) {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
     if (!m) return PAINT;
     const n = parseInt(m[1], 16);

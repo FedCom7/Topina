@@ -83,10 +83,10 @@ export function teamPaletteVars(key) {
 
 // Team logo paths
 export const TEAM_LOGOS = {
-    'Capi dei Pianeti': 'Team Logo/team_capi_transparent.png',
-    'Lasers': 'Team Logo/team_lasers_transparent.png',
-    'Oscurus': 'Team Logo/team_oscurus_transparent.png',
-    'Sommo': 'Team Logo/team_sommo_transparent.png'
+    'Capi dei Pianeti': 'Team Logo/team_capi.svg',
+    'Lasers': 'Team Logo/team_lasers.svg',
+    'Oscurus': 'Team Logo/team_oscurus.svg',
+    'Sommo': 'Team Logo/team_sommo.svg'
 };
 
 /**
