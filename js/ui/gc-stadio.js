@@ -12,7 +12,8 @@
    tabellone finche' i cartoncini sono su; restando nel Game Center ne parte
    un pezzo da solo, col tabellone al suo posto. Se la squadra di casa e'
    ultima col record negativo, alla giornata guardata, le coreografie
-   diventano protesta contro l'allenatore. Contro l'avversario che ha battuto
+   diventano protesta contro l'allenatore, con una a sostegno della squadra
+   ogni due. Contro l'avversario che ha battuto
    di piu' (o di meno) ogni tanto arriva lo sfotto' (o la sfida).
    Le scritte delle curve dietro le porte si leggono dal campo, come un tifo
    vero: dalla telecamera si vedono ruotate.
@@ -700,7 +701,7 @@ const CARTELLI = [
         Z.titolo(S.nome, chiaro(S));
         Z.scritta(`GO ${S.corto}`, 29, chiaro(S));
     } },
-    { id: 'scacchi', nome: 'Checkered', coro: 'DEFENSE', disegna(cx, W, H, S, Z) {
+    { id: 'scacchi', nome: 'Checkered', disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => par(x / 21) ^ par((r + .5) / 7) ? S.c1 : S.c2);
         Z.titolo('DEFENSE', staccato(S.c3, S.c1, S.c2, BIANCO), { fondo: S.c3 });
     } },
@@ -711,7 +712,7 @@ const CARTELLI = [
         strisce(cx, W, H, [S.c1, S.c2, S.c3]);
         Z.titolo(S.nome, chiaro(S), { fondo: S.c1 });
     } },
-    { id: 'dfence', nome: 'D-fence', coro: 'D-FENCE', disegna(cx, W, H, S, Z) {
+    { id: 'dfence', nome: 'D-fence', disegna(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
         Z.file(0, 23, S.c2);
         const col = chiaro(S), picchetto = ['010', '111', '111', '111', '111', '111', '111'];
@@ -750,7 +751,7 @@ const CARTELLI = [
         tappeto(Z, W, FIG.stella, 2, 28, [BIANCO, BIANCO, staccato(fondo, S.c1, S.c2)]);
         Z.titolo(`${S.corto} ALL-STARS`, BIANCO, { fondo });
     } },
-    { id: 'punteggio', nome: 'Scoreboard', coro: 'SCOREBOARD', quando: (S) => S.avanti, disegna(cx, W, H, S, Z) {
+    { id: 'punteggio', nome: 'Scoreboard', quando: (S) => S.avanti, disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
         Z.file(0, 0, S.c1); Z.file(23, 23, S.c1);
         const col = staccato(NERO, S.c1, S.c2, BIANCO);
@@ -761,7 +762,7 @@ const CARTELLI = [
         campo(cx, W, H, (x, r) => r < 20 + Math.sin(x / W * Math.PI * 6) * 13 ? S.c3 : S.c1);
         Z.titolo(`#1 ${S.corto}`, staccato(S.c2, S.c1, S.c3, BIANCO), { fondo: S.c2 });
     } },
-    { id: 'numero1', nome: 'Foam finger', coro: 'WE\'RE #1', figura: 'manone', disegna(cx, W, H, S, Z) {
+    { id: 'numero1', nome: 'Foam finger', figura: 'manone', disegna(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
         Z.file(0, 23, S.c2);
         const col = staccato(S.c2, S.c1, S.c3, BIANCO);
@@ -834,69 +835,69 @@ const CARTELLI = [
     } },
 
     /* --- la protesta: la squadra di casa perde, e i tifosi se la
-       prendono con l'allenatore. coro = la scritta sulla striscia LED --- */
-    { id: 'licenzia', nome: 'Fire the coach', tipo: 'protesta', coro: 'FIRE THE COACH', pal: PROTESTA, disegna(cx, W, H, S, Z) {
+       prendono con l'allenatore --- */
+    { id: 'licenzia', nome: 'Fire the coach', tipo: 'protesta', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
         campo(cx, W, H, (x, r) => r < 23 && r < 7 + 5 * Math.sin(x * .13) + 3 * Math.sin(x * .41) ? ROSSO : NERO);
         Z.file(28, 28, ROSSO);
         Z.titolo(['FIRE THE', 'COACH'], BIANCO, { fondo: NERO });
         Z.scritta('FIRE THE COACH', 29, ROSSO);
     } },
-    { id: 'boo', nome: 'Boo', tipo: 'protesta', coro: 'BOOOOOO', pal: PROTESTA, mono: () => BIANCO, figura: 'giu', disegna(cx, W, H, S, Z) {
+    { id: 'boo', nome: 'Boo', tipo: 'protesta', pal: PROTESTA, mono: () => BIANCO, figura: 'giu', disegna(cx, W, H, S, Z) {
         rett(cx, BIANCO, 0, 0, W, H);
         Z.titolo('BOOOO', NERO, { x0: 44, x1: W - 44 });
         Z.figura(FIG.giu, 4, 1, 5, ROSSO, 3); Z.figura(FIG.giu, W - 39, 1, 5, ROSSO, 3);
         for (let x = 6; x < W - 28; x += 40) Z.figura(FIG.giu, x, 29, 4, ROSSO);
     } },
-    { id: 'chi', nome: 'Who drafted this?', tipo: 'protesta', coro: 'WHO DRAFTED THIS?', pal: PROTESTA, mono: () => BIANCO, figura: glifo('?'), disegna(cx, W, H, S, Z) {
+    { id: 'chi', nome: 'Who drafted this?', tipo: 'protesta', pal: PROTESTA, mono: () => BIANCO, figura: glifo('?'), disegna(cx, W, H, S, Z) {
         rett(cx, BIANCO, 0, 0, W, H);
         tappeto(Z, W, glifo('?'), 3, 30, [ROSSO, NERO]);
         Z.titolo(['WHO', 'DRAFTED THIS?'], NERO, { fondo: BIANCO });
     } },
-    { id: 'sacchetti', nome: 'Paper bags', tipo: 'protesta', coro: 'PUT A BAG ON IT', pal: PROTESTA, mono: () => BIANCO, figura: 'sacchetto', disegna(cx, W, H, S, Z) {
+    { id: 'sacchetti', nome: 'Paper bags', tipo: 'protesta', pal: PROTESTA, mono: () => BIANCO, figura: 'sacchetto', disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
         tappeto(Z, W, FIG.sacchetto, 2, 18, [BIANCO]);
         Z.titolo('NO COMMENT', BIANCO, { fondo: NERO });
     } },
-    { id: 'vendi', nome: 'Sell the team', tipo: 'protesta', coro: 'SELL THE TEAM', pal: PROTESTA, figura: glifo('$'), disegna(cx, W, H, S, Z) {
+    { id: 'vendi', nome: 'Sell the team', tipo: 'protesta', pal: PROTESTA, figura: glifo('$'), disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
         tappeto(Z, W, glifo('$'), 2, 24, [BIANCO, ROSSO]);
         Z.titolo(['SELL THE', 'TEAM'], ROSSO, { fondo: BIANCO });
     } },
-    { id: 'sveglia', nome: 'Wake up', tipo: 'protesta', coro: 'WAKE UP', pal: PROTESTA, disegna(cx, W, H, S, Z) {
+    { id: 'sveglia', nome: 'Wake up', tipo: 'protesta', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => par((r * AR + Math.abs((x % 30) - 15)) / 10) ? ROSSO : NERO);
         Z.titolo(['WAKE UP', 'COACH'], BIANCO, { fondo: NERO });
         Z.scritta('ZZZ', 29, BIANCO, { fondo: NERO });
     } },
-    { id: 'fuori', nome: 'Coach out', tipo: 'protesta', coro: 'COACH OUT', pal: PROTESTA, figura: 'freccia', disegna(cx, W, H, S, Z) {
+    { id: 'fuori', nome: 'Coach out', tipo: 'protesta', pal: PROTESTA, figura: 'freccia', disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
         const s = Z.titolo('COACH OUT', BIANCO, { x1: W - 52 });
         Z.figura(FIG.freccia, Math.min(W - 46, s.a + 10), 1, 6, ROSSO, 3);
         for (let x = 8; x < W - 21; x += 32) Z.figura(FIG.freccia, x, 29, 3, ROSSO);
     } },
-    { id: 'waiver', nome: 'Check the waivers', tipo: 'protesta', coro: 'CHECK THE WAIVERS', pal: PROTESTA, mono: () => BIANCO, disegna(cx, W, H, S, Z) {
+    { id: 'waiver', nome: 'Check the waivers', tipo: 'protesta', pal: PROTESTA, mono: () => BIANCO, disegna(cx, W, H, S, Z) {
         // un foglio a righe, col margine rosso
         campo(cx, W, H, (x, r) => x > 18 && x < 21 ? ROSSO : Math.round(r) % 3 === 0 ? NERO : BIANCO);
         Z.titolo(['CHECK THE', 'WAIVERS'], NERO, { fondo: BIANCO, x0: 24 });
         Z.scritta('ANYONE?', 29, ROSSO, { fondo: BIANCO, x0: 24 });
     } },
-    { id: 'lavoro', nome: 'Do your job', tipo: 'protesta', coro: 'DO YOUR JOB', pal: PROTESTA, disegna(cx, W, H, S, Z) {
+    { id: 'lavoro', nome: 'Do your job', tipo: 'protesta', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         strisce(cx, W, H, [NERO, ROSSO], H * .22);
         Z.titolo(['DO YOUR', 'JOB'], BIANCO, { fondo: NERO });
         Z.scritta('DO YOUR JOB', 29, BIANCO, { fondo: NERO });
     } },
-    { id: 'rimborso', nome: 'Refund', tipo: 'protesta', coro: 'WE WANT A REFUND', pal: PROTESTA, figura: 'biglietto', disegna(cx, W, H, S, Z) {
+    { id: 'rimborso', nome: 'Refund', tipo: 'protesta', pal: PROTESTA, figura: 'biglietto', disegna(cx, W, H, S, Z) {
         rett(cx, ROSSO, 0, 0, W, H);
         tappeto(Z, W, FIG.biglietto, 2, 30, [BIANCO]);
         Z.titolo(['WE WANT A', 'REFUND'], BIANCO, { fondo: ROSSO });
     } },
-    { id: 'panchina', nome: 'Bench the coach', tipo: 'protesta', coro: 'BENCH THE COACH', pal: PROTESTA, disegna(cx, W, H, S, Z) {
+    { id: 'panchina', nome: 'Bench the coach', tipo: 'protesta', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         rett(cx, NERO, 0, 0, W, H);
         Z.file(0, 0, S.c1); Z.file(23, 23, S.c1);
         Z.titolo(['BENCH THE', 'COACH'], BIANCO);
         Z.scritta('BENCH HIM', 29, ROSSO);
     } },
-    { id: 'tank', nome: 'Tank', tipo: 'protesta', coro: 'TANK FOR PICK #1', pal: PROTESTA, disegna(cx, W, H, S, Z) {
+    { id: 'tank', nome: 'Tank', tipo: 'protesta', pal: PROTESTA, disegna(cx, W, H, S, Z) {
         campo(cx, W, H, (x, r) => par(x / 12) ^ par((r + .5) / 4) ? NERO : ROSSO);
         Z.titolo(['TANK FOR', 'PICK #1'], BIANCO, { fondo: NERO });
         Z.scritta('#1 PICK', 29, BIANCO, { fondo: NERO });
@@ -965,7 +966,7 @@ const cielo = (cx, W, H, fondo) => {
 CARTELLI.push(
     /* lo sfotto': contro chi si batte sempre */
     { id: 'papa', nome: 'Who\'s your daddy', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
-        coro: (S) => `${AVV(S).corto}  WHO'S YOUR DADDY?`, lato: ['WHO\'S YOUR', 'DADDY'],
+        lato: ['WHO\'S YOUR', 'DADDY'],
         disegna(cx, W, H, S, Z) {
             rett(cx, S.c1, 0, 0, W, H);
             Z.file(0, 23, NERO);
@@ -973,7 +974,7 @@ CARTELLI.push(
             Z.scritta(`${S.corto} ${recordRiv(S)} ${AVV(S).corto}`, 29, chiaro(S));
         } },
     { id: 'possesso', nome: 'We own you', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
-        coro: (S) => `WE OWN ${AVV(S).corto}  ${recordRiv(S)}`, lato: (S) => ['WE OWN', AVV(S).corto],
+        lato: (S) => ['WE OWN', AVV(S).corto],
         disegna(cx, W, H, S, Z) {
             rett(cx, S.c1, 0, 0, W, H);
             Z.file(0, 23, S.c2);
@@ -990,7 +991,7 @@ CARTELLI.push(
             }
         } },
     { id: 'sfotto-lasers', contro: 'lasers', nome: 'Low battery', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
-        coro: 'LASERS  LOW BATTERY', lato: ['JUST', 'POINTERS'],
+        lato: ['JUST', 'POINTERS'],
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             Z.file(0, 0, AVV(S).c1); Z.file(23, 23, AVV(S).c1);
@@ -998,14 +999,14 @@ CARTELLI.push(
             batterie(Z, W, BIANCO);
         } },
     { id: 'sfotto-oscurus', contro: 'oscurus', nome: 'Night night', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
-        coro: 'NIGHT NIGHT OSCURUS', lato: ['NIGHT', 'NIGHT'],
+        lato: ['NIGHT', 'NIGHT'],
         disegna(cx, W, H, S, Z) {
             cielo(cx, W, H, NERO);
             Z.titolo(['NIGHT NIGHT', 'OSCURUS'], BIANCO, { fondo: NERO });
             filaFigure(Z, W, [FIG.luna, glifo('Z'), glifo('Z')], [AVV(S).c1, BIANCO, BIANCO]);
         } },
     { id: 'sfotto-sommo', contro: 'sommo', nome: 'So-so', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
-        coro: 'SOMMO? SO-SO', lato: ['KING OF', 'NOTHING'],
+        lato: ['KING OF', 'NOTHING'],
         disegna(cx, W, H, S, Z) {
             rett(cx, S.c1, 0, 0, W, H);
             Z.file(0, 23, BIANCO);
@@ -1013,7 +1014,7 @@ CARTELLI.push(
             filaFigure(Z, W, [FIG.coronaGiu], [BIANCO, NERO]);
         } },
     { id: 'sfotto-capi', contro: 'capi', nome: 'Lost in space', tipo: 'rivale', ruolo: 'preda', pal: PAL_RIV,
-        coro: 'CAPI  LOST IN SPACE', lato: ['LOST IN', 'SPACE'],
+        lato: ['LOST IN', 'SPACE'],
         disegna(cx, W, H, S, Z) {
             cielo(cx, W, H, NERO);
             Z.titolo(['LOST IN', 'SPACE'], BIANCO, { fondo: NERO });
@@ -1021,14 +1022,14 @@ CARTELLI.push(
         } },
     /* la sfida: contro la bestia nera */
     { id: 'rivincita', nome: 'Not this time', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
-        coro: (S) => `NOT THIS TIME ${AVV(S).corto}`, lato: ['PAY', 'BACK'],
+        lato: ['PAY', 'BACK'],
         disegna(cx, W, H, S, Z) {
             strisce(cx, W, H, [S.c1, NERO], H * .3);
             Z.titolo(['NOT', 'THIS TIME'], BIANCO, { fondo: NERO });
             Z.scritta('PAYBACK TIME', 29, BIANCO, { fondo: NERO });
         } },
     { id: 'sfida-lasers', contro: 'lasers', nome: 'Unplug the Lasers', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
-        coro: 'UNPLUG THE LASERS', lato: ['CUT THE', 'POWER'],
+        lato: ['CUT THE', 'POWER'],
         disegna(cx, W, H, S, Z) {
             rett(cx, S.c1, 0, 0, W, H);
             Z.file(0, 23, NERO);
@@ -1037,14 +1038,14 @@ CARTELLI.push(
             batterie(Z, W, AVV(S).c1, false);
         } },
     { id: 'sfida-oscurus', contro: 'oscurus', nome: 'Lights on', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
-        coro: 'TURN ON THE LIGHTS', lato: ['LIGHTS', 'ON'],
+        lato: ['LIGHTS', 'ON'],
         disegna(cx, W, H, S, Z) {
             rett(cx, BIANCO, 0, 0, W, H);
             Z.titolo(['TURN ON', 'THE LIGHTS'], NERO);
             filaFigure(Z, W, [FIG.sole], [S.c1]);
         } },
     { id: 'sfida-sommo', contro: 'sommo', nome: 'Dethrone the king', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
-        coro: 'DETHRONE THE KING', lato: ['NO MORE', 'KINGS'],
+        lato: ['NO MORE', 'KINGS'],
         disegna(cx, W, H, S, Z) {
             rett(cx, S.c1, 0, 0, W, H);
             Z.file(0, 23, NERO);
@@ -1052,7 +1053,7 @@ CARTELLI.push(
             filaFigure(Z, W, [FIG.corona, FIG.giu], [AVV(S).c1, BIANCO]);
         } },
     { id: 'sfida-capi', contro: 'capi', nome: 'Back to Earth', tipo: 'rivale', ruolo: 'bestia', pal: PAL_RIV,
-        coro: 'BACK TO EARTH CAPI', lato: ['CRASH', 'LAND'],
+        lato: ['CRASH', 'LAND'],
         disegna(cx, W, H, S, Z) {
             cielo(cx, W, H, NERO);
             Z.titolo(['BACK TO', 'EARTH'], BIANCO, { fondo: NERO });
@@ -1112,7 +1113,7 @@ const annoDi = (S) => S.anno ? String(S.anno) : '';
 const PAL_AVV = (S) => [S.c1, S.c2, S.c3, BIANCO, NERO, ROSSO];
 const DISEGNATE = [
     /* --- Capi dei Pianeti: lo spazio --- */
-    { id: 'capi-razzo', squadra: 'capi', nome: 'Next stop', coro: 'NEXT STOP SUPER BOWL', lato: ['NEXT STOP', 'SB'],
+    { id: 'capi-razzo', squadra: 'capi', nome: 'Next stop', lato: ['NEXT STOP', 'SB'],
         disegna(cx, W, H, S, Z) {
             cielo(cx, W, H, S.c2);
             const B = bandaBassa(Z, H), rx = W * .34, ry = B.m - 4;
@@ -1135,7 +1136,7 @@ const DISEGNATE = [
             Z.titolo('SUPER BOWL', BIANCO, { x0: W * .44, x1: W - 6 });
             Z.titolo('NEXT STOP', S.c1, { ...ALTO, x0: W * .3, x1: W * .7, fondo: S.c2 });
         } },
-    { id: 'capi-pianeta', squadra: 'capi', nome: 'Our planet', coro: 'CAPI  THIS IS OUR PLANET', lato: ['OUR', 'PLANET'],
+    { id: 'capi-pianeta', squadra: 'capi', nome: 'Our planet', lato: ['OUR', 'PLANET'],
         disegna(cx, W, H, S, Z) {
             cielo(cx, W, H, S.c2);
             const B = bandaBassa(Z, H), px = W * .17, py = B.m + 2, R = B.h * .4;
@@ -1159,7 +1160,7 @@ const DISEGNATE = [
        SUO allenatore, che non mette la formazione (chiesta
        dall'utente): l'avviso di persona scomparsa --- */
     { id: 'lasers-formazione', squadra: 'lasers', nome: 'Missing: the lineup', pal: PROTESTA,
-        coro: 'LASERS COACH MISSING  NO LINEUP  FIRE HIM', lato: ['NO', 'LINEUP'],
+        lato: ['NO', 'LINEUP'],
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             const B = bandaBassa(Z, H), x0 = 8, x1 = W * .27, mx = (x0 + x1) / 2;
@@ -1181,7 +1182,7 @@ const DISEGNATE = [
             Z.titolo(['NO LINEUP', 'FIRE HIM'], BIANCO, { x0: W * .31, x1: W - 6 });
         } },
     { id: 'lasers-mirino', squadra: 'lasers', nome: 'Target locked', pal: (S) => [NERO, S.c1, BIANCO, ROSSO],
-        coro: (S) => `TARGET LOCKED  ${AVV(S).corto}`, lato: ['TARGET', 'LOCKED'],
+        lato: ['TARGET', 'LOCKED'],
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             const B = bandaBassa(Z, H), mx = W * .16, my = B.m, R = B.h * .45;
@@ -1197,7 +1198,7 @@ const DISEGNATE = [
             Z.titolo(AVV(S).corto, BIANCO, { x0: W * .36, x1: W - 6 });
             Z.titolo('TARGET LOCKED', S.c1, { ...ALTO, x0: W * .3, x1: W - 30, fondo: NERO });
         } },
-    { id: 'lasers-carica', squadra: 'lasers', nome: 'Full power', coro: 'LASERS  FULL POWER', lato: ['FULL', 'POWER'],
+    { id: 'lasers-carica', squadra: 'lasers', nome: 'Full power', lato: ['FULL', 'POWER'],
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             // l'anello alto attraversato dai raggi
@@ -1216,7 +1217,7 @@ const DISEGNATE = [
         } },
 
     /* --- Oscurus: il buio --- */
-    { id: 'oscurus-eclissi', squadra: 'oscurus', nome: 'Eclipse', coro: 'LIGHTS OUT', lato: ['LIGHTS', 'OUT'],
+    { id: 'oscurus-eclissi', squadra: 'oscurus', nome: 'Eclipse', lato: ['LIGHTS', 'OUT'],
         disegna(cx, W, H, S, Z) {
             cielo(cx, W, H, NERO);
             const B = bandaBassa(Z, H), ex = W * .16, ey = B.m, R = B.h * .3;
@@ -1232,7 +1233,7 @@ const DISEGNATE = [
             Z.titolo('LIGHTS OUT', S.c2, { x0: W * .38, x1: W - 6 });
             Z.titolo('TOTAL ECLIPSE', BIANCO, { ...ALTO, x0: W * .4, x1: W - 30, fondo: NERO });
         } },
-    { id: 'oscurus-occhi', squadra: 'oscurus', nome: 'We see you', coro: (S) => `WE SEE YOU ${AVV(S).corto}`, lato: ['WE SEE', 'YOU'],
+    { id: 'oscurus-occhi', squadra: 'oscurus', nome: 'We see you', lato: ['WE SEE', 'YOU'],
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             // occhi nel buio dell'anello alto, a coppie
@@ -1255,7 +1256,7 @@ const DISEGNATE = [
 
     /* --- Sommo: il re --- */
     { id: 'sommo-scacco', squadra: 'sommo', nome: 'Checkmate', pal: (S) => [S.c1, S.c2, S.c3, BIANCO, NERO, AVV(S).c1],
-        coro: (S) => `CHECKMATE ${AVV(S).corto}`, lato: ['CHECK', 'MATE'],
+        lato: ['CHECK', 'MATE'],
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             const B = bandaBassa(Z, H), bx = W * .46;
@@ -1271,7 +1272,7 @@ const DISEGNATE = [
             Z.titolo(['CHECKMATE', AVV(S).corto], BIANCO, { x0: bx + 6, x1: W - 6 });
             filaFigure(Z, W, [FIG.corona], [S.c2]);
         } },
-    { id: 'sommo-trono', squadra: 'sommo', nome: 'Long live the king', coro: 'LONG LIVE THE KING', lato: ['LONG LIVE', 'THE KING'],
+    { id: 'sommo-trono', squadra: 'sommo', nome: 'Long live the king', lato: ['LONG LIVE', 'THE KING'],
         disegna(cx, W, H, S, Z) {
             rett(cx, S.c1, 0, 0, W, H);
             const B = bandaBassa(Z, H), kx = W / 2, yb = B.y1 - 4, k = (B.h - 8) / 66;      // la punta piu' alta resta dentro l'anello
@@ -1293,7 +1294,7 @@ const DISEGNATE = [
 
     /* --- L'allenatore degli altri: lo sfotto' a chiunque si incontri --- */
     { id: 'coach-navigatore', nome: 'Lost coach', pal: PAL_AVV,
-        coro: (S) => `RECALCULATING...  ${AVV(S).corto} COACH IS LOST`, lato: ['COACH', 'LOST?'],
+        lato: ['COACH', 'LOST?'],
         disegna(cx, W, H, S, Z) {
             const B = bandaBassa(Z, H), fondo = scuroDi(S);
             rett(cx, fondo, 0, 0, W, H);
@@ -1311,7 +1312,7 @@ const DISEGNATE = [
             Z.titolo(`${AVV(S).corto} COACH`, BIANCO, { ...ALTO, x0: W * .22, x1: W * .78, fondo });
         } },
     { id: 'coach-freccette', nome: 'Dartboard draft', pal: PAL_AVV,
-        coro: (S) => `NICE DRAFT ${AVV(S).corto} COACH`, lato: ['NICE', 'DRAFT'],
+        lato: ['NICE', 'DRAFT'],
         disegna(cx, W, H, S, Z) {
             const B = bandaBassa(Z, H), fondo = scuroDi(S);
             rett(cx, fondo, 0, 0, W, H);
@@ -1336,7 +1337,7 @@ const DISEGNATE = [
             Z.titolo(`${AVV(S).corto} COACH`, BIANCO, { ...ALTO, x0: W * .3, x1: W * .8, fondo });
         } },
     { id: 'coach-biberon', nome: 'Baby bottle', pal: PAL_AVV,
-        coro: (S) => `CRY BABY  ${AVV(S).corto} COACH`, lato: ['CRY', 'BABY'],
+        lato: ['CRY', 'BABY'],
         disegna(cx, W, H, S, Z) {
             const B = bandaBassa(Z, H), fondo = scuroDi(S), tinta = staccato(fondo, S.c1, S.c2, S.c3);
             rett(cx, fondo, 0, 0, W, H);
@@ -1356,7 +1357,25 @@ const DISEGNATE = [
         } },
 
     /* --- La protesta disegnata: il proprio allenatore --- */
-    { id: 'circo', nome: 'Clown show', tipo: 'protesta', coro: 'CLOWN SHOW', pal: PROTESTA, lato: ['CLOWN', 'SHOW'],
+    { id: 'trova', nome: 'Find the coach', tipo: 'protesta', pal: PROTESTA, lato: ['FIND THE', 'COACH'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            // la lente d'ingrandimento sulla sagoma con le cuffie da allenatore
+            const B = bandaBassa(Z, H), x = W * .14, y = B.m - 5, R = 25;
+            kLinea(cx, [[x + 18, y + 18], [x + 36, y + 36]], ROSSO, 9);
+            kTondo(cx, x, y, R + 4, ROSSO);
+            kTondo(cx, x, y, R, BIANCO);
+            cx.save(); cx.beginPath(); cx.arc(x, y, R, 0, Math.PI * 2); cx.clip();
+            kTondo(cx, x, y - 2, 9, NERO);
+            cx.fillStyle = NERO; cx.beginPath(); cx.ellipse(x, y + 25, 19, 14, 0, 0, Math.PI * 2); cx.fill();
+            cx.strokeStyle = ROSSO; cx.lineWidth = 3; cx.beginPath(); cx.arc(x, y - 3, 15, Math.PI, Math.PI * 2); cx.stroke();
+            cx.fillStyle = ROSSO; cx.fillRect(x - 18, y - 5, 7, 10); cx.fillRect(x + 11, y - 5, 7, 10);
+            kLinea(cx, [[x - 14, y + 5], [x - 5, y + 10]], ROSSO, 3);
+            cx.restore();
+            Z.titolo(['FIND THE', 'COACH'], BIANCO, { x0: W * .28, x1: W - 6 });
+            Z.titolo('WE NEED TO FIRE HIM', NERO, { ...ALTO, x0: W * .1, x1: W * .9, fondo: BIANCO });
+        } },
+    { id: 'circo', nome: 'Clown show', tipo: 'protesta', pal: PROTESTA, lato: ['CLOWN', 'SHOW'],
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             // il tendone del circo nell'anello alto
@@ -1376,7 +1395,6 @@ const DISEGNATE = [
             Z.titolo('WELCOME TO THE CIRCUS', NERO, { ...ALTO, x0: W * .12, x1: W * .88, fondo: BIANCO });
         } },
     { id: 'rip', nome: 'Rest in peace', tipo: 'protesta', pal: PROTESTA, lato: ['R.I.P.', 'SEASON'],
-        coro: (S) => `REST IN PEACE ${annoDi(S)} SEASON`.replace('  ', ' '),
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             const B = bandaBassa(Z, H);
@@ -1391,7 +1409,7 @@ const DISEGNATE = [
             for (let x = 14; x < W; x += 26) { cx.fillStyle = BIANCO; cx.fillRect(x - 1, Z.y(35), 3, Z.y(28) - Z.y(35)); cx.fillRect(x - 5, Z.y(34), 11, Z.y(33) - Z.y(34)); }
             Z.titolo(annoDi(S) ? ['REST IN PEACE', `SEASON ${annoDi(S)}`] : ['REST IN', 'PEACE'], BIANCO, { x0: W * .2, x1: W * .8 });
         } },
-    { id: 'clessidra', nome: 'Time\'s up', tipo: 'protesta', pal: PROTESTA, coro: 'TIME\'S UP COACH', lato: ['TIME\'S UP', 'COACH'],
+    { id: 'clessidra', nome: 'Time\'s up', tipo: 'protesta', pal: PROTESTA, lato: ['TIME\'S UP', 'COACH'],
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             const B = bandaBassa(Z, H), x = W / 2, t = B.y0 + 3, b = B.y1 - 3, m = (t + b) / 2, w = 22;
@@ -1405,7 +1423,7 @@ const DISEGNATE = [
             aiLati(Z, 'TIME\'S', 'UP', BIANCO, x - w - 14, x + w + 14, W);
             Z.titolo('TICK TOCK COACH', ROSSO, { ...ALTO, x0: W * .2, x1: W * .8, fondo: NERO });
         } },
-    { id: 'uscita', nome: 'Exit', tipo: 'protesta', pal: PROTESTA, coro: 'THIS WAY COACH  EXIT', lato: ['EXIT', 'COACH'],
+    { id: 'uscita', nome: 'Exit', tipo: 'protesta', pal: PROTESTA, lato: ['EXIT', 'COACH'],
         disegna(cx, W, H, S, Z) {
             rett(cx, NERO, 0, 0, W, H);
             const B = bandaBassa(Z, H), x0 = W * .64, x1 = W - 6;
@@ -1419,6 +1437,72 @@ const DISEGNATE = [
             kPoli(cx, [[x0 + 30, B.y1 - 15], [x0 + 40, B.y1 - 9], [x0 + 30, B.y1 - 3]], BIANCO);
             Z.titolo('THIS WAY COACH', BIANCO, { x0: 6, x1: x0 - 6 });
             filaFigure(Z, W, [FIG.freccia], [ROSSO]);
+        } },
+
+    /* --- La fede: la stagione va male ma la curva resta con la squadra.
+       Escono in mezzo alla protesta, una ogni due (FEDE) --- */
+    { id: 'fede-cuore', nome: 'Patched heart', tipo: 'fede', lato: ['WE STILL', 'LOVE YOU'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, BIANCO, 0, 0, W, H);
+            const B = bandaBassa(Z, H);
+            // un cuore col cerotto
+            const cuore = (x) => {
+                const y = B.y0 + 21;
+                kTondo(cx, x - 13, y, 15, S.c1); kTondo(cx, x + 13, y, 15, S.c1);
+                kPoli(cx, [[x - 26, y + 7], [x, B.y1 - 6], [x + 26, y + 7], [x, y - 6]], S.c1);
+                kLinea(cx, [[x - 13, y + 17], [x + 13, y - 1]], BIANCO, 11);
+                kTondo(cx, x - 5, y + 11, 2, S.c1); kTondo(cx, x + 5, y + 5, 2, S.c1);
+            };
+            cuore(W * .11); cuore(W * .89);
+            Z.titolo(['WE STILL', 'LOVE YOU'], chiaro(S) === BIANCO ? S.c1 : NERO, { x0: W * .22, x1: W * .78 });
+            Z.titolo(`FOREVER ${S.corto}`, chiaro(S), { ...ALTO, x0: W * .2, x1: W * .8, fondo: S.c1 });
+        } },
+    { id: 'fede-ombrello', nome: 'Rain or shine', tipo: 'fede', lato: ['RAIN OR', 'SHINE'],
+        disegna(cx, W, H, S, Z) {
+            const fondo = S.c1, ink = chiaro(S), tinta = ink === BIANCO ? NERO : BIANCO;
+            rett(cx, fondo, 0, 0, W, H);
+            const B = bandaBassa(Z, H), x = W * .15, y = B.y0 + 42;
+            // la pioggia, poi l'ombrello che la ferma
+            for (let i = 0; i < 44; i++) { const gx = (i * 37) % Math.round(W * .3), gy = B.y0 + (i * 23) % B.h; if (gy < y - 30 || Math.abs(gx - x) > 32) kLinea(cx, [[gx + 2, gy], [gx, gy + 7]], ink, 2); }
+            cx.fillStyle = fondo; cx.beginPath(); cx.arc(x, y, 31, Math.PI, Math.PI * 2); cx.fill();
+            [[29, tinta], [13, ink]].forEach(([rx, c]) => { cx.fillStyle = c; cx.beginPath(); cx.ellipse(x, y, rx, 29, 0, Math.PI, Math.PI * 2); cx.fill(); });
+            kLinea(cx, [[x, y], [x, B.y1 - 8], [x + 4, B.y1 - 4], [x + 9, B.y1 - 8]], ink, 3);
+            Z.titolo(['RAIN OR SHINE', 'WE\'RE HERE'], ink, { x0: W * .31, x1: W - 6 });
+            Z.titolo(`${S.corto} TILL THE END`, fondo, { ...ALTO, x0: W * .16, x1: W * .84, fondo: ink });
+        } },
+    { id: 'fede-alba', nome: 'Better days ahead', tipo: 'fede', lato: ['BETTER DAYS', 'AHEAD'],
+        disegna(cx, W, H, S, Z) {
+            const fondo = S.c1, ink = chiaro(S), tinta = ink === BIANCO ? NERO : BIANCO;
+            rett(cx, fondo, 0, 0, W, H);
+            // il sole che spunta, coi raggi
+            const B = bandaBassa(Z, H), x = W * .15, y = B.y1 - 7;
+            for (let i = 0; i < 9; i++) {
+                const a = Math.PI * (1 + i / 8), c = Math.cos(a), s = Math.sin(a);
+                kLinea(cx, [[x + c * 34, y + s * 34], [x + c * 47, y + s * 47]], i % 2 ? tinta : ink, 5);
+            }
+            cx.fillStyle = ink; cx.beginPath(); cx.arc(x, y, 27, Math.PI, Math.PI * 2); cx.fill();
+            Z.file(0, 1, ink);
+            Z.titolo(['BETTER DAYS', 'AHEAD'], ink, { r0: 3, x0: W * .33, x1: W - 6 });
+            Z.titolo('KEEP THE FAITH', fondo, { ...ALTO, x0: W * .16, x1: W * .84, fondo: ink });
+        } },
+    { id: 'fede-pugno', nome: 'Never give up', tipo: 'fede', lato: ['NEVER', 'GIVE UP'],
+        disegna(cx, W, H, S, Z) {
+            const fondo = S.c1, ink = chiaro(S), tinta = ink === BIANCO ? NERO : BIANCO;
+            rett(cx, fondo, 0, 0, W, H);
+            const B = bandaBassa(Z, H);
+            // il pugno alzato: polso, quattro dita, il pollice di traverso
+            const pugno = (x, v) => {
+                const y = B.y0 + 5;
+                cx.fillStyle = tinta; cx.fillRect(x - 13, y + 46, 26, B.y1 - y - 46);
+                cx.fillStyle = ink; cx.beginPath(); cx.roundRect(x - 20, y + 14, 40, 34, 7); cx.fill();
+                for (let i = 0; i < 4; i++) { cx.fillStyle = ink; cx.beginPath(); cx.roundRect(x - 20 + i * 10.3, y, 9, 26, 4); cx.fill(); }
+                [1, 2, 3].forEach(i => { cx.fillStyle = fondo; cx.fillRect(x - 21.5 + i * 10.3, y, 2, 26); });
+                kLinea(cx, [[x + v * 17, y + 33], [x - v * 6, y + 31]], fondo, 13);
+                kLinea(cx, [[x + v * 17, y + 33], [x - v * 6, y + 31]], ink, 8);
+            };
+            pugno(W * .1, -1); pugno(W * .9, 1);
+            Z.titolo(['NEVER', 'GIVE UP'], ink, { x0: W * .2, x1: W * .8 });
+            Z.titolo(`KEEP FIGHTING ${S.corto}`, fondo, { ...ALTO, x0: W * .1, x1: W * .9, fondo: ink });
         } },
 ];
 // in testa al giro: le disegnate escono per prime col tasto
@@ -2839,7 +2923,6 @@ async function nastro(f) {
     if (f._nastro === firma) return;
     barraPartite();
     if (f._vuoto || f._riemp < .5) return;   // stadio chiuso: la striscia LED resta spenta
-    if (f._coro) return;              // durante i cartelli la striscia canta: si rifa' alla fine
     f._nastro = firma;
     const pezzi = [];
     for (let g = 0; g < 2; g++) nomi.forEach((n, i) => pezzi.push({ t: `  ${n} `, c: col[i] }, { t: `${punti[i] || ''}  `, c: '#ffffff' }, { t: i ? ' ◆ TOPINA LEAGUE ◆' : ' —', c: '#ffb020' }));
@@ -3383,14 +3466,12 @@ async function alzaGL(f, ids, eventi = {}) {
             card?.classList.remove('g3-coreo');
             G.cartelli = null;
             disegnaFolla(f);
-            f._coro = false; f._nastro = null; nastro(f);
             eventi.fine?.();
             return;
         }
         // il disegno a meta' onda (quello che mostra il centro della tribuna)
         const k = Math.max(0, Math.min(dd.length - 1, Math.floor((t - 2.2) / PASSO_CRT)));
-        // il nastro LED canta il coro del disegno che si vede
-        if (k !== ultimo) { ultimo = k; coro(f, [dd[k]], S); eventi.passo?.(dd[k], k); }
+        if (k !== ultimo) { ultimo = k; eventi.passo?.(dd[k], k); }
         // chiesta col pulsante, il tabellone si toglie finche' i cartoncini
         // sono su (copre la tribuna di fronte) e torna mentre scendono;
         // partita da sola no: chi sta leggendo il punteggio non lo perde
@@ -3417,17 +3498,6 @@ function punteggio(f) {
     const giocata = n.some(v => v > 0);
     return { punti: [testi[casa] || '0', testi[fuori] || '0'], avanti: giocata && n[casa] > n[fuori], dietro: giocata && n[casa] < n[fuori] };
 }
-// il coro sulla striscia LED finche' i cartelli sono su
-function coro(f, dd, S) {
-    const protesta = dd.some(d => tipoDi(d) === 'protesta');
-    const testi = [...new Set(dd.map(d => (typeof d.coro === 'function' ? d.coro(S) : d.coro) || `LET'S GO ${S.corto}`))];
-    const pezzi = [];
-    for (let g = 0; g < 2; g++) testi.forEach(t => pezzi.push({ t: `   ${t}   `, c: protesta ? '#ff453a' : (S.luce || '#ffffff') }, { t: '◆', c: protesta ? '#ffffff' : '#ffb020' }));
-    f._coro = true;
-    // il nastro e' scritto in Archivo Black: senza il font il canvas ripiega su un altro
-    document.fonts?.load(`20px "Archivo Black"`).catch(() => { }).then(() => { if (f._coro) nastroGL(f, nastroLed(pezzi)); });
-}
-
 // un fotogramma: camera dal CSS del piano, canvas grande quanto lo
 // stadio a schermo (tagliato alla finestra in larghezza)
 function disegnaFolla(f) {
@@ -4010,6 +4080,7 @@ function intro(f) {
    processStandings). Nel banco di prova l'umore si puo' forzare. */
 let umoreForzato = 'auto';
 const giriCrt = { tifo: 0, protesta: 0, rivale: 0 };
+const FEDE = ['cuore', 'letsgo'];      // dal tifo di sempre, buone anche quando va male
 const DUR_TASTO = 10;      // secondi di una coreografia chiesta col tasto
 let premuti = 0;
 const AUTO_PRIMA = 60e3, AUTO_POI = 4 * 60e3, AUTO_QUANTI = 3;
@@ -4100,7 +4171,7 @@ async function aggiornaTasto() {
     if (!pr && pal?.[f._casa]) tasto.style.setProperty('--g3t', pal[f._casa].bright);
     else tasto.style.removeProperty('--g3t');
     testoTasto.textContent = 'Choreography';
-    tasto.title = pr ? 'Last place with a losing record: the home crowd turns on the coach' : 'The home crowd holds up every card stunt, one after another';
+    tasto.title = pr ? 'Last place with a losing record: the home crowd turns on the coach, not on the team' : 'The home crowd holds up every card stunt, one after another';
 }
 function fineTasto() {
     tasto.classList.remove('is-via');
@@ -4111,7 +4182,10 @@ function fineTasto() {
 // quanti = quante coreografie (Infinity = tutte)
 async function spettacolo(f, quanti, svela = false, dur = 0) {
     const tipo = await umore(f), S = punteggio(f);
-    const giro = CARTELLI.filter(d => tipoDi(d) === tipo && (!d.quando || d.quando(S)) && (!d.squadra || d.squadra === f._casa));
+    const tutte = CARTELLI.filter(d => tipoDi(d) === tipo && (!d.quando || d.quando(S)) && (!d.squadra || d.squadra === f._casa));
+    // la protesta e' contro l'allenatore, non contro la squadra: ogni due una di sostegno
+    const fede = CARTELLI.filter(d => tipoDi(d) === 'fede' || FEDE.includes(d.id));
+    const giro = tipo === 'protesta' ? tutte.flatMap((d, i) => i % 2 ? [d, fede[(i >> 1) % fede.length]] : [d]) : tutte;
     const n = Math.min(quanti, giro.length);
     const ids = Array.from({ length: n }, (_, i) => giro[(giriCrt[tipo] + i) % giro.length].id);
     giriCrt[tipo] = (giriCrt[tipo] + n) % giro.length;

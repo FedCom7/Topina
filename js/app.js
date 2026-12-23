@@ -2,10 +2,10 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=75';
-import { initGameCenter } from './sections/game-center.js?v=956';
+import { initHomeV2 } from './sections/home-v2.js?v=76';
+import { initGameCenter } from './sections/game-center.js?v=957';
 
-import { initStandings, initPlayoffs } from './sections/standings.js?v=862';
+import { initStandings, initPlayoffs } from './sections/standings.js?v=863';
 import { initDraft } from './sections/draft.js?v=899';
 import { initDraftGrades } from './sections/draftgrades.js?v=919';
 import { initDraftReview } from './sections/draft-review.js?v=12';
@@ -27,7 +27,7 @@ import { initAllPro } from './sections/allpro.js?v=843';
 import { initHallOfFame } from './sections/halloffame.js?v=857';
 import { initTeam } from './sections/team.js?v=934';
 import { initTeams } from './sections/teams.js?v=828';
-import { initGame } from './sections/game.js?v=927';
+import { initGame } from './sections/game.js?v=928';
 import { initAnalysis } from './sections/analysis.js?v=985';
 import { initWaivers } from './sections/waivers.js?v=216';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
@@ -36,7 +36,7 @@ import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js
 import { initMagazine } from './sections/magazine.js?v=880';
 import { initLive } from './sections/live.js?v=1255';
 import { avviaNightRecap } from './sections/night-recap.js?v=73';
-import { avviaEsitoSettimana } from './sections/week-result.js?v=29';
+import { avviaEsitoSettimana } from './sections/week-result.js?v=30';
 import { avviaCerimonia } from './ui/honors-avvio.js?v=17';
 import { initNavbar } from './ui/navbar.js?v=771';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
@@ -293,6 +293,6 @@ if (document.readyState === 'loading') {
 // Il tema di Natale si scarica solo nel suo periodo: la classe la mette il
 // <head> di index.html guardando la data.
 if (document.documentElement.classList.contains('natale')) {
-    import('./ui/natale.js?v=5').then(m => m.avviaNatale())
+    import('./ui/natale.js?v=6').then(m => m.avviaNatale())
         .catch(e => console.warn('[natale]', e.message));
 }

@@ -15,7 +15,7 @@
 
 import { fetchFantasyData, displayName, teamNameHTML, getSeasonConfig } from '../data.js?v=599';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { mostraEsitoPartita } from './week-result.js?v=29';
+import { mostraEsitoPartita } from './week-result.js?v=30';
 import { getLeagueData } from '../data/league-data.js?v=589';
 import { getHonorsBundle } from '../data/honors.js?v=728';
 import { buildCareers } from '../data/careers.js?v=648';

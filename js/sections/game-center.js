@@ -7,7 +7,7 @@ import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/rec
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=1';
 import { TEAMS } from './team.js?v=934';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { prenotaEsitoPartita } from './week-result.js?v=29';
+import { prenotaEsitoPartita } from './week-result.js?v=30';
 import { initPlayerModal } from '../components/player-modal.js?v=871';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
@@ -135,7 +135,7 @@ function teamScoreHTML(t) {
 export async function initGameCenter() {
     if (loaded) return;
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=9')
+    stadio = import('../ui/gc-stadio.js?v=11')
         .then(m => m.montaStadio())
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();

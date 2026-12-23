@@ -52,7 +52,7 @@ function riga(s, pos) {
     return v.slice(0, 3).join(' · ');
 }
 
-const giocatore = (p) => {
+export const giocatore = (p) => {
     if (!p) return p;
     const pos = String(p.position_in_team || p.position || '').toUpperCase();
     const contro = /^@?[A-Z]{2,3}$/.test(p.opponent || '') ? (p.opponent[0] === '@' ? `at ${p.opponent.slice(1)}` : `vs ${p.opponent}`) : '';

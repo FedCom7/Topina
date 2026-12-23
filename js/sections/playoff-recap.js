@@ -10,7 +10,7 @@
  * la strada, la teca dei trofei e in fondo il piazzamento di chi guarda.
  */
 
-import { raccontoSemifinale, raccontoFinale, titoliDi, turnoPlayoff } from '../data/playoff-recap.js?v=9';
+import { raccontoSemifinale, raccontoFinale, titoliDi, turnoPlayoff } from '../data/playoff-recap.js?v=10';
 import { logoSB, marchioHTML, tecaHTML } from '../ui/teca.js?v=4';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
 import { SEASONS } from '../data.js?v=599';

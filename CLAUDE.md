@@ -894,6 +894,33 @@ avanti un passo per volta. Tre cose da sapere:
 - i punti ufficiali che passa al motore sono il ricostruito **più 0,4**, così il
   passo `assesta` si vede invece di restare un ramo mai percorso.
 
+### Standings e Playoff Picture — la corsa e la strada per il Super Bowl
+
+Rifatte il 2026-12-23. `sections/standings.js` tiene solo anno, dati e quando
+disegnare; i conti sono in `js/data/classifica.js`, le scene in
+`js/ui/classifica.js` (Regular Season), `corsa-campo.js` e `strada-sb.js`
+(Playoff Picture). CSS `.cl-*`, `.cc-*`, `.cd-*`, `.ss-*`.
+
+1. **I numeri sono sempre solo il contorno**: oro, argento, bronzo, bianco
+   (chiesto dall'utente). "Why this order" e' stato tolto su richiesta.
+2. **La barra della corsa sta accanto all'anno** (tasto, settimana, cursore). Da
+   sola parte una volta per giornata chiusa (`topina-corsa-v1`), solo sulla
+   stagione in corso.
+3. **La pagina nascosta non si disegna**: le scene si misurano a schermo. Si
+   rifa' tornandoci, se l'anno e' cambiato.
+4. **Playoff Picture e' un campo solo dipinto**: foto da `scripts/playoff-field.py`
+   (`images/playoff/`, orizzontale e verticale sotto i 1000px) e per ogni squadra
+   un `.ss-vernice` grande quanto la scena, tagliato da `sagoma()`: chi vince
+   arriva a meta' campo, il campione prende il centro. Le percentuali di `sagoma`
+   vengono dai ritagli dello script: cambiando i margini si rimisurano. I
+   riquadri appoggiati sul prato sono stati scartati dall'utente; i loghi sul
+   campo sono in filigrana bianca, sui caschi a colori.
+5. **Il casco** (`js/ui/casco-svg.js`) e' disegnato su una foto scelta
+   dall'utente; quello delle divise nella pagina squadra resta l'altro.
+6. Le probabilita' (4.000 simulazioni) usano solo i punti a partita: sul
+   2019-2025 valgono poco piu' di una moneta (Brier 0,246), e la nota lo dice.
+7. Banco: `preview-standings.html`, locale e nel .gitignore.
+
 ### Tactics (#nfl-tactics) — tutti i dati di schema di nflverse
 
 Come gioca ogni squadra NFL, attacco e difesa, stagioni 2016–oggi. Si entra
@@ -1261,7 +1288,11 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    un pezzo da solo dopo un minuto, poi ogni quattro, **col tabellone al suo
    posto** (chiesto dall'utente). Se la squadra di casa e' ULTIMA col record
    negativo alla giornata guardata (`processStandings`), le coreografie
-   diventano protesta contro l'allenatore. Uscendo dalla sezione il tasto
+   diventano protesta contro l'allenatore, ma ogni due ne esce una **a
+   sostegno della squadra**, nei suoi colori (`tipo: 'fede'` piu' `FEDE`,
+   chiesto dall'utente, 2026-12-23). La striscia LED fra i due anelli tiene
+   SEMPRE nomi e punteggio, anche coi cartoncini su: prima ci passava il coro
+   del disegno, tolto su richiesta. Uscendo dalla sezione il tasto
    sparisce e i cartoncini si abbassano. In testa a `CARTELLI` ci sono le
    coreografie DISEGNATE (`DISEGNATE`, nate nel banco): ognuna con un
    disegno, e niente nome della lega (chiesto dall'utente). Quelle con

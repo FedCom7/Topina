@@ -29,7 +29,7 @@ import {
     esitoSettimana, ultimaGiornataChiusa, segnalibroEsito, segnaEsitoVisto, segnaControllato,
     valeControllare, primaVoltaMostrabile, chiaveGiornata, piuNuova,
 } from '../data/week-result.js?v=4';
-import { turnoPlayoff } from '../data/playoff-recap.js?v=9';
+import { turnoPlayoff } from '../data/playoff-recap.js?v=10';
 import { tieni as tieniSipario, rilascia, rilasciato } from '../ui/sipario.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -519,7 +519,7 @@ async function risolvi() {
 /** Il recap speciale di semifinali e Super Bowl (sections/playoff-recap.js): si
  *  scarica solo in quelle due settimane. */
 export async function mostraRecapPlayoff(data, anno, week, chiave, opz = {}) {
-    const { recapPlayoff } = await import('./playoff-recap.js?v=12');
+    const { recapPlayoff } = await import('./playoff-recap.js?v=13');
     return recapPlayoff(data, anno, week, chiave, { pioggia, ...opz });
 }
 
