@@ -1087,9 +1087,13 @@ function temaDiFase(phase, year) {
     }
     if (!tema) return;
     // se il Natale era già partito si smonta: neve, cappello e cumuli
-    if (html.classList.contains('natale')) import('../ui/natale.js?v=7').then(m => m.spegniNatale());
-    import('../lab/home-themes.js?v=25')
-        .then(m => m.avviaTema(tema, { year }))
+    Promise.all([import('../lab/home-themes.js?v=27'), import('../ui/natale.js?v=9'), import('../ui/tema-pagina.js?v=3')])
+        .then(async ([temi, natale, pagina]) => {
+            if (html.classList.contains('natale') && !html.dataset.temaTolto) natale.spegniNatale();
+            await temi.avviaTema(tema, { year });
+            // intanto si puo' essere passati su Game Day, che non lo vuole
+            pagina.temaPerPagina(html.classList.contains('pg-gameday'));
+        })
         .catch(e => console.warn('[tema]', e.message));
 }
 

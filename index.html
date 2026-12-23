@@ -59,6 +59,8 @@
                 var f = (localStorage.getItem('topina-tema-fase') || '').split(':');
                 if (/^(playoffs|superbowl)$/.test(f[0]) && Date.now() - +f[1] < 14 * 864e5) po = f[0];
             } catch (e) { }
+            // su Game Day il tema di fase non si mette (js/ui/tema-pagina.js)
+            if (po && /^#nfl-games/.test(location.hash)) { document.documentElement.dataset.temaTolto = 'tema-' + po; po = ''; }
             if (po) document.documentElement.classList.add('tema-' + po);
             else if (m === 11 || (m === 0 && d.getDate() === 1)) document.documentElement.classList.add('natale');
         })();
@@ -96,7 +98,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Cinzel:wght@700;800&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1666">
+    <link rel="stylesheet" href="css/main.css?v=1676">
     <link rel="stylesheet" href="css/home-themes.css?v=13">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=4">
     <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
@@ -132,7 +134,7 @@
             <!-- Titolo di pagina nella barra: si vede solo su Game Day
                  (`pg-gameday` sull'html). La giornata la aggiunge
                  js/sections/nfl-games.js quando la sa. -->
-            <span class="nav-page-title" id="nav-page-title">Game Day</span>
+            <a class="nav-page-title" id="nav-page-title" href="#players" title="Back to NFL Hub">Game Day</a>
             <button class="nav-back" id="nav-back" aria-label="Back" type="button">
                 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <polyline points="15 18 9 12 15 6"></polyline>
@@ -769,7 +771,7 @@
             caricaPagina(document.getElementById(sez));
         }
     </script>
-    <script type="module" src="js/app.js?v=1774"></script>
+    <script type="module" src="js/app.js?v=1784"></script>
 
 </body>
 

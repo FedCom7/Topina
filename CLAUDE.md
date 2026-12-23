@@ -1363,7 +1363,7 @@ Day. Icona, manifesto (`manifest-gameday.webmanifest`) e
 2. **Per questo Game Day si apre ricaricando.** I link "Every game ›"
    dell'NFL Hub puntano a `./?app=gameday#nfl-games…`: la query fa un
    caricamento vero e il documento nasce col manifesto giusto. Da li' il
-   menu porta altrove con un semplice cambio di hash, e quel documento
+   titolo della barra porta altrove con un semplice cambio di hash, e quel documento
    resta "Game Day" finche' non si ricarica: un collegamento creato da li'
    riapre Game Day.
 3. **Se iOS toglie il `#` allo `start_url`** resta `?app=gameday`, e lo
@@ -1373,6 +1373,13 @@ Day. Icona, manifesto (`manifest-gameday.webmanifest`) e
    `pg-gameday` sta sull'`<html>` e la mette lo stesso script del `<head>`
    (poi `navigate()`): messa solo da app.js, il logo Topina compariva e
    spariva. La settimana si aggiunge quando ESPN l'ha detta.
+   Su questa pagina **il menu non c'e'**, a nessuna larghezza (chiesto
+   dall'utente, 2026-12-23): solo "Game Day" e la settimana, e toccando il
+   titolo si torna all'NFL Hub. Le frecce per cambiare settimana restano nel
+   pannello Scores.
+   **Niente temi della lega**: solo il classico o il Natale. Il tema playoff o
+   Super Bowl si toglie entrando e torna uscendo (`js/ui/tema-pagina.js`, e il
+   `<head>` per chi apre il sito direttamente li').
 
 5. **Il tabellone di destra** (`latoHTML` in `nfl-games.js`): tutte le
    partite della giornata in colonna, compatte, divise per fascia oraria
@@ -1436,6 +1443,15 @@ forzati e mescola ai recuperi quelli dei propri. `play.fumble` sta fuori da
    di tutte (`settimanaHTML`): lame affiancate, ospiti a sinistra, casa a
    destra, orario italiano e canale. Cliccando si apre la partita, e indietro
    riporta al muro; al primo kickoff si passa da soli alla partita.
+
+6. **Sul telefono** (≤760px, chiesto dall'utente) la testata non ha i nomi delle
+   squadre, le quattro card dei protagonisti non ci sono e Players ha lo sfondo
+   delle formazioni: colore della squadra e filigrana (`.ng-team-fil`). Su
+   computer resta tutto.
+   **Col dito si cambia partita** (`partitaAccanto`): verso destra quella prima,
+   verso sinistra quella dopo, nell'ordine delle pillole. Non sulla timeline
+   (`touch-action: pan-y`) ne' sulle righe che scorrono. `overscroll-behavior-x:
+   none` va tenuto: senza, Chrome con lo stesso gesto torna alla pagina prima.
 
 **Il disegno del campo** (`field-strip.js`) e' lo stesso in Game Day, Live,
 Night Recap e pagina squadra NFL: palla bianca, freccia che si assottiglia a

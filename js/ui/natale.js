@@ -438,7 +438,12 @@ export function avviaNatale() {
         new MutationObserver(vestiCopertina).observe(vetrina, { childList: true });
     }
     Promise.resolve(document.fonts?.ready).then(innevaTitoli);
-    if (fermo()) return;
+    soloNeve();
+}
+
+/** I fiocchi che cadono sulla pagina, una volta sola. */
+export function soloNeve() {
+    if (fermo() || document.querySelector('.nt-snow')) return;
     const cv = document.createElement('canvas');
     cv.className = 'nt-snow';
     cv.setAttribute('aria-hidden', 'true');

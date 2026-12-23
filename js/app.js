@@ -2,10 +2,10 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=81';
+import { initHomeV2 } from './sections/home-v2.js?v=83';
 import { initGameCenter } from './sections/game-center.js?v=958';
 
-import { initStandings, initPlayoffs } from './sections/standings.js?v=870';
+import { initStandings, initPlayoffs } from './sections/standings.js?v=880';
 import { initDraft } from './sections/draft.js?v=900';
 import { initDraftGrades } from './sections/draftgrades.js?v=920';
 import { initDraftReview } from './sections/draft-review.js?v=13';
@@ -15,13 +15,13 @@ import { initManagerDna } from './sections/managerdna.js?v=144';
 import { initManagerDnaTeam } from './sections/managerdna-team.js?v=911';
 import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=914';
 import { initPlayerPage } from './sections/player-page.js?v=1158';
-import { initNflTeamPage } from './sections/nfl-team-page.js?v=1250';
-import { initNflGames } from './sections/nfl-games.js?v=62';
-import { initNflTactics } from './sections/nfl-tactics.js?v=51';
+import { initNflTeamPage } from './sections/nfl-team-page.js?v=1260';
+import { initNflGames } from './sections/nfl-games.js?v=72';
+import { initNflTactics } from './sections/nfl-tactics.js?v=61';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
 import { initPlayersSearch } from './sections/players-search.js?v=1024';
 import { initStats } from './sections/stats.js?v=1028';
-import { initHistory } from './sections/history.js?v=853';
+import { initHistory } from './sections/history.js?v=863';
 import { initHonors } from './sections/honors.js?v=838';
 import { initAllPro } from './sections/allpro.js?v=844';
 import { initHallOfFame } from './sections/halloffame.js?v=858';
@@ -34,10 +34,11 @@ import { initWaivers } from './sections/waivers.js?v=217';
 import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=35';
 
 import { initMagazine } from './sections/magazine.js?v=881';
-import { initLive } from './sections/live.js?v=1280';
-import { avviaNightRecap } from './sections/night-recap.js?v=98';
+import { initLive } from './sections/live.js?v=1290';
+import { avviaNightRecap } from './sections/night-recap.js?v=108';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=31';
 import { avviaCerimonia } from './ui/honors-avvio.js?v=18';
+import { temaPerPagina } from './ui/tema-pagina.js?v=3';
 import { initNavbar } from './ui/navbar.js?v=772';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
@@ -170,6 +171,7 @@ function navigate() {
     // e ricerca (vedi `.pg-gameday` in main.css). Fuori di li' si toglie.
     // Sull'html e non sul body: al caricamento la mette gia' l'head.
     document.documentElement.classList.toggle('pg-gameday', isNflGames);
+    temaPerPagina(isNflGames);
 
     // Update nav — team pages mantengono "Teams" evidenziato,
     // le voci da dropdown evidenziano la voce madre
@@ -292,7 +294,7 @@ if (document.readyState === 'loading') {
 
 // Il tema di Natale si scarica solo nel suo periodo: la classe la mette il
 // <head> di index.html guardando la data.
-if (document.documentElement.classList.contains('natale')) {
-    import('./ui/natale.js?v=7').then(m => m.avviaNatale())
+if (document.documentElement.classList.contains('natale') && !document.documentElement.dataset.temaTolto) {
+    import('./ui/natale.js?v=9').then(m => m.avviaNatale())
         .catch(e => console.warn('[natale]', e.message));
 }

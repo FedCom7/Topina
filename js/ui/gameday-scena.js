@@ -4,8 +4,8 @@
  * ritocchi sul posto; dati e giri di aggiornamento stanno in sections/nfl-games.js.
  * CSS `.gd-*` in main.css.
  */
-import { cascoSVG } from './casco-svg.js?v=8';
-import { vicini, tinteDue } from './field-strip.js?v=184';
+import { cascoSVG } from './casco-svg.js?v=18';
+import { vicini, tinteDue } from './field-strip.js?v=194';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { headshotUrl } from '../data/nfl-plays.js?v=577';
 import { normName } from '../data/espn-boxscore.js?v=581';

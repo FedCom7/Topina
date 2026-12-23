@@ -34269,27 +34269,19 @@ body.ng-side-lock { overflow: hidden; }
 
 /* Game Day (#nfl-games): la barra in alto porta il titolo della giornata al
    posto di impostazioni e ricerca. Solo su questa pagina: la classe (sull'html)
-   la mette l'head di index.html al caricamento e app.js navigando. Il titolo sta nella barra solo quando la barra
-   e' quella mobile (sotto i 1100px): su schermo largo al suo posto ci sono le
-   voci del menu, e il titolo resta in testa alla pagina. */
+   la mette l'head di index.html al caricamento e app.js navigando. Niente menu
+   (chiesto dall'utente), a ogni larghezza: solo "Game Day" e la settimana. Il
+   titolo e' anche l'uscita, porta all'NFL Hub. */
 .nav-page-title { display: none; }
-html.pg-gameday .nav-prefs,
-html.pg-gameday .nav-search-btn { display: none !important; }
-@media (max-width: 1099px) {
-    /* qui il titolo prende il posto del logo, non gli sta accanto */
-    html.pg-gameday .nav-logo { display: none; }
-    html.pg-gameday .nav-page-title {
-        display: block;
-        margin-right: auto;
-        font: 800 0.95rem/1.1 var(--font-display);
-        color: var(--text-primary);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        min-width: 0;
-    }
-    html.pg-gameday .ng-head { display: none; }
-    .navbar:has(.nav-links.open) .nav-page-title { visibility: hidden; }
+html.pg-gameday :is(.nav-logo, .nav-links, .nav-actions, .nav-back, .nav-search, .ng-head) { display: none !important; }
+html.pg-gameday .nav-page-title {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-right: auto;
+    font: 800 1.1rem/1.1 var(--font-display);
+    color: var(--text-primary);
+    white-space: nowrap;
 }
 
 /* ============================================================
@@ -45468,10 +45460,11 @@ html[data-theme="light"] .cl-numeri span:nth-child(3) { --met: #b0652a; } html[d
 .sl-tab li { position: relative; display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; height: 72px; padding: 0 18px 0 12px; box-sizing: border-box; border-radius: var(--radius-lg, 14px); overflow: hidden; isolation: isolate; color: var(--text-primary); background: var(--lastra), var(--surface-card); box-shadow: var(--lastra-luce); }
 .sl-tab.is-playoff li { color: #fff; background: linear-gradient(100deg, color-mix(in srgb, var(--team-color) 26%, #000), color-mix(in srgb, var(--team-color) 80%, #000) 75%); }
 .sl-tab .pf-marchi { position: absolute; inset: 0; z-index: -1; } .sl-tab .pf-marchi i { position: absolute; right: 33%; top: -45%; width: 24%; height: 190%; background: #fff; opacity: .15; }
-/* la scritta sul vincitore, in filigrana fra il nome e il logo; dove non c'e' posto per tutti e due resta lei */
+/* la scritta sul vincitore, in filigrana fra il nome e il logo; su schermi stretti il logo va a destra, dietro ai numeri */
 .sl-champion { position: absolute; z-index: -1; left: 274px; top: 50%; translate: 0 -50%; width: 250px; opacity: .42; pointer-events: none; } .sl-champion text { font: 900 100px var(--font-display); letter-spacing: -.03em; }
-@media (max-width: 1240px) { .sl-champion { width: 204px; } .sl-tab li:has(.sl-champion) .pf-marchi { display: none; } }
-@media (max-width: 940px) { .sl-champion { left: 50%; translate: -50% -50%; width: min(88vw, 466px); opacity: .2; } }
+@media (max-width: 1240px) { .sl-champion { width: 204px; } }
+@media (max-width: 1160px) { .sl-tab li:has(.sl-champion) .pf-marchi i { right: 3%; } }
+@media (max-width: 940px) { .sl-champion { left: 12px; width: min(56vw, 466px); opacity: .24; } }
 .sl-posto { width: 44px; height: 50px; overflow: visible; } .sl-posto text { font: 900 48px var(--font-display); }
 .sl-posto.is-1 { color: #e3b23c; } .sl-posto.is-2 { color: #b9c0c8; } .sl-posto.is-3 { color: #cd7f42; } [data-theme="light"] .sl-tab:not(.is-playoff) .sl-posto.is-2 { color: #858d96; }
 .sl-tab li > img { width: 44px; height: 44px; object-fit: contain; } .sl-tab strong { font: 800 1.12rem/1.1 var(--font-display); }
@@ -45552,7 +45545,7 @@ html[data-theme="light"] .cl-numeri span:nth-child(3) { --met: #b0652a; } html[d
 .gd-star strong { display: block; font: 800 1.02rem/1.2 var(--font-display); white-space: nowrap; overflow: hidden; }
 .gd-star b { display: block; margin: 3px 0 4px; font: 900 2.1rem/1 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .gd-star em { margin-left: 5px; font: 700 .95rem var(--font-display); letter-spacing: 0; }
 
-.gd-scelte { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; } .gd-lati { display: none; }
+.gd-scelte { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; } .gd-lati, .ng-team-fil { display: none; }
 .ng-game:not([data-vista="lineups"]) .ng-lineups, .ng-game[data-vista="lineups"] .ng-stats, .ng-game:not([data-vista="team"]) .ng-cmp, .ng-game:not([data-vista="players"]) .ng-stats .ng-teams { display: none; }
 .ng-cmp { padding: 18px 20px; } .ng-cmp .live-cmpteam-row { grid-template-columns: 5.6rem 1fr 5.6rem; padding: 9px 0; }
 .ng-cmp .live-cmpteam-val { font: 800 1.45rem/1 var(--font-display); } .ng-cmp .live-cmpteam-val.is-top { font-weight: 900; }
@@ -45570,13 +45563,18 @@ html[data-theme="light"] .cl-numeri span:nth-child(3) { --met: #b0652a; } html[d
     .is-pre .gd-mid { grid-auto-flow: row; margin-top: 18px; gap: 5px; } .gd-mid .gd-conta { font-size: 2.5rem; }
     .gd-casco { width: min(100%, 132px); } .gd-meta i { width: 74%; top: 34%; left: -14%; } .gd-meta--h i { left: auto; right: -14%; }
     .ng-field .fst-tl { --tl-flow: 54px; }
-    .gd-star { height: 236px; } .gd-star > img { height: 136px; bottom: 84px; } .gd-star > div { padding: 34px 12px 10px; } .gd-star b { font-size: 1.7rem; } .gd-star small { font-size: .78rem; } .gd-star strong { font-size: .95rem; }
+    /* sul telefono niente nomi delle squadre (basta il casco) e niente protagonisti: chiesto dall'utente */
+    .gd-sq h2, .gd-stelle { display: none; }
     .gd-viste { width: 100%; display: flex; } .gd-viste > * { flex: 1; min-height: 42px; }
     /* una squadra alla volta: due impilate facevano sette schermate */
     .gd-lati { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-bottom: 1px solid var(--border-subtle); }
     .gd-lati button { appearance: none; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--text-secondary); font: 700 .95rem var(--font-body); cursor: pointer; } .gd-lati img { width: 28px; height: 28px; object-fit: contain; }
     .gd-lati button.active { color: var(--text-primary); border-color: var(--ca); } .gd-lati button.active:last-child { border-color: var(--ch); }
     .ng-stats .ng-team-h, .ng-lineups .ng-team-h { display: none; } [data-vista="team"] .gd-lati { display: none; } [data-lato="a"] .ng-teams > :last-child, [data-lato="h"] .ng-teams > :first-child { display: none; }
+    /* Players come le formazioni: il colore della squadra e la sua filigrana */
+    .ng-stats .ng-team { --c: var(--a); --text-primary: #fff; --text-secondary: #fff; --text-muted: rgba(255, 255, 255, .74); --lato: #fff; position: relative; isolation: isolate; display: block; padding: 16px 14px 14px; border: 0; border-radius: var(--radius-xl); overflow: hidden; color: #fff; box-shadow: none; background: radial-gradient(ellipse 80% 50% at 50% 34%, color-mix(in srgb, var(--c) 84%, #fff 10%), transparent 88%), linear-gradient(color-mix(in srgb, var(--c) 72%, #000), color-mix(in srgb, var(--c) 36%, #000)); } .ng-stats .ng-team:last-child { --c: var(--h); }
+    .ng-team .ng-team-fil { display: block; position: absolute; z-index: -1; inset: 0 3%; background: #fff; opacity: .13; -webkit-mask: center 34% / contain no-repeat; mask: center 34% / contain no-repeat; }
+    .ng-stats .ng-lato-h { margin: 0 0 8px; padding: 0; background: none; color: #fff; font: 900 1.5rem/1.1 var(--font-display); letter-spacing: -.03em; text-transform: none; } .ng-stats .live-uso-stat.is-zero, .ng-stats .live-uso-stat.is-zero b { color: rgba(255, 255, 255, .55); opacity: 1; } .ng-lato + .ng-lato { padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, .16); }
     .ng-cmp { padding: 14px; } .ng-cmp .live-cmpteam-bar { display: flex; } .ng-cmp .live-cmpteam-row { grid-template-columns: 4.6rem 1fr 4.6rem; } .ng-cmp .live-cmpteam-val { font-size: 1.2rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -45584,6 +45582,12 @@ html[data-theme="light"] .cl-numeri span:nth-child(3) { --met: #b0652a; } html[d
     .gd-casco { animation: sl-urto .95s .1s backwards; --da: -1; } .gd-sq--h .gd-casco { --da: 1; }
     :is(.gd-sq h2, .gd-sq p, .gd-punti, .gd-mid) { animation: sl-su .4s .45s ease-out backwards; }
 }
+/* cambiando partita col dito, quella nuova entra dal lato giusto */
+html.pg-gameday, html.pg-gameday body { overscroll-behavior-x: none; } /* se no Chrome torna anche alla pagina prima */
+.ng-field .fst-tl { touch-action: pan-y; } /* il dito qui rivede le giocate: tab-swipe.js lo lascia stare */
+.ng-body[data-verso] { overflow-x: clip; --dv: 70%; } .ng-body[data-verso="indietro"] { --dv: -70%; }
+@media (prefers-reduced-motion: no-preference) { .ng-body[data-verso] .ng-game { animation: ng-lato-entra .38s cubic-bezier(.2, .9, .2, 1) backwards; } }
+@keyframes ng-lato-entra { from { transform: translateX(var(--dv)); opacity: 0; } }
 @keyframes gd-entra { from { transform: translateX(var(--da)); opacity: 0; } }
 
 /* la settimana da giocare: una lama obliqua per partita, trasferta a sinistra, casa a destra */

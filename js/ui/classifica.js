@@ -7,7 +7,7 @@
 import { preparaStagione, classificaAl } from '../data/classifica.js?v=2';
 import { teamAbbr, teamNameHTML } from '../data.js?v=599';
 import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=538';
-import { montaCampo } from './corsa-campo.js?v=8';
+import { montaCampo } from './corsa-campo.js?v=18';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import { ttAttr, bindTooltipRicco } from './tooltip-ricco.js?v=3';
 

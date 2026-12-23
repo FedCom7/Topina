@@ -19,9 +19,10 @@ import { fetchPlays, fetchPlaysTail, headshotUrl } from '../data/nfl-plays.js?v=
 import { getStarters } from '../data/nfl-flip-card.js?v=15';
 import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=581';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=184';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=44';
-import { heroHTML, avviaHero, aggiornaHero, coloriPartita, protagonistiHTML, undiciHTML, settimanaHTML, numeriTitolari, aggiornaUndici } from '../ui/gameday-scena.js?v=29';
+import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=194';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=54';
+import { heroHTML, avviaHero, aggiornaHero, coloriPartita, protagonistiHTML, undiciHTML, settimanaHTML, numeriTitolari, aggiornaUndici } from '../ui/gameday-scena.js?v=39';
+import { bindTabSwipe } from '../ui/tab-swipe.js?v=1';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { CURRENT_SEASON } from '../data.js?v=599';
 
@@ -127,6 +128,9 @@ async function caricaGiornata(sez, anno, tipo, week, ev = null) {
     </div>`;
     document.body.classList.remove('ng-side-lock'); // il pannello di prima non c'e' piu'
     bindSide(sez);
+    const pagina = sez.querySelector('.ng-body');
+    pagina.addEventListener('animationend', (e) => { if (e.animationName === 'ng-lato-entra') delete pagina.dataset.verso; });
+    bindTabSwipe(pagina, (verso) => partitaAccanto(sez, verso));
     segnaPassi(sez, tipo, week);
     // Si cambia settimana dalle frecce del pannello, che resta aperto.
     if (aperto) apriLato(sez, true, true);
@@ -251,6 +255,20 @@ async function scegliPartita(ev) {
     const corpo = sez.querySelector('.ng-body');
     corpo.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
     await aggiornaPartita(true);
+}
+
+/**
+ * Col dito verso destra la partita prima, verso sinistra quella dopo, nell'ordine
+ * delle pillole. Ai capi si resta fermi; sulla parete non c'e' partita da cambiare.
+ */
+function partitaAccanto(sez, verso) {
+    if (!stato?.sel) return;
+    const g = stato.games[stato.games.findIndex(x => String(x.eventId) === stato.sel) + verso];
+    if (!g) return;
+    const corpo = sez.querySelector('.ng-body');
+    corpo.dataset.verso = verso > 0 ? 'avanti' : 'indietro';   // da che lato entra
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    scegliPartita(String(g.eventId));
 }
 
 /** La pillola scelta resta nella fila visibile, senza muovere la pagina. */
@@ -595,8 +613,10 @@ function difesaHTML(t, fum) {
 function squadraHTML(t, fum) {
     const lato = (nome, cls, dentro) => `
         <div class="ng-lato ng-lato--${cls}"><h4 class="ng-lato-h">${nome}</h4>${dentro}</div>`;
+    const fil = `url('images/filigrana/nfl/${t.abbr.toLowerCase()}.webp')`;
     return `
     <section class="ng-team ng-team--lati">
+        <i class="ng-team-fil" style="-webkit-mask-image:${fil};mask-image:${fil}"></i>
         <h3 class="ng-team-h"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}</h3>
         ${lato('Offense', 'att', attaccoHTML(t))}
         ${lato('Defense', 'dif', difesaHTML(t, fum))}
