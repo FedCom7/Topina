@@ -16,14 +16,15 @@
 import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import { computeTeamBadges } from '../data/badges.js?v=562';
 import { stickerSVG, champStickerSVG, fitStickerTexts } from '../ui/badge-svg.js?v=521';
-import { superBowlLogoSVG, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
-import { tecaHTML } from '../ui/teca.js?v=4';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=871';
+import { sbEdition } from '../ui/sb-logo-svg.js?v=15';
+import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
+import { tecaHTML } from '../ui/teca.js?v=5';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=872';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { apHalfFieldSvg, sbLineup } from '../ui/field-allpro.js?v=18';
 import { hydrateFieldPhotos } from '../ui/field-formation.js?v=3';
 import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=599';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=95';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=96';
 import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=538';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
@@ -35,7 +36,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=919');
+const loadDraftGrades = () => import('./draftgrades.js?v=920');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -321,20 +322,16 @@ export function initTeam() {
    `crop` toglie l'aria sopra e sotto il marchio: dentro un riquadro di 104px
    la tela quadrata sprecherebbe un terzo dell'altezza. Il rapporto del
    riquadro nel CSS (104×84) è quello del marchio, se no il logo entra
-   rimpicciolito.
-
-   Il carattere del numero cambia ogni sette edizioni: dalla VIII in poi va
-   chiesto, perché il sito carica a monte solo Archivo Black. */
+   rimpicciolito. */
 function renderSBStickers(years) {
     const el = document.getElementById('team-sb-stickers');
     if (!el) return;
     if (!years.length) { el.innerHTML = ''; return; }
     el.innerHTML = years.map((year, i) => {
         const ed = sbEdition(year);
-        ensureFaceFont(faceFor(ed));
         return `
         <div class="sb-sticker" style="--stk-i:${i}" title="Topina Bowl ${_sbRoman(year)} — ${year}">
-            ${superBowlLogoSVG({ edition: ed, crop: true, className: 'sb-logo-badge', idPrefix: `hero-${year}` })}
+            ${modernLogoSVG({ edition: ed, crop: true, className: 'sb-logo-badge', idPrefix: `hero-${year}` })}
         </div>`;
     }).join('');
 }

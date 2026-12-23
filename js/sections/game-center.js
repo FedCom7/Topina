@@ -5,14 +5,15 @@ import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=559';
 import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=538';
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=1';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=1';
-import { TEAMS } from './team.js?v=934';
+import { TEAMS } from './team.js?v=935';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { prenotaEsitoPartita } from './week-result.js?v=30';
-import { initPlayerModal } from '../components/player-modal.js?v=871';
+import { prenotaEsitoPartita } from './week-result.js?v=31';
+import { initPlayerModal } from '../components/player-modal.js?v=872';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=15';
-import { superBowlLogoSVG, markSVG, leagueShieldSVG, LEAGUE_MARK, PLAYOFF_MARK, SB_LOGO_INK, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
+import { markSVG, leagueShieldSVG, LEAGUE_MARK, PLAYOFF_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
+import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 
 let currentData = null;
 let currentYear = CURRENT_SEASON;
@@ -60,10 +61,6 @@ function campoSVG(m, fase) {
     const t1 = displayName(m.team1.name), t2 = displayName(m.team2.name);
     const c1 = TEAMS[TEAM_KEYS[t1]]?.color, c2 = TEAMS[TEAM_KEYS[t2]]?.color;
     const ed = sbEdition(currentYear);
-    /* Il carattere del numero cambia ogni sette edizioni. Archivo Black (le
-       prime sette) è già in index.html perché serve ai numeri delle iarde;
-       gli altri si chiedono solo quando servono davvero, cioè qui. */
-    if (fase === 'sb') ensureFaceFont(faceFor(ed));
 
     /* Il logo dei playoff è un file e ha le proporzioni sue: `logoRatio`
        resta quello del logo Super Bowl solo quando è quello a essere
@@ -77,10 +74,10 @@ function campoSVG(m, fase) {
         endzone: 'team',
         show: { logo: dipinge, mid: dipinge },
         logo: (rect, i) => (fase === 'sb'
-            ? superBowlLogoSVG({ edition: ed, embed: rect, crop: true, idPrefix: `sb${currentYear}-${i}` })
+            ? modernLogoSVG({ edition: ed, embed: rect, crop: true, idPrefix: `sb${currentYear}-${i}` })
             : markSVG({ href: PLAYOFF_MARK, embed: rect, idPrefix: `po${currentYear}-${i}`,
                 // finche' il file non c'e': il logo dell'edizione, che c'e' gia'
-                fallback: superBowlLogoSVG({ edition: ed, embed: rect, crop: true, idPrefix: `pofb${currentYear}-${i}` }) })),
+                fallback: modernLogoSVG({ edition: ed, embed: rect, crop: true, idPrefix: `pofb${currentYear}-${i}` }) })),
         // 760/540: le proporzioni di Logos/nfl-playoffs.png (larghezza/altezza)
         logoYards: 16, logoRatio: fase === 'sb' ? SB_LOGO_INK.ratio : 760 / 540,
         mid: (rect) => markSVG({ href: LEAGUE_MARK, embed: rect, idPrefix: `lg${currentYear}`,

@@ -1,10 +1,9 @@
 /**
  * Logo Topina Bowl in numero romano — un template, cinquanta edizioni.
  *
- * ⚠️ NON ANCORA COLLEGATO AL SITO: si guarda solo da preview-sb-logo.html.
- * Quello che il sito mostra oggi resta dov'è: lo sticker ovale di
- * `js/ui/badge-svg.js` nell'hero della pagina squadra, e il PNG
- * `Wallpapers/superbowl_vii_logo.png` sopra il tabellone playoff.
+ * ⚠️ IL DISEGNO DEL LOGO È SUPERATO: il sito usa `sb-logo-moderno.js`. Da qui
+ * restano vivi i numeri romani, le edizioni, le misure (`SB_LOGO_INK`) e i
+ * marchi da file; `superBowlLogoSVG` serve solo al confronto nel banco.
  *
  * ── L'impianto viene dai PNG fatti a mano ────────────────────────────
  * `Superbowl-logo/superbowl_{i,ii,vii}_logo.png` sono loghi veri, ricalcati su

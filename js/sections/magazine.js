@@ -29,7 +29,7 @@ import {
     getSeasonConfig, getWeekCount, getSuperBowlMatchup,
 } from '../data.js?v=599';
 import { TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=934';
+import { TEAMS } from './team.js?v=935';
 import { getLeagueData } from '../data/league-data.js?v=589';
 import { getHonorsBundle } from '../data/honors.js?v=728';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
@@ -52,7 +52,8 @@ import {
 } from '../data/magazine-voices.js?v=519';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=15';
-import { superBowlLogoSVG, leagueShieldSVG, markSVG, LEAGUE_MARK, SB_LOGO_INK, sbEdition, faceFor, ensureFaceFont } from '../ui/sb-logo-svg.js?v=14';
+import { leagueShieldSVG, markSVG, LEAGUE_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
+import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 // Edizione post-draft: il voto NON si ricalcola qui. Si importa lo stesso
 // motore di Draft Grades — un solo voto in tutto il sito — con la stessa
 // catena usata dalle card della home (vedi home.js:loadPostDraftGrades).
@@ -61,7 +62,7 @@ import { getHistoryIndex } from '../data/player-history.js?v=597';
 import { predictSeason } from '../data/draft-predictions.js?v=698';
 import { evaluateLeague } from '../data/team-eval.js?v=598';
 import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=71';
-import { computeGrades, makeEvaluator } from './draftgrades.js?v=919';
+import { computeGrades, makeEvaluator } from './draftgrades.js?v=920';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
@@ -96,16 +97,13 @@ const keyOf = (raw) => TEAM_KEYS[displayName(raw)] || null;
  */
 function heroFieldSVG(nameA, nameB, { finale = false, year = null } = {}) {
     const ed = year != null ? sbEdition(year) : null;
-    // il carattere del numero cambia ogni sette edizioni: si chiede solo se
-    // il logo si dipinge davvero
-    if (finale && ed) ensureFaceFont(faceFor(ed));
     return gameCenterFieldSVG({
         className: 'mg-field',
         left: { name: nameA, color: TEAMS[TEAM_KEYS[nameA]]?.color },
         right: { name: nameB, color: TEAMS[TEAM_KEYS[nameB]]?.color },
         endzone: 'team',
         show: { logo: finale, mid: finale },
-        logo: (rect, i) => superBowlLogoSVG({
+        logo: (rect, i) => modernLogoSVG({
             edition: ed, embed: rect, crop: true, idPrefix: `mgsb${year}-${i}`,
         }),
         logoYards: 16, logoRatio: SB_LOGO_INK.ratio,

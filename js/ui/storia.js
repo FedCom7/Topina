@@ -7,9 +7,9 @@ import { fetchFantasyData, SEASONS, teamAbbr } from '../data.js?v=599';
 import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=538';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { cascoSVG } from './casco-svg.js?v=1';
-import { sbEdition, toRoman } from './sb-logo-svg.js?v=14';
-import { logoSB, marchioHTML } from './teca.js?v=4';
-import { contaSu, esc } from './regia-scene.js?v=4';
+import { sbEdition, toRoman } from './sb-logo-svg.js?v=15';
+import { logoSB, marchioHTML } from './teca.js?v=5';
+import { contaSu, esc } from './regia-scene.js?v=5';
 
 const k = (nome) => TEAM_KEYS[nome];
 const n1 = (v) => v.toFixed(1);

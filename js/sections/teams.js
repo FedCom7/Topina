@@ -5,7 +5,7 @@
  * teamsCardsHTML è riusata dalla home (mosaico) per card identiche.
  */
 
-import { TEAMS } from './team.js?v=934';
+import { TEAMS } from './team.js?v=935';
 import { getLeagueData } from '../data/league-data.js?v=589';
 import { teamNameHTML } from '../data.js?v=599';
 

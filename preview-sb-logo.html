@@ -9,38 +9,16 @@
     <!--
         STRUMENTO DI SVILUPPO, non fa parte del sito.
 
-        Banco di prova per i loghi del Super Bowl in numero romano
-        (js/ui/sb-logo-svg.js). Il punto non è disegnare UN logo: è avere il
-        sistema con cui l'edizione dell'anno si ritocca senza rifare il
-        disegno — come fa l'NFL, che da LI in poi tiene lo stesso lockup e
-        cambia solo la pelle del numero e le rifiniture.
-
-        Qui dentro si fa tre cose:
-          1. si gira una manopola alla volta sull'edizione scelta;
-          2. si guarda la SERIE (tutte le edizioni insieme): un'edizione può
-             essere bella da sola e stonare in fila con le altre, ed è in fila
-             che si vedranno sulla pagina squadra;
-          3. si copia lo scarto già pronto da incollare in SB_EDITIONS, che è
-             l'unico posto dove va scritto un anno.
-
-        Le prove piccole (24-56px) non sono un vezzo: lo sticker Super Bowl di
-        oggi vive nell'hero della pagina squadra a poche decine di pixel. Un
-        numero romano lungo che a 400px è magnifico e a 32px è una macchia non
-        è adottabile.
-
-        Niente Firebase e niente dati di lega: le edizioni sono aritmetica
-        (2019 = I), il resto sono manopole.
+        Banco dei loghi del Super Bowl: quello del sito
+        (js/ui/sb-logo-moderno.js) accanto al disegno di prima
+        (js/ui/sb-logo-svg.js) e ai PNG fatti a mano. Si gira una manopola, si
+        guarda la serie intera e si copia la riga pronta per EDITIONS.
     -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- I caratteri dei blocchi: uno ogni 7 edizioni. Se il logo entra nel
-         sito, questa riga va portata anche in index.html — il modulo li chiama
-         per nome e senza il file il browser ripiega sul carattere di sistema. -->
     <link
-        href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;700;800;900&family=Anton&family=Playfair+Display:wght@900&family=Bebas+Neue&family=Alfa+Slab+One&family=Oswald:wght@700&family=Bungee&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;700;800;900&display=swap"
         rel="stylesheet">
-    <!-- il CSS VERO del sito: serve allo sticker ovale di oggi, nel confronto -->
-    <link rel="stylesheet" href="css/main.css?v=1448">
     <style>
         /* Cromatura del banco, non del sito. Nessuna di queste classi finisce
            mai in produzione. */
@@ -254,7 +232,7 @@
         /* La serie: tutte le edizioni con il tema del loro anno. */
         .series {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
             gap: 10px;
         }
 
@@ -382,12 +360,9 @@
             <a href="index.html">Real site</a>
         </p>
         <p class="lab-sub">
-            Il logo del Super Bowl in numero romano (<code>js/ui/sb-logo-svg.js</code>), ricalcato sui tre PNG
-            fatti a mano che abbiamo già (<code>Superbowl-logo/superbowl_{i,ii,vii}_logo.png</code>): numero
-            <b>spaccato attorno al Lombardi</b>, una <b>scena dentro le lettere</b>, la barra «SUPER BOWL» sotto.
-            Le manopole qui sotto sono le stesse chiavi di <code>SB_EDITIONS</code>: quando il risultato piace si
-            copia lo scarto stampato in fondo e si incolla nel registro. La lega parte nel 2019, quindi
-            2019 = <b>I</b>.
+            Il logo del sito (<code>js/ui/sb-logo-moderno.js</code>), sull'idea dei loghi NFL dal LVI in poi:
+            lettere con lo spessore e la cornice d'acciaio, dentro il paesaggio e i colori della città, Lombardi al
+            centro e targa incisa.  In fondo, il confronto col disegno di prima.
             <span class="lab-fixture">Niente Firebase: le edizioni sono aritmetica, il resto sono manopole.</span>
         </p>
         <div class="lab-controls">
@@ -395,41 +370,17 @@
                 <span>Edizione</span><select id="ed"></select>
             </div>
             <div class="lab-group">
-                <span>Scena</span><select id="scene"></select>
+                <span>Paesaggio</span><select id="scena"></select>
             </div>
             <div class="lab-group">
-                <span>Motivo</span><select id="motif"></select>
+                <span>Colori</span><select id="colori"></select>
             </div>
-            <div class="lab-group">
-                <span>Carattere</span><select id="face"></select>
-            </div>
-            <div class="lab-group">
-                <span>Trofeo</span><select id="figure"></select>
-            </div>
-            <div class="lab-group">
-                <span>Bordo</span><select id="rim"></select>
-            </div>
-            <div class="lab-group">
-                <span>Alto</span><input type="color" id="accent">
-                <span>Basso</span><input type="color" id="accent2">
-                <span>Metallo</span><input type="color" id="metal">
-                <span>Trofeo</span><input type="color" id="statue">
-                <span>Scritta</span><input type="color" id="barInk">
-            </div>
-            <div class="lab-group">
-                <span>Barra</span><input type="text" id="wordmark" size="11">
-            </div>
+            <div class="lab-group" id="tinte"></div>
             <div class="lab-group" id="layers">
                 <span>Strati</span>
                 <button class="lab-btn on" data-layer="numeral">Numero</button>
                 <button class="lab-btn on" data-layer="trophy">Trofeo</button>
                 <button class="lab-btn on" data-layer="bar">Barra</button>
-            </div>
-            <div class="lab-group" id="flags">
-                <span>Extra</span>
-                <button class="lab-btn" data-flag="emblem">Emblema</button>
-                <button class="lab-btn" data-flag="relief">Rilievo (luce vera)</button>
-                <button class="lab-btn" data-flag="season">Riga stagione</button>
             </div>
             <div class="lab-group">
                 <button class="lab-btn" id="reset">Torna al registro</button>
@@ -458,221 +409,100 @@
         </section>
 
         <section>
-            <div class="lab-cap"><b>Contro il PNG fatto a mano</b><span id="capPng">…</span></div>
+            <div class="lab-cap"><b>Prima e dopo</b><span id="capPng">…</span></div>
             <div class="today" id="today"></div>
         </section>
 
         <section>
-            <div class="lab-cap"><b>Da incollare in SB_EDITIONS</b><span id="capCode">…</span></div>
+            <div class="lab-cap"><b>Da incollare in EDITIONS</b><span id="capCode">…</span></div>
             <pre class="code" id="code"></pre>
         </section>
 
         <div class="lab-note">
-            <b>Cosa guardare.</b> Prima il confronto col PNG, che è l'unico giudice che abbiamo: il disegnato
-            deve stare in piedi accanto al fatto a mano, non somigliargli pixel per pixel. Le due cose che il PNG
-            fa e l'SVG no sono il <b>vetro</b> e la <b>fotografia</b> dentro le lettere (le montagne del II sono
-            uno scatto vero). Le due che l'SVG fa e il PNG no: pesa 4 KB invece di 900, e le edizioni
-            <b>III–VI non esistono come file</b> — infatti il tabellone playoff ne chiede quattro che rispondono
-            404, nascosti da un <code>onerror</code>.
+            <b>Cosa guardare.</b> Prima la serie: l'impianto resta fermo e cambiano solo città e colori. Poi il
+            piccolo: a 56px contano la massa del numero e la tinta, non il paesaggio.
             <br><br>
-            <b>Poi la serie.</b> Sette loghi con sette scene diverse sembrano sette leghe diverse: la regola dei
-            loghi NFL è che a cambiare sia poco — colore dell'anno e riempimento del numero — mentre trofeo,
-            barra e proporzioni restano fermi.
-            <br><br>
-            <b>Poi il piccolo.</b> A 32px reggono solo la sagoma del trofeo e la massa delle lettere: i motivi
-            diventano sporco e la barra una riga grigia. Se due edizioni a 32px non si distinguono, i colori che
-            gli hai dato non sono abbastanza distanti.
-            <br><br>
-            <b>Il numero si spacca da solo.</b> VII diventa «V | II» come nel PNG, XVIII diventa «XV | III», e
-            l'edizione I non ha numero affatto — una I sola è il gambo del trofeo, ed è esattamente ciò che
-            succede nel PNG del 2019. Le edizioni future nel menu (fino alla XX) servono a vedere quando il
-            numero comincia a stringersi: il corpo lo decide una tabella di larghezze, non una misura nel DOM,
-            perché il logo si deve poter generare anche per un file da salvare.
-            <br><br>
-            <b>Quando piace</b>, l'unico posto da toccare è <code>SB_EDITIONS</code> in
-            <code>js/ui/sb-logo-svg.js</code>: la riga stampata qui sopra. Il disegno non si tocca per un anno —
-            se serve toccarlo, è nato un template nuovo e va deciso a parte.
+            <b>Quando un'edizione piace</b> si copia la riga stampata qui sopra in <code>EDITIONS</code>, dentro
+            <code>js/ui/sb-logo-moderno.js</code>.
         </div>
     </main>
 
     <script type="module">
-        import {
-            superBowlLogoSVG, sbTheme, sbYear, toRoman, splitRoman, faceFor, blockFor,
-            SB_DEFAULT, SB_EDITIONS, SCENES, MOTIFS, FACE_LIST, FIGURES, RIMS, LAST_EDITION,
-        } from './js/ui/sb-logo-svg.js?v=14';
+        import { superBowlLogoSVG, sbYear, toRoman, faceFor, ensureFaceFont, LAST_EDITION } from './js/ui/sb-logo-svg.js?v=15';
+        import { modernLogoSVG, modernTheme, EDITIONS, PALETTE_LIST, PALETTES, SCENE_LIST, COLOR_KEYS } from './js/ui/sb-logo-moderno.js?v=5';
 
         const $ = (s) => document.querySelector(s);
-
-        /* I tre loghi disegnati a mano. Sono il metro di paragone: le altre
-           quattro edizioni un file non ce l'hanno proprio, ed è metà del
-           motivo per cui esiste questo banco. */
-        const PNG = {
-            1: 'Superbowl-logo/superbowl_i_logo.png',
-            2: 'Superbowl-logo/superbowl_ii_logo.png',
-            7: 'Superbowl-logo/superbowl_vii_logo.png',
-        };
-
-        /* Fino alla XX: le prime sette sono le nostre, le altre servono a
-           provare i numeri romani lunghi prima che arrivino davvero. */
-        const LAST_REAL = LAST_EDITION;
+        // i PNG fatti a mano: il metro di paragone
+        const PNG = { 1: 'i', 2: 'ii', 7: 'vii' };
         const ALL = Array.from({ length: LAST_EDITION }, (_, i) => i + 1);
+        const state = { ed: 7, over: {}, show: { numeral: true, trophy: true, bar: true } };
+        const theme = () => modernTheme(state.ed, state.over);
 
-        const state = {
-            ed: LAST_REAL,
-            over: {},                                        // manopole girate qui
-            show: { numeral: true, trophy: true, bar: true, season: true },
-        };
-
-        const theme = () => sbTheme(state.ed, state.over);
-
-        // ── Menu, costruiti dalle liste del modulo ────────────────────
-        const fill = (sel, list) => {
-            $(sel).innerHTML = list.map((v) => `<option value="${v}">${v}</option>`).join('');
-        };
-        fill('#scene', SCENES);
-        fill('#motif', MOTIFS);
-        fill('#face', FACE_LIST);
-        fill('#figure', FIGURES);
-        fill('#rim', RIMS);
-        $('#ed').innerHTML = ALL.map((e) => {
-            const c = SB_EDITIONS[e]?.city || '';
-            return `<option value="${e}">${toRoman(e)} — ${sbYear(e)} · ${c}${PNG[e] ? ' · PNG' : ''}</option>`;
-        }).join('');
+        const fill = (sel, list) => { $(sel).innerHTML = list.map((v) => `<option value="${v}">${v}</option>`).join(''); };
+        fill('#scena', SCENE_LIST);
+        fill('#colori', PALETTE_LIST);
+        $('#ed').innerHTML = ALL.map((e) => `<option value="${e}">${toRoman(e)} — ${sbYear(e)} · ${EDITIONS[e][0]}</option>`).join('');
+        $('#tinte').innerHTML = COLOR_KEYS.map((k) => `<span>${k}</span><input type="color" data-tinta="${k}">`).join('');
 
         function syncControls() {
             const t = theme();
             $('#ed').value = state.ed;
-            for (const k of ['scene', 'motif', 'face', 'figure', 'rim', 'accent', 'accent2', 'metal', 'statue', 'barInk', 'wordmark']) {
-                $(`#${k}`).value = t[k];
-            }
-            $('#layers').querySelectorAll('[data-layer]').forEach((b) => {
-                b.classList.toggle('on', !!state.show[b.dataset.layer]);
-            });
-            $('#flags').querySelectorAll('[data-flag]').forEach((b) => {
-                b.classList.toggle('on', !!t[b.dataset.flag]);
-            });
+            $('#scena').value = t.scena;
+            $('#colori').value = t.colori;
+            document.querySelectorAll('[data-tinta]').forEach((i) => { i.value = t[i.dataset.tinta]; });
+            $('#layers').querySelectorAll('[data-layer]').forEach((b) => b.classList.toggle('on', state.show[b.dataset.layer]));
         }
 
-        // ── Disegno ──────────────────────────────────────────────────
-        // Ogni copia a schermo vuole il suo prefisso di id: due gradienti
-        // omonimi nella stessa pagina si sovrascrivono, e il logo grande
-        // finirebbe tinto come quello da 24px.
-        const logo = (idPrefix) => superBowlLogoSVG({
-            edition: state.ed, theme: state.over, show: state.show, idPrefix,
-        });
+        // Ogni copia a schermo vuole il suo prefisso: due gradienti con lo
+        // stesso id si rubano il colore.
+        const logo = (idPrefix, extra = {}) => modernLogoSVG({ edition: state.ed, theme: state.over, show: state.show, crop: true, idPrefix, ...extra });
 
         function render() {
-            const roman = toRoman(state.ed), year = sbYear(state.ed);
-
+            const t = theme(), roman = toRoman(state.ed);
             $('#gDark').innerHTML = logo('big-dark');
             $('#gLight').innerHTML = logo('big-light');
-
-            const bytes = new Blob([logo('x')]).size;
-            const [l, r] = splitRoman(roman);
-            const cut = l || r ? `${l || '—'} | ${r}` : 'nessun numero: solo il trofeo';
-            const t = theme();
-            $('#capOne').textContent = `${roman} · ${year} · ${t.city || '—'} · ${cut}`
-                + ` · blocco ${blockFor(state.ed)} (${t.face}) · ${(bytes / 1024).toFixed(1)} KB`;
+            $('#capOne').textContent = `${roman} · ${sbYear(state.ed)} · ${t.city} · ${(new Blob([logo('x')]).size / 1024).toFixed(0)} KB`;
 
             $('#sizes').innerHTML = [200, 120, 72, 56, 32, 24].map((px, i) => `
-                <figure>
-                    <div style="width:${px}px">${logo(`sz${i}`)}</div>
-                    <figcaption>${px}px</figcaption>
-                </figure>`).join('');
+                <figure><div style="width:${px}px">${logo(`sz${i}`)}</div><figcaption>${px}px</figcaption></figure>`).join('');
             $('#sizes').querySelectorAll('svg').forEach((el) => { el.style.width = '100%'; el.style.height = 'auto'; });
 
-            // La serie usa il tema DEL REGISTRO per tutte tranne quella scelta:
-            // serve a vedere l'edizione ritoccata in mezzo alle altre come stanno.
-            $('#series').innerHTML = ALL.map((e) => {
-                const svg = e === state.ed
-                    ? superBowlLogoSVG({ edition: e, theme: state.over, show: state.show, idPrefix: `se${e}` })
-                    : superBowlLogoSVG({ edition: e, idPrefix: `se${e}` });
-                const c = SB_EDITIONS[e]?.city || '';
-                return `<button data-ed="${e}" class="${e === state.ed ? 'on' : ''}">
-                    ${svg}<small>${toRoman(e)} · ${c}</small>
-                    <em>blocco ${blockFor(e)} · ${faceFor(e)}</em></button>`;
-            }).join('');
-            $('#capSeries').textContent = `${LAST_EDITION} edizioni · una località a testa · il carattere cambia ogni 7`;
+            $('#series').innerHTML = ALL.map((e) => `<button data-ed="${e}" class="${e === state.ed ? 'on' : ''}">
+                ${modernLogoSVG({ edition: e, crop: true, idPrefix: `se${e}`, ...(e === state.ed ? { theme: state.over, show: state.show } : {}) })}
+                <small>${toRoman(e)} · ${EDITIONS[e][0]}</small></button>`).join('');
+            $('#capSeries').textContent = `${LAST_EDITION} edizioni · clicca per sceglierne una`;
 
-            renderCompare(roman, year);
-            renderCode();
+            ensureFaceFont(faceFor(state.ed));
+            const png = PNG[state.ed];
+            $('#today').innerHTML = (png ? `<figure><img src="Superbowl-logo/superbowl_${png}_logo.png" alt=""><figcaption>PNG fatto a mano</figcaption></figure>` : '')
+                + `<figure>${superBowlLogoSVG({ edition: state.ed, crop: true, idPrefix: 'prima', theme: { wordmark: 'SUPER BOWL' } })}<figcaption>Prima</figcaption></figure>`
+                + `<figure>${logo('dopo')}<figcaption><b>Sul sito</b></figcaption></figure>`;
+            $('#capPng').textContent = `${roman} · ${t.city}`;
+
+            // solo le tinte diverse dalla tavolozza scelta
+            const diff = COLOR_KEYS.filter((k) => t[k] !== PALETTES[t.colori][k]).map((k) => `${k}: '${t[k]}'`);
+            $('#code').textContent = `${state.ed}: [${[t.city, t.colori, t.scena].map((v) => JSON.stringify(v).replace(/"/g, "'")).join(', ')}${diff.length ? `, { ${diff.join(', ')} }` : ''}],`;
+            $('#capCode').textContent = Object.keys(state.over).length ? 'modificata' : "com'è adesso";
         }
 
-        /* Il confronto: a fianco il PNG dell'edizione se esiste, se no quello
-           del VII — che è il logo più definito dei tre e quindi il paragone
-           più severo — dicendo a schermo che è di un altro anno. */
-        function renderCompare(roman, year) {
-            const own = PNG[state.ed];
-            const ref = own || PNG[7];
-            const refEd = own ? state.ed : 7;
-            const kb = own ? '' : '';
-            $('#today').innerHTML = `
-                <figure>
-                    <img src="${ref}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{textContent:'file mancante',style:'color:#8a2f2f;font-size:.7rem'}))">
-                    <figcaption>${own
-                        ? `<b>PNG fatto a mano</b> · ${toRoman(refEd)} · ${sbYear(refEd)}`
-                        : `<b>PNG</b> · per la ${toRoman(state.ed)} non esiste — qui c'è la ${toRoman(refEd)}`}</figcaption>
-                </figure>
-                <figure>
-                    ${logo('cmp')}
-                    <figcaption><b>SVG disegnato</b> · ${toRoman(state.ed)} · ${year}</figcaption>
-                </figure>`;
-            $('#capPng').textContent = own
-                ? 'stessa edizione, stessa misura'
-                : `per la ${toRoman(state.ed)} non c'è nessun PNG: è il caso normale, non l'eccezione`;
-        }
-
-        /* Lo scarto: solo le chiavi diverse dal default, che è esattamente
-           quello che deve finire nel registro. `year` resta sempre, perché è
-           l'unica chiave che non è una preferenza. */
-        function renderCode() {
-            const t = theme();
-            const diff = {};
-            for (const k of Object.keys(SB_DEFAULT)) {
-                if (t[k] !== SB_DEFAULT[k]) diff[k] = t[k];
-            }
-            const body = Object.entries({ year: sbYear(state.ed), ...diff })
-                .map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : v}`)
-                .join(', ');
-            $('#code').textContent = `${state.ed}: { ${body} },`;
-            const n = Object.keys(diff).length;
-            $('#capCode').textContent = n
-                ? `${n} scarto${n > 1 ? 'i' : ''} sul default`
-                : 'nessuno scarto: è il template nudo';
-        }
-
-        // ── Manopole ─────────────────────────────────────────────────
-        const set = (k, v) => { state.over[k] = v; render(); };
-
-        $('#ed').onchange = (e) => { state.ed = Number(e.target.value); state.over = {}; syncControls(); render(); };
-        for (const k of ['scene', 'motif', 'face', 'figure', 'rim']) $(`#${k}`).onchange = (e) => set(k, e.target.value);
-        for (const k of ['accent', 'accent2', 'metal', 'statue', 'barInk']) $(`#${k}`).oninput = (e) => set(k, e.target.value);
-        $('#wordmark').oninput = (e) => set('wordmark', e.target.value);
+        const scegli = (ed) => { state.ed = ed; state.over = {}; syncControls(); render(); };
+        $('#ed').onchange = (e) => scegli(Number(e.target.value));
+        $('#series').onclick = (e) => { const b = e.target.closest('[data-ed]'); if (b) scegli(Number(b.dataset.ed)); };
+        $('#scena').onchange = (e) => { state.over.scena = e.target.value; render(); };
+        // cambiando tavolozza le tinte ritoccate a mano si perdono: è una base nuova
+        $('#colori').onchange = (e) => { state.over = { ...(state.over.scena ? { scena: state.over.scena } : {}), colori: e.target.value }; syncControls(); render(); };
+        $('#tinte').oninput = (e) => { state.over[e.target.dataset.tinta] = e.target.value; render(); };
         $('#layers').onclick = (e) => {
             const b = e.target.closest('[data-layer]'); if (!b) return;
-            const k = b.dataset.layer;
-            state.show[k] = !state.show[k];
-            b.classList.toggle('on', state.show[k]);
-            render();
+            state.show[b.dataset.layer] = !state.show[b.dataset.layer];
+            syncControls(); render();
         };
-        $('#flags').onclick = (e) => {
-            const b = e.target.closest('[data-flag]'); if (!b) return;
-            const k = b.dataset.flag;
-            set(k, !theme()[k]);
-            syncControls();
-        };
-        $('#series').onclick = (e) => {
-            const b = e.target.closest('[data-ed]'); if (!b) return;
-            state.ed = Number(b.dataset.ed); state.over = {}; syncControls(); render();
-        };
-        $('#reset').onclick = () => { state.over = {}; syncControls(); render(); };
-        $('#dl').onclick = () => {
-            // standalone: col xmlns, se no il file salvato non si apre da solo.
-            const svg = superBowlLogoSVG({
-                edition: state.ed, theme: state.over, show: state.show,
-                idPrefix: 'sb', standalone: true,
-            });
-            const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        $('#reset').onclick = () => scegli(state.ed);
+        $('#dl').onclick = async () => {
+            // il trofeo va dentro il file, se no il .svg salvato lo perde
+            const foto = await fetch('Superbowl-logo/lombardi.webp').then((r) => r.blob());
+            const photoHref = await new Promise((ok) => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(foto); });
+            const url = URL.createObjectURL(new Blob([logo('sb', { standalone: true, photoHref })], { type: 'image/svg+xml' }));
             const a = document.createElement('a');
             a.href = url; a.download = `superbowl-${toRoman(state.ed)}-${sbYear(state.ed)}.svg`;
             a.click();

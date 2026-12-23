@@ -5,15 +5,14 @@
  * sta ferma e chiusa.
  */
 
-import { superBowlLogoSVG, sbEdition, faceFor, ensureFaceFont } from './sb-logo-svg.js?v=14';
+import { sbEdition } from './sb-logo-svg.js?v=15';
+import { modernLogoSVG } from './sb-logo-moderno.js?v=5';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-/** Il logo di un'edizione, disegnato (sb-logo-svg.js). */
+/** Il logo di un'edizione, disegnato (sb-logo-moderno.js). */
 export function logoSB(anno, id) {
-    const edition = sbEdition(anno);
-    ensureFaceFont(faceFor(edition));
-    return superBowlLogoSVG({ edition, crop: true, idPrefix: `${id}-${anno}`, theme: { wordmark: 'SUPER BOWL' } });
+    return modernLogoSVG({ edition: sbEdition(anno), crop: true, idPrefix: `${id}-${anno}` });
 }
 
 /** Il logo al tratto in filigrana (scripts/loghi-tratto.py). Il file fa da

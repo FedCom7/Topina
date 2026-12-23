@@ -12,8 +12,8 @@
  * CSS `.sala-*` in main.css.
  */
 
-import { logoSB } from './teca.js?v=4';
-import { sbEdition, toRoman } from './sb-logo-svg.js?v=14';
+import { logoSB } from './teca.js?v=5';
+import { sbEdition, toRoman } from './sb-logo-svg.js?v=15';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const punti = (n) => Number(n).toFixed(1);

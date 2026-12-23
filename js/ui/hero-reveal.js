@@ -13,7 +13,7 @@
  * ancora nascosta. Finché c'è ed è a schermo il pregame della finale aspetta:
  * `sipariAperti` di sb-pregame.js guarda `.hr-scena.is-vista`.
  */
-import { superBowlLogoSVG } from './sb-logo-svg.js?v=14';
+import { modernLogoSVG } from './sb-logo-moderno.js?v=5';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 
 const STORE = 'topina-hero-reveal-v1';   // pochi byte, non è una cache
@@ -43,7 +43,7 @@ function logoHTML(tema, year) {
     const alt = tema === 'playoffs' ? `Playoffs ${year}` : `Super Bowl Week ${year}`;
     const art = tema === 'playoffs'
         ? '<img src="Logos/nfl-playoffs.png" alt="">'
-        : superBowlLogoSVG({ year, crop: true, idPrefix: `hr${++n}` });
+        : modernLogoSVG({ year, crop: true, idPrefix: `hr${++n}` });
     return `<span class="hr-logo hr-logo--${tema}" role="img" aria-label="${esc(alt)}">${art}</span>`;
 }
 

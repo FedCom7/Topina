@@ -18,14 +18,14 @@
  */
 
 import { CURRENT_SEASON } from '../data.js?v=599';
-import { TEAMS } from './team.js?v=934';
-import { targhettaRosa, pallinoRosa as pallino } from '../ui/filtri-giocatori.js?v=26';
+import { TEAMS } from './team.js?v=935';
+import { targhettaRosa, pallinoRosa as pallino } from '../ui/filtri-giocatori.js?v=27';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
 import { getWeekStats } from '../data/projections.js?v=638';
-import { fmt, headshotImg, posBadge, hydrateImages } from './analysis.js?v=985';
-import { roseDellaLega } from './leaders.js?v=226';
-import { finestraStagione } from './player-trends.js?v=84';
+import { fmt, headshotImg, posBadge, hydrateImages } from './analysis.js?v=986';
+import { roseDellaLega } from './leaders.js?v=227';
+import { finestraStagione } from './player-trends.js?v=85';
 import { partite, calendarioPerSquadra } from '../data/player-trends.js?v=11';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { TEAM_PALETTE } from '../data/team-config.js?v=538';
