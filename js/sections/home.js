@@ -39,6 +39,8 @@ import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, 
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import { getHonorsBundle } from '../data/honors.js?v=728';
 import { bustaHTML } from '../ui/honors-envelope.js?v=2';
+import { salaHTML, montaSala } from '../ui/sala-campioni.js?v=3';
+import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
 import { electHallOfFame } from '../data/hall-of-fame.js?v=637';
 import { TEAMS } from './team.js?v=934';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
@@ -139,6 +141,7 @@ export async function initHome(opz = {}) {
         wrap.innerHTML = `${previewFlag(preview, season)}<div class="mosaic">${cards.join('')}</div>`;
         mountMotion(wrap);
         mountInteractions(wrap, ctx);
+        montaSala(wrap);
         hydrateHeadshots(wrap); // fire-and-forget: il mosaico dipinge subito coi fallback
         hydratePaniniBadges(wrap); // idem per i badge di carriera sulle figurine del draft
         hydrateDraftFigPhotos(wrap); // idem per le loro foto (.pm-headshot, non data-headshot)
@@ -1454,33 +1457,42 @@ async function cardSuperBowl({ season }) {
 // ─── Card per fase ───────────────────────────────────────────────
 
 /**
- * Non più una rail di card-logo (una per campione, a scorrimento): una sola
- * card che imita le honours board di Wimbledon, le tavole verde scuro con
- * i campioni in oro appese nel corridoio del Centre Court — un rigo per
- * anno, tutti allo stesso peso, senza mettere in risalto l'ultimo. --ri è
- * l'indice di riga: main.css lo usa per accendere i nomi in cascata quando
- * la card entra in vista (vedi .mc-trophy-row in main.css).
+ * L'albo d'oro è una sala: una nicchia per stagione e, sotto, la finale scelta
+ * (js/ui/sala-campioni.js). Qui si preparano i dati, dalle stesse stagioni già
+ * scaricate da getLeagueData.
  *
  * Chiude il mosaico in TUTTE le fasi: la accoda initHome, non le liste di
- * MOSAIC. Aggiungerla anche là la farebbe uscire due volte.
+ * MOSAIC. Aggiungerla anche là la farebbe uscire due volte. home-v2 la
+ * riconosce dal titolo.
  */
-function cardChampions({ league }) {
-    const rows = [...league.seasons]
-        .filter(s => s.sbWinnerKey)
-        .reverse()
-        .map((s, i) => {
-            const t = TEAMS[s.sbWinnerKey];
-            return `
-        <div class="mc-trophy-row" style="--ri:${i}">
-            <span class="mc-trophy-year">${s.year}</span>
-            <span class="mc-trophy-team">${esc(t.name)}</span>
-        </div>`;
-        }).join('');
+async function cardChampions({ league }) {
+    const vinti = {};
+    // la stagione in corso ha la nicchia vuota; una non ancora cominciata no
+    const stagioni = league.seasons.filter(s => s.sbWinnerKey || (!s.complete && seasonStarted(s)));
+    if (!stagioni.some(s => s.sbWinnerKey)) return '';
+    const dati = await Promise.all(stagioni.map(s => s.sbWinnerKey ? fetchFantasyData(s.year).catch(() => null) : null));
+    const finali = stagioni.map((s, i) => {
+        const k = s.sbWinnerKey;
+        if (!k) return { year: s.year };
+        const n = vinti[k] = (vinti[k] || 0) + 1;
+        const sb = dati[i] && getSuperBowlMatchup(dati[i], s.year);
+        const [w, l] = !sb ? [] : keyOf(sb.team1.name) === k ? [sb.team1, sb.team2] : [sb.team2, sb.team1];
+        const top = (w?.starters || [])
+            .map(p => ({ name: p.name, nfl: p.nfl_team || '', pos: (p.position_in_team || p.position || '').toUpperCase(), pts: parseFloat(p.fantasy_points) || 0 }))
+            .sort((x, y) => y.pts - x.pts)[0];
+        return {
+            year: s.year,
+            titolo: n === 1 ? 'First title' : `${n}${ordinal(n)} title`,
+            win: { name: TEAMS[k].name, logo: TEAMS[k].logo, scala: TEAM_LOGO_SCALE[k], vars: `--tc:${TEAM_PALETTE[k].identity};--tb:${TEAM_PALETTE[k].bright};--ti:${TEAM_PALETTE[k].ink}`, score: w?.score },
+            lose: l ? { name: displayName(l.name), score: l.score } : null,
+            top: top?.pts > 0 ? { ...top, avatar: playerAvatar(top.name, top.nfl, top.pos, s.year) } : null,
+        };
+    });
     return card({
-        span: 'wide', cls: 'mc-trophy-card', glow: '#d4af37',
+        span: 'wide', cls: 'sala-card',
         kicker: 'Hall of champions',
         title: 'Every champion',
-        body: `<div class="mc-trophy-plate">${rows}</div>`,
+        body: salaHTML(finali),
         cta: 'The full history', href: '#history',
     });
 }
@@ -1759,7 +1771,7 @@ function mountInteractions(wrap) {
         const row = e.target.closest('.mc-row--btn');
         if (row) return toggleTeamRow(row);
 
-        const seg = e.target.closest('.mc-seg-btn');
+        const seg = e.target.closest('.mc-seg-btn[data-nums]');
         if (seg) return switchNumbers(seg);
 
         const nav = e.target.closest('.mc-rail-nav');
