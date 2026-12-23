@@ -13,13 +13,13 @@
  * delegato su document; DOM del modal creato pigramente una volta sola.
  */
 
-import { getCareer, getPlayerAwards } from '../data/careers.js?v=649';
+import { getCareer, getPlayerAwards } from '../data/careers.js?v=650';
 import { getSeasonStats, getSeasonProjections, matchProjection, normName } from '../data/projections.js?v=638';
-import { TEAMS } from '../sections/team.js?v=951';
+import { TEAMS } from '../sections/team.js?v=952';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { getPlayerInfo, getPlayerWeekly } from '../data/player-full.js?v=677';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
-import { getHallOfFameYear } from '../data/hall-of-fame.js?v=638';
+import { getHallOfFameYear } from '../data/hall-of-fame.js?v=639';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { paniniCard, paniniBadgesHTML } from '../ui/player-card.js?v=2';
 import { calendarioSleeper, giornateDopo, etichettaGiornata, dataBreve } from '../data/giornate-future.js?v=1';

@@ -8,10 +8,6 @@
 html[class*="tema-"] .tw-out { color: var(--th-bad); }
 html[class*="tema-"] .tp-tip .tip-L { color: var(--th-bad); }
 html[class*="tema-"] .tc-res--L { fill: var(--th-bad); }
-html[class*="tema-"] .ts-res--L { color: var(--th-bad); background: color-mix(in srgb, var(--th-bad) 16%, transparent); }
-html[class*="tema-"] .h2s-card.is-down .h2s-status { color: var(--th-bad); }
-html[class*="tema-"] .h2s-chip--L { background: color-mix(in srgb, var(--th-bad) 18%, transparent); color: var(--th-bad); }
-html[class*="tema-"] .h2s-stats b.is-neg { color: var(--th-bad); }
 html[class*="tema-"] .rv-dot--L { background: var(--th-bad); }
 html[class*="tema-"] .st-leader-row--bad .st-leader-name,
 html[class*="tema-"] .st-leader-row--bad .st-leader-value { color: var(--th-bad); }

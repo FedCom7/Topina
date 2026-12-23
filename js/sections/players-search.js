@@ -9,7 +9,7 @@
 
 import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=650';
 import { CURRENT_SEASON } from '../data.js?v=599';
-import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=629';
+import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=630';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
 import { getLeagueTeamsAdvanced } from '../data/context-score.js?v=687';
 import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=559';

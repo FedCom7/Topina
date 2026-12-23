@@ -9,7 +9,7 @@
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
 import { calendarioSleeper, giornateDopo, etichettaGiornata, dataBreve } from '../data/giornate-future.js?v=1';
-import { TEAMS } from './team.js?v=951';
+import { TEAMS } from './team.js?v=952';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
@@ -27,7 +27,7 @@ import {
     repartiHTML, favoritiHTML,
 } from '../ui/squadra-schede.js?v=1';
 import { montaDraftValue, getDraftExpected, contiDraft, motivo } from '../ui/draft-value.js?v=22';
-import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=73';
+import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=74';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

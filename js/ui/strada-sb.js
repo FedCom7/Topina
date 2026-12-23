@@ -14,7 +14,7 @@ import { cascoSVG } from './casco-svg.js?v=19';
 import { logoSB, marchioHTML } from './teca.js?v=5';
 import { FESTA_HTML, fasciaSu, festaSu } from './corsa-campo.js?v=19';
 import { PLAY_SVG } from './classifica.js?v=20';
-import { contaSu, esc } from './regia-scene.js?v=20';
+import { contaSu, esc } from './regia-scene.js?v=21';
 
 const k = (t) => TEAM_KEYS[t.nome];
 const n1 = (v) => v.toFixed(1);

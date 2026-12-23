@@ -1,0 +1,70 @@
+{
+ "generatedAt": "2026-12-23T23:38:13+00:00",
+ "players": {
+  "adam thielen": {
+   "name": "Adam Thielen",
+   "year": 2026,
+   "source": "espn"
+  },
+  "amari cooper": {
+   "name": "Amari Cooper",
+   "year": 2025,
+   "source": "espn"
+  },
+  "chris carson": {
+   "name": "Chris Carson",
+   "year": 2022,
+   "source": "espn"
+  },
+  "dalvin cook": {
+   "name": "Dalvin Cook",
+   "year": 2026,
+   "source": "last NFL roster 2024"
+  },
+  "ezekiel elliott": {
+   "name": "Ezekiel Elliott",
+   "year": 2026,
+   "source": "last NFL roster 2024"
+  },
+  "james robinson": {
+   "name": "James Robinson",
+   "year": 2025,
+   "source": "last NFL roster 2023"
+  },
+  "julio jones": {
+   "name": "Julio Jones",
+   "year": 2025,
+   "source": "https://www.nfl.com/news/wr-julio-jones-retires-following-13-seasons-seven-pro-bowl-selections"
+  },
+  "leonard fournette": {
+   "name": "Leonard Fournette",
+   "year": 2025,
+   "source": "last NFL roster 2023"
+  },
+  "michael thomas": {
+   "name": "Michael Thomas",
+   "year": 2025,
+   "source": "last NFL roster 2023"
+  },
+  "nick chubb": {
+   "name": "Nick Chubb",
+   "year": 2026,
+   "source": "espn"
+  },
+  "robert woods": {
+   "name": "Robert Woods",
+   "year": 2025,
+   "source": "espn"
+  },
+  "russell wilson": {
+   "name": "Russell Wilson",
+   "year": 2026,
+   "source": "https://www.espn.com/nfl/story/_/id/48960076/russell-wilson-confirms-retiring-nfl-joining-cbs"
+  },
+  "tom brady": {
+   "name": "Tom Brady",
+   "year": 2023,
+   "source": "espn"
+  }
+ }
+}

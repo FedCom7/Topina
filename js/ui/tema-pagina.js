@@ -28,3 +28,21 @@ export function temaPerPagina(gameDay) {
         delete html.dataset.temaTolto;
     }
 }
+
+/**
+ * La Hall of Fame non ha il tema chiaro (chiesto dall'utente): entrando la luce
+ * si abbassa su tutta la pagina, barra compresa, uscendo torna. La scelta salvata
+ * non si tocca, e il bottone del tema li' non c'e' (`.pg-hall` in main.css).
+ */
+export function salaBuia(si) {
+    html.classList.toggle('pg-hall', si);
+    const cambia = () => {
+        const buio = html.classList.contains('pg-hall');
+        if (buio === !!html.dataset.chiaroTolto || (buio && html.dataset.theme !== 'light')) return;
+        if (buio) { html.dataset.chiaroTolto = '1'; delete html.dataset.theme; }
+        else { delete html.dataset.chiaroTolto; html.dataset.theme = 'light'; }
+        window.dispatchEvent(new CustomEvent('topina:theme', { detail: { theme: buio ? 'dark' : 'light' } }));
+    };
+    const sfuma = si && html.dataset.theme === 'light' && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (sfuma) document.startViewTransition(cambia).finished.catch(() => { }); else cambia();
+}

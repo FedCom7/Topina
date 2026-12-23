@@ -82,7 +82,7 @@ export async function buildCareers() {
                             if (!c) careers.set(chi, c = {
                                 name: p.name, position: pos, nflTeam: p.nfl_team || '',
                                 seasons: new Set(), lastSeason: season,
-                                totPts: 0, startedPts: 0, stats: {}, top1Count: 0, sbWins: 0, gamesStarted: 0,
+                                totPts: 0, startedPts: 0, stats: {}, top1Count: 0, sbWins: 0, sbYears: [], gamesStarted: 0,
                                 firstTeam: 0, secondTeam: 0, mvp: 0,
                                 bySeason: {}, draftedBy: [],
                             });
@@ -137,7 +137,7 @@ export async function buildCareers() {
         // Anelli
         for (const name of championRing) {
             const c = careers.get(name);
-            if (c) c.sbWins++;
+            if (c) { c.sbWins++; c.sbYears.push(season); }
         }
     }
 

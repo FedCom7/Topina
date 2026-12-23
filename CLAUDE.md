@@ -2459,6 +2459,37 @@ Rifatta il 2026-12-23. `sections/history.js` carica e basta; i conti in
    contorno, fatte con una maschera: col solo tratto si vedono i pezzi sovrapposti
    delle lettere.
 
+### Hall of Fame (#halloffame) — la parete dei busti di Canton
+
+Rifatta il 2026-12-24. `sections/halloffame.js` carica e basta; chi entra lo
+decide `js/data/hall-of-fame.js`, la pagina la disegna `js/ui/hall.js`, la
+parete `js/ui/hall-teche.js` (WebGL), le teste `js/ui/hall-testa.js`. CSS `.hf-*`.
+
+1. **Si elegge solo chi si e' ritirato** (chiesto dall'utente):
+   `data/model/retired.json`, da `scripts/espn/build_retired.py` (giro
+   giornaliero). Vale lo stato "inactive" di ESPN, un annuncio messo a mano in
+   `ANNUNCI`, o **due stagioni intere fuori da ogni rosa NFL**, practice squad
+   comprese (deciso con l'utente per Dalvin Cook, eletto 2026). Restano i tre
+   anni dall'ultima stagione nella NOSTRA lega.
+2. **Una classe gia' eletta non cambia**: chi si ritira a stagione cominciata
+   (da settembre) vale dalla classe dopo, chi torna a giocare prende `back`.
+   Per questo `retired.json` **non si cancella per rifarlo**: gli anni della
+   classe 2026 sono nati dal primo giro.
+3. **La parete si sposta solo di lato.** Posti sfalsati come nella foto vera data
+   dall'utente, si parte da sinistra, mensole vuote spente. Il primo eletto e' il
+   primo a sinistra.
+4. **Le teste sono i ritratti ESPN in bronzo scuro**, capelli e barba compresi, col
+   collo vero della foto. Il viso si trova confrontandolo con un viso medio
+   (`VISO`), cosi' hanno tutte la stessa misura: 118 foto su 118.
+5. **La pagina e' sempre buia** (`salaBuia` in `tema-pagina.js`, e il `<head>` per
+   chi apre l'indirizzo diretto): entrando il tema chiaro si toglie, uscendo torna,
+   la scelta salvata non si tocca.
+6. Scartati dall'utente: busto in rilievo, giacca, targa d'oro, teche a scatola,
+   parete curva o che segue il mouse, zoom al clic, collo finto, bronzo chiaro,
+   sezione "Still playing".
+7. Banco: `preview-halloffame.html`, locale e nel .gitignore ("Parete piena"
+   simula gli eletti fino a riempirla).
+
 ### Semifinali e Super Bowl — il recap al posto di Final Whistle
 
 Chiesto dall'utente (2026-12-22): qualcosa di piu' pomposo per le due settimane
