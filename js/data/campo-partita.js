@@ -9,7 +9,7 @@
  * niente rete: chi chiama passa squadre, stato e giocate.
  */
 
-import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=159';
+import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=194';
 import { headshotUrl } from './nfl-plays.js?v=577';
 import { teamNameFromAbbr } from './espn-fantasy.js?v=181';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
@@ -57,6 +57,7 @@ function timelineDati(tutte, idx, home, away) {
     const idCasa = String(ESPN_TEAM_IDS[home.abbr] ?? '');
     const quarti = [];
     const margine = new Array(n);
+    const punti = new Array(n);     // [ospite, casa] dopo ogni giocata
     const palla = new Array(n).fill(null);
     const segni = [];
     const perse = [];
@@ -85,6 +86,7 @@ function timelineDati(tutte, idx, home, away) {
             perse.push({ i: k, chi: att, titolo: `${titoloGiocata(x) || 'Turnover'} · ${att === 'home' ? home.abbr : away.abbr} lose it · ${nomeQuarto(q)} ${x.clock || ''}` });
         }
         margine[k] = h - a;
+        punti[k] = [a, h];
         // Chi aveva la palla, per la barretta della giocata. Le righe di
         // servizio (time-out, fine quarto, calci d'inizio, trasformazioni,
         // lancio della moneta) non sono possesso di nessuno: niente barretta.
@@ -97,7 +99,7 @@ function timelineDati(tutte, idx, home, away) {
         n, i: idx,
         chiave: `${away.abbr}@${home.abbr}#${n}`,
         quando: p ? `${p.period ? nomeQuarto(p.period) : ''} ${p.clock || ''}`.trim() : '',
-        quarti, margine, palla, segni, perse,
+        quarti, margine, punti, palla, segni, perse,
         casa: home.abbr, ospite: away.abbr,
     };
 }
@@ -137,8 +139,19 @@ export function statoPartita({ sigla, home, away, stato, detail, tutte = [], sce
         possesso = String(p.offenseTeamId) === String(idCasa) ? 'home' : 'away';
     }
 
+    const timeline = (g.state === 'post' && tutte.length > 1)
+        ? timelineDati(tutte, idx, home, away) : null;
+    // Tornando indietro su una partita finita il tabellone e' quello di quel
+    // momento, non il risultato. Sull'ultima giocata torna il finale ufficiale.
+    const rivista = !!timeline && idx < tutte.length - 1;
+    if (rivista) {
+        const [pa, ph] = timeline.punti[idx];
+        away = { ...away, score: pa };
+        home = { ...home, score: ph };
+    }
+
     return {
-        home, away,
+        home, away, rivista,
         periodo: p?.period ?? null,
         orologio: p?.clock || g.detail || '',
         down: p?.down || null,
@@ -149,8 +162,7 @@ export function statoPartita({ sigla, home, away, stato, detail, tutte = [], sce
         // La timeline solo a partita conclusa: durante il vivo il campo deve
         // restare sul presente, e una barra che si allunga sotto le dita
         // mentre si guarda sarebbe da combattere invece che da usare.
-        timeline: (g.state === 'post' && tutte.length > 1)
-            ? timelineDati(tutte, idx, home, away) : null,
+        timeline,
         // Dal vivo si guarda quello che sta succedendo, non l'archivio: il
         // recap compare a partita chiusa, insieme alla timeline.
         recap: g.state !== 'post' ? [] : tutte.map((x, k) => ({

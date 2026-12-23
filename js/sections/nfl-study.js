@@ -356,7 +356,7 @@ function assegna(dif, att, cop, schema, pacchetto, blitz, prot, S) {
 let S = null;
 export async function renderStudy(corpo, { team, anno, avv }) {
     corpo.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
-    const fc = await import('../data/nfl-flip-card.js?v=11').catch(() => null);
+    const fc = await import('../data/nfl-flip-card.js?v=15').catch(() => null);
     if (!fc?.getStudyDepth) { corpo.innerHTML = '<p class="pm-note">The lab could not be loaded.</p>'; return; }
     // Avversario: quello dell'indirizzo, o l'ultima partita giocata.
     let opp = avv && NFL_TEAMS[avv] ? avv : null;

@@ -28,7 +28,7 @@
  */
 
 import { scorePlay } from './scoring.js?v=594';
-import { direzioneGiocata, cartelloGiocata } from '../ui/field-strip.js?v=159';
+import { direzioneGiocata, cartelloGiocata } from '../ui/field-strip.js?v=194';
 
 /** Kickoff in questa fascia di ore italiane = turno di notte. */
 const NOTTE_DA = 0;

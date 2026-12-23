@@ -10,7 +10,7 @@ import { TEAMS } from './team.js?v=951';
 import { getLeagueData } from '../data/league-data.js?v=590';
 import { teamNameHTML } from '../data.js?v=599';
 import { teamPaletteVars } from '../data/team-config.js?v=539';
-import { cascoSVG } from '../ui/casco-svg.js?v=2';
+import { cascoSVG } from '../ui/casco-svg.js?v=19';
 import { logoSB, marchioHTML } from '../ui/teca.js?v=5';
 
 let loaded = false;

@@ -16,11 +16,13 @@
 
 import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=559';
 import { fetchPlays, fetchPlaysTail, headshotUrl } from '../data/nfl-plays.js?v=577';
-import { getStarters } from '../data/nfl-flip-card.js?v=11';
+import { getStarters } from '../data/nfl-flip-card.js?v=15';
 import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=581';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=159';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=19';
+import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=194';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=54';
+import { heroHTML, avviaHero, aggiornaHero, coloriPartita, protagonistiHTML, undiciHTML, settimanaHTML, numeriTitolari, aggiornaUndici } from '../ui/gameday-scena.js?v=40';
+import { bindTabSwipe } from '../ui/tab-swipe.js?v=1';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { CURRENT_SEASON } from '../data.js?v=599';
 
@@ -32,6 +34,9 @@ const esc = (v) => String(v ?? '').replace(/[&<>"]/g,
 /* I turni di post-season dell'endpoint ESPN: gli stessi del tabellone dell'Hub. */
 const POST_ROUNDS = { 1: 'Wild Card', 2: 'Divisional', 3: 'Conference', 5: 'Super Bowl' };
 const etichettaGiornata = (t, w) => (t === 3 ? POST_ROUNDS[w] || 'Playoffs' : `Week ${w}`);
+
+/** Le giornate in fila: diciotto di regular season, poi i turni di playoff. */
+const GIORNATE = [...Array.from({ length: 18 }, (_, i) => [2, i + 1]), ...Object.keys(POST_ROUNDS).map(w => [3, +w])];
 
 let stato = null;      // { anno, tipo, week, games, sel, box, plays, scelta, timer }
 let gettone = 0;       // scarta le risposte di una giornata che non si guarda piu'
@@ -68,8 +73,9 @@ export async function initNflGames() {
     if (titolo) titolo.textContent = `Game Day · ${etichettaGiornata(tipo, week)}`;
     // Stessa giornata gia' a schermo (si torna dalla scheda di una squadra):
     // non si rifa' niente, si riprende da dov'era.
-    if (stato && stato.anno === anno && stato.tipo === tipo && stato.week === week && sez.querySelector('.ng-game')) {
+    if (stato && stato.anno === anno && stato.tipo === tipo && stato.week === week && sez.querySelector('.ng-game, .gw')) {
         if (h.ev && h.ev !== stato.sel) scegliPartita(h.ev);
+        else if (!h.ev && stato.sel && daGiocare()) mostraSettimana();   // indietro, alla parete
         // Tornando dopo un po' si aggiorna subito, non al prossimo giro.
         avviaPolling(Date.now() - stato.ultimoGiro > RIPRESA_MS);
         return;
@@ -77,8 +83,12 @@ export async function initNflGames() {
     caricaGiornata(sez, anno, tipo, week, h.ev);
 }
 
+/** Nessuna partita cominciata: la giornata si apre sulla parete delle sfide. */
+const daGiocare = () => !!stato?.games.length && stato.games.every(g => g.state === 'pre');
+
 async function caricaGiornata(sez, anno, tipo, week, ev = null) {
     fermaPolling();
+    const aperto = !!sez.querySelector('.ng-side.is-open');
     const mio = ++gettone;
     stato = {
         anno, tipo, week, games: [], sel: null, box: null, plays: new Map(), scelta: null, titolari: new Map(),
@@ -101,27 +111,36 @@ async function caricaGiornata(sez, anno, tipo, week, ev = null) {
             </div>
             <aside class="ng-side" id="ng-side" aria-label="All games by kickoff">
                 <div class="ng-side-h">
-                    <span class="mc-kicker">Scores</span>
+                    <div class="ng-side-w" role="group" aria-label="Week">
+                        <button type="button" data-ng-passo="-1" aria-label="Previous week">‹</button>
+                        <strong aria-live="polite">${esc(etichettaGiornata(tipo, week))}</strong>
+                        <button type="button" data-ng-passo="1" aria-label="Next week">›</button>
+                    </div>
                     <button type="button" class="ng-side-close" aria-label="Close scores">✕</button>
                 </div>
                 <div class="ng-side-list"></div>
             </aside>
         </div>
         <div class="ng-side-scrim" hidden></div>
-        <button type="button" class="ng-side-tab" aria-controls="ng-side" aria-expanded="false" hidden>
+        <button type="button" class="ng-side-tab" aria-controls="ng-side" aria-expanded="false">
             <span class="ng-side-tab-txt">Scores</span><span class="ng-side-tab-n" hidden></span>
         </button>
     </div>`;
     document.body.classList.remove('ng-side-lock'); // il pannello di prima non c'e' piu'
     bindSide(sez);
-    // Niente selettore della giornata: la pagina e' quella della settimana in
-    // corso. Un'altra giornata ci arriva solo dal tabellone dell'NFL Hub.
+    const pagina = sez.querySelector('.ng-body');
+    pagina.addEventListener('animationend', (e) => { if (e.animationName === 'ng-lato-entra') delete pagina.dataset.verso; });
+    bindTabSwipe(pagina, (verso) => partitaAccanto(sez, verso));
+    segnaPassi(sez, tipo, week);
+    // Si cambia settimana dalle frecce del pannello, che resta aperto.
+    if (aperto) apriLato(sez, true, true);
 
     const dati = await getWeekGames(anno, week, tipo).catch(() => null);
     if (mio !== gettone) return;
     const corpo = sez.querySelector('.ng-body');
     if (!dati?.games?.length) {
         corpo.innerHTML = '<p class="pm-empty">No games for this week.</p>';
+        sez.querySelector('.ng-side-list').innerHTML = '<p class="pm-empty">No games yet.</p>';
         return;
     }
     stato.games = dati.games;
@@ -131,6 +150,12 @@ async function caricaGiornata(sez, anno, tipo, week, ev = null) {
         if (b) scegliPartita(b.dataset.ngEv);
     });
     aggiornaLato();
+    if (!ev && daGiocare()) {
+        mostraSettimana();
+        stato.ultimoGiro = Date.now();
+        avviaPolling();
+        return;
+    }
     // All'apertura: quella chiesta, se no la prima in corso, se no l'ultima
     // finita, se no la prima da giocare.
     const scelta = (ev && dati.games.find(g => String(g.eventId) === String(ev)))
@@ -140,6 +165,52 @@ async function caricaGiornata(sez, anno, tipo, week, ev = null) {
     scegliPartita(String(scelta.eventId));
     stato.ultimoGiro = Date.now();
     avviaPolling();
+}
+
+/** La settimana da giocare, tutte le sfide insieme (js/ui/gameday-scena.js). */
+function mostraSettimana() {
+    const sez = document.getElementById('nfl-games');
+    stato.sel = null;
+    sez.querySelector('.ng').classList.add('is-settimana');
+    sez.querySelectorAll('.ng-pill.active, .ng-sb.active').forEach(b => b.classList.remove('active'));
+    const corpo = sez.querySelector('.ng-body');
+    corpo.innerHTML = settimanaHTML(stato.games);
+    corpo.querySelector('.gw').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-ng-ev]');
+        // hash vero: il tasto indietro riporta alla parete
+        if (b) location.hash = `#nfl-games/${stato.anno}/${stato.tipo}/${stato.week}/${b.dataset.ngEv}`;
+    });
+}
+
+/** L'indirizzo di una giornata: quella in corso resta `#nfl-games`. */
+const hashGiornata = (anno, tipo, week) => (tipo === 2 && week === corrente?.week && anno === corrente?.anno
+    ? '#nfl-games' : `#nfl-games/${anno}/${tipo}/${week}`);
+
+let passoT = null;
+/**
+ * Una giornata avanti o indietro. Il nome cambia subito, i dati si chiedono
+ * quando ci si ferma: scorrendo cinque settimane se ne scarica una.
+ */
+function passaGiornata(sez, verso) {
+    if (!stato) return;
+    const da = sez._giornata || [stato.tipo, stato.week];
+    const i = GIORNATE.findIndex(([t, w]) => t === da[0] && w === da[1]) + verso;
+    if (!GIORNATE[i]) return;
+    const [tipo, week] = sez._giornata = GIORNATE[i];
+    sez.querySelector('.ng-side-w strong').textContent = etichettaGiornata(tipo, week);
+    segnaPassi(sez, tipo, week);
+    clearTimeout(passoT);
+    passoT = setTimeout(() => {
+        sez._giornata = null;
+        if (!(location.hash || '').startsWith('#nfl-games')) return;
+        history.replaceState(null, '', hashGiornata(stato.anno, tipo, week));
+        initNflGames();
+    }, 300);
+}
+function segnaPassi(sez, tipo, week) {
+    const i = GIORNATE.findIndex(([t, w]) => t === tipo && w === week);
+    sez.querySelector('[data-ng-passo="-1"]').disabled = i <= 0;
+    sez.querySelector('[data-ng-passo="1"]').disabled = i === GIORNATE.length - 1;
 }
 
 /** La pillola di una partita: i due loghi con le sigle, il punteggio o l'ora. */
@@ -169,6 +240,7 @@ async function scegliPartita(ev) {
     stato.sel = String(ev);
     stato.scelta = null;
     const sez = document.getElementById('nfl-games');
+    sez.querySelector('.ng').classList.remove('is-settimana');
     sez.querySelectorAll('.ng-pill, .ng-sb').forEach(b => b.classList.toggle('active', b.dataset.ngEv === stato.sel));
     tieniInVista(sez.querySelector('.ng-pill.active'));
     tieniInVistaLato(sez.querySelector('.ng-sb.active'));
@@ -177,11 +249,26 @@ async function scegliPartita(ev) {
     // Su un'altra giornata dice giornata e partita, cosi' un link porta li'.
     // replaceState: non fa partire un'altra navigazione.
     const eCorrente = stato.tipo === 2 && stato.week === corrente?.week && stato.anno === corrente?.anno;
-    history.replaceState(null, '', eCorrente ? '#nfl-games'
+    // Da una settimana tutta da giocare la partita resta scritta: `#nfl-games` e' la parete.
+    history.replaceState(null, '', eCorrente && !daGiocare() ? '#nfl-games'
         : `#nfl-games/${stato.anno}/${stato.tipo}/${stato.week}/${stato.sel}`);
     const corpo = sez.querySelector('.ng-body');
     corpo.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
     await aggiornaPartita(true);
+}
+
+/**
+ * Col dito verso destra la partita prima, verso sinistra quella dopo, nell'ordine
+ * delle pillole. Ai capi si resta fermi; sulla parete non c'e' partita da cambiare.
+ */
+function partitaAccanto(sez, verso) {
+    if (!stato?.sel) return;
+    const g = stato.games[stato.games.findIndex(x => String(x.eventId) === stato.sel) + verso];
+    if (!g) return;
+    const corpo = sez.querySelector('.ng-body');
+    corpo.dataset.verso = verso > 0 ? 'avanti' : 'indietro';   // da che lato entra
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    scegliPartita(String(g.eventId));
 }
 
 /** La pillola scelta resta nella fila visibile, senza muovere la pagina. */
@@ -205,6 +292,20 @@ function tieniInVista(b) {
  *    ritoccate fuori dalla coda), poi piu' niente.
  */
 const BOX_MAX_MS = 120000;
+
+/*
+ * Banco di prova (preview-gameday.html): `?livedemo=60` rivive una partita finita come
+ * se fosse in corso, dal 60% delle giocate in poi, due a ogni giro.
+ */
+const DEMO = Number(new URLSearchParams(location.search).get('livedemo')) || 0;
+let demoN = 0;
+function rivivi(g, tutte) {
+    demoN = Math.min(tutte.length, demoN ? demoN + 2 : Math.round(tutte.length * DEMO / 100));
+    const p = tutte.slice(0, demoN), con = (k) => Math.max(0, ...p.map(x => Number(x[k]) || 0));
+    Object.assign(g, { state: 'in', status: '' });
+    Object.assign(g.home, { score: con('homeScore'), timeouts: 2 }); Object.assign(g.away, { score: con('awayScore'), timeouts: 3 });
+    return p;
+}
 
 async function aggiornaPartita(daCapo = false) {
     const st = stato;
@@ -235,6 +336,7 @@ async function aggiornaPartita(daCapo = false) {
         ({ plays, cambiate } = await fetchPlaysTail(ev, prima).catch(() => ({ plays: prima, cambiate: false })));
     }
     if (mio !== gettone || st.sel !== ev) return;
+    if (DEMO && plays.length) { st.demo ||= plays; plays = rivivi(g, st.demo); cambiate = true; }
     st.plays.set(ev, plays);
 
     // Il tabellino di una partita finita non si riscarica (lo tiene
@@ -274,7 +376,7 @@ function disegna(daCapo, statsNuove = true) {
     const corpo = sez?.querySelector('.ng-body');
     const g = stato.games.find(x => String(x.eventId) === stato.sel);
     if (!corpo || !g) return;
-    const campo = fieldStripHTML(statoCampo(g)).trim();
+    const s = statoCampo(g), campo = fieldStripHTML(s).trim();
 
     if (!daCapo && corpo.querySelector('.ng-game')) {
         // Aggiornamento: il campo si ritocca solo se e' cambiato, e se la
@@ -282,17 +384,58 @@ function disegna(daCapo, statsNuove = true) {
         // ripartire l'animazione della giocata); le statistiche si
         // riscrivono solo se tabellino o giocate sono cambiati.
         aggiornaCampo(corpo, campo);
+        const art = corpo.querySelector('.ng-game');
+        const appenaVia = art.classList.contains('is-pre') && g.state !== 'pre';
+        art.className = `ng-game is-${g.state}`;
+        // al kickoff la testata cambia forma (entrano i punteggi): si rifa'
+        if (appenaVia) { corpo.querySelector('.gd-hero').outerHTML = heroHTML(g, s); stato.vista = 'players'; art.dataset.vista = 'players'; segnaScelte(art); }
+        else aggiornaHero(corpo.querySelector('.gd-hero'), g, s);
+        if (statsNuove) { corpo.querySelector('.gd-stelle').innerHTML = stelle(g); accorcia(corpo); }
         if (statsNuove) corpo.querySelector('.ng-stats').innerHTML = statsHTML(g);
+        if (statsNuove) aggiornaUndici(corpo, numeriDi(g));
         return;
     }
     corpo.innerHTML = `
-    <article class="ng-game">
+    <article class="ng-game is-${g.state}" data-vista="${g.state === 'pre' ? 'lineups' : stato.vista || 'players'}" data-lato="${stato.lato || 'a'}" style="${coloriPartita(g)}">
+        ${heroHTML(g, s)}
         <div class="ng-field">${campo}</div>
+        <div class="gd-stelle">${stelle(g)}</div>
+        <div class="gd-scelte">
+            <div class="an-avg-toggle gd-viste" role="group" aria-label="What to show">${[['players', 'Players'], ['team', 'Team stats'], ['lineups', 'Lineups']].map(([v, n]) => `<button type="button" class="an-avg-pill" data-gd-vista="${v}">${n}</button>`).join('')}</div>
+            <div class="gd-lati" role="group" aria-label="Team">${[[g.away, 'a'], [g.home, 'h']].map(([t, l]) => `<button type="button" data-gd-lato="${l}"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}</button>`).join('')}</div>
+        </div>
         <div class="ng-stats">${statsHTML(g)}</div>
         <div class="ng-lineups"></div>
     </article>`;
     bindFieldStrip(corpo.querySelector('.fst'), scegliGiocata);
+    avviaHero(corpo.querySelector('.gd-hero'));
+    const art = corpo.querySelector('.ng-game');
+    segnaScelte(art); accorcia(corpo);
+    art.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-gd-vista], [data-gd-lato], [data-gd-tutte]');
+        if (!b) return;
+        // la scelta vale anche per la partita dopo, e resta agli aggiornamenti
+        if (b.dataset.gdVista) stato.vista = art.dataset.vista = b.dataset.gdVista;
+        if (b.dataset.gdLato) stato.lato = art.dataset.lato = b.dataset.gdLato;
+        if (b.dataset.gdTutte) art.classList.toggle('is-tutte');
+        segnaScelte(art);
+    });
     caricaTitolari(g);
+}
+
+function segnaScelte(art) {
+    art.querySelectorAll('[data-gd-vista], [data-gd-lato]').forEach(b => {
+        const si = b.dataset.gdVista ? b.dataset.gdVista === art.dataset.vista : b.dataset.gdLato === art.dataset.lato;
+        b.classList.toggle('active', si); b.setAttribute('aria-pressed', si);
+    });
+}
+
+const stelle = (g) => (g.state === 'pre' || !stato.box ? '' : protagonistiHTML(g, stato.box, fumbleDaGiocate()));
+/* Un nome che non sta su una riga perde il nome di battesimo, non il cognome. */
+function accorcia(corpo) {
+    corpo.querySelectorAll('.gd-star strong').forEach(e => {
+        if (e.scrollWidth > e.clientWidth + 1) e.textContent = e.textContent.replace(/^(\S)\S*\s/, '$1. ');
+    });
 }
 
 /* ─── I titolari in campo, con la foto ─────────────────────────────────── */
@@ -306,49 +449,24 @@ async function caricaTitolari(g) {
     const ev = String(g.eventId);
     if (!stato.titolari.has(ev)) {
         stato.titolari.set(ev, Promise.all([
-            getStarters(ev, g.away.abbr).catch(() => null),
-            getStarters(ev, g.home.abbr).catch(() => null),
+            getStarters(ev, g.away.abbr, stato.anno).catch(() => null),
+            getStarters(ev, g.home.abbr, stato.anno).catch(() => null),
         ]));
     }
     const [away, home] = await stato.titolari.get(ev);
     const box = document.querySelector('#nfl-games .ng-lineups');
     if (!box || stato.sel !== ev) return;
     if (!away && !home) { box.innerHTML = ''; return; }
-    const progetto = [away, home].some(x => x?.fonte === 'depth');
-    box.innerHTML = `
-    <section class="ng-xi">
-        <h3 class="ng-xi-title">${progetto ? 'Projected starters' : 'Starting lineups'}</h3>
-        ${progetto ? '<p class="ng-xi-note">From the official ESPN depth chart: the game-day starters appear at kickoff.</p>' : ''}
-        <div class="ng-teams">${titolariHTML(g.away, away)}${titolariHTML(g.home, home)}</div>
-    </section>`;
+    stato.undici = { ev, away, home };
+    disegnaUndici(g);
 }
 
-function titolariHTML(t, dati) {
-    const testa = `<h3 class="ng-team-h"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}</h3>`;
-    if (!dati) return `<section class="ng-team">${testa}<p class="pm-empty">Lineup not available.</p></section>`;
-    const giocatore = (p) => `
-            <div class="ng-xi-p" title="${esc(p.name)}">
-                <span class="ng-xi-foto"><img src="${headshotUrl(p.id)}" alt="" loading="lazy"
-                    onerror="this.onerror=null;this.src='images/fallback-player.svg'"></span>
-                <span class="ng-xi-pos">${p.jersey != null ? `#${esc(p.jersey)} · ` : ''}${esc(p.pos || '')}</span>
-                <span class="ng-xi-nome">${esc(p.name)}</span>
-            </div>`;
-    // Una riga per ruolo: prima i titolari, poi una riga verticale e la
-    // panchina dello stesso ruolo. La riga scorre di lato se non ci sta.
-    const righe = (dati.ruoli || []).map(g => `
-        <div class="ng-bench-row">
-            <span class="ng-bench-ruolo">${esc(g.ruolo)}</span>
-            <div class="ng-bench-fila">
-                ${g.titolari.map(giocatore).join('')}
-                ${g.titolari.length && g.panchina.length ? '<span class="ng-xi-sep" aria-hidden="true"></span>' : ''}
-                ${g.panchina.map(p => giocatore(p).replace('class="ng-xi-p"', 'class="ng-xi-p is-bench"')).join('')}
-            </div>
-        </div>`).join('');
-    return `<section class="ng-team">${testa}
-        <div class="ng-xi-legend"><span>Starters</span><i aria-hidden="true"></i><span>Bench</span></div>
-        <div class="ng-bench">${righe}</div>
-    </section>`;
+/** Le formazioni si disegnano una volta: dopo cambiano solo i numeri. */
+function disegnaUndici(g) {
+    const box = document.querySelector('#nfl-games .ng-lineups'), u = stato.undici;
+    if (box && u?.ev === String(g.eventId)) box.innerHTML = undiciHTML(g, u.away, u.home, numeriDi(g));
 }
+const numeriDi = (g) => (g.state === 'pre' || !stato.box ? null : numeriTitolari(g, stato.box, fumbleDaGiocate()));
 
 function aggiornaCampo(corpo, nuova) {
     const vecchia = corpo.querySelector('.fst');
@@ -380,7 +498,11 @@ function scegliGiocata(i, drive) {
     }
     const corpo = document.querySelector('#nfl-games .ng-body');
     const g = stato.games.find(x => String(x.eventId) === stato.sel);
-    if (corpo && g) aggiornaCampo(corpo, fieldStripHTML(statoCampo(g)).trim());
+    if (!corpo || !g) return;
+    const s = statoCampo(g);
+    aggiornaCampo(corpo, fieldStripHTML(s).trim());
+    // il tabellone in testa segue la giocata: punteggio, quarto e down di allora
+    aggiornaHero(corpo.querySelector('.gd-hero'), g, s);
 }
 
 /* ─── Statistiche: attacchi, difese e confronto di squadra ─────────────── */
@@ -491,8 +613,10 @@ function difesaHTML(t, fum) {
 function squadraHTML(t, fum) {
     const lato = (nome, cls, dentro) => `
         <div class="ng-lato ng-lato--${cls}"><h4 class="ng-lato-h">${nome}</h4>${dentro}</div>`;
+    const fil = `url('images/filigrana/nfl/${t.abbr.toLowerCase()}.webp')`;
     return `
     <section class="ng-team ng-team--lati">
+        <i class="ng-team-fil" style="-webkit-mask-image:${fil};mask-image:${fil}"></i>
         <h3 class="ng-team-h"><img src="${LOGO(t.abbr)}" alt="">${esc(t.name || t.abbr)}</h3>
         ${lato('Offense', 'att', attaccoHTML(t))}
         ${lato('Defense', 'dif', difesaHTML(t, fum))}
@@ -513,6 +637,8 @@ const STATS_SQUADRA = [
     ['totalPenaltiesYards', 'Penalties – yards', 'basso'], ['defensiveTouchdowns', 'Defensive / ST touchdowns'],
     ['possessionTime', 'Possession', 'testo'],
 ];
+/* Quelle che si leggono per prime, dall'ultima alla prima; le altre a richiesta. */
+const PRIME = ['possessionTime', 'turnovers', 'thirdDownEff', 'rushingYards', 'netPassingYards', 'firstDowns', 'totalYards'];
 const primo = (v) => { const m = String(v ?? '').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; };
 /* "4-13" e "22/40" si confrontano sulla percentuale, il possesso sui minuti. */
 function valore(k, v) {
@@ -527,7 +653,7 @@ function confrontoHTML(g) {
     const a = stato.box?.usage?.get(g.away.abbr)?.teamStats;
     const h = stato.box?.usage?.get(g.home.abbr)?.teamStats;
     if (!a || !h) return '';
-    const righe = STATS_SQUADRA.map(([k, label, tipo]) => {
+    const righe = [...STATS_SQUADRA].sort((x, y) => PRIME.indexOf(y[0]) - PRIME.indexOf(x[0])).map(([k, label, tipo]) => {
         if (a[k] == null && h[k] == null) return '';
         const va = valore(k, a[k]), vh = valore(k, h[k]);
         const tot = va + vh;
@@ -535,7 +661,7 @@ function confrontoHTML(g) {
         const basso = tipo === 'basso';
         const vinceA = va === vh ? null : basso ? va < vh : va > vh;
         return `
-        <div class="live-cmpteam-row">
+        <div class="live-cmpteam-row${PRIME.includes(k) ? '' : ' is-extra'}">
             <span class="live-cmpteam-val${vinceA === true ? ' is-top' : ''}">${esc(a[k] ?? '–')}</span>
             <span class="live-cmpteam-mid">
                 <span class="live-cmpteam-label">${label}${basso ? '<i class="live-cmpteam-giu" title="lower is better">↓</i>' : ''}</span>
@@ -552,12 +678,13 @@ function confrontoHTML(g) {
             <span>${esc(g.home.abbr)}<img src="${LOGO(g.home.abbr)}" alt=""></span>
         </div>
         ${righe}
+        <button type="button" class="gd-tutte" data-gd-tutte="1"><span>All team stats</span><span>Show less</span></button>
     </section>`;
 }
 
 function statsHTML(g) {
     if (g.state === 'pre') {
-        return `<p class="pm-empty">Kicks off ${esc(oraItaliana(g.date) || 'soon')}. Plays and stats appear when the game starts.</p>`;
+        return '';
     }
     if (!stato.box) return '<p class="pm-empty">Box score not available right now.</p>';
     const fum = fumbleDaGiocate();
@@ -593,6 +720,7 @@ const SONNO_MAX_MS = 6 * 3600e3;
 const RINVIO_MS = 4 * 3600e3;
 
 function prossimoGiro() {
+    if (DEMO) return 8000;
     const gs = stato?.games || [];
     if (gs.find(g => String(g.eventId) === stato.sel)?.state === 'in') return GIRO_LIVE_MS;
     if (gs.some(g => g.state === 'in')) return GIRO_MS;
@@ -631,7 +759,9 @@ async function giro() {
         const dati = await getWeekGames(st.anno, st.week, st.tipo).catch(() => null);
         if (mio !== gettone) return;
         if (dati?.games?.length) { st.games = dati.games; aggiornaPillole(); }
-        await aggiornaPartita(false);
+        // la prima partita e' cominciata mentre si guardava la parete: si va li'
+        if (!st.sel && !daGiocare()) await scegliPartita((st.games.find(g => g.state !== 'pre') || st.games[0]).eventId);
+        else await aggiornaPartita(false);
         st.ultimoGiro = Date.now();
     } finally {
         st.inGiro = false;
@@ -681,11 +811,16 @@ function aggiornaPillole() {
 
 const fmtRoma = (d, opz) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', ...opz }).format(d);
 
+/** Falso finche' ESPN non sa chi gioca (turni di playoff futuri). */
+const haSquadre = (g) => !!(getTeamIdentity(g.away.abbr) || getTeamIdentity(g.home.abbr));
+
 /** La fascia: giorno e ora di inizio, in ora italiana. */
 function fascia(g) {
     const d = new Date(g.date);
     if (Number.isNaN(d.getTime())) return { key: 'tbd', label: 'Time TBD' };
     const giorno = fmtRoma(d, { weekday: 'short', day: 'numeric', month: 'short' });
+    // playoff ancora senza squadre: l'ora di ESPN e' un segnaposto
+    if (!haSquadre(g)) return { key: giorno, label: giorno };
     const ora = fmtRoma(d, { hour: '2-digit', minute: '2-digit', hour12: false });
     return { key: `${giorno} ${ora}`, label: `${giorno} · ${ora}` };
 }
@@ -713,7 +848,7 @@ function partitaLato(g) {
     const st = statoLato(g);
     const ev = String(g.eventId);
     return `
-    <button type="button" class="ng-sb ng-sb--${g.state}${ev === stato?.sel ? ' active' : ''}" data-ng-ev="${esc(ev)}"
+    <button type="button" class="ng-sb ng-sb--${g.state}${ev === stato?.sel ? ' active' : ''}" data-ng-ev="${esc(ev)}"${haSquadre(g) ? '' : ' disabled'}
             title="${esc(g.away.name)} at ${esc(g.home.name)}">
         ${rigaLato(g.away, g, 'away')}
         ${rigaLato(g.home, g, 'home')}
@@ -748,7 +883,6 @@ function aggiornaLato() {
     if (!lista) return;
     const tab = document.querySelector('#nfl-games .ng-side-tab');
     if (tab) {
-        tab.hidden = !stato?.games.length;
         const live = stato?.games.filter(g => g.state === 'in').length || 0;
         const n = tab.querySelector('.ng-side-tab-n');
         n.hidden = !live;
@@ -772,7 +906,7 @@ function tieniInVistaLato(b) {
     else if (r.bottom > l.bottom) lista.scrollTop += r.bottom - l.bottom + 12;
 }
 
-function apriLato(sez, apri) {
+function apriLato(sez, apri, frecce = false) {
     const lato = sez?.querySelector('.ng-side');
     if (!lato) return;
     const scrim = sez.querySelector('.ng-side-scrim');
@@ -783,7 +917,7 @@ function apriLato(sez, apri) {
     document.body.classList.toggle('ng-side-lock', apri);
     if (apri) {
         tieniInVistaLato(lato.querySelector('.ng-sb.active'));
-        lato.querySelector('.ng-side-close')?.focus({ preventScroll: true });
+        lato.querySelector(frecce ? '[data-ng-passo]:not(:disabled)' : '.ng-side-close')?.focus({ preventScroll: true });
     }
 }
 
@@ -824,12 +958,19 @@ function bindSide(sez) {
     sez.querySelector('.ng-side-tab')?.addEventListener('click', () => apriLato(sez, true));
     sez.querySelector('.ng-side-close')?.addEventListener('click', () => apriLato(sez, false));
     sez.querySelector('.ng-side-scrim')?.addEventListener('click', () => apriLato(sez, false));
+    sez.querySelector('.ng-side-w')?.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-ng-passo]');
+        if (b) passaGiornata(sez, +b.dataset.ngPasso);
+    });
     sez.querySelector('.ng-side-list')?.addEventListener('click', (e) => {
         const b = e.target.closest('[data-ng-ev]');
         if (!b) return;
         // Il pannello copre la partita: scelta fatta, si chiude.
         apriLato(sez, false);
-        if (b.dataset.ngEv !== stato?.sel) scegliPartita(b.dataset.ngEv);
+        if (b.dataset.ngEv === stato?.sel) return;
+        // dalla parete serve un passo di cronologia, o indietro uscirebbe dalla pagina
+        if (!stato.sel) location.hash = `#nfl-games/${stato.anno}/${stato.tipo}/${stato.week}/${b.dataset.ngEv}`;
+        else scegliPartita(b.dataset.ngEv);
     });
     if (lato) trascinaLato(sez, lato);
     if (latoGlobale) return;

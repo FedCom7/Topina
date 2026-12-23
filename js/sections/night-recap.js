@@ -53,13 +53,13 @@ import { ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statRingHTML } from '../ui/stat-ring.js?v=1';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { montaLivello, effettoPer, sparaEffetto, fermaEffetti } from '../ui/live-fx.js?v=38';
-import { logoImg, pallaPossesso, campoHTML, tracceRecapSVG, cartello } from '../ui/field-strip.js?v=159';
-import { statoPartita, SIGLE_REFERTO } from '../data/campo-partita.js?v=19';
+import { logoImg, pallaPossesso, campoHTML, tracceRecapSVG, cartello } from '../ui/field-strip.js?v=194';
+import { statoPartita, SIGLE_REFERTO } from '../data/campo-partita.js?v=54';
 import { raceRecapSVG, secondiGiocati } from '../ui/race-recap.js?v=3';
 import {
     partiteDiNotte, eDiNotte, eFresca, costruisciSequenza, intreccia, giocateDeiMiei, eDecisiva, tempoDiGioco,
     fattoreSupplementari, segnalibro, segnaViste, segnaTentativo, valeTentare, restante, punteggioA, giornoRomano,
-} from '../data/night-recap.js?v=33';
+} from '../data/night-recap.js?v=68';
 import {
     nomiElenco, creaElenco, aggiungiUso, comeTocchi, squadraHTML, elencoHTML, tinteSquadra, segniPartita,
 } from '../ui/elenco-recap.js?v=1';

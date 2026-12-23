@@ -1363,7 +1363,7 @@ Day. Icona, manifesto (`manifest-gameday.webmanifest`) e
 2. **Per questo Game Day si apre ricaricando.** I link "Every game ›"
    dell'NFL Hub puntano a `./?app=gameday#nfl-games…`: la query fa un
    caricamento vero e il documento nasce col manifesto giusto. Da li' il
-   menu porta altrove con un semplice cambio di hash, e quel documento
+   titolo della barra porta altrove con un semplice cambio di hash, e quel documento
    resta "Game Day" finche' non si ricarica: un collegamento creato da li'
    riapre Game Day.
 3. **Se iOS toglie il `#` allo `start_url`** resta `?app=gameday`, e lo
@@ -1373,6 +1373,13 @@ Day. Icona, manifesto (`manifest-gameday.webmanifest`) e
    `pg-gameday` sta sull'`<html>` e la mette lo stesso script del `<head>`
    (poi `navigate()`): messa solo da app.js, il logo Topina compariva e
    spariva. La settimana si aggiunge quando ESPN l'ha detta.
+   Su questa pagina **il menu non c'e'**, a nessuna larghezza (chiesto
+   dall'utente, 2026-12-23): solo "Game Day" e la settimana, e toccando il
+   titolo si torna all'NFL Hub. Le frecce per cambiare settimana restano nel
+   pannello Scores.
+   **Niente temi della lega**: solo il classico o il Natale. Il tema playoff o
+   Super Bowl si toglie entrando e torna uscendo (`js/ui/tema-pagina.js`, e il
+   `<head>` per chi apre il sito direttamente li').
 
 5. **Il tabellone di destra** (`latoHTML` in `nfl-games.js`): tutte le
    partite della giornata in colonna, compatte, divise per fascia oraria
@@ -1414,6 +1421,45 @@ giocate (`play.fumble` in `nfl-plays.js`), perche' il tabellino non ha i
 forzati e mescola ai recuperi quelli dei propri. `play.fumble` sta fuori da
 `play.actors` di proposito: il Live accende i protagonisti leggendo tutti gli
 `actors`.
+
+**La pagina, rifatta il 2026-12-23** (`js/ui/gameday-scena.js`, CSS `.gd-*` e
+`.gw-*`; banco `preview-gameday.html`, locale e nel .gitignore):
+
+1. **Niente frasi** (chiesto dall'utente): solo grafica, numeri e nomi. Colori
+   delle due squadre da `coloriPartita`, filigrane al tratto in
+   `images/filigrana/nfl/` (da `scripts/loghi-tratto.py nfl`).
+2. **Loghi sui caschi: specchiati e basta, mai ritoccati** (ridisegnare le
+   lettere dentro un logo girato e' stato scartato). A destra si specchiano,
+   tranne chi ha lettere da leggere (`CON_LETTERE`), dritto da tutti e due i
+   lati; il logo ESPN degli Eagles guarda al contrario, e si specchia a
+   sinistra. Vale anche per le filigrane.
+3. **Starting lineup a righe per ruolo**, posti da `getStarters` in
+   nfl-flip-card.js, con una barra fra titolari e riserve.
+4. **A partita finita, scorrendo la timeline il punteggio e' quello di quel
+   momento** (`rivista` in `statoPartita`, dai `punti` di `timelineDati`): vale
+   anche per Live e Night Recap.
+5. **Le settimane si cambiano dalle frecce nel pannello Scores**
+   (`passaGiornata`). Una settimana da giocare non apre una partita ma il muro
+   di tutte (`settimanaHTML`): lame affiancate, ospiti a sinistra, casa a
+   destra, orario italiano e canale. Cliccando si apre la partita, e indietro
+   riporta al muro; al primo kickoff si passa da soli alla partita.
+
+6. **Sul telefono** (≤760px, chiesto dall'utente) la testata non ha i nomi delle
+   squadre, le quattro card dei protagonisti non ci sono e Players ha lo sfondo
+   delle formazioni: colore della squadra e filigrana (`.ng-team-fil`). Su
+   computer resta tutto.
+   **Col dito si cambia partita** (`partitaAccanto`): verso destra quella prima,
+   verso sinistra quella dopo, nell'ordine delle pillole. Non sulla timeline
+   (`touch-action: pan-y`) ne' sulle righe che scorrono. `overscroll-behavior-x:
+   none` va tenuto: senza, Chrome con lo stesso gesto torna alla pagina prima.
+
+**Il disegno del campo** (`field-strip.js`) e' lo stesso in Game Day, Live,
+Night Recap e pagina squadra NFL: palla bianca, freccia che si assottiglia a
+punta senza alette. Il drive fin li' (`storicoDrive`) e' una linea sottile
+lungo la laterale di sotto, dritta per le corse e ad arco per i lanci, con una
+lineetta fra le azioni, gialla per le penalita' e rossa per i sack; quando
+torna indietro si sposta verso l'interno, cosi' non si accavalla. Linee
+spesse, doppie o in mezzo al campo sono state scartate dall'utente.
 
 I PNG si rifanno dalla proposta in `preview-gameday-icon.html` (locale, nel
 .gitignore). Un collegamento gia' creato non si aggiorna: va ricreato.

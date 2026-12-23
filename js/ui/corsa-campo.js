@@ -3,7 +3,7 @@
  * per ogni vittoria. Chi chiude primo entra in end zone. Solo disegno e
  * movimento (transform e opacity): chi e' avanti lo decide classifica.js.
  */
-import { cascoSVG } from './casco-svg.js?v=2';
+import { cascoSVG } from './casco-svg.js?v=19';
 import { TEAM_PALETTE, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=539';
 
 const FERMO = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

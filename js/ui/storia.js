@@ -6,7 +6,7 @@ import { arrivo, filo, racconto, stagioneChiusa } from '../data/storia-lega.js?v
 import { fetchFantasyData, SEASONS, teamAbbr } from '../data.js?v=599';
 import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=539';
 import { playerImageService } from '../services/player-image-service.js?v=536';
-import { cascoSVG } from './casco-svg.js?v=2';
+import { cascoSVG } from './casco-svg.js?v=19';
 import { sbEdition, toRoman } from './sb-logo-svg.js?v=15';
 import { logoSB, marchioHTML } from './teca.js?v=5';
 import { contaSu, esc } from './regia-scene.js?v=20';
