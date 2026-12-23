@@ -26,6 +26,8 @@ const chiaro = () => document.documentElement.dataset.theme === 'light';
  * il tema si cambia senza ricaricare. Si ferma da sola quando il canvas non e'
  * a schermo o la scheda e' nascosta.
  */
+const acceso = () => document.documentElement.classList.contains('natale');
+
 function nevica(canvas, { quanti, colore, attiva = () => true }) {
     const ctx = canvas.getContext('2d');
     let w = 0, h = 0, fiocchi = [], visto = true, prima = 0, giro = 0;
@@ -52,6 +54,8 @@ function nevica(canvas, { quanti, colore, attiva = () => true }) {
         };
     };
     const disegna = (t) => {
+        // tema tolto (vince il playoff: spegniNatale): il ciclo finisce qui
+        if (!acceso()) return;
         giro = requestAnimationFrame(disegna);
         // Trenta fotogrammi bastano a dei fiocchi, e sul telefono si sentono.
         if (t - prima < 32) return;
@@ -223,7 +227,7 @@ const CAPPELLO = `
 function innevaScritta(el, { cappello = false, piano = true } = {}) {
     const giu = getComputedStyle(el).writingMode.startsWith('vertical');
     const host = giu ? el.closest('.section-inner') : el.parentElement;
-    if (!host || !el.offsetWidth) return null;
+    if (!acceso() || !host || !el.offsetWidth) return null;
     const linee = righe(el, host);
     if (!linee.length) return null;
     if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
@@ -356,6 +360,7 @@ function innevaTitoli() {
         card.append(d);
     };
     const giro = () => {
+        if (!acceso()) return;
         for (const [el, st] of noti) {
             if (el.isConnected) {
                 // Sparito e tornato (la sezione nascosta) non e' cambiato.
@@ -380,7 +385,7 @@ function innevaTitoli() {
         }
     };
     let attesa = 0;
-    const presto = () => { if (!attesa) attesa = setTimeout(() => { attesa = 0; giro(); }, 500); };
+    const presto = () => { if (acceso() && !attesa) attesa = setTimeout(() => { attesa = 0; giro(); }, 500); };
     const ro = new ResizeObserver(presto);
     new MutationObserver(presto).observe(document.querySelector('main') || document.body, { childList: true, subtree: true });
     addEventListener('resize', presto);
@@ -396,7 +401,7 @@ let smontaCopertina = null;
 
 function vestiCopertina() {
     const hero = document.querySelector('#home-showcase .mc-hero');
-    if (!hero || hero.dataset.natale) return;
+    if (!acceso() || !hero || hero.dataset.natale) return;
     hero.dataset.natale = '1';
     smontaCopertina?.();
     const cv = document.createElement('canvas');
@@ -442,4 +447,14 @@ export function avviaNatale() {
         quanti: () => (telefono() ? 28 : 75),
         colore: () => (chiaro() ? '#9fb4cf' : '#fff'),
     });
+}
+
+/**
+ * Il Natale cede ai playoff (home-v2, `temaDiFase`): toglie la classe, che
+ * ferma da sola neve e osservatori, e smonta tutto quello che aveva posato.
+ */
+export function spegniNatale() {
+    document.documentElement.classList.remove('natale');
+    smontaCopertina?.();
+    document.querySelectorAll('.nt-snow, .nt-hero-snow, .nt-caps, .nt-hat, .nt-drift').forEach(e => e.remove());
 }

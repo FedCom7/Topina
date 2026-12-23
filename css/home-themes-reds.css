@@ -138,6 +138,7 @@ html[class*="tema-"] .nr-game--righe .nr-players .formation-slot.live-slot--redz
 html[class*="tema-"] .nr-players .formation-slot.live-slot--redzone .slot-photo { box-shadow:
         0 0 20px color-mix(in srgb, var(--th-bad) 78%, transparent),
         0 0 52px color-mix(in srgb, var(--th-bad) 34%, transparent); }
+html[class*="tema-"] .wr-giu { color: var(--th-bad); }
 html[class*="tema-"] .tx-rank.is-bad { background: color-mix(in srgb, var(--th-bad) 18%, transparent); }
 html[class*="tema-"][data-theme="light"] .tx-rank.is-bad,
 html[class*="tema-"][data-theme="light"] .tx-num.is-bad,
@@ -154,3 +155,19 @@ html[class*="tema-"] .du-inj--ir,
 html[class*="tema-"] .du-inj--sus,
 html[class*="tema-"] .du-inj--pup { background: var(--th-bad); }
 html[class*="tema-"] .du-st--out { border-color: color-mix(in srgb, var(--th-bad) 45%, transparent); }
+html[class*="tema-"] .hv2-gc-f5 i.is-L { background: var(--th-bad); }
+html[class*="tema-"] .dv-giu { stroke: var(--th-bad); }
+html[class*="tema-"] .dv-lista em.dv-meno { color: var(--th-bad); }
+html[class*="tema-"] .dv-barra i.dv-meno { background: var(--th-bad); }
+html[class*="tema-"] .dr-injdot { fill: var(--th-bad); }
+html[class*="tema-"] .dr-legend .dr-injdot-k { background: var(--th-bad); }
+html[class*="tema-"] .dr-lst.is-down h3 { color: var(--th-bad); }
+html[class*="tema-"] .dr-lst.is-down .dr-lst-r em i { color: var(--th-bad); }
+html[class*="tema-"] .dr-mx-n em.bad { color: var(--th-bad); }
+html[class*="tema-"] .dr-legend .dr-leg-out { background: color-mix(in srgb, var(--th-bad) 30%, transparent); }
+html[class*="tema-"] .dr-cal-c.is-out rect { fill: color-mix(in srgb, var(--th-bad) 22%, transparent); }
+html[class*="tema-"] .da-prob--bad::before { background: color-mix(in srgb, var(--th-bad) 24%, transparent); }
+html[class*="tema-"] .da-slope.is-down { stroke: color-mix(in srgb, var(--th-bad) 75%, transparent); }
+html[class*="tema-"] .da-mv.is-down h3 { color: var(--th-bad); }
+html[class*="tema-"] .da-mv li.down::before { color: var(--th-bad); }
+html[class*="tema-"] .da-delta.down { color: var(--th-bad); }

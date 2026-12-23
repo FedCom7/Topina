@@ -684,10 +684,6 @@ function scrollFX(root) {
             const inn = ease(clamp((vh * 0.98 - r.top) / (vh * 0.62)));
             el.style.setProperty('--sp', sp.toFixed(3));
             el.style.setProperty('--in', inn.toFixed(3));
-            if (el.classList.contains('mc-half') && !narrow) {
-                const side = el.dataset.side === 'r' ? -1 : 1;
-                el.style.setProperty('--drift', ((0.5 - sp) * 28 * side).toFixed(1));
-            }
         });
     };
     const ask = () => { if (!raf) raf = requestAnimationFrame(tick); };
@@ -866,7 +862,6 @@ async function monta(root, status) {
         strength: find(/^Who's stacked$/i),
         firstRound: find(/^The first round$/i),
         champion: find(/^Super Bowl Champ/i),
-        bracket: find(/^Playoffs \d{4}$/),
         sealed: find(/^The envelopes are sealed$/i),
         superBowl: find(/^It all comes down to one night$/i),
         allPro: find(/^(The ideal lineup|The All-Pro Team)/i),
@@ -874,7 +869,9 @@ async function monta(root, status) {
         honors: find(/^(This season's award winners|The award winners)$/i),
     };
     // via le card sostituite (se ci sono: dipende dalla fase)
-    [/^This week's matchups$/i, /^Latest results$/i, /^Top performances$/i, /^Waiver wire$/i, /^The MVP race$/i]
+    [/^This week's matchups$/i, /^Latest results$/i, /^Top performances$/i, /^Waiver wire$/i, /^The MVP race$/i,
+        // nei playoff il tabellone lo raccontano già le due sfide del Game Center
+        /^Playoffs \d{4}$/]
         .forEach(re => find(re)?.remove());
 
     const wp = weekPerformers(D);
@@ -929,7 +926,6 @@ async function monta(root, status) {
         PLAYOFFS: () => [
             hero,
             ...gc(),
-            keep.bracket,
             mvpBoard(), keep.sealed,
             top(), keep.standings,
             rivalHTML(D), closeHTML(D),
@@ -1002,7 +998,29 @@ async function monta(root, status) {
     }
     jumbotron(hero, sb, D);
     arrivi(mosaic, D);
+    temaDiFase(phase, D.year);
     return { phase, year: D.year };
+}
+
+/**
+ * Lo stile dei playoff (argento su barra, accenti e card, filigrana nell'hero).
+ * Vince sul Natale, come dice `temaAuto`. La fase la sa solo la home, quindi
+ * la ricorda in un segnalibro (`topina-tema-fase`) che il <head> di index.html
+ * legge al giro dopo: così le altre pagine e la prossima apertura partono già
+ * col tema giusto, senza un lampo di Natale. Scade da solo dopo 14 giorni.
+ */
+function temaDiFase(phase, year) {
+    const html = document.documentElement;
+    try {
+        if (phase === 'PLAYOFFS') localStorage.setItem('topina-tema-fase', `playoffs:${Date.now()}`);
+        else localStorage.removeItem('topina-tema-fase');
+    } catch (e) { /* storage pieno o negato: il tema vale solo per questa visita */ }
+    if (phase !== 'PLAYOFFS') return;
+    // se il Natale era già partito si smonta: neve, cappello e cumuli
+    if (html.classList.contains('natale')) import('../ui/natale.js?v=4').then(m => m.spegniNatale());
+    import('../lab/home-themes.js?v=19')
+        .then(m => m.avviaTema('playoffs', { year }))
+        .catch(e => console.warn('[tema]', e.message));
 }
 
 /*

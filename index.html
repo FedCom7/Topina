@@ -53,8 +53,14 @@
          main.css, la neve in js/ui/natale.js. -->
     <script>
         (function () {
-            var d = new Date(), m = d.getMonth();
-            if (m === 11 || (m === 0 && d.getDate() === 1)) document.documentElement.classList.add('natale');
+            var d = new Date(), m = d.getMonth(), po = false;
+            // i playoff battono il Natale: li ricorda la home (topina-tema-fase)
+            try {
+                var f = (localStorage.getItem('topina-tema-fase') || '').split(':');
+                po = f[0] === 'playoffs' && Date.now() - +f[1] < 14 * 864e5;
+            } catch (e) { }
+            if (po) document.documentElement.classList.add('tema-playoffs');
+            else if (m === 11 || (m === 0 && d.getDate() === 1)) document.documentElement.classList.add('natale');
         })();
     </script>
     <!-- Il sipario d'apertura (#sipario, in testa al body) si accende qui, per
@@ -90,7 +96,9 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1571">
+    <link rel="stylesheet" href="css/main.css?v=1572">
+    <link rel="stylesheet" href="css/home-themes.css?v=12">
+    <link rel="stylesheet" href="css/home-themes-reds.css?v=2">
     <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
          scaricano SUBITO, non quando il parser arriva in fondo al body:
          senza, a cache vuota il sipario restava nero per un secondo. -->

@@ -2,7 +2,7 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=63';
+import { initHomeV2 } from './sections/home-v2.js?v=66';
 import { initGameCenter } from './sections/game-center.js?v=936';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=855';
@@ -290,6 +290,6 @@ if (document.readyState === 'loading') {
 // Il tema di Natale si scarica solo nel suo periodo: la classe la mette il
 // <head> di index.html guardando la data.
 if (document.documentElement.classList.contains('natale')) {
-    import('./ui/natale.js?v=2').then(m => m.avviaNatale())
+    import('./ui/natale.js?v=4').then(m => m.avviaNatale())
         .catch(e => console.warn('[natale]', e.message));
 }

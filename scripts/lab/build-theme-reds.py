@@ -29,7 +29,7 @@ PRE = 'html[class*="tema-"]'
 # si cercano come parola intera o dopo un trattino ("dropdown" non conta)
 SEMANTICO = re.compile(
     r'(?:^|[-_.\s:])(down|bad|neg|negative|loss|lost|lose|live|error|danger|minus|fail|'
-    r'injur\w*|injury|out|redzone|red-zone|worse|drop|cut|dead|alert|warn|L)(?:$|[-_.\s:\[)>+~,])')
+    r'injur\w*|injury|out|redzone|red-zone|worse|drop|cut|dead|alert|warn|giu|meno|injdot|L)(?:$|[-_.\s:\[)>+~,])')
 
 
 def prefissa(sel):

@@ -38883,10 +38883,8 @@ html[data-theme="light"] #stats .st-ruolo-pill:not(.active) { color: color-mix(i
 .hv2 .hl-note,
 .hv2 .hl-cc-games { display: none; }
 
-/* ─── il mosaico respira: drift opposto fra le due metà ─────────── */
-.hv2 .mosaic-card.mc-half.mc-in { translate: 0 calc(var(--drift, 0) * 1px); }
-/* le due sfide del Game Center sono una coppia: restano allineate */
-.hv2 .mosaic-card.mc-half.hv2-gc.mc-in { translate: none; }
+/* le card a mezza larghezza stanno ferme: il drift opposto fra sinistra e
+   destra (tolto il 2026-12-23) le sfalsava di quasi trenta pixel */
 .hv2 .mosaic-card.mc-half { transition-property: opacity, transform, border-color, box-shadow; }
 
 /* ═══ ROTAZIONE condivisa (Stat break, rivalità) ══════════════════ */

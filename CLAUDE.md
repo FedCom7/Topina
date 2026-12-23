@@ -335,7 +335,15 @@ home-v2 la aggancia per titolo ("The All-Pro Team").
 Il banco di prova è `preview-home-lab.html`: la stessa home con le fasi a
 pulsante, la galleria di tutte le card ("All cards") e i **temi speciali**
 (Thanksgiving, Salute to Service, Crucial Catch, Playoffs, Super Bowl:
-`js/lab/home-themes.js`, `css/home-themes*.css`), che per ora vivono SOLO lì.
+`js/lab/home-themes.js`, `css/home-themes*.css`), che per ora vivono SOLO lì
+tranne **Playoffs**, acceso sul sito vero da `temaDiFase` in home-v2.js (2026-12-23):
+vince sul Natale (`spegniNatale` in natale.js), la fase si ricorda in
+`topina-tema-fase` (14 giorni) perché il `<head>` parta già col tema giusto.
+I rossi che vogliono dire "male" (sconfitte, cali) restano rossi grazie a
+`home-themes-reds.css`, GENERATO: cambiando main.css si rilancia
+`python3 scripts/lab/build-theme-reds.py`.
+In fase PLAYOFFS la card tabellone è tolta (bastano le due sfide) e le card a
+mezza larghezza non hanno più il drift opposto, che le sfalsava di ~28px.
 
 Il sorvolo di Salute to Service sono un F-35B (capofila) e un CF-18 Hornet
 (gregario), SVG in `images/salute/` ricalcati da `scripts/salute/trace-jets.py`
