@@ -2257,55 +2257,6 @@ img {
     pointer-events: none;
 }
 
-/* ================================
-   HISTORY TIMELINE
-   ================================ */
-
-.history-timeline {
-    max-width: 800px;
-    margin: 0 auto;
-    display: flex;
-    flex-direction: column;
-}
-
-.history-season-block {
-    padding: 40px 0;
-    border-top: 1px solid var(--border-subtle);
-    animation: fadeUp 0.4s var(--ease) both;
-}
-
-.history-season-block:first-child {
-    border-top: none;
-    padding-top: 0;
-}
-
-.history-year-header {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px 16px;
-}
-
-.history-year-badge {
-    font-family: var(--font-display);
-    font-size: 2rem;
-    font-weight: 900;
-    background: var(--accent-gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: -0.02em;
-}
-
-.history-champion {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    font-weight: 700;
-    font-size: 0.9rem;
-}
-
 .champion-label {
     color: var(--text-muted);
     font-size: 0.75rem;
@@ -2320,51 +2271,6 @@ img {
     font-weight: 900;
     color: var(--accent-amber);
     letter-spacing: -0.01em;
-}
-
-.history-body {
-    padding-top: 16px;
-}
-
-.history-sub-title {
-    font-size: 0.65rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--text-muted);
-    margin-bottom: 10px;
-    margin-top: 18px;
-}
-
-.history-sub-title:first-child {
-    margin-top: 0;
-}
-
-.history-recap {
-    font-size: 0.9rem;
-    font-style: italic;
-    color: var(--text-secondary);
-    line-height: 1.6;
-    margin-bottom: 8px;
-}
-
-.history-standings-list {
-    display: flex;
-    flex-direction: column;
-}
-
-.history-standing-row {
-    display: grid;
-    grid-template-columns: 24px 28px 1fr 56px 48px;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    font-size: 0.85rem;
-    border-bottom: 1px solid var(--border-subtle);
-}
-
-.history-standing-row:last-child {
-    border-bottom: none;
 }
 
 .standing-rank {
@@ -2387,10 +2293,6 @@ img {
     color: #cd7f32;
 }
 
-.history-standing-row.champion .standing-rank {
-    color: var(--accent-amber);
-}
-
 .standing-logo {
     width: 26px;
     height: 26px;
@@ -2411,10 +2313,6 @@ img {
     text-overflow: ellipsis;
 }
 
-.history-standing-row.champion .standing-team {
-    color: var(--accent-amber);
-}
-
 .standing-record {
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
@@ -2429,71 +2327,6 @@ img {
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
     text-align: right;
-}
-
-
-
-/* ---- History: SB banner (riusa .gc-banner) + highlights ---- */
-.history-sb-banner {
-    margin-top: 4px;
-    margin-bottom: 0;
-}
-/* La colonna di History e' larga 800: a corpo pieno "Capi dei Pianeti" finiva
-   nei puntini. */
-@media (min-width: 641px) {
-    .history-sb-banner .gc-banner-inner { gap: 14px; padding: 16px 18px; }
-    .history-sb-banner .gc-banner-name { font-size: 1.05rem; letter-spacing: 0.02em; }
-    .history-sb-banner .gc-banner-score { font-size: 2.2rem; }
-}
-
-.history-sb-mvp {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    margin-top: 10px;
-}
-
-.history-sb-mvp b {
-    color: var(--accent-amber);
-    font-weight: 700;
-}
-
-/* Chips highlights (MVP stagione, miglior prova) */
-.history-highlights {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin: 14px 0 6px;
-}
-
-.hh-chip {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    padding: 10px 16px;
-    border-radius: var(--radius-md, 12px);
-    border: 1px solid var(--border-subtle);
-    background: rgba(255, 255, 255, 0.03);
-    min-width: 150px;
-}
-
-.hh-chip-label {
-    font-size: 0.58rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--accent-red);
-}
-
-.hh-chip-name {
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    font-weight: 800;
-    color: var(--text-primary);
-}
-
-.hh-chip-meta {
-    font-size: 0.7rem;
-    color: var(--text-muted);
 }
 
 /* ================================
@@ -4646,11 +4479,6 @@ body.nav-dd-open::after {
     .standings-row td {
         padding: 10px 8px;
         font-size: 0.8rem;
-    }
-
-    .history-final {
-        flex-direction: column;
-        gap: 8px;
     }
 }
 
@@ -7750,19 +7578,6 @@ body.nav-dd-open::after {
     /* 1px come i titoli su desktop: e' lo stesso tratto, non uno piu' spesso. */
     /* Fisso chiaro, non --outline-stroke: il campo resta scuro in tutti e due i temi. */
     -webkit-text-stroke: 1px rgba(245, 240, 232, 0.55);
-}
-
-.hist-modo-toggle {
-    display: flex;
-    gap: 6px;
-    margin: 26px 0 10px;
-}
-
-.hist-modo-pill {
-    padding: 3px 11px;
-    font-size: 0.7rem;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
 }
 
 .st-record-mode-toggle {
@@ -29837,17 +29652,6 @@ a.dna-ss-panel:hover { border-color: var(--team-color); }
     .an-kpi-po { font-size: 0.78rem; }
 }
 
-
-/* ── History, classifica di regular season: punti fatti e subiti ──────
-   Due colonne in piu' rispetto alla vista Final, e stanno PRIMA del record:
-   il record e' gia' il risultato di quei punti contro il calendario, e
-   leggerlo dopo la misura che lo produce e' l'ordine giusto. */
-
-.history-standing-row--reg {
-    grid-template-columns: 24px 28px 1fr 60px 60px 56px 44px;
-    gap: 10px;
-}
-
 .standing-pts {
     font-size: 0.78rem;
     font-weight: 700;
@@ -29861,19 +29665,6 @@ a.dna-ss-panel:hover { border-color: var(--team-color); }
 .standing-pts--against {
     font-weight: 600;
     color: var(--text-muted);
-}
-
-@media (max-width: 768px) {
-    /* Sul telefono la percentuale esce: e' l'unica delle quattro che si
-       ricava a mente dal record che ha accanto. */
-    .history-standing-row--reg {
-        grid-template-columns: 20px 24px 1fr 52px 52px 46px;
-        gap: 7px;
-        font-size: 0.78rem;
-    }
-
-    .history-standing-row--reg .standing-pct { display: none; }
-    .history-standing-row--reg .standing-pts { font-size: 0.7rem; }
 }
 
 /* ============================================================
@@ -45816,3 +45607,98 @@ html[data-theme="light"] .cl-numeri span:nth-child(3) { --met: #b0652a; } html[d
     .ss-logo { width: 60%; height: 38%; top: 3%; } .ss-fin { top: 43%; gap: 3px; } .ss-fin strong { margin-top: 6px; } .ss-casco { --l: 88px; }
 }
 @media (max-width: 760px) { .is-fondo .cc-rec { left: 0; top: calc(var(--l) * -1.2); transform: translateX(-50%); } }
+
+/* ============================================================
+   LEAGUE HISTORY — gli stendardi e una scena per stagione (js/ui/storia.js)
+   ============================================================ */
+.sl { --r: var(--radius-xl); }
+/* la parete buia dello stadio: resta scura anche nel tema chiaro */
+.sl-muro { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 16px; padding: 34px 24px 38px; border-radius: var(--r); overflow: hidden;
+    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .022) 0 1px, transparent 1px 84px), linear-gradient(#0a0b0e, #15171c 48%, #08090b); }
+.sl-telo { appearance: none; border: 0; background: none; padding: 0; color: #fff; font: inherit; cursor: pointer; min-width: 0; --stoffa: var(--team-color); --filo: var(--team-2); }
+.sl-telo[data-k="capi"] { --stoffa: var(--team-2); --filo: var(--team-color); } .sl-telo[data-k="lasers"] { --stoffa: var(--team-3); --filo: var(--team-color); }
+.sl-telo.is-vuoto { cursor: default; --stoffa: #1b1d22; --filo: #5c616b; color: #b4b9c2; }
+/* il telaio di ferro dietro, con la luce dei faretti che gli cade ai lati */
+.sl-telaio { --i: var(--n); position: relative; display: block; padding: 11px 7px; isolation: isolate; background: linear-gradient(#3b3f47, #1d1f24 7%, #1d1f24 93%, #30343b); box-shadow: inset 0 1px #6b717c, 0 14px 22px rgba(0, 0, 0, .7); }
+.sl-telaio::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 90% 34% at 50% 0, rgba(235, 242, 255, .85), transparent), radial-gradient(ellipse 90% 26% at 50% 100%, rgba(235, 242, 255, .6), transparent); }
+.sl-stoffa { position: relative; container-type: inline-size; display: grid; grid-template-rows: 24fr 15fr 27fr 15fr 13fr; justify-items: center; align-items: center; aspect-ratio: 1 / 2.42; padding: 9% 7% 8%; box-sizing: border-box; overflow: hidden; isolation: isolate; box-shadow: 0 2px 7px rgba(0, 0, 0, .8);
+    background: radial-gradient(ellipse 85% 30% at 50% 0, rgba(255, 255, 255, .34), transparent), radial-gradient(ellipse 80% 22% at 50% 100%, rgba(255, 255, 255, .2), transparent), linear-gradient(90deg, rgba(0, 0, 0, .3), transparent 9% 34%, rgba(0, 0, 0, .13) 47%, rgba(255, 255, 255, .035) 60%, transparent 76% 91%, rgba(0, 0, 0, .3)), var(--stoffa); }
+/* la trama del tessuto, e il filetto cucito */
+.sl-stoffa::before { content: ""; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .02) 0 1px, transparent 1px 2px); }
+.sl-stoffa::after { content: ""; position: absolute; inset: 4px; border: max(1px, 1.2cqi) solid var(--filo); pointer-events: none; }
+.sl-telo[data-k="sommo"] .sl-stoffa > img { scale: 1.42; } .sl-stoffa > img { width: 70%; height: 100%; object-fit: contain; min-height: 0; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .5)); }
+.sl-telo-nome { font: 800 12.4cqi/1.06 Cinzel, "Copperplate", "Copperplate Gothic Bold", Georgia, serif; text-align: center; text-transform: uppercase; text-wrap: balance; }
+.sl-telo-logo { width: 84%; height: 100%; min-height: 0; } .sl-telo-logo svg { display: block; width: 100%; height: 100%; }
+.sl-stoffa b { font: 800 30cqi/1 Cinzel, Georgia, serif; letter-spacing: -.02em; font-variant-numeric: lining-nums; }
+.is-vuoto .sl-telo-nome { grid-row: 4; } .is-vuoto b { grid-row: 5; } .is-vuoto .sl-telo-logo { grid-row: 3; filter: grayscale(1) brightness(.62); } .is-vuoto .sl-telaio::before { opacity: .12; } .is-vuoto .sl-stoffa { background: linear-gradient(90deg, rgba(0, 0, 0, .3), transparent 9% 91%, rgba(0, 0, 0, .3)), var(--stoffa); }
+.sl-telo:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+@media (hover: hover) { .sl-telo:not(.is-vuoto) .sl-stoffa { transition: filter .25s; } .sl-telo:not(.is-vuoto):hover .sl-stoffa { filter: brightness(1.28); } }
+
+.sl-filo { margin: 76px 0 18px; font: 800 clamp(1.25rem, 2.6vw, 1.9rem)/1.2 var(--font-display); color: var(--text-primary); text-wrap: balance; }
+.sl-hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); gap: 24px; align-items: center; min-height: 430px; padding: 30px 34px; box-sizing: border-box; border-radius: var(--r); overflow: hidden; isolation: isolate; color: #fff;
+    background: radial-gradient(ellipse 60% 90% at 76% 42%, color-mix(in srgb, var(--team-color) 78%, #fff 6%), transparent 72%), linear-gradient(115deg, color-mix(in srgb, var(--team-color) 60%, #000), color-mix(in srgb, var(--team-color) 40%, #000)); }
+.sl-hero > .pf-marchi { position: absolute; inset: 0; z-index: -1; } .sl-hero > .pf-marchi i { position: absolute; left: -5%; top: -12%; width: 56%; height: 124%; background: #fff; opacity: .13; }
+.sl-num { display: block; width: min(100%, 470px); overflow: visible; } .sl-num text { font: 900 104px var(--font-display); letter-spacing: -.055em; }
+.sl-chi h2 { margin: 22px 0 0; font: 900 clamp(1.7rem, 3.6vw, 2.9rem)/1 var(--font-display); letter-spacing: -.02em; }
+.sl-chi h2 small { display: block; margin-bottom: 7px; font: 700 1rem/1.2 var(--font-body, inherit); letter-spacing: 0; }
+.sl-chi h2 a { color: inherit; text-decoration: none; } .sl-chi h2 a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.sl-chi p { margin: 14px 0 0; max-width: 46ch; line-height: 1.5; }
+.sl-finale { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: center; color: inherit; text-decoration: none; row-gap: 10px; }
+.sl-sb { grid-column: 1 / -1; width: 46%; height: 132px; } .sl-sb svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .45)); }
+.sl-lato { display: grid; justify-items: center; gap: 5px; text-align: center; }
+.sl-casco { width: clamp(104px, 13vw, 176px); } .sl-casco svg { display: block; width: 100%; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .5)); }
+.sl-lato strong { font: 800 1.1rem/1.1 var(--font-display); }
+.sl-lato b { font: 900 clamp(2.1rem, 4.6vw, 3.7rem)/1 var(--font-display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.sl-lato.is-persa strong, .sl-lato.is-persa b { opacity: .78; } .sl-lato.is-persa .sl-casco { filter: grayscale(.55) brightness(.75); }
+.sl-apri { grid-column: 1 / -1; font-weight: 700; } .sl-finale:hover .sl-apri { text-decoration: underline; text-underline-offset: 5px; }
+
+.sl-corsa { margin-top: 34px; } .sl-corsa h3 { margin: 0 0 5px; font-size: .95rem; font-weight: 600; color: var(--text-secondary); }
+.sl-corsa .cl-risposta { margin: 0 0 16px; }
+.sl-scelta { margin: 0 0 14px; } .sl-tab[hidden] { display: none; }
+.sl-tab ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sl-tab li { position: relative; display: grid; grid-template-columns: 44px 44px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; height: 72px; padding: 0 18px 0 12px; box-sizing: border-box; border-radius: var(--radius-lg, 14px); overflow: hidden; isolation: isolate; color: var(--text-primary); background: var(--lastra), var(--surface-card); box-shadow: var(--lastra-luce); }
+.sl-tab.is-playoff li { color: #fff; background: linear-gradient(100deg, color-mix(in srgb, var(--team-color) 26%, #000), color-mix(in srgb, var(--team-color) 80%, #000) 75%); }
+.sl-tab .pf-marchi { position: absolute; inset: 0; z-index: -1; } .sl-tab .pf-marchi i { position: absolute; right: 33%; top: -45%; width: 24%; height: 190%; background: #fff; opacity: .15; }
+/* la scritta sul vincitore, in filigrana fra il nome e il logo; dove non c'e' posto per tutti e due resta lei */
+.sl-champion { position: absolute; z-index: -1; left: 274px; top: 50%; translate: 0 -50%; width: 250px; opacity: .42; pointer-events: none; } .sl-champion text { font: 900 100px var(--font-display); letter-spacing: -.03em; }
+@media (max-width: 1240px) { .sl-champion { width: 204px; } .sl-tab li:has(.sl-champion) .pf-marchi { display: none; } }
+@media (max-width: 940px) { .sl-champion { left: 50%; translate: -50% -50%; width: min(88vw, 466px); opacity: .2; } }
+.sl-posto { width: 44px; height: 50px; overflow: visible; } .sl-posto text { font: 900 48px var(--font-display); }
+.sl-posto.is-1 { color: #e3b23c; } .sl-posto.is-2 { color: #b9c0c8; } .sl-posto.is-3 { color: #cd7f42; } [data-theme="light"] .sl-tab:not(.is-playoff) .sl-posto.is-2 { color: #858d96; }
+.sl-tab li > img { width: 44px; height: 44px; object-fit: contain; } .sl-tab strong { font: 800 1.12rem/1.1 var(--font-display); }
+.sl-tab dl { grid-column: 5; display: grid; grid-template-columns: 74px 112px 112px; margin: 0; text-align: right; } .sl-tab dt { font-size: .8rem; opacity: .78; } .sl-tab dd { margin: 0; font: 800 1.2rem/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
+.sl-tab em { font: 800 1rem var(--font-display); } .sl-tab em.is-su::before { content: "▲ "; font-size: .7em; } .sl-tab em.is-giu::before { content: "▼ "; font-size: .7em; }
+.sl-stelle { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; }
+.sl-mvp { position: absolute; left: 12px; top: 14px; height: calc(100% - 114px); opacity: .42; pointer-events: none; } .sl-mvp text { font: 900 100px var(--font-display); letter-spacing: -.03em; } .sl-mvp .is-sopra { font-size: 52px; letter-spacing: .02em; word-spacing: .22em; }
+@media (max-width: 1000px) { .sl-mvp { left: 6px; height: min(100% - 114px, 142px); } .sl-mvp.is-finale { height: 106px; } .sl-mvp.is-finale + img { left: 62%; } }
+
+@media (max-width: 1000px) { /* una riga sola che scorre; l'ordine di accensione parte dai primi in vista */
+    .sl-muro { grid-template-columns: none; grid-auto-columns: 134px; gap: 12px; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; } .sl-telaio { --i: max(0, var(--n) - var(--tot) + 4); }
+    .sl-hero { grid-template-columns: minmax(0, 1fr); padding: 26px 20px; } .sl-hero > .pf-marchi i { left: 36%; top: -4%; width: 72%; height: 52%; } }
+@media (max-width: 760px) {
+    .sl-muro { padding: 22px 14px 26px; grid-auto-columns: 116px; gap: 10px; }
+    .sl-filo { margin-top: 56px; } .sl-sb { height: 104px; } .sl-casco { width: 122px; }
+    .sl-tab li { grid-template: auto auto / 34px 40px minmax(0, 1fr) auto; gap: 7px 9px; height: 92px; align-content: center; padding: 0 14px 0 10px; } .sl-posto { width: 34px; height: 42px; } .sl-tab li > :is(.sl-posto, img) { grid-row: 1 / 3; } .sl-tab li > img { width: 40px; height: 40px; } .sl-tab strong { font-size: 1.05rem; }
+    .sl-tab dl { grid-area: 2 / 3 / 3 / 5; grid-template-columns: .7fr 1fr 1.25fr; text-align: left; } .sl-tab dt { font-size: .72rem; } .sl-tab dd { font-size: 1rem; } .sl-tab em { font-size: .85rem; } .sl-tab .cl-lungo { display: inline; } .sl-tab .cl-corto { display: none; } .sl-tab .pf-marchi i { right: 2%; width: 40%; }
+    .sl-stelle { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sl-stelle > :first-child { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    /* il telo si srotola a luci spente, poi il suo faretto si accende */
+    .is-mossa .sl-stoffa { clip-path: inset(0 0 100% 0); } .is-mossa .sl-muro.is-viva .sl-stoffa { clip-path: none; animation: sl-srotola .95s calc(var(--i) * 110ms) cubic-bezier(.3, .1, .2, 1) backwards, sl-accende .5s calc(var(--i) * 110ms + .8s) backwards; }
+    .is-mossa .sl-telaio::before { opacity: 0; } .is-mossa .is-viva .sl-telaio::before { opacity: 1; animation: sl-luce .5s calc(var(--i) * 110ms + .8s) backwards; } .is-mossa .is-viva .is-vuoto .sl-telaio::before { opacity: .12; animation: none; }
+
+    .is-mossa .sl-hero:not(.is-viva) :is(.sl-num, .sl-chi h2, .sl-chi p, .sl-sb, .sl-lato) { opacity: 0; }
+    .is-viva .sl-num { animation: sl-anno .7s cubic-bezier(.2, .9, .2, 1) backwards; } .is-viva .sl-chi h2 { animation: sl-su .5s .25s ease-out backwards; } .is-viva .sl-chi p { animation: sl-su .5s .4s ease-out backwards; }
+    .is-viva .sl-sb { animation: sl-logo .55s .1s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+    .is-viva .sl-lato .sl-casco { animation: sl-urto .95s backwards; --da: -1; } .is-viva .sl-lato.is-persa .sl-casco { --da: 1; }
+    .is-viva .sl-lato :is(strong, b) { animation: sl-su .4s .4s ease-out backwards; }
+    .is-mossa .sl-corsa:not(.is-viva) li { opacity: 0; } .is-viva .sl-tab li { animation: sl-riga .5s calc(var(--i) * 80ms) cubic-bezier(.2, .9, .2, 1) backwards; }
+}
+@keyframes sl-srotola { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes sl-accende { 0%, 30%, 50% { filter: brightness(.42); } 22%, 40%, 100% { filter: brightness(1); } }
+@keyframes sl-luce { 0%, 30%, 50% { opacity: 0; } 22%, 40%, 100% { opacity: 1; } }
+@keyframes sl-anno { from { transform: translateX(-14%); opacity: 0; } }
+@keyframes sl-riga { from { transform: translateX(-24px); opacity: 0; } }
+@keyframes sl-su { from { transform: translateY(16px); opacity: 0; } }
+@keyframes sl-logo { from { transform: scale(.4); opacity: 0; } }
+@keyframes sl-urto { 0% { transform: translateX(calc(var(--da) * 90%)); opacity: 0; } 45% { transform: translateX(calc(var(--da) * -16%)) rotate(calc(var(--da) * -9deg)); opacity: 1; } 68% { transform: translateX(calc(var(--da) * 7%)) rotate(calc(var(--da) * 4deg)); } 100% { transform: none; } }

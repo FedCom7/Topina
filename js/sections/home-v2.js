@@ -1087,8 +1087,8 @@ function temaDiFase(phase, year) {
     }
     if (!tema) return;
     // se il Natale era già partito si smonta: neve, cappello e cumuli
-    if (html.classList.contains('natale')) import('../ui/natale.js?v=6').then(m => m.spegniNatale());
-    import('../lab/home-themes.js?v=23')
+    if (html.classList.contains('natale')) import('../ui/natale.js?v=7').then(m => m.spegniNatale());
+    import('../lab/home-themes.js?v=24')
         .then(m => m.avviaTema(tema, { year }))
         .catch(e => console.warn('[tema]', e.message));
 }

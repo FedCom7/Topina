@@ -2,7 +2,7 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=79';
+import { initHomeV2 } from './sections/home-v2.js?v=80';
 import { initGameCenter } from './sections/game-center.js?v=957';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=863';
@@ -21,7 +21,7 @@ import { initNflTactics } from './sections/nfl-tactics.js?v=23';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
 import { initPlayersSearch } from './sections/players-search.js?v=1024';
 import { initStats } from './sections/stats.js?v=1027';
-import { initHistory } from './sections/history.js?v=845';
+import { initHistory } from './sections/history.js?v=846';
 import { initHonors } from './sections/honors.js?v=837';
 import { initAllPro } from './sections/allpro.js?v=843';
 import { initHallOfFame } from './sections/halloffame.js?v=857';
@@ -293,6 +293,6 @@ if (document.readyState === 'loading') {
 // Il tema di Natale si scarica solo nel suo periodo: la classe la mette il
 // <head> di index.html guardando la data.
 if (document.documentElement.classList.contains('natale')) {
-    import('./ui/natale.js?v=6').then(m => m.avviaNatale())
+    import('./ui/natale.js?v=7').then(m => m.avviaNatale())
         .catch(e => console.warn('[natale]', e.message));
 }

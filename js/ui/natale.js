@@ -108,7 +108,7 @@ function nevica(canvas, { quanti, colore, attiva = () => true }) {
  */
 const TITOLI = [
     '.section-header .section-title', '.mc-seed', '.st-rank-number',
-    '.th-name', '.live-field-week', '.history-year-badge',
+    '.th-name', '.live-field-week',
 ].join(',');
 
 /* Le card con un cumulo di neve nell'angolo. Niente di quello che Live e Game

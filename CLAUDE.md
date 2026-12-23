@@ -2395,6 +2395,24 @@ sono quelli di `getHonorsBundle`, gli stessi di `#honors`.
    anche la stagione in corso). Sul sito `?ceremony=2025` la forza senza
    segnarla vista.
 
+### League History — gli stendardi e una scena per stagione
+
+Rifatta il 2026-12-23. `sections/history.js` carica e basta; i conti in
+`js/data/storia-lega.js`, il disegno in `js/ui/storia.js`, CSS `.sl-*`.
+
+1. **Gli stendardi sono teli veri**, sul modello di quelli dei Patriots (foto data
+   dall'utente): rettangolari, telaio di ferro, faretti, parete buia in tutti e due i
+   temi, caratteri Cinzel. Quelli a coda di rondine sono stati scartati ("sembrano
+   finti"). Sotto i 1000px una riga sola che scorre, aperta sugli ultimi.
+2. **Solo la classifica finale**, regular season o dopo i playoff, una alla volta con
+   due pulsanti; il grafico delle posizioni giornata per giornata e' stato scartato.
+   Entrano tutte e due dal primo all'ultimo.
+3. **Se manca una stagione la pagina non si disegna** (`caricaStoria`: Firebase, poi
+   `data/fantasy/`, poi errore): titoli, strisce e "Up for grabs" sarebbero falsi.
+4. Le filigrane (CHAMPION sul vincitore, MVP e l'edizione del Super Bowl sulle card) sono solo
+   contorno, fatte con una maschera: col solo tratto si vedono i pezzi sovrapposti
+   delle lettere.
+
 ### Semifinali e Super Bowl — il recap al posto di Final Whistle
 
 Chiesto dall'utente (2026-12-22): qualcosa di piu' pomposo per le due settimane
