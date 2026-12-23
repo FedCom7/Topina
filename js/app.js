@@ -2,42 +2,43 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=66';
-import { initGameCenter } from './sections/game-center.js?v=936';
+import { initHomeV2 } from './sections/home-v2.js?v=70';
+import { initGameCenter } from './sections/game-center.js?v=944';
 
-import { initStandings, initPlayoffs } from './sections/standings.js?v=855';
-import { initDraft } from './sections/draft.js?v=892';
-import { initDraftGrades } from './sections/draftgrades.js?v=912';
-import { initDraftReview } from './sections/draft-review.js?v=5';
+import { initStandings, initPlayoffs } from './sections/standings.js?v=859';
+import { initDraft } from './sections/draft.js?v=896';
+import { initDraftGrades } from './sections/draftgrades.js?v=916';
+import { initDraftReview } from './sections/draft-review.js?v=9';
 import { initDraftAnalysis } from './sections/draft-analysis.js?v=3';
-import { initProjections } from './sections/projections.js?v=705';
-import { initManagerDna } from './sections/managerdna.js?v=136';
-import { initManagerDnaTeam } from './sections/managerdna-team.js?v=903';
-import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=906';
-import { initPlayerPage } from './sections/player-page.js?v=1150';
-import { initNflTeamPage } from './sections/nfl-team-page.js?v=1213';
+import { initProjections } from './sections/projections.js?v=709';
+import { initManagerDna } from './sections/managerdna.js?v=140';
+import { initManagerDnaTeam } from './sections/managerdna-team.js?v=907';
+import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=910';
+import { initPlayerPage } from './sections/player-page.js?v=1154';
+import { initNflTeamPage } from './sections/nfl-team-page.js?v=1217';
 import { initNflGames } from './sections/nfl-games.js?v=30';
 import { initNflTactics } from './sections/nfl-tactics.js?v=21';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
-import { initPlayersSearch } from './sections/players-search.js?v=1022';
-import { initStats } from './sections/stats.js?v=1013';
-import { initHistory } from './sections/history.js?v=838';
-import { initHonors } from './sections/honors.js?v=823';
-import { initAllPro } from './sections/allpro.js?v=836';
-import { initHallOfFame } from './sections/halloffame.js?v=850';
-import { initTeam } from './sections/team.js?v=927';
-import { initTeams } from './sections/teams.js?v=821';
-import { initGame } from './sections/game.js?v=910';
-import { initAnalysis } from './sections/analysis.js?v=977';
-import { initWaivers } from './sections/waivers.js?v=209';
+import { initPlayersSearch } from './sections/players-search.js?v=1024';
+import { initStats } from './sections/stats.js?v=1024';
+import { initHistory } from './sections/history.js?v=842';
+import { initHonors } from './sections/honors.js?v=833';
+import { initAllPro } from './sections/allpro.js?v=840';
+import { initHallOfFame } from './sections/halloffame.js?v=854';
+import { initTeam } from './sections/team.js?v=931';
+import { initTeams } from './sections/teams.js?v=825';
+import { initGame } from './sections/game.js?v=915';
+import { initAnalysis } from './sections/analysis.js?v=982';
+import { initWaivers } from './sections/waivers.js?v=213';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
-import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=26';
+import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=31';
 
-import { initMagazine } from './sections/magazine.js?v=873';
-import { initLive } from './sections/live.js?v=1242';
-import { avviaNightRecap } from './sections/night-recap.js?v=65';
-import { avviaEsitoSettimana } from './sections/week-result.js?v=16';
-import { initNavbar } from './ui/navbar.js?v=764';
+import { initMagazine } from './sections/magazine.js?v=877';
+import { initLive } from './sections/live.js?v=1248';
+import { avviaNightRecap } from './sections/night-recap.js?v=66';
+import { avviaEsitoSettimana } from './sections/week-result.js?v=17';
+import { avviaCerimonia } from './ui/honors-avvio.js?v=13';
+import { initNavbar } from './ui/navbar.js?v=768';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
 import { startPracticeLoaders } from './ui/loading-practice.js?v=4';
@@ -244,6 +245,8 @@ function boot() {
      * del Night Recap: se partono tutti e due, prima la notte, poi l'esito.
      */
     avviaEsitoSettimana();
+    // Ultima delle tre: la cerimonia degli Honors, il martedi' dopo i playoff.
+    avviaCerimonia();
     /*
      * Il sipario d'apertura e' UNO (ui/sipario.js, scritto in index.html) e lo
      * tiene anche la pagina, finche' la sezione aperta non ha finito di
@@ -290,6 +293,6 @@ if (document.readyState === 'loading') {
 // Il tema di Natale si scarica solo nel suo periodo: la classe la mette il
 // <head> di index.html guardando la data.
 if (document.documentElement.classList.contains('natale')) {
-    import('./ui/natale.js?v=4').then(m => m.avviaNatale())
+    import('./ui/natale.js?v=5').then(m => m.avviaNatale())
         .catch(e => console.warn('[natale]', e.message));
 }

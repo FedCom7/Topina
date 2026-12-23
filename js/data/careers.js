@@ -16,17 +16,23 @@ import {
     SEASONS, getSeasonConfig, getSuperBowlMatchup, displayName,
 } from '../data.js?v=599';
 import { TEAM_KEYS } from './team-config.js?v=538';
-import { getHonorsBundle } from './honors.js?v=726';
+import { getHonorsBundle } from './honors.js?v=728';
 import { normName } from './projections.js?v=638';
+import { chiaveNome } from './depth-usage.js?v=2';
 
 let careersCache = null;
 
 const toKey = (rawName) => TEAM_KEYS[displayName(rawName)] || null;
 
+/**
+ * Map(chiaveNome → carriera): si cerca con `careers.get(chiaveNome(nome))`, mai
+ * col nome scritto, che per lo stesso giocatore cambia fra gli anni ("James
+ * Cook" / "James Cook III"). `name` e' la grafia piu' recente.
+ */
 export async function buildCareers() {
     if (careersCache) return careersCache;
 
-    const careers = new Map(); // name -> career
+    const careers = new Map(); // chiaveNome -> career
 
     // Le stagioni sono indipendenti: si scaricano tutte in parallelo (7 letture
     // Firebase in volo insieme invece che una dopo l'altra) e si processano in
@@ -46,7 +52,7 @@ export async function buildCareers() {
         if (!data?.weeks) continue;
 
         const config = getSeasonConfig(season);
-        const seasonTotals = new Map(); // name -> { position, pts } per il Top1 di ruolo
+        const seasonTotals = new Map(); // chiaveNome -> { position, pts } per il Top1 di ruolo
 
         // Campione della stagione (per gli anelli)
         let championName = null;
@@ -71,14 +77,16 @@ export async function buildCareers() {
                             if (!p?.name) continue;
                             const pos = p.position_in_team || p.position;
 
-                            let c = careers.get(p.name);
-                            if (!c) careers.set(p.name, c = {
+                            const chi = chiaveNome(p.name);
+                            let c = careers.get(chi);
+                            if (!c) careers.set(chi, c = {
                                 name: p.name, position: pos, nflTeam: p.nfl_team || '',
                                 seasons: new Set(), lastSeason: season,
                                 totPts: 0, startedPts: 0, stats: {}, top1Count: 0, sbWins: 0, gamesStarted: 0,
                                 firstTeam: 0, secondTeam: 0, mvp: 0,
                                 bySeason: {}, draftedBy: [],
                             });
+                            c.name = p.name; // le stagioni vanno in ordine: resta l'ultima
                             if (pos) c.position = pos;
                             if (p.nfl_team) c.nflTeam = p.nfl_team;
                             c.seasons.add(season);
@@ -103,11 +111,11 @@ export async function buildCareers() {
                             if (teamKey) bs.teamKeys[teamKey] = (bs.teamKeys[teamKey] || 0) + 1;
 
                             // Totali stagionali per il Top1 di ruolo
-                            let st = seasonTotals.get(p.name);
-                            if (!st) seasonTotals.set(p.name, st = { position: pos, pts: 0 });
+                            let st = seasonTotals.get(chi);
+                            if (!st) seasonTotals.set(chi, st = { position: pos, pts: 0 });
                             st.pts += pts;
 
-                            if (isChampSbWeek) championRing.add(p.name);
+                            if (isChampSbWeek) championRing.add(chi);
                         }
                     }
                 }
@@ -145,7 +153,7 @@ export async function buildCareers() {
     for (const [year, draft] of draftResults) {
         if (!draft?.teams) continue;
         for (const pk of flattenDraft(draft)) {
-            const c = careers.get(pk.player);
+            const c = careers.get(chiaveNome(pk.player));
             const teamKey = TEAM_KEYS[displayName(pk.team)] || null;
             if (c && teamKey) c.draftedBy.push({ year, teamKey, pick: pk.pick, round: pk.round });
         }
@@ -162,18 +170,18 @@ export async function buildCareers() {
         if (bundle.revealed) {
             for (const a of bundle.awards) {
                 if (a.id === 'mvp' && a.kind === 'player' && a.winner) {
-                    const c = careers.get(a.winner.name);
+                    const c = careers.get(chiaveNome(a.winner.name));
                     if (c) c.mvp++;
                 }
             }
         }
         if (bundle.rsComplete) {
             for (const { player } of bundle.allPro.first) {
-                const c = player && careers.get(player.name);
+                const c = player && careers.get(chiaveNome(player.name));
                 if (c) c.firstTeam++;
             }
             for (const { player } of bundle.allPro.second) {
-                const c = player && careers.get(player.name);
+                const c = player && careers.get(chiaveNome(player.name));
                 if (c) c.secondTeam++;
             }
         }
@@ -183,10 +191,11 @@ export async function buildCareers() {
     return careers;
 }
 
-/** Carriera di un giocatore: match esatto sul nome, poi fuzzy su normName. */
+/** Carriera di un giocatore: match esatto su chiaveNome, poi fuzzy su normName. */
 export async function getCareer(name) {
     const careers = await buildCareers();
-    if (careers.has(name)) return careers.get(name);
+    const esatto = careers.get(chiaveNome(name));
+    if (esatto) return esatto;
     const target = normName(name);
     for (const c of careers.values()) {
         const cand = normName(c.name);
@@ -203,6 +212,8 @@ export async function getCareer(name) {
  */
 export async function getPlayerAwards(name) {
     const out = { awards: [], allProFirst: [], allProSecond: [] };
+    const chi = chiaveNome(name);
+    const lui = (p) => !!p && chiaveNome(p.name) === chi;
     for (const year of SEASONS) {
         let bundle;
         try {
@@ -212,14 +223,14 @@ export async function getPlayerAwards(name) {
 
         if (bundle.revealed) {
             for (const a of bundle.awards) {
-                if (a.kind === 'player' && a.winner?.name === name) {
+                if (a.kind === 'player' && lui(a.winner)) {
                     out.awards.push({ year, id: a.id, name: a.name });
                 }
             }
         }
         if (bundle.rsComplete) {
-            if (bundle.allPro.first.some(x => x.player?.name === name)) out.allProFirst.push(year);
-            if (bundle.allPro.second.some(x => x.player?.name === name)) out.allProSecond.push(year);
+            if (bundle.allPro.first.some(x => lui(x.player))) out.allProFirst.push(year);
+            if (bundle.allPro.second.some(x => lui(x.player))) out.allProSecond.push(year);
         }
     }
     return out;

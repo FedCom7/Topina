@@ -6,8 +6,9 @@
  */
 
 import { CURRENT_SEASON } from '../data.js?v=599';
-import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=726';
-import { TEAMS } from './team.js?v=927';
+import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=728';
+import { TEAMS } from './team.js?v=931';
+import { mostraCerimonia } from '../ui/honors-avvio.js?v=13';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 
 let initialized = false;
@@ -52,14 +53,16 @@ async function loadYear(year) {
     if (!bundle.rsComplete) {
         wrap.innerHTML = teaserHTML(year,
             'The race for the awards is still open',
-            'Topina Honors are given out once the regular season ends, and are revealed on Super Bowl eve.');
+            'Topina Honors are given out once the regular season ends, and are revealed on Honors night, the Wednesday before the Super Bowl.');
         return;
     }
 
     wrap.innerHTML = `
+        ${bundle.revealed ? '<div class="hc-rivedi-riga"><button type="button" class="hc-rivedi">Watch the ceremony</button></div>' : ''}
         <div class="honors-stage">${bundle.awards.map((a, i) => awardCard(a, bundle.revealed, i)).join('')}</div>
-        ${bundle.revealed ? '' : `<p class="honors-sealed-note">The envelopes open on the eve of the ${year} Super Bowl — for now, only the finalists.</p>`}
+        ${bundle.revealed ? '' : `<p class="honors-sealed-note">The envelopes open on Honors night, the Wednesday before the ${year} Super Bowl. For now, only the finalists.</p>`}
     `;
+    wrap.querySelector('.hc-rivedi')?.addEventListener('click', () => mostraCerimonia(year));
 }
 
 function teaserHTML(year, title, text) {

@@ -18,6 +18,7 @@ html[class*="tema-"] .st-leader-row--bad .st-leader-value { color: var(--th-bad)
 html[class*="tema-"] .mc-wv-p--out .mc-wv-dir { color: var(--th-bad); background: color-mix(in srgb, var(--th-bad) 14%, transparent); }
 html[class*="tema-"] .mc-wv-tx-out { color: var(--th-bad); }
 html[class*="tema-"] .mc-wv-tx-fail { color: var(--th-bad); }
+html[class*="tema-"] .an-cmp-l--bad { background: var(--th-bad); }
 html[class*="tema-"] .an-delta-down { color: var(--th-bad); }
 html[class*="tema-"] .an-live-mark { color: var(--th-bad); }
 html[class*="tema-"] .an-badge-injury--out { color: var(--th-bad); }

@@ -3,10 +3,12 @@ import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '..
 import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
 import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=559';
 import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=927';
+import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=1';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=1';
+import { TEAMS } from './team.js?v=931';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { prenotaEsitoPartita } from './week-result.js?v=16';
-import { initPlayerModal } from '../components/player-modal.js?v=863';
+import { prenotaEsitoPartita } from './week-result.js?v=17';
+import { initPlayerModal } from '../components/player-modal.js?v=868';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=15';
@@ -133,7 +135,7 @@ function teamScoreHTML(t) {
 export async function initGameCenter() {
     if (loaded) return;
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=8')
+    stadio = import('../ui/gc-stadio.js?v=9')
         .then(m => m.montaStadio())
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
@@ -370,12 +372,16 @@ async function showMatchups({ refresh = true } = {}) {
     // prepara il campo nei giorni prima e lo apre piano piano nelle ultime ore
     const kickoff = await primoKickoff(currentWeek);
 
+    recordGiornata = await leggiRecord();
+
     const holder = document.createElement('div');
     if (!renderMatchups(holder)) {           // stato vuoto: niente da attendere
         grid.dataset.kickoff = kickoff || '';
         grid.replaceChildren(...holder.childNodes);
         return;
     }
+
+    idrataNotizie(holder);
 
     // Le immagini partono anche fuori dal documento: si aspetta che siano
     // davvero dipinte, ma non oltre il tetto.
@@ -386,6 +392,44 @@ async function showMatchups({ refresh = true } = {}) {
     if (stadio) await Promise.race([stadio, attendi(STADIO_TIMEOUT_MS)]);
     grid.dataset.kickoff = kickoff || '';
     grid.replaceChildren(...holder.childNodes);
+}
+
+/**
+ * I record della lega caduti nella giornata a schermo (js/data/record-battuti.js):
+ * ognuno va sotto il banner della partita in cui e' successo. Si leggono PRIMA di
+ * disegnare, perche' la riga sposta il campo e lo stadio si misura una volta
+ * sola: se l'archivio tarda oltre il tetto la riga manca, e c'e' al cambio di
+ * giornata dopo. Il 2019 no: i record nascevano, cadevano tutti ogni domenica.
+ */
+let recordGiornata = [];
+const RECORD_TIMEOUT_MS = 2500;
+async function leggiRecord() {
+    const anno = Number(currentYear), w = Number(currentWeek);
+    if (anno === Number(SEASONS[0]) || futura(currentWeek)) return [];
+    try {
+        const reg = await Promise.race([registroLega({ leggero: true }), attendi(RECORD_TIMEOUT_MS)]);
+        if (!reg) return [];
+        const u = reg.ultima;
+        return anno > u.season || (anno === u.season && w > u.week)
+            ? notizieVive(reg, anno, w, currentData?.weeks?.[String(w)]?.matchups || [])
+            : notizieDi(reg, { season: anno, week: w });
+    } catch (e) {
+        console.warn('[game-center] record della lega:', e.message);
+        return [];
+    }
+}
+
+const MAX_RECORD = 2;
+function recordHTML(m, c1, c2) {
+    const chiavi = [m.team1, m.team2].map(t => TEAM_KEYS[displayName(t?.name)]);
+    const N = recordGiornata.filter(e => chiavi.includes(squadreRecord(e)[0]));
+    if (!N.length) return '';
+    const altri = N.length - MAX_RECORD;
+    return `
+            <section class="gc-record" style="--tc1:${c1};--tc2:${c2}">
+                ${targaHTML(altri > 0 ? `${altri} more this week` : '')}
+                <div class="bk-list">${N.slice(0, MAX_RECORD).map(e => notiziaHTML(e)).join('')}</div>
+            </section>`;
 }
 
 /**
@@ -528,6 +572,7 @@ function renderMatchups(grid) {
                     </div>
                 </div>
             ${apribile ? '</a>' : '</div>'}
+            ${recordHTML(m, c1, c2)}
             <div class="matchup-field-horizontal">
                 <span class="field-team-label field-team-label-top">${teamNameHTML(m.team1.name)}</span>
                 ${campo}

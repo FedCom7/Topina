@@ -116,7 +116,7 @@ const TITOLI = [
 const CARD = [
     '.mosaic .mosaic-card:not(.mc-hero)', '.teams-card', '.st-rank-card',
     '.st-leader-panel', '.bento-cell', '.team-alltime-panel', '.ng-xi .ng-team',
-    '.pm-block', '.of-rosa', '.matchup-card', '#draftgrades .mosaic-card',
+    '.pm-block:not(.pm-dialog *)', '.of-rosa', '.matchup-card', '#draftgrades .mosaic-card',
 ].join(',');
 /* Sotto questa misura una lettera non regge la neve: si vedrebbe una macchia. */
 const CORPO_MINIMO = 22;

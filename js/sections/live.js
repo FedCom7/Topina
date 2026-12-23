@@ -17,7 +17,7 @@
 
 import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=599';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=538';
-import { TEAMS } from './team.js?v=927';
+import { TEAMS } from './team.js?v=931';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=559';
 import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=577';
 import { fieldStripHTML, bindFieldStrip, sostituisciStriscia, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=157';
@@ -31,7 +31,9 @@ import { fieldSVG } from '../ui/field-svg.js?v=30';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statoPartita, drivesDi } from '../data/campo-partita.js?v=15';
 import { slotPairs } from '../data/matchup-analysis.js?v=819';
-import { initPlayerModal } from '../components/player-modal.js?v=863';
+import { initPlayerModal } from '../components/player-modal.js?v=868';
+import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=1';
+import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=1';
 import { mountFx, effettoPer, sparaEffetto, fermaEffetti, montaLivello, festaAttorno } from '../ui/live-fx.js?v=38';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=20';
@@ -80,6 +82,7 @@ let compareMode = false;   // false = campo, true = confronto titolari
 // `compareHTML` aggiungono `no-entrance`, che spegne l'animazione in CSS.
 let campoGiaInScena = false;
 let fxLayer = null;        // livello degli effetti, vive dentro il campo
+let recDemoFatta = false;  // ?recdemo=, come sopra
 let fxDemoFatta = false;   // ?fxdemo= parte una volta per caricamento
 let simDemo = false;       // simulatore da console acceso: i numeri sono finti
 
@@ -290,7 +293,7 @@ export async function initLive() {
     // volta sola, quindi chi passava da un'altra sezione e tornava trovava i
     // punti fermi a quando era uscito.
     window.addEventListener('hashchange', () => {
-        if (!location.hash.startsWith('#live')) { stopPolling(); stopPlayPolling(); return; }
+        if (!location.hash.startsWith('#live')) { stopPolling(); stopPlayPolling(); fermaOnda(); return; }
         riprendi();
     });
     document.addEventListener('visibilitychange', () => {
@@ -1265,6 +1268,53 @@ async function hydrateScheduleAndRender(year, week, tabellone = null) {
     if (fresh.length) flashNewReceipts(fresh);
     if (daRivedere?.length) { const persi = daRivedere; daRivedere = null; riproduciPersi(persi); }
     if (!pbpTimer) startPlayPolling();
+    aggiornaRecord(year, week);   // non si aspetta: la pagina e' gia' a posto
+}
+
+// ─── Breaking: i record che stanno cadendo ───────────────────────
+
+let recordVivi = [];        // le notizie della giornata, com'e' adesso
+let recordVisti = null;     // gia' annunciate; null = primo controllo della visita
+
+const chiaveNotizia = (e) => `${e.ambito}|${e.key}|${e.nuovo.id}`;
+
+/**
+ * Un record della lega e' caduto mentre si gioca? La striscia sotto il campo li
+ * tiene tutti e segue i numeri (una correzione puo' anche toglierne uno); il
+ * sottopancia entra solo per quelli caduti a pagina aperta. L'archivio si legge
+ * una volta sola, e solo a giornata cominciata.
+ */
+async function aggiornaRecord(year, week) {
+    if (!isLiveSource || !leagueDrafted || simDemo) return;
+    if (!giornataCominciata) { recordVivi = []; disegnaRecord(); return; }
+    try {
+        const reg = await registroLega({ leggero: true });
+        // ora che l'archivio c'e', i numeri sono quelli dell'ultimo giro
+        if (week !== currentWeekNum) return;
+        recordVivi = notizieVive(reg, Number(year), Number(week), matchups);
+    } catch (e) {
+        console.warn('[live] record della lega non controllati:', e.message);
+        return;
+    }
+    const nuove = recordVisti ? recordVivi.filter(e => !recordVisti.has(chiaveNotizia(e))) : [];
+    recordVisti = new Set([...(recordVisti || []), ...recordVivi.map(chiaveNotizia)]);
+    disegnaRecord();
+    if (location.hash.startsWith('#live')) nuove.forEach(mandaInOnda);
+}
+
+const recordHTML = () => (recordVivi.length ? `
+    ${targaHTML('live')}
+    <div class="bk-list">${recordVivi.map(e => notiziaHTML(e)).join('')}</div>
+    <p class="bk-nota">Games are still going: stats can be corrected until the week closes.</p>` : '');
+
+function disegnaRecord() {
+    const el = document.getElementById('live-records');
+    if (!el) return;
+    const html = recordHTML();
+    if (el._html === html) return;
+    el._html = html;
+    el.innerHTML = html;
+    idrataNotizie(el);
 }
 
 // ─── Motore eventi (delta tra due poll) ──────────────────────────
@@ -1515,6 +1565,12 @@ function refreshInPlace(events = []) {
         el.classList.toggle('live-slot--soon', !daGiocare(p));
         el.classList.toggle('live-slot--bye', inBye(p));
         el.querySelector('.slot-photo, .live-chip-photo')?.classList.toggle('is-bye', inBye(p));
+        // chi si fa male (o rientra) mentre si guarda
+        const inj = el.querySelector('.live-inj');
+        if (inj) {
+            const tag = injuryTagHTML(p, true);
+            if (inj.innerHTML !== tag) inj.innerHTML = tag;
+        }
         // il puntino "sta giocando": prima compariva solo ridisegnando la
         // pagina, quindi una partita che cominciava non lo accendeva mai
         const redzone = inRedZoneOra(p);
@@ -2367,6 +2423,7 @@ function render() {
     ${headerHTML()}
     ${matchupCardHTML(entry)}
     ${compareMode ? compareHTML(entry.m.team1, entry.m.team2) : fieldHTML(team)}
+    <section class="bk-live" id="live-records"></section>
     <div class="live-widgets">
         ${playFeedHTML()}
         ${nflGamesHTML(team)}
@@ -2376,6 +2433,7 @@ function render() {
     <section class="live-race" id="live-race">${raceInnerHTML(entry)}</section>
 `;
 
+    disegnaRecord();
     hydrateHeadshots(root);
     idrataNumeri(root);
     scaldaFotoAvversari();
@@ -2405,6 +2463,11 @@ function render() {
     if (daUrl && fxLayer && !fxDemoFatta) {
         fxDemoFatta = true;
         setTimeout(() => provaEffetto(daUrl), 400);
+    }
+    // ?recdemo=1: manda in onda gli ultimi record caduti davvero
+    if (new URLSearchParams(location.search).get('recdemo') && !recDemoFatta) {
+        recDemoFatta = true;
+        registroLega({ leggero: true }).then(reg => ultimeNotizie(reg).slice(0, 2).forEach(mandaInOnda)).catch(() => {});
     }
 }
 
@@ -3032,7 +3095,6 @@ function fieldSlot(p, extraClass = '') {
     if (p.placeholder) return emptySlot(p, extraClass);
     const role = (p.position_in_team || p.position || '').toUpperCase();
     const live = liveNow(p);
-    const injury = injuryOf(p);
     const zona = inRedZoneOra(p) ? ' live-slot--redzone' : (inCampoOra(p) ? ' live-slot--onball' : '');
     return `
     <div class="formation-slot live-slot${live ? ' live-slot--live' : ''}${gameOver(p) ? ' live-slot--done' : ''}${daGiocare(p) ? '' : ' live-slot--soon'}${inBye(p) ? ' live-slot--bye' : ''}${zona}${extraClass}" data-player-modal
@@ -3041,8 +3103,8 @@ function fieldSlot(p, extraClass = '') {
          ${gameAttr(p)}>
         <span class="slot-photo${byeFoto(p)}"><img src="${cachedHeadshot(p.name)}" alt=""
             data-headshot data-player-name="${p.name}" data-team="${p.nfl_team || ''}" data-pos="${role}"></span>
-        <span class="slot-name">${numeroHTML(p)}${nomeCampoHTML(p, shortName(p))}${
-        injury ? `<span class="slot-inj">${injuryTagHTML(p, true)}</span>` : ''}</span>
+        <span class="live-inj">${injuryTagHTML(p, true)}</span>
+        <span class="slot-name">${numeroHTML(p)}${nomeCampoHTML(p, shortName(p))}</span>
         <span class="slot-pts">${ptsHTML(p)}</span>
         <span class="live-slot-stats live-slot-stats--ring">${statRingHTML(p)}</span>
     </div>`;

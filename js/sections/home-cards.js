@@ -15,9 +15,9 @@
 import { displayName, teamNameHTML, fetchFantasyData, getSeasonConfig, CURRENT_SEASON } from '../data.js?v=599';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { refitTeamNames } from '../utils/team-abbr.js?v=502';
-import { getHonorsBundle } from '../data/honors.js?v=726';
+import { getHonorsBundle } from '../data/honors.js?v=728';
 import { getManagerDNA, archetypeFor } from '../data/manager-dna.js?v=3';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=88';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=92';
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import { TEAM_KEYS, TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=538';
 import { seasonStarted, weeklyStandings } from '../data/season-story.js?v=47';

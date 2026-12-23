@@ -638,6 +638,34 @@ in `SECTIONS` e non espone un `initXxx()`. È un livello sopra tutto il sito, e
    alle righe compatte, cioè sulla stessa misura, e sta sempre in una riga
    sola.
 
+7-septies. **Chi si fa male si vede nel momento in cui succede**
+   (2026-12-21, `js/data/infortuni-partita.js`): St. Brown era uscito a metà
+   di DET-MIN e dal replay non si capiva. Ogni episodio è un passo suo (`kind:
+   'fisico'`, non si comprime): targhetta sulla foto (HURT, Q, OUT, BACK) che
+   resta finché lo stato non cambia, la frase sotto il campo, la card spenta
+   per chi è out, e una riga nel riassunto finale. Solo i titolari in scena.
+   - **Due fonti**: il play-by-play dice "was injured during the play" / "has
+     returned to the game", mai questionable né out; quelli vengono dalle
+     notizie Rotowire del fantasy ESPN (`/news/players?playerId=`, una
+     richiesta da ~12 KB a titolare), agganciate alle giocate col `wallclock`.
+     Il momento è quello in cui la notizia è USCITA, qualche minuto dopo il
+     fatto.
+   - Di una notizia decide il TITOLO: il testo riassume anche il passato.
+     "Returned to the sideline" non è un rientro.
+   - Entro 10 minuti da un rientro un "questionable" è una notizia in ritardo
+     e si ignora. Chi tocca palla è rientrato, qualunque cosa dica l'ultima.
+   - Il Coin Toss non ha `wallclock` e `nfl-plays.js` ci mette l'ora di
+     adesso: per questo l'ora di una giocata è la più bassa da lì in avanti.
+   - HURT senza seguito vuol dire solo che nessuna fonte ha detto altro.
+   Validato su 461 partite-giocatore dei titolari di lega del 2026 (29 con
+   almeno un episodio, riletti contro la cronaca). ESPN nega il CORS a Chrome
+   headless: nelle prove serve uno user agent normale.
+   - **Sul campo e in panchina del Live la targhetta sta allo stesso posto**
+     (`.live-inj`, chiesto dall'utente; prima era di fianco al nome e finiva
+     sul vicino). Lo stato lo decide `injuryTagHTML`: prima quello di giornata,
+     poi quello della settimana. Va riscritta anche in `refreshInPlace`, o chi
+     si fa male a pagina aperta resta senza.
+
 8. **Il tabellone è quello della diretta, e il cronometro SCORRE.** Down,
    distanza, punto del campo e freccia del possesso: sono tutti nel
    play-by-play, e la posizione si scrive alla maniera TV ("GB 34") partendo da
@@ -1234,7 +1262,14 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    posto** (chiesto dall'utente). Se la squadra di casa e' ULTIMA col record
    negativo alla giornata guardata (`processStandings`), le coreografie
    diventano protesta contro l'allenatore. Uscendo dalla sezione il tasto
-   sparisce e i cartoncini si abbassano.
+   sparisce e i cartoncini si abbassano. In testa a `CARTELLI` ci sono le
+   coreografie DISEGNATE (`DISEGNATE`, nate nel banco): ognuna con un
+   disegno, e niente nome della lega (chiesto dall'utente). Quelle con
+   `squadra` escono solo per quella squadra di casa; i `coach-*` sfottono
+   l'allenatore avversario, le protesta il proprio (Lasers: "Missing: the
+   lineup"). Il banco e il sito vanno tenuti uguali: il riscaldamento e'
+   stato scritto direttamente in gc-stadio.js, quindi portare il banco sul
+   sito alla cieca lo cancella (si fa un merge a tre).
 5. **Le curve dietro le porte si leggono dal CAMPO** (chiesto dall'utente):
    lettere lungo la tribuna, piede verso il campo; dalla telecamera sono
    ruotate (a sinistra dal basso in su, a destra dall'alto in giu'). Parola
@@ -1520,6 +1555,65 @@ escono (`tabsDi`).
    gli altri `<title>` degli SVG di Analysis vengono assorbiti da soli e
    mostrati nella stessa card: non serve toccare i grafici vecchi.
 
+### Analysis · Team — chi c'e', quanto ha giocato, l'anno prima
+
+1. **Una partita e' una partita GIOCATA** (`haGiocato`): bye e settimane da
+   infortunato stanno in archivio a zero, e contate abbassavano la media (Drake
+   Maye 2026: 13 a partita invece di 18). Vale per G e medie di tutta Analysis,
+   League compresa. `agg.games` resta "settimane in rosa", `agg.played` le
+   partite. Contro Sleeper, 2025-2026: 7 differenze su 1.917 settimane.
+2. **La rosa di oggi e' quella di ESPN** (`aggiornaRose`, riscrive `pending`
+   della settimana in corso): il segnaposto di Firebase e' del martedi' e non
+   sa delle prese del mercoledi'. Lineup, Market e "Where to look for an
+   upgrade" guardano SOLO chi c'e' (`rosaAttuale`), a stagione chiusa la rosa
+   finale (chiesto dall'utente, 2026-12-21).
+3. **"Unrostered" vale anche in Comparison**, in tutti e due gli anni: punti e
+   numero di partite da libero stanno in viola sotto il totale. Le partite
+   vengono da Sleeper (`caricaPartite`, una richiesta per giocatore e anno,
+   K e DEF compresi) e sono le stesse del dettaglio settimana per settimana e
+   di "Full NFL season". Spento, chi non era di nessuno dice "Not rostered".
+4. **Il confronto e' A PARTITA**: sui totali una stagione a meta' perde sempre.
+   Sotto le 4 partite la differenza e' spenta. Sul telefono le due stagioni
+   stanno sotto il nome: prima l'anno passato non si vedeva proprio.
+5. **Fra una stagione e l'altra il nome puo' cambiare** ("James Cook" →
+   "James Cook III"): si cerca con `trovaNelModello`, mai con `players.get`.
+6. Le targhette (arrivo, uscita, giro, verdetto) vengono da `targhettiere`,
+   uguali in tutte le tab. "Traded" = la settimana dopo l'aveva un'altra squadra.
+7. `render` ha un gettone (`giroDisegno`): dopo ogni `await` chi e' stato
+   superato si ferma.
+
+8. **Comparison: due pallini per riga** (chiesto dall'utente, 2026-12-21;
+   `pistaConfronto`): media a partita dell'anno prima (grigio) e di quest'anno
+   (colore della squadra) su una scala comune, con le tacche in testata; i
+   numeri restano accanto. "Sort by Change" mette in fondo le differenze su
+   poche partite. La frase in cima guarda solo i confronti solidi.
+9. **Market: la linea del tempo** (`js/ui/market-timeline.js`, solo conti e
+   HTML): una riga per arrivo e per scelta del draft poi lasciata andare,
+   pieno = titolare, chiaro = panchina, sia sulle giornate sia sulla barra dei
+   punti. Il numero sono i punti DA TITOLARE e combacia con "pickups" della
+   vista League. Logo = la giornata prima o dopo era in un'altra squadra della
+   lega; croce = di nessuno. Le rose sono quelle di giornata: chi entra ed esce
+   fra due partite non si vede. Non ripete "Who has held a spot" di Trends.
+10. **Le schede della squadra parlano la stessa lingua** (2026-12-21,
+   `js/ui/squadra-schede.js`, solo HTML; i conti stanno in analysis.js): titolo
+   piccolo, risposta calcolata, grafico. Una chiave sola ovunque, Market
+   compreso: pieno = titolare, chiaro = panchina, grigio = in un'altra squadra
+   della lega, viola = di nessuno (solo con Unrostered acceso).
+   - **Roster** e' una scheda sola con un filtro (On the roster / Gone /
+     Everyone): prima erano tre. Ogni riga (`listaGiocatori`, la stessa in
+     Draft, Market e panchina di Lineup) porta la striscia della stagione, una
+     colonna per giornata alta quanto i punti, su una scala comune. Le targhette
+     Added / Dropped / On roster restano solo in Comparison.
+   - **Draft**: ogni scelta contro quello che quella scelta rende di solito
+     (`montaScelte`), con `contiDraft` e `motivo` di draft-value.js: gli stessi
+     conti di "Draft: Value per Pick" di League, da non rifare a parte.
+   - **Lineup**: i titolari restano a card (la formazione disegnata sul campo
+     e' stata provata e scartata dall'utente); sotto, il confronto posto per
+     posto con le altre tre (`repartiLega`, sempre senza le settimane da
+     svincolato) e la panchina con le strisce.
+   - **Projections**: favorita o no come grafico per giornata, sopra o sotto il
+     50%, verde vinta e rosso persa.
+
 ### Analysis · League — prima la stagione raccontata, poi i dettagli
 
 In cima alla vista League c'e' `js/ui/analysis-story.js` (montato da
@@ -1619,6 +1713,72 @@ stessa pelle.
    scorrimento sono scure in tutto il sito: la regola `:where(body *)` in
    main.css ha peso zero, chi vuole la barra nascosta mette
    `scrollbar-width: none`.
+
+### All-Time Stats · record dei giocatori
+
+Griglia (Per Game / Season / Career) e "Milestones" (partite da 100
+e 300 yard, stagioni da 1.000, migliori prestazioni, strisce, imprese) vengono
+tutti da `js/data/record-giocatori.js` (conti puri).
+
+1. Quasi tutto e' statistiche NFL (yard, TD), non punti fantasy; quelli
+   stanno nel solo gruppo "Fantasy Points" (chiesto dall'utente, 2026-12-22).
+2. **Contano tutte le giornate in una rosa della lega**, panchina, playoff e
+   Super Bowl compresi: sono regular season NFL, e senza mancavano i 6 TD di
+   Kamara nella W16 2020. I totali di SQUADRA restano di sola regular season.
+3. **Un giocatore si riconosce da `chiaveNome`**, mai dal nome scritto: "James
+   Cook" e "James Cook III" erano due carriere. Vale anche per premi e anelli.
+4. Le strisce stanno dentro una stagione: la lega non vede la week 18.
+5. Rookie = primo anno NFL, da `data/model/rookies.json`
+   (`scripts/build-rookies.mjs`, giro giornaliero): i roster interi pesano
+   800 KB l'uno. "Fastest To" conta le partite dalla prima in una nostra rosa.
+6. I field goal si contano con `fieldGoal()`: dal 2026 le fasce sono altre.
+7. **Milestones e' divisa per STATISTICA** (Passing, Rushing, Receiving,
+   Touchdowns, Fantasy, Kicking & Defense, Awards; `js/ui/milestones.js`), non
+   per tipo di record: undici etichette sono state provate e scartate
+   dall'utente. "Top 5 All-Time" non c'e' piu': e' tutto qui dentro (chiesto
+   dall'utente, 2026-12-22), e "Wins and regrets" e' stato tolto. Le schede si
+   compongono in fondo a `record-giocatori.js` (`schede`), pescando le
+   classifiche per titolo: un titolo cambiato in una tabella e non li' ferma la
+   pagina con un errore. Awards la compone stats.js (`riempiAlbo`), perche'
+   legge gli honors di tutte le stagioni e arriva dopo.
+8. **TD delle difese: `tdDifesa()`, mai `def_td` da solo.** Dal 2026 `def_td` e'
+   il totale di ESPN, ritorni compresi; prima i ritorni stanno in `def_ret_td`.
+9. **Le medie per settimana saltano bye e infortuni** (`haGiocato`): in archivio
+   sono righe a zero. Accanto a premi e anelli vanno tutte le squadre con cui
+   sono stati vinti; accanto alle carriere l'ultima.
+
+### Breaking — un record della lega e' caduto
+
+Chiesto dall'utente (2026-12-22), in cinque posti con la stessa grafica da
+notiziario (`js/ui/breaking.js`, CSS `.bk-*`): card della home sotto l'hero
+(solo se nell'ultima giornata chiusa e' caduto un record), riga del Final
+Whistle (solo i record della mia squadra), Live (sottopancia di 9 s nel
+momento in cui cade + striscia sotto il campo), targhetta NEW in All-Time Stats,
+Game Center (riga sotto il banner della partita in cui e' caduto, anche nelle
+giornate passate; 2019 escluso. Si legge prima di disegnare, perche' lo stadio 3D
+si misura una volta sola).
+
+1. **I conti stanno solo in `js/data/record-battuti.js`**: ripercorre
+   l'archivio giornata per giornata coi record in vigore; il Live fa scorrere
+   la giornata aperta su una copia. Valori e campioni devono restare quelli di
+   All-Time Stats (`STAT_CATS`, ora in record-giocatori.js, e
+   `calculateStats`): verificato su tutte e 60 le caselle dei giocatori e
+   sugli otto record di squadra.
+2. **Notizia** = in una partita qualunque miglioramento; in stagione e carriera
+   solo se il record cambia MANO; a pari merito niente. Le voci che sono somme di
+   altre (`DERIVATE`) non ripetono la stessa notizia. Titoli e vittorie di sempre
+   restano fuori.
+3. **NEW** = caduto nell'ultima stagione rispetto a com'era al suo INIZIO
+   (`recordPrima`); al passaggio o al tocco la casella mostra il record vecchio.
+   Per questo il vecchio valore puo' differire da quello della notizia, che e'
+   della giornata prima.
+4. **Il Live non scarica l'archivio da Firebase**: `registroLega({ leggero:
+   true })` legge le stagioni chiuse da `data/fantasy/` (40 KB l'una), una volta
+   per visita e solo a giornata cominciata. Se l'archivio non arriva alla
+   giornata prima, nessun avviso. Il primo controllo riempie solo la striscia: il
+   sottopancia e' per quelli caduti a pagina aperta. Niente scarti, strisce e
+   punteggi bassi finche' si gioca.
+5. Banco: home `?records=1`, Live `?recdemo=1` (gli ultimi caduti davvero).
 
 ### All-Time Stats · Trends — la stessa voce di Analysis
 
@@ -2149,6 +2309,91 @@ ES module imports use query string versioning (`?v=28`). Bump the version number
 ### CI/CD
 GitHub Actions workflow (`.github/workflows/deploy-data.yml`) auto-uploads data to Firebase RTDB when files in `data/` change on main. Uses `FIREBASE_SERVICE_ACCOUNT` secret.
 
+### History, All-Pro, Honors, Hall of Fame — quando si popolano
+
+Da sole, col giro ESPN del martedi': All-Pro dopo l'ultima giornata di regular
+season (`rsComplete`), Honors con i soli candidati da li' e i vincitori dal mercoledi'
+dopo le semifinali (`revealed`), History dopo il Super Bowl, la classe della Hall of Fame
+quando la stagione nuova compare su Firebase.
+
+1. **Un giocatore e' la sua `chiaveNome`** in honors.js e careers.js
+   (2026-12-22): ESPN ha aggiunto i suffissi nel 2026 e James Cook, in lega dal
+   2024, sarebbe stato il rookie dell'anno. `buildCareers()` e' una Map per
+   `chiaveNome`: `careers.get(nome)` col nome scritto non trova niente.
+2. **L'MVP di stagione e' uno**, quello di Honors (regular season): History lo
+   legge da li'.
+3. "Rookie" vuol dire primo anno nella NOSTRA lega, non in NFL.
+
+### Topina Honors, la cerimonia — i premi consegnati in scena
+
+Chiesta dall'utente (2026-12-22), sul modello di Night Recap e Final Whistle:
+copertina, i cinque premi di ruolo in fila, poi un premio alla volta, MVP per ultimo, albo della serata per squadra. Il
+cancello e' `js/ui/honors-avvio.js` (gira a ogni apertura e non costa niente), la
+scena `js/sections/honors-ceremony.js` (si scarica solo quando serve); i premi
+sono quelli di `getHonorsBundle`, gli stessi di `#honors`.
+
+1. **Da sola va in onda una volta per stagione e dispositivo** (segnalibro
+   `topina-honors-v1`), dal **mercoledi' prima della finale** (`serataHonors` in
+   honors.js, il giorno dopo la chiusura delle semifinali: nel 2026 il 30
+   dicembre; chiesto dall'utente) al 15 gennaio. Fino a quel giorno `revealed` e'
+   falso e i vincitori restano nascosti in tutto il sito; la fase SB_WEEK della
+   home segue invece `playoffsDone`, dal martedi'. La prima pagina e' l'attesa
+   del Super Bowl, solo parole: i loghi delle finaliste e la fascia gialla
+   sono stati scartati dall'utente (a finale giocata cambia frase). Si segna vista alla chiusura. Dopo si rivede dal tasto
+   "Watch the ceremony" di `#honors`.
+2. **Viene dopo Night Recap e Final Whistle** (z-index 3985, sopra il sipario
+   3980): aspetta che abbiano lasciato il sipario e chiuso la scena. Tiene il
+   sipario con `hn`, o la home farebbe vedere i vincitori prima.
+3. La sala e' buia in tutti e due i temi, e il logo piccolo o la foto grande
+   dipendono dallo spazio: `.hc-palco` ha una riga sola a misura
+   (`minmax(0, 1fr)`), senza la quale il testo usciva dal fondo dello schermo.
+4. **I premi di ruolo sono lame oblique a tutta altezza** (fasce sul telefono e
+   sul tablet in piedi) che entrano gia' col vincitore. Le carte col ruolo
+   sul dorso da girare e i fari a triangolo sono stati provati e scartati
+   dall'utente: i fasci ora sono ventagli sfumati (`conic-gradient`).
+5. **Ogni premio**: i candidati in grigio nelle stesse lame, una luce che li
+   passa in rassegna, il buio, un lampo solo, e la lama del vincitore che copre
+   lo schermo (`esplode`, un `clip-path` che parte dalla sua sagoma vera). Per
+   l'MVP prima esce il terzo. La busta e i candidati in cerchietti sono stati
+   scartati dall'utente. Fino al botto i fari restano oro e i candidati in
+   ordine alfabetico: il colore o l'ordine direbbero chi vince.
+6. **All-Pro Second e First Team** (chieste dall'utente) fra gli altri premi e
+   l'MVP, dopo una pausa di quattro secondi (`respiro`): la difesa della First Team e' il DPOY, prima lo direbbe. Senza punti,
+   o direbbero l'MVP.
+7. Banco: `preview-honors.html`, locale e nel .gitignore (`prova: true` mostra
+   anche la stagione in corso). Sul sito `?ceremony=2025` la forza senza
+   segnarla vista.
+
+### Il vetro — due ricette, e non si scambiano
+
+Chiesto dall'utente (2026-12-22): tutte le card del sito hanno l'aspetto del
+vetro Apple.
+
+1. **Card dentro la pagina = lastra DISEGNATA**: `background: var(--tinta,
+   none), var(--lastra), var(--surface-card)` + `box-shadow: var(--lastra-luce)`.
+   Niente `backdrop-filter`: dietro c'e' la pagina a tinta unita, costerebbe
+   una sfocatura per card senza mostrare niente. Chi ha un colore suo (squadra
+   di lega o NFL) lo mette in `--tinta`.
+2. **Cio' che si apre SOPRA la pagina = vetro vero** (`--vetro` +
+   `--vetro-sfoca`, elenco in fondo a main.css: scheda giocatore, menu,
+   riquadri, "Next up"). Un antenato con `backdrop-filter`, `opacity` o
+   `transform` glielo spegne: per questo `.pm-overlay` non sfoca e in entrata
+   sfuma il colore.
+3. La riga dei record nel Game Center ha vetro vero coi colori delle due
+   squadre, perche' dietro ha le tribune.
+4. Tactics e sala video restano coi riquadri trasparenti di sempre.
+5. La neve di Natale non va sui blocchi dentro la scheda giocatore: copriva le
+   linguette.
+
+### Scheda giocatore dal Live e dal Game Center — la finestra non cambia misura
+
+Chiesto dall'utente (2026-12-22). `apriPartita` in player-modal.js disegna
+subito la partita (i numeri arrivano col clic) senza spinner; dalla carriera
+arrivano dopo solo badge, bordo d'oro e colore. L'altezza la decide "This
+game": "Season" ha `contain: size` e la sua lista scorre dentro, aperta sulla
+giornata guardata. Dalle altre pagine la scheda e' quella di sempre
+(`buildCard`).
+
 ## Conventions
 
 - **Everything the site shows is in English** — titoli, etichette, messaggi.
@@ -2156,6 +2401,10 @@ GitHub Actions workflow (`.github/workflows/deploy-data.yml`) auto-uploads data 
   sezioni scritte prima di questa regola (`magazine.js`, parti di `game.js`,
   `player-page.js`, `nfl-team-page.js`): vanno tradotte quando ci si mette mano.
 - All CSS is in a single `css/main.css` file (no preprocessor)
+- Desktop: il titolo verticale delle sezioni sta FUORI dal contenuto, che
+  resta centrato: `.section-inner:has(> .section-header)` ha due margini
+  uguali `--tit-g` e il titolo sta nel margine di sinistra. Prima il titolo
+  spingeva il contenuto ~30px a destra (si vedeva sullo stadio del Game Center)
 - Firebase SDK loaded via CDN ESM imports, not npm
 - Sections use a `loaded` flag to prevent re-initialization
 - Image paths with spaces (e.g., `Team Logo/`) must be URL-encoded when used in CSS/HTML

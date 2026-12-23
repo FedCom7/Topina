@@ -799,11 +799,6 @@ const CARTELLI = [
         campo(cx, W, H, (x, r) => par(Math.hypot(x - W / 2, (r - 12) * AR) / 16) ? S.c1 : BIANCO);
         Z.titolo(S.nome, chiaro(S), { fondo: S.c1 });
     } },
-    { id: 'lega', nome: 'Topina League', coro: 'TOPINA LEAGUE', disegna(cx, W, H, S, Z) {
-        campo(cx, W, H, (x, r) => par((r + .5) / 2) ? S.c1 : S.c2);
-        Z.titolo('TOPINA LEAGUE', BIANCO, { fondo: NERO });
-        Z.scritta(S.corto, 29, BIANCO, { fondo: NERO });
-    } },
     { id: 'fulmine', nome: 'Bolt', disegna(cx, W, H, S, Z) {
         rett(cx, S.c1, 0, 0, W, H);
         const pt = [[0, .7], [.43, .36], [.41, .53], [1, .16], [.57, .66], [.59, .49]];
@@ -917,7 +912,7 @@ const tipoDi = (d) => d.tipo || 'tifo';
 const PAROLE_LATI = {
     scacchi: ['GO', 'DEFENSE'], dfence: ['GO', 'DEFENSE'], letsgo: (S) => ['LET\'S GO', S.corto], stelle: ['ALL', 'STARS'],
     punteggio: ['WE', 'LEAD'], onda: ['WE ARE', '#1'], numero1: ['WE\'RE', '#1'], bandiera: (S) => ['HOME OF THE', S.corto],
-    frecce: ['MOVE THE', 'CHAINS'], fiamme: ['ON', 'FIRE'], lega: ['TOPINA', 'LEAGUE'], fulmine: ['', 'ZAP!'],
+    frecce: ['MOVE THE', 'CHAINS'], fiamme: ['ON', 'FIRE'], fulmine: ['', 'ZAP!'],
     trofeo: ['', 'WIN IT'], cuore: (S) => ['WE *', S.corto], casa: ['OUR', 'HOUSE'],
     motivo: (S) => ({ capi: ['RULE THE', 'GALAXY'], lasers: ['LIGHT', '\'EM UP'], oscurus: ['FEAR THE', 'DARK'], sommo: ['BOW TO THE', 'KING'] })[S.key] || ['GO', S.corto],
     licenzia: ['FIRE THE', 'COACH'], boo: ['', 'BOOOO'], chi: ['WHO', 'DRAFTED?'], sacchetti: ['NO', 'COMMENT'],
@@ -1064,6 +1059,370 @@ CARTELLI.push(
             filaFigure(Z, W, [FIG.pianeta, FIG.giu], [AVV(S).c1, BIANCO]);
         } },
 );
+/* --- Le coreografie DISEGNATE. Figure vere al posto delle lettere a
+   pixel: razzi, mirini, eclissi, pezzi degli scacchi, pagliacci. Il
+   disegno si fa sul canvas del righello (un posto = un pixel, una
+   fila = Z.hr pixel, quasi tre) e ogni cartoncino ne legge il centro
+   della sua fila: una linea orizzontale piu' sottile di una fila
+   sparisce, per questo i tratti orizzontali sono spessi. Il pezzo
+   forte sta nell'anello BASSO (file 0-23, sempre a schermo):
+   dell'anello alto la camera vede di solito solo le file 28-35.
+   squadra = il disegno e' solo per quella squadra di casa. Le prese
+   in giro dell'allenatore avversario girano col tifo, contro
+   chiunque; quelle del proprio allenatore sono protesta. --- */
+const bandaBassa = (Z, H) => ({ y0: Z.y(23), y1: H, h: H - Z.y(23), m: (Z.y(23) + H) / 2 });
+const ALTO = { r0: 28, r1: 35 };       // la riga dell'anello alto che si vede
+function kTondo(cx, x, y, r, col) { cx.fillStyle = col; cx.beginPath(); cx.arc(x, y, Math.max(.5, r), 0, Math.PI * 2); cx.fill(); }
+function kPoli(cx, pts, col) { cx.fillStyle = col; cx.beginPath(); pts.forEach(([x, y], i) => cx[i ? 'lineTo' : 'moveTo'](x, y)); cx.closePath(); cx.fill(); }
+function kLinea(cx, pts, col, lw) { cx.strokeStyle = col; cx.lineWidth = lw; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.beginPath(); pts.forEach(([x, y], i) => cx[i ? 'lineTo' : 'moveTo'](x, y)); cx.stroke(); }
+function kAnello(cx, x, y, r, col, lw) { cx.strokeStyle = col; cx.lineWidth = lw; cx.beginPath(); cx.arc(x, y, r, 0, Math.PI * 2); cx.stroke(); }
+// due parole ai due lati di un disegno centrale, della STESSA misura
+// (decide la piu' lunga): "LIGHTS" | eclissi | "OUT"
+function aiLati(Z, sx, dx, col, xa, xb, W) {
+    const lungo = Z.larghezza(sx) >= Z.larghezza(dx);
+    const t = lungo ? Z.titolo([sx], col, { x0: 6, x1: xa }) : Z.titolo([dx], col, { x0: xb, x1: W - 6 });
+    const q = t.pezzi?.[0];
+    if (!q) return;
+    if (lungo) Z.scritta(dx, q.rb, col, { x0: xb, x1: W - 6, p: q.p, pr: q.pr });
+    else Z.scritta(sx, q.rb, col, { x0: 6, x1: xa, p: q.p, pr: q.pr });
+}
+// il re degli scacchi: base al centro (0, 0), alto h, verso l'alto
+function pezzoRe(cx, h, col) {
+    const u = h / 10;
+    cx.fillStyle = col;
+    cx.fillRect(-2.3 * u, -1.1 * u, 4.6 * u, 1.1 * u);
+    cx.fillRect(-1.9 * u, -1.9 * u, 3.8 * u, .9 * u);
+    kPoli(cx, [[-1.5 * u, -1.8 * u], [-.8 * u, -6.1 * u], [.8 * u, -6.1 * u], [1.5 * u, -1.8 * u]], col);
+    cx.fillRect(-1.4 * u, -6.9 * u, 2.8 * u, .9 * u);
+    kPoli(cx, [[-1 * u, -6.8 * u], [-1.6 * u, -8.3 * u], [1.6 * u, -8.3 * u], [1 * u, -6.8 * u]], col);
+    cx.fillRect(-.3 * u, -10 * u, .6 * u, 1.8 * u);
+    cx.fillRect(-.9 * u, -9.5 * u, 1.8 * u, .6 * u);
+}
+// l'omino dell'uscita di sicurezza che corre verso destra (testa in x, y)
+function corridore(cx, x, y, s, col) {
+    kTondo(cx, x, y, 2.6 * s, col);
+    const sp = [x - 1.5 * s, y + 3.6 * s], an = [x - 4.8 * s, y + 12 * s];
+    kLinea(cx, [sp, an], col, 3.4 * s);
+    kLinea(cx, [[sp[0] - .5 * s, sp[1] + 1.2 * s], [x + 3.2 * s, y + 6.4 * s], [x + 6.4 * s, y + 4.2 * s]], col, 2.4 * s);
+    kLinea(cx, [[sp[0] - .5 * s, sp[1] + 1.2 * s], [x - 6.4 * s, y + 7 * s], [x - 9.2 * s, y + 5 * s]], col, 2.4 * s);
+    kLinea(cx, [an, [x + 1.6 * s, y + 15.5 * s], [x + 3.2 * s, y + 21 * s]], col, 2.6 * s);
+    kLinea(cx, [an, [x - 9 * s, y + 16.5 * s], [x - 15 * s, y + 17 * s]], col, 2.6 * s);
+}
+const annoDi = (S) => S.anno ? String(S.anno) : '';
+const PAL_AVV = (S) => [S.c1, S.c2, S.c3, BIANCO, NERO, ROSSO];
+const DISEGNATE = [
+    /* --- Capi dei Pianeti: lo spazio --- */
+    { id: 'capi-razzo', squadra: 'capi', nome: 'Next stop', coro: 'NEXT STOP SUPER BOWL', lato: ['NEXT STOP', 'SB'],
+        disegna(cx, W, H, S, Z) {
+            cielo(cx, W, H, S.c2);
+            const B = bandaBassa(Z, H), rx = W * .34, ry = B.m - 4;
+            // la scia: sale dal fondo a sinistra fino al razzo
+            const scia = [[-6, B.y1 + 4], [W * .07, B.y1 - 8], [W * .15, B.m + 6], [rx - 52, ry + 2]];
+            kLinea(cx, scia, S.c1, 24);
+            kLinea(cx, scia, BIANCO, 9);
+            // la fiamma, il corpo, le alette, il muso, l'oblo'
+            kPoli(cx, [[rx - 44, ry - 10], [rx - 66, ry], [rx - 44, ry + 10]], S.c1);
+            kPoli(cx, [[rx - 44, ry - 5], [rx - 56, ry], [rx - 44, ry + 5]], BIANCO);
+            kPoli(cx, [[rx - 42, ry - 12], [rx - 30, ry - 12], [rx - 48, ry - 28]], S.c1);
+            kPoli(cx, [[rx - 42, ry + 12], [rx - 30, ry + 12], [rx - 48, ry + 28]], S.c1);
+            cx.fillStyle = BIANCO; cx.beginPath(); cx.roundRect(rx - 46, ry - 13, 40, 26, 6); cx.fill();
+            kPoli(cx, [[rx - 8, ry - 13], [rx + 16, ry], [rx - 8, ry + 13]], S.c1);
+            kTondo(cx, rx - 22, ry, 8, S.c1);
+            kTondo(cx, rx - 22, ry, 5, S.c2);
+            // pianeti lontani
+            kTondo(cx, W * .93, B.y0 + 12, 7, S.c1);
+            kTondo(cx, W * .05, Z.y(31), 5, BIANCO);
+            Z.titolo('SUPER BOWL', BIANCO, { x0: W * .44, x1: W - 6 });
+            Z.titolo('NEXT STOP', S.c1, { ...ALTO, x0: W * .3, x1: W * .7, fondo: S.c2 });
+        } },
+    { id: 'capi-pianeta', squadra: 'capi', nome: 'Our planet', coro: 'CAPI  THIS IS OUR PLANET', lato: ['OUR', 'PLANET'],
+        disegna(cx, W, H, S, Z) {
+            cielo(cx, W, H, S.c2);
+            const B = bandaBassa(Z, H), px = W * .17, py = B.m + 2, R = B.h * .4;
+            // l'anello: prima la meta' dietro, poi il pianeta, poi quella davanti
+            const anello = (da, a) => { cx.strokeStyle = BIANCO; cx.lineWidth = 5; cx.beginPath(); cx.ellipse(px, py, R * 2, R * .42, -.18, da, a); cx.stroke(); };
+            anello(Math.PI, Math.PI * 2);
+            cx.save(); cx.beginPath(); cx.arc(px, py, R, 0, Math.PI * 2); cx.clip();
+            rett(cx, S.c1, px - R, py - R, 2 * R, 2 * R);
+            // le fasce del pianeta
+            [[-.5, 5], [-.05, 4], [.42, 6]].forEach(([k, s]) => { cx.fillStyle = S.c2; cx.fillRect(px - R, py + k * R - s / 2, 2 * R, s); });
+            cx.restore();
+            anello(0, Math.PI);
+            // due lune
+            kTondo(cx, px + R * 2.35, B.y0 + 9, 5, BIANCO);
+            kTondo(cx, W * .05, B.y1 - 9, 3.5, BIANCO);
+            Z.titolo('OUR PLANET', BIANCO, { x0: W * .44, x1: W - 6 });
+            Z.titolo('WELCOME TO', S.c1, { ...ALTO, x0: W * .46, x1: W - 30, fondo: S.c2 });
+        } },
+
+    /* --- Lasers: il mirino e la carica. E la curva che se la prende col
+       SUO allenatore, che non mette la formazione (chiesta
+       dall'utente): l'avviso di persona scomparsa --- */
+    { id: 'lasers-formazione', squadra: 'lasers', nome: 'Missing: the lineup', pal: PROTESTA,
+        coro: 'LASERS COACH MISSING  NO LINEUP  FIRE HIM', lato: ['NO', 'LINEUP'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            const B = bandaBassa(Z, H), x0 = 8, x1 = W * .27, mx = (x0 + x1) / 2;
+            // il foglio: MISSING in testa, la sagoma col punto di domanda
+            cx.fillStyle = BIANCO; cx.fillRect(x0, B.y0 + 1, x1 - x0, B.h - 2);
+            Z.scritta('MISSING', 16, ROSSO, { x0, x1, p: 1 });
+            kTondo(cx, mx, Z.y(10), 11, NERO);
+            cx.fillStyle = NERO; cx.beginPath(); cx.ellipse(mx, B.y1 - 2, 28, 17, 0, Math.PI, Math.PI * 2); cx.fill();
+            Z.scritta('?', 7, BIANCO, { x0: mx - 6, x1: mx + 6, p: 2 });
+            // i nove posti della formazione, vuoti
+            // (lati orizzontali alti una fila, o fra una fila e l'altra spariscono)
+            for (let i = 0; i < 9; i++) {
+                const x = W * .31 + i * 21, t = Z.y(35), b = Z.y(27);
+                cx.fillStyle = S.c1;
+                cx.fillRect(x, t, 15, Z.hr); cx.fillRect(x, b - Z.hr, 15, Z.hr);
+                cx.fillRect(x, t, 2, b - t); cx.fillRect(x + 13, t, 2, b - t);
+            }
+            Z.titolo('EMPTY', S.c1, { ...ALTO, x0: 6, x1: W * .29, fondo: NERO });
+            Z.titolo(['NO LINEUP', 'FIRE HIM'], BIANCO, { x0: W * .31, x1: W - 6 });
+        } },
+    { id: 'lasers-mirino', squadra: 'lasers', nome: 'Target locked', pal: (S) => [NERO, S.c1, BIANCO, ROSSO],
+        coro: (S) => `TARGET LOCKED  ${AVV(S).corto}`, lato: ['TARGET', 'LOCKED'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            const B = bandaBassa(Z, H), mx = W * .16, my = B.m, R = B.h * .45;
+            logoIn(cx, AVV(S), mx - R * .58, my - R * .58, R * 1.16);
+            kAnello(cx, mx, my, R, S.c1, 4);
+            kAnello(cx, mx, my, R * .7, S.c1, 2.5);
+            cx.fillStyle = S.c1;
+            cx.fillRect(mx - R * 1.45, my - 2, R * 1.05, 4); cx.fillRect(mx + R * .4, my - 2, R * 1.05, 4);
+            cx.fillRect(mx - 1.5, my - R * 1.35, 3, R * .9); cx.fillRect(mx - 1.5, my + R * .45, 3, R * .9);
+            kTondo(cx, mx, my, 3.4, ROSSO);
+            // il raggio che parte dal bordo e arriva sul bersaglio
+            kLinea(cx, [[W + 4, Z.y(30)], [mx + R * .2, my]], ROSSO, 2);
+            Z.titolo(AVV(S).corto, BIANCO, { x0: W * .36, x1: W - 6 });
+            Z.titolo('TARGET LOCKED', S.c1, { ...ALTO, x0: W * .3, x1: W - 30, fondo: NERO });
+        } },
+    { id: 'lasers-carica', squadra: 'lasers', nome: 'Full power', coro: 'LASERS  FULL POWER', lato: ['FULL', 'POWER'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            // l'anello alto attraversato dai raggi
+            for (let i = -4; i < 16; i++) kLinea(cx, [[i * 22, Z.y(27)], [i * 22 + 44, 0]], i % 2 ? S.c1 : BIANCO, 2.5);
+            const B = bandaBassa(Z, H);
+            // due batterie piene ai lati
+            const pila = (x, verso) => {
+                const w = 62, h = B.h * .62, y = B.m - h / 2;
+                cx.strokeStyle = BIANCO; cx.lineWidth = 4; cx.strokeRect(x, y, w, h);
+                cx.fillStyle = BIANCO; cx.fillRect(verso > 0 ? x + w + 2 : x - 8, B.m - h * .22, 6, h * .44);
+                for (let k = 0; k < 4; k++) { cx.fillStyle = S.c1; cx.fillRect(x + 5 + k * 13.5, y + 6, 10, h - 12); }
+            };
+            pila(10, 1); pila(W - 72, -1);
+            Z.titolo('FULL POWER', S.c1, { x0: 84, x1: W - 84 });
+            Z.titolo('CHARGED UP', BIANCO, { ...ALTO, x0: W * .28, x1: W * .72, fondo: NERO });
+        } },
+
+    /* --- Oscurus: il buio --- */
+    { id: 'oscurus-eclissi', squadra: 'oscurus', nome: 'Eclipse', coro: 'LIGHTS OUT', lato: ['LIGHTS', 'OUT'],
+        disegna(cx, W, H, S, Z) {
+            cielo(cx, W, H, NERO);
+            const B = bandaBassa(Z, H), ex = W * .16, ey = B.m, R = B.h * .3;
+            // la corona: raggi di lunghezza diversa attorno al disco nero
+            for (let i = 0; i < 44; i++) {
+                const a = i / 44 * Math.PI * 2, l = R * (1.5 + (i % 2 ? .25 : .6) + .18 * Math.sin(i * 1.7));
+                kPoli(cx, [[ex + Math.cos(a - .1) * R, ey + Math.sin(a - .1) * R], [ex + Math.cos(a) * l, ey + Math.sin(a) * l], [ex + Math.cos(a + .1) * R, ey + Math.sin(a + .1) * R]], S.c2);
+            }
+            kTondo(cx, ex, ey, R * 1.14, S.c2);
+            kTondo(cx, ex, ey, R, NERO);
+            // l'anello di diamante
+            kTondo(cx, ex + R * .72, ey - R * .74, 4.2, BIANCO);
+            Z.titolo('LIGHTS OUT', S.c2, { x0: W * .38, x1: W - 6 });
+            Z.titolo('TOTAL ECLIPSE', BIANCO, { ...ALTO, x0: W * .4, x1: W - 30, fondo: NERO });
+        } },
+    { id: 'oscurus-occhi', squadra: 'oscurus', nome: 'We see you', coro: (S) => `WE SEE YOU ${AVV(S).corto}`, lato: ['WE SEE', 'YOU'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            // occhi nel buio dell'anello alto, a coppie
+            const occhio = (x, y, s, verso) => kPoli(cx, [[x, y], [x + 6 * s * verso, y + 1.6 * s], [x + .6 * s * verso, y + 3.4 * s]], S.c2);
+            for (let i = 0; i < 13; i++) {
+                const x = 12 + i * 21.5 + (i * 37 % 9), y = Z.y(34) + (i * 53 % 11);
+                occhio(x, y, 1.1, 1); occhio(x + 14, y, 1.1, -1);
+            }
+            // il cappuccio, con gli occhi accesi
+            const B = bandaBassa(Z, H), hx = W * .15, top = B.y0 - 10;
+            cx.fillStyle = S.c1; cx.beginPath();
+            cx.moveTo(hx - 42, B.y1); cx.quadraticCurveTo(hx - 40, top + 6, hx, top); cx.quadraticCurveTo(hx + 40, top + 6, hx + 42, B.y1); cx.fill();
+            cx.fillStyle = NERO; cx.beginPath();
+            cx.moveTo(hx - 24, B.y1); cx.quadraticCurveTo(hx - 24, top + 22, hx, top + 16); cx.quadraticCurveTo(hx + 24, top + 22, hx + 24, B.y1); cx.fill();
+            const oy = B.m - 4;
+            kPoli(cx, [[hx - 17, oy - 3], [hx - 3, oy + 2], [hx - 15, oy + 5]], S.c2);
+            kPoli(cx, [[hx + 17, oy - 3], [hx + 3, oy + 2], [hx + 15, oy + 5]], S.c2);
+            Z.titolo(['WE SEE YOU', AVV(S).corto], BIANCO, { x0: W * .34, x1: W - 6 });
+        } },
+
+    /* --- Sommo: il re --- */
+    { id: 'sommo-scacco', squadra: 'sommo', nome: 'Checkmate', pal: (S) => [S.c1, S.c2, S.c3, BIANCO, NERO, AVV(S).c1],
+        coro: (S) => `CHECKMATE ${AVV(S).corto}`, lato: ['CHECK', 'MATE'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            const B = bandaBassa(Z, H), bx = W * .46;
+            // la scacchiera: caselle di 18 posti per 3 file
+            for (let r = 0; r < 8; r++) for (let c = 0; c * 18 < bx; c++) {
+                cx.fillStyle = (r + c) % 2 ? S.c1 : S.c2;
+                cx.fillRect(c * 18, Z.y(r * 3 + 2), 18, Z.y(r * 3 - 1) - Z.y(r * 3 + 2));
+            }
+            // il nostro re in piedi, il loro steso
+            cx.save(); cx.translate(W * .14, B.y1 - 2); pezzoRe(cx, B.h * 1.12, NERO); cx.restore();
+            cx.save(); cx.translate(W * .25, B.y1 - 12); cx.rotate(Math.PI / 2 - .1);
+            pezzoRe(cx, B.h * .95, AVV(S).c1); cx.restore();
+            Z.titolo(['CHECKMATE', AVV(S).corto], BIANCO, { x0: bx + 6, x1: W - 6 });
+            filaFigure(Z, W, [FIG.corona], [S.c2]);
+        } },
+    { id: 'sommo-trono', squadra: 'sommo', nome: 'Long live the king', coro: 'LONG LIVE THE KING', lato: ['LONG LIVE', 'THE KING'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, S.c1, 0, 0, W, H);
+            const B = bandaBassa(Z, H), kx = W / 2, yb = B.y1 - 4, k = (B.h - 8) / 66;      // la punta piu' alta resta dentro l'anello
+            // i raggi dietro la corona
+            for (let i = 0; i < 24; i += 2) {
+                const a0 = Math.PI + i / 24 * Math.PI, a1 = Math.PI + (i + 1) / 24 * Math.PI;
+                kPoli(cx, [[kx, yb - 22], [kx + Math.cos(a0) * W, yb - 22 + Math.sin(a0) * W], [kx + Math.cos(a1) * W, yb - 22 + Math.sin(a1) * W]], S.c3);
+            }
+            // la corona: fascia, cinque punte con le perle, le gemme
+            const w = 46, q = (v) => yb - v * k;
+            kPoli(cx, [[kx - w, q(14)], [kx - w, q(46)], [kx - w * .75, q(26)], [kx - w * .5, q(54)], [kx - w * .25, q(28)], [kx, q(60)],
+                [kx + w * .25, q(28)], [kx + w * .5, q(54)], [kx + w * .75, q(26)], [kx + w, q(46)], [kx + w, q(14)]], S.c2);
+            cx.fillStyle = S.c2; cx.fillRect(kx - w - 3, q(15), 2 * w + 6, 15 * k);
+            [-1, -.5, 0, .5, 1].forEach((o, i) => kTondo(cx, kx + o * w, q([46, 54, 60, 54, 46][i]), 4.5, BIANCO));
+            [-.6, 0, .6].forEach((o, i) => kTondo(cx, kx + o * w, q(7.5), 4, i === 1 ? S.c1 : NERO));
+            aiLati(Z, 'LONG LIVE', 'THE KING', BIANCO, kx - w - 8, kx + w + 8, W);
+            Z.titolo(`ALL HAIL ${S.corto}`, BIANCO, { ...ALTO, x0: W * .26, x1: W * .74, fondo: S.c1 });
+        } },
+
+    /* --- L'allenatore degli altri: lo sfotto' a chiunque si incontri --- */
+    { id: 'coach-navigatore', nome: 'Lost coach', pal: PAL_AVV,
+        coro: (S) => `RECALCULATING...  ${AVV(S).corto} COACH IS LOST`, lato: ['COACH', 'LOST?'],
+        disegna(cx, W, H, S, Z) {
+            const B = bandaBassa(Z, H), fondo = scuroDi(S);
+            rett(cx, fondo, 0, 0, W, H);
+            // la mappa: strade nel colore della squadra
+            const strada = staccato(fondo, S.c1, S.c2, S.c3);
+            cx.fillStyle = strada;
+            [B.y0 + 12, B.y1 - 16].forEach(y => cx.fillRect(W * .6, y, W * .4, 5));
+            [W * .66, W * .93].forEach(x => cx.fillRect(x, B.y0, 4, B.h));
+            // il segnaposto, piantato nel posto sbagliato
+            const px = W * .79, py = B.y0 + 22;
+            kPoli(cx, [[px - 15, py + 6], [px, B.y1 - 3], [px + 15, py + 6]], ROSSO);
+            kTondo(cx, px, py, 17, ROSSO);
+            kTondo(cx, px, py, 6.5, BIANCO);
+            Z.titolo('LOST?', BIANCO, { x0: 6, x1: W * .55 });
+            Z.titolo(`${AVV(S).corto} COACH`, BIANCO, { ...ALTO, x0: W * .22, x1: W * .78, fondo });
+        } },
+    { id: 'coach-freccette', nome: 'Dartboard draft', pal: PAL_AVV,
+        coro: (S) => `NICE DRAFT ${AVV(S).corto} COACH`, lato: ['NICE', 'DRAFT'],
+        disegna(cx, W, H, S, Z) {
+            const B = bandaBassa(Z, H), fondo = scuroDi(S);
+            rett(cx, fondo, 0, 0, W, H);
+            const dx = W * .17, dy = B.m, R = B.h * .47;
+            kTondo(cx, dx, dy, R + 3, NERO);
+            for (let i = 0; i < 20; i++) {
+                const a0 = i / 20 * Math.PI * 2 - Math.PI / 20, a1 = a0 + Math.PI / 10;
+                const spicchio = (r0, r1, col) => { cx.fillStyle = col; cx.beginPath(); cx.arc(dx, dy, r1, a0, a1); cx.arc(dx, dy, r0, a1, a0, true); cx.closePath(); cx.fill(); };
+                spicchio(R * .2, R, i % 2 ? NERO : BIANCO);
+                spicchio(R * .84, R, i % 2 ? ROSSO : S.c1);
+                spicchio(R * .48, R * .6, i % 2 ? ROSSO : S.c1);
+            }
+            kTondo(cx, dx, dy, R * .2, S.c1); kTondo(cx, dx, dy, R * .1, ROSSO);
+            // tre freccette, tutte fuori dal bersaglio
+            const freccia = (x, y, a) => {
+                const ux = Math.cos(a), uy = Math.sin(a);
+                kLinea(cx, [[x, y], [x - ux * 26, y - uy * 26]], BIANCO, 3);
+                kPoli(cx, [[x - ux * 20, y - uy * 20], [x - ux * 30 - uy * 7, y - uy * 30 + ux * 7], [x - ux * 30 + uy * 7, y - uy * 30 - ux * 7]], ROSSO);
+            };
+            freccia(W * .36, B.y0 + 10, .35); freccia(W * .02 + 30, B.y1 - 4, 1.1); freccia(W * .37, B.y1 - 12, -.25);
+            Z.titolo('NICE DRAFT', BIANCO, { x0: W * .42, x1: W - 6 });
+            Z.titolo(`${AVV(S).corto} COACH`, BIANCO, { ...ALTO, x0: W * .3, x1: W * .8, fondo });
+        } },
+    { id: 'coach-biberon', nome: 'Baby bottle', pal: PAL_AVV,
+        coro: (S) => `CRY BABY  ${AVV(S).corto} COACH`, lato: ['CRY', 'BABY'],
+        disegna(cx, W, H, S, Z) {
+            const B = bandaBassa(Z, H), fondo = scuroDi(S), tinta = staccato(fondo, S.c1, S.c2, S.c3);
+            rett(cx, fondo, 0, 0, W, H);
+            const biberon = (x) => {
+                const top = B.y0 + 2, w = 15;
+                // la tettarella, la ghiera, il corpo col latte e le tacche
+                cx.fillStyle = tinta; cx.beginPath(); cx.ellipse(x, top + 9, 5, 8, 0, 0, Math.PI * 2); cx.fill();
+                cx.fillRect(x - 8, top + 13, 16, 5);
+                cx.fillStyle = tinta; cx.fillRect(x - w - 2, top + 18, 2 * w + 4, 7);
+                cx.fillStyle = BIANCO; cx.beginPath(); cx.roundRect(x - w, top + 25, 2 * w, B.y1 - top - 28, 6); cx.fill();
+                cx.fillStyle = tinta; cx.fillRect(x - w + 3, top + 44, 2 * w - 6, B.y1 - top - 50);
+                [32, 40, 48].forEach(d => { cx.fillStyle = NERO; cx.fillRect(x + w - 9, top + d, 7, 3); });
+            };
+            biberon(W * .1); biberon(W * .9);
+            Z.titolo('CRY BABY', BIANCO, { x0: W * .2, x1: W * .8 });
+            Z.titolo(`${AVV(S).corto} COACH`, BIANCO, { ...ALTO, x0: W * .26, x1: W * .74, fondo });
+        } },
+
+    /* --- La protesta disegnata: il proprio allenatore --- */
+    { id: 'circo', nome: 'Clown show', tipo: 'protesta', coro: 'CLOWN SHOW', pal: PROTESTA, lato: ['CLOWN', 'SHOW'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            // il tendone del circo nell'anello alto
+            for (let x = 0; x < W; x += 24) { cx.fillStyle = ROSSO; cx.fillRect(x, 0, 12, Z.y(27)); cx.fillStyle = BIANCO; cx.fillRect(x + 12, 0, 12, Z.y(27)); }
+            const B = bandaBassa(Z, H);
+            const pagliaccio = (x) => {
+                const y = B.m + 2;
+                kTondo(cx, x - 23, y - 8, 12, S.c1); kTondo(cx, x + 23, y - 8, 12, S.c1);   // i capelli
+                kTondo(cx, x, y, 25, BIANCO);
+                [-9, 9].forEach(o => { kLinea(cx, [[x + o - 4, y - 12], [x + o + 4, y - 5]], NERO, 3); kLinea(cx, [[x + o + 4, y - 12], [x + o - 4, y - 5]], NERO, 3); });
+                kTondo(cx, x, y + 1, 6, ROSSO);
+                cx.strokeStyle = ROSSO; cx.lineWidth = 4.5; cx.beginPath(); cx.arc(x, y + 3, 14, .18 * Math.PI, .82 * Math.PI); cx.stroke();
+                kPoli(cx, [[x - 9, y - 22], [x, y - 40], [x + 9, y - 22]], ROSSO);     // il cappello
+            };
+            pagliaccio(W * .12); pagliaccio(W * .88);
+            Z.titolo('CLOWN SHOW', BIANCO, { x0: W * .25, x1: W * .75 });
+            Z.titolo('WELCOME TO THE CIRCUS', NERO, { ...ALTO, x0: W * .12, x1: W * .88, fondo: BIANCO });
+        } },
+    { id: 'rip', nome: 'Rest in peace', tipo: 'protesta', pal: PROTESTA, lato: ['R.I.P.', 'SEASON'],
+        coro: (S) => `REST IN PEACE ${annoDi(S)} SEASON`.replace('  ', ' '),
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            const B = bandaBassa(Z, H);
+            Z.file(0, 1, S.c1);                        // l'erba, nel colore della squadra
+            const lapide = (x) => {
+                kTondo(cx, x, B.y0 + 22, 22, BIANCO);
+                cx.fillStyle = BIANCO; cx.fillRect(x - 22, B.y0 + 22, 44, B.y1 - B.y0 - 28);
+                Z.scritta('RIP', 10, NERO, { x0: x - 20, x1: x + 20, p: 2 });
+            };
+            lapide(W * .1); lapide(W * .9);
+            // le croci in fila nell'anello alto
+            for (let x = 14; x < W; x += 26) { cx.fillStyle = BIANCO; cx.fillRect(x - 1, Z.y(35), 3, Z.y(28) - Z.y(35)); cx.fillRect(x - 5, Z.y(34), 11, Z.y(33) - Z.y(34)); }
+            Z.titolo(annoDi(S) ? ['REST IN PEACE', `SEASON ${annoDi(S)}`] : ['REST IN', 'PEACE'], BIANCO, { x0: W * .2, x1: W * .8 });
+        } },
+    { id: 'clessidra', nome: 'Time\'s up', tipo: 'protesta', pal: PROTESTA, coro: 'TIME\'S UP COACH', lato: ['TIME\'S UP', 'COACH'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            const B = bandaBassa(Z, H), x = W / 2, t = B.y0 + 3, b = B.y1 - 3, m = (t + b) / 2, w = 22;
+            // la sabbia tutta giu', un filo che cade ancora
+            kPoli(cx, [[x - w + 3, b - 4], [x, m + 8], [x + w - 3, b - 4]], ROSSO);
+            cx.fillStyle = ROSSO; cx.fillRect(x - 1, m, 2, 10);
+            kLinea(cx, [[x - w, t + 4], [x, m], [x - w, b - 4]], BIANCO, 2.5);
+            kLinea(cx, [[x + w, t + 4], [x, m], [x + w, b - 4]], BIANCO, 2.5);
+            cx.fillStyle = BIANCO; cx.fillRect(x - w - 6, t, 2 * w + 12, 5); cx.fillRect(x - w - 6, b - 5, 2 * w + 12, 5);
+            cx.fillRect(x - w - 5, t, 3, b - t); cx.fillRect(x + w + 2, t, 3, b - t);
+            aiLati(Z, 'TIME\'S', 'UP', BIANCO, x - w - 14, x + w + 14, W);
+            Z.titolo('TICK TOCK COACH', ROSSO, { ...ALTO, x0: W * .2, x1: W * .8, fondo: NERO });
+        } },
+    { id: 'uscita', nome: 'Exit', tipo: 'protesta', pal: PROTESTA, coro: 'THIS WAY COACH  EXIT', lato: ['EXIT', 'COACH'],
+        disegna(cx, W, H, S, Z) {
+            rett(cx, NERO, 0, 0, W, H);
+            const B = bandaBassa(Z, H), x0 = W * .64, x1 = W - 6;
+            // il cartello dell'uscita: la porta e l'omino che ci corre dentro
+            cx.fillStyle = ROSSO; cx.fillRect(x0, B.y0 + 2, x1 - x0, B.h - 4);
+            const px = x1 - 26;
+            cx.strokeStyle = BIANCO; cx.lineWidth = 3; cx.strokeRect(px, B.y0 + 9, 16, B.h - 18);
+            cx.fillStyle = BIANCO; cx.fillRect(px + 1, B.y0 + 10, 7, B.h - 20);
+            corridore(cx, px - 22, B.y0 + 14, 2, BIANCO);
+            kLinea(cx, [[x0 + 8, B.y1 - 9], [x0 + 32, B.y1 - 9]], BIANCO, 4);
+            kPoli(cx, [[x0 + 30, B.y1 - 15], [x0 + 40, B.y1 - 9], [x0 + 30, B.y1 - 3]], BIANCO);
+            Z.titolo('THIS WAY COACH', BIANCO, { x0: 6, x1: x0 - 6 });
+            filaFigure(Z, W, [FIG.freccia], [ROSSO]);
+        } },
+];
+// in testa al giro: le disegnate escono per prime col tasto
+CARTELLI.unshift(...DISEGNATE);
 const LATO_W = Math.round((1760 - 96 - 210) / 6.6);     // posti lungo un lato: (TRIB.giu - TRIB.T - TRIB.raggio) / 6.6
 // una scritta a pixel come bitmap: sette stringhe di 0/1
 function bitmapTesto(testo) {
@@ -1155,8 +1514,12 @@ function mosaico(d, S, cols, rows, px = 6, gap = 1, lati = false) {
     const bx = b.getContext('2d');
     let seme = cols * 977 + rows;
     const caso = () => (seme = (seme * 16807) % 2147483647) / 2147483647;
+    // la tribuna di fronte ha 42 file: ogni cartoncino legge il CENTRO
+    // della sua fila, come nello stadio (i lati no: li' una fila e' un pixel)
+    const hf = rows / RIGHE_CRT;
     for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-        const i = (y * cols + x) * 4;
+        const yc = lati ? y : Math.min(rows - 1, Math.floor((Math.floor(y / hf) + .5) * hf));
+        const i = (yc * cols + x) * 4;
         const c = dati[i + 3] < 128 ? base : [dati[i], dati[i + 1], dati[i + 2]];
         let best = pal[0], bd = 1e9;
         pal.forEach(p => { const dd = (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2 + (p[2] - c[2]) ** 2; if (dd < bd) { bd = dd; best = p; } });
@@ -2978,7 +3341,8 @@ async function alzaGL(f, ids, eventi = {}) {
     const dd = ids.map(id => CARTELLI.find(c => c.id === id)).filter(Boolean).slice(0, nMax);
     if (!dd.length) return false;
     const riv = await rivalita(f);
-    const S = Object.assign(await squadraCartelli(key, await PAL), punteggio(f), { riv });
+    const anno = document.querySelector('#gc-pick-row [data-pick-id="year"] .pick-dd-item.is-on')?.dataset.value;
+    const S = Object.assign(await squadraCartelli(key, await PAL), punteggio(f), { riv, anno });
     if (riv.avv) S.avv = await squadraCartelli(riv.avv, await PAL);
     const tele = dd.map(d => disegnoTribuna(d, S));
     const img = document.createElement('canvas');
@@ -3747,7 +4111,7 @@ function fineTasto() {
 // quanti = quante coreografie (Infinity = tutte)
 async function spettacolo(f, quanti, svela = false, dur = 0) {
     const tipo = await umore(f), S = punteggio(f);
-    const giro = CARTELLI.filter(d => tipoDi(d) === tipo && (!d.quando || d.quando(S)));
+    const giro = CARTELLI.filter(d => tipoDi(d) === tipo && (!d.quando || d.quando(S)) && (!d.squadra || d.squadra === f._casa));
     const n = Math.min(quanti, giro.length);
     const ids = Array.from({ length: n }, (_, i) => giro[(giriCrt[tipo] + i) % giro.length].id);
     giriCrt[tipo] = (giriCrt[tipo] + n) % giro.length;

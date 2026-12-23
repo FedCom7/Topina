@@ -37,21 +37,21 @@
 
 import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, flattenDraft, getPlayoffMatchups, getSuperBowlMatchup, CURRENT_SEASON } from '../data.js?v=599';
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
-import { getHonorsBundle } from '../data/honors.js?v=726';
-import { electHallOfFame } from '../data/hall-of-fame.js?v=635';
-import { TEAMS } from './team.js?v=927';
+import { getHonorsBundle } from '../data/honors.js?v=728';
+import { electHallOfFame } from '../data/hall-of-fame.js?v=637';
+import { TEAMS } from './team.js?v=931';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=863';
-import { teamsCardsHTML } from './teams.js?v=821';
+import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=868';
+import { teamsCardsHTML } from './teams.js?v=825';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=47';
 import { revealOnScroll, countUpWithin, recountWithin, parallax, spotlight } from '../utils/motion.js?v=3';
 import { coriandoliAttorno, razziDaiLati, FESTA_PIENA } from '../ui/live-fx.js?v=38';
 import { fieldMarker, fieldClipDefs, hydrateFieldPhotos, hydrateFieldJerseys } from '../ui/field-formation.js?v=3';
-import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=16';
+import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=18';
 import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=181';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
-import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=88';
+import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=92';
 import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=559';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
@@ -64,7 +64,7 @@ import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data
 // in un modulo dati: si importa da lì invece di riscriverlo, per non avere
 // due pipeline di voto che possono scollarsi. Unico caso nel file in cui una
 // sezione ne legge un'altra — vedi loadPostDraftGrades().
-import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=912';
+import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=916';
 
 let initialized = false;
 
@@ -171,7 +171,7 @@ function detectPhase(season, bundle, preview, kickoffDays, viva) {
         const days = kickoffDays ?? 0;
         return (days > 0 && days <= 45) ? { type: 'PRESEASON', days } : { type: 'OFFSEASON', days };
     }
-    if (bundle?.revealed) return { type: 'SB_WEEK' };
+    if (bundle?.playoffsDone) return { type: 'SB_WEEK' };
     if (bundle?.rsComplete) return { type: 'PLAYOFFS' };
     // L'ultima giornata CHIUSA. Firebase la scrive il martedi' mattina, ma ESPN
     // passa alla settimana dopo appena finisce il Monday Night: in quelle ore
@@ -797,7 +797,7 @@ function cardHonorsSealed({ season }) {
         glow: 'var(--accent-amber)',
         kicker: `Topina Honors ${season.year}`,
         title: 'The envelopes are sealed',
-        body: `<p class="mc-text">Regular season in the books: the winners are set and will be revealed on Super Bowl eve.</p>`,
+        body: `<p class="mc-text">Regular season in the books: the winners are set and will be revealed on Honors night, the Wednesday before the Super Bowl.</p>`,
         cta: 'See the finalists', href: '#honors',
     });
 }
@@ -1590,6 +1590,8 @@ function railMvpRace({ bundle, season }) {
 }
 
 function railHonors({ bundle, season }) {
+    // il martedi' le semifinali sono chiuse ma la serata e' domani
+    if (bundle?.playoffsDone && !bundle.revealed) return cardHonorsSealed({ season });
     if (!bundle?.revealed) return '';
     const cards = bundle.awards
         .filter(a => a.winner)
