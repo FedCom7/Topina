@@ -44866,7 +44866,6 @@ html:is(.tema-playoffs, .tema-superbowl) .sk-hero-card .mc-pill { visibility: hi
     min-height: 400px;
     padding: 0;
     justify-content: flex-end;
-    perspective: 1100px;
     border-color: rgb(212 175 55 / .35);
     color: #f5f0e8;
     background:
@@ -44874,7 +44873,19 @@ html:is(.tema-playoffs, .tema-superbowl) .sk-hero-card .mc-pill { visibility: hi
         repeating-linear-gradient(-45deg, rgb(0 0 0 / .16) 0 1px, transparent 1px 9px),
         linear-gradient(180deg, #7d5f1a, #c9a13a 45%, #6b5015);
 }
-.env-card > * { position: absolute; }
+.env-card > *, .env-corpo > * { position: absolute; }
+/* Gli angoli li taglia un clip-path e non l'overflow della card: Safari non
+   arrotonda i livelli in 3D, e la linguetta usciva squadrata. Anche i pezzi
+   hanno i loro angoli tondi. */
+.env-corpo {
+    --env-r: calc(var(--radius-xl) - 1px);
+    inset: 0;
+    perspective: 1100px;
+    border-radius: var(--env-r);
+    overflow: hidden;
+    -webkit-clip-path: inset(0 round var(--env-r));
+    clip-path: inset(0 round var(--env-r));
+}
 .env-lettera {
     inset: 5% 7% 24%;
     display: flex;
@@ -44893,8 +44904,7 @@ html:is(.tema-playoffs, .tema-superbowl) .sk-hero-card .mc-pill { visibility: hi
 .env-lettera span { font: 600 clamp(.95rem, 1.6vw, 1.15rem)/1.2 var(--font-body); }
 .env-lettera b { font: 900 clamp(1.7rem, 3.4vw, 2.5rem)/1 var(--font-display); letter-spacing: -.03em; }
 .env-lettera small { font: 600 .82rem/1.2 var(--font-body); color: #6d5a34; }
-.env-tasca, .env-linguetta svg { overflow: visible; }
-.env-tasca { inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 -3px 8px rgb(0 0 0 / .4)); }
+.env-tasca { border-radius: var(--env-r); overflow: hidden; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 -3px 8px rgb(0 0 0 / .4)); }
 .env-tasca path { stroke: rgb(212 175 55 / .28); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .env-lato { fill: #1b1814; }
 .env-lato--dx { fill: #191612; }
@@ -44908,7 +44918,7 @@ html:is(.tema-playoffs, .tema-superbowl) .sk-hero-card .mc-pill { visibility: hi
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
 }
-.env-linguetta > svg { width: 100%; height: 100%; display: block; }
+.env-linguetta > svg { width: 100%; height: 100%; display: block; border-radius: var(--env-r) var(--env-r) 0 0; overflow: hidden; }
 .env-linguetta > svg path { fill: #2b261f; stroke: rgb(212 175 55 / .45); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .env-sigillo { position: absolute; left: 50%; bottom: -30px; width: 88px; translate: -50% 0; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .5)); }
 .env-sigillo svg { display: block; width: 100%; }

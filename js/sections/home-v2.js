@@ -27,7 +27,7 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1189';
+import { initHome } from './home.js?v=1190';
 import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=1';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=1';
 import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=6';
@@ -35,7 +35,7 @@ import { rilasciato } from '../ui/sipario.js?v=1';
 import { montaPregame } from '../ui/sb-pregame.js?v=20';
 import { montaJumbotron } from '../ui/sb-jumbotron.js?v=3';
 import { vestiHero } from '../ui/hero-reveal.js?v=1';
-import { montaBusta } from '../ui/honors-envelope.js?v=1';
+import { montaBusta } from '../ui/honors-envelope.js?v=2';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
 import { CURRENT_SEASON } from '../data.js?v=599';
 import { revealOnScroll } from '../utils/motion.js?v=3';

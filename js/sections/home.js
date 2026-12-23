@@ -38,7 +38,7 @@
 import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, flattenDraft, getPlayoffMatchups, getSuperBowlMatchup, CURRENT_SEASON } from '../data.js?v=599';
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=589';
 import { getHonorsBundle } from '../data/honors.js?v=728';
-import { bustaHTML } from '../ui/honors-envelope.js?v=1';
+import { bustaHTML } from '../ui/honors-envelope.js?v=2';
 import { electHallOfFame } from '../data/hall-of-fame.js?v=637';
 import { TEAMS } from './team.js?v=934';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';

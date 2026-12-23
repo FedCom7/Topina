@@ -43,6 +43,7 @@ export function bustaHTML(year) {
     const { data, conto } = quando(year);
     return `
     <article class="mosaic-card mc-half env-card" style="--card-glow:#d4af37">
+        <div class="env-corpo">
         <div class="env-lettera" aria-hidden="true">
             <span>And the winner is…</span>
             <b>${conto}</b>
@@ -55,6 +56,7 @@ export function bustaHTML(year) {
         <div class="env-linguetta" aria-hidden="true">
             <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100L54 96Q50 103 46 96Z"/></svg>
             <span class="env-sigillo">${SIGILLO}</span>
+        </div>
         </div>
         <button type="button" class="env-tocca" aria-expanded="false" aria-label="Open the envelope: winners revealed ${data}"></button>
         <div class="env-testo">
