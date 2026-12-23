@@ -9,7 +9,7 @@
  * niente rete: chi chiama passa squadre, stato e giocate.
  */
 
-import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=157';
+import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=159';
 import { headshotUrl } from './nfl-plays.js?v=577';
 import { teamNameFromAbbr } from './espn-fantasy.js?v=181';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
@@ -274,6 +274,26 @@ export const disegnabile = (x) => x.toEZ != null
     && !/^(GAME|END GAME|END QUARTER|END OF|Timeout|Official Timeout|Two-Minute)/i
         .test(String(x.text || '').trim());
 
+/** Il referto scrive alcune squadre a modo suo: "to ARZ 12", "to BLT 15". */
+export const SIGLE_REFERTO = { ARZ: 'ARI', BLT: 'BAL', CLV: 'CLE', HST: 'HOU', LA: 'LAR' };
+
+/**
+ * Il volo di un calcio, anche quando il referto non dice una yard line. Senza
+ * atterraggio il disegno ripiegava sulla `end`, che su un punt e' misurata
+ * da chi RICEVE: un touchback volava verso la porta di chi calciava.
+ */
+function volo(p, homeAbbr, poss) {
+    const testo = String(p.text || '').replace(/\b(ARZ|BLT|CLV|HST|LA)(?= -?\d)/g, s => SIGLE_REFERTO[s]);
+    const v = volodelCalcio(testo, homeAbbr);
+    const azione = testo.match(/\b(punts|kicks) \d+ yards?(?: from [A-Z]+ \d+)?(?: to landing zone)? to (end zone|50\b|[A-Z]{2,3} -\d+)/);
+    if (!azione || !poss) return v;
+    if (azione[2] === '50') return { ...v, atterra: 50 };
+    // In end zone: quella attaccata da chi calcia. Sul punt e' l'attacco, sul
+    // kickoff ESPN mette in attacco chi riceve. L'ospite attacca verso 100.
+    const calciaOspite = (azione[1] === 'punts') === (poss === 'away');
+    return { ...v, atterra: calciaOspite ? 100 : 0 };
+}
+
 /**
  * Da giocata grezza a giocata disegnabile. Sta fuori da `statoCampo` perche'
  * ora serve per OGNI azione del drive, non solo per l'ultima.
@@ -317,10 +337,13 @@ export function giocataDisegnabile(p, home, away) {
         // DOVE E' FINITA la palla, non quanto ha percorso: e' il dato che
         // ESPN registra, e sulle giocate dove le due cose non coincidono —
         // i calci prima di tutto — sommare le yard sbagliava di netto.
-        toEZFine: p.toEZEnd,
+        // Sulla palla persa pero' ESPN la misura da chi l'ha RECUPERATA: un
+        // pick-six finiva nella end zone sbagliata.
+        toEZFine: p.turnover && p.toEZEnd != null && /interception|fumble/i.test(p.type || '')
+            ? 100 - p.toEZEnd : p.toEZEnd,
         // Il volo del calcio, letto dal testo: da dove parte e dove atterra.
         // Il tabellino da' solo la raccolta e la fine del ritorno.
-        ...(tipo === 'kick' ? volodelCalcio(p.text, home.abbr) : {}),
+        ...(tipo === 'kick' ? volo(p, home.abbr, poss) : {}),
         possesso: poss,
         logo: poss ? (poss === 'home' ? home.logo : away.logo) : '',
         // Due facce: chi la manda e chi la riceve. Su una corsa e' la stessa

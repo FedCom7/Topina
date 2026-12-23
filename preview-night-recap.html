@@ -54,7 +54,7 @@
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;800;900&display=swap"
         rel="stylesheet">
     <!-- il CSS VERO del sito -->
-    <link rel="stylesheet" href="css/main.css?v=1574">
+    <link rel="stylesheet" href="css/main.css?v=1631">
     <style>
         /* Cromatura del banco. Volutamente diversa dal sito: dev'essere ovvio
            a colpo d'occhio che non si sta guardando la pagina vera. */
@@ -428,12 +428,12 @@
             </label>
             <label class="lab-f">
                 <span>Budget (s)</span>
-                <input type="number" id="budget" min="15" max="300" step="5" value="90" style="width:68px">
+                <input type="number" id="budget" min="15" max="300" step="5" value="120" style="width:68px">
             </label>
             <label class="lab-f" style="align-self:center">
                 <span>Giocate</span>
                 <span style="display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--text-secondary)">
-                    <input type="checkbox" id="tutte"> tutte
+                    <input type="checkbox" id="tutte" checked> tutte
                 </span>
             </label>
             <label class="lab-f">
@@ -442,6 +442,9 @@
                     <option value="normale">Mio replay</option>
                     <option value="decisiva">Mio + margine (decisiva)</option>
                     <option value="rivale">Avversario (decisiva)</option>
+                    <option value="elenco">Nessuno dei miei (elenco)</option>
+                    <option value="elenco-opp">Elenco, gioca l'avversario</option>
+                    <option value="mista">Miei + altra partita in piccolo</option>
                 </select>
             </label>
             <label class="lab-f">
@@ -514,11 +517,12 @@
             startLoadingArt();
             const { fetchPlays, resolveAthlete } = await import('./js/data/nfl-plays.js?v=577');
             const { scorePlay } = await import('./js/data/scoring.js?v=594');
-            const { costruisciSequenza, giocateDeiMiei } = await import('./js/data/night-recap.js?v=27');
+            const { costruisciSequenza, giocateDeiMiei } = await import('./js/data/night-recap.js?v=33');
             const { episodiFisici, fetchNotizie } = await import('./js/data/infortuni-partita.js?v=1');
             const { ESPN_TEAM_IDS } = await import('./js/data/player-map.js?v=513');
             const { squadraPreferita, impostaSquadraPreferita } = await import('./js/utils/preferenze.js?v=1');
-            const rec = await import('./js/sections/night-recap.js?v=66');
+            const { nomiElenco } = await import('./js/ui/elenco-recap.js?v=1');
+            const rec = await import('./js/sections/night-recap.js?v=73');
 
             const perId = new Map(Object.entries(ESPN_TEAM_IDS).map(([a, i]) => [String(i), a]));
             const siglaDi = (id) => perId.get(String(id)) || '';
@@ -610,6 +614,17 @@
 
             /* Il budget si divide fra le partite, come fa il sito quando la
                notte ne ha più di una. */
+            /* "mista": in scena la prima partita, la seconda (in contemporanea,
+               o quella dopo nell'elenco) è il risultato in piccolo in testa. */
+            const modoSfida = P.get('sfida') || 'normale';
+            const conElenco = modoSfida.startsWith('elenco');
+            let altre = [];
+            if (modoSfida === 'mista') {
+                altre = await Promise.all((capitoli.length > 1 ? capitoli.slice(1).map(c => c.partita)
+                    : [PARTITE[(PARTITE.indexOf(capitoli[0].partita) + 1) % PARTITE.length]])
+                    .map(async p => ({ eventId: p.id, away: p.away, home: p.home, giocate: await fetchPlays(p.id, { all: true }) })));
+                capitoli = capitoli.slice(0, 1);
+            }
             const perCapitolo = Math.floor(budgetTot / capitoli.length);
 
             pronti = await Promise.all(capitoli.map(async (c, k) => {
@@ -626,7 +641,7 @@
                     nfl_team: x.nfl_team,
                     fantasy_points: +(x.pts + 0.4).toFixed(2),
                 });
-                const titolari = scelti.map(comeTitolare);
+                const titolari = conElenco ? [] : scelti.map(comeTitolare);
                 const aggancia = (lista) => {
                     const perEspn = new Map(lista.map(t => [String(t.espn_id), t]));
                     return (x) => (x.defTeamId ? null : perEspn.get(String(x.espnId)) || null);
@@ -647,7 +662,7 @@
                 // dell'avversario in ogni modo tranne `rivale` (dove in scena
                 // ci sono già i suoi): come nel sito, i loro punti salgono
                 // nella race senza card.
-                const rivali = modo !== 'rivale'
+                const rivali = modo !== 'rivale' && modo !== 'elenco'
                     ? c.candidati.filter(x => !scelti.includes(x)).slice(0, 2).map(comeTitolare) : [];
                 const inScena = somma(titolari);
                 const nomeOpp = nomeSquadra() === 'Lasers' ? 'Oscurus' : 'Lasers';
@@ -682,7 +697,7 @@
                 const sequenza = costruisciSequenza({
                     fisici: perGiocata,
                     giocate: c.giocate, titolari, chiE,
-                    siglaDi, budget: perCapitolo, comprimiGiocate: comprimi,
+                    siglaDi, budget: perCapitolo, comprimiGiocate: comprimi && !conElenco, elenco: conElenco,
                     rivali: rivali.length ? { titolari: rivali, chiE: aggancia(rivali) } : null,
                 });
                 return {
@@ -694,8 +709,10 @@
                     /* Nel banco la sfida di lega non esiste: si finge (vedi
                        sopra). Nel sito arriva vera da `squadraMia()`. */
                     mia,
-                    lato: modo === 'rivale' ? 'suo' : 'mio',
-                    decisiva: modo !== 'normale',
+                    lato: modo === 'rivale' ? 'suo' : conElenco ? 'elenco' : 'mio',
+                    decisiva: ['decisiva', 'rivale'].includes(modo),
+                    altre,
+                    nomi: conElenco ? await nomiElenco(c.giocate) : null,
                     rivali,
                     sequenza,
                     episodi,

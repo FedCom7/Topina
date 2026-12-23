@@ -27809,6 +27809,27 @@ a.sb:hover {
     to { clip-path: inset(0 -6% 0 0); }
 }
 
+/* Chi va verso sinistra si apre da destra: dal piede, non dall'atterraggio. */
+.fst-linea--sx {
+    animation-name: fst-scopri-sx;
+    clip-path: inset(0 0 0 100%);
+}
+
+@keyframes fst-scopri-sx {
+    from { clip-path: inset(0 0 0 100%); }
+    to { clip-path: inset(0 0 0 -6%); }
+}
+
+/* Calcio riportato: prima vola, poi si corre. */
+.fst-tratto--rit:not(.is-dim) :is(.fst-linea, .fst-linea-ombra):not(.fst-ritorno) {
+    animation-duration: calc(var(--nr-trat, 1500ms) * 0.6);
+}
+
+.fst-tratto--rit:not(.is-dim) .fst-ritorno {
+    animation-duration: calc(var(--nr-trat, 1500ms) * 0.4);
+    animation-delay: calc(var(--nr-trat, 1500ms) * 0.6);
+}
+
 /* Il piede dell'asta e la partenza della giocata: un'ellisse, perche' un
    cerchio su un piano visto di sbieco e' un'ellisse. */
 .fst-piede {
@@ -31873,6 +31894,429 @@ body.nr-open {
     padding-bottom: 2px;
 }
 
+/* ── Di chi è la palla ─────────────────────────────────────────────────
+   Il lato di chi attacca resta acceso nel colore della squadra per tutto il
+   drive, quello di chi difende si spegne: il pallone da solo (24px) non si
+   vedeva con una giocata ogni mezzo secondo. */
+.nr-bug-side {
+    position: relative;
+    /* Sotto ci sta il pallone, che sporge di 18px dalla sigla. */
+    padding: 6px 12px 20px 0;
+    border-radius: 10px;
+    opacity: 0.5;
+    transition: opacity 0.25s ease;
+    --seg: var(--nr-seg-away);
+    --verso: 270deg;
+}
+
+.nr-bug-side--r {
+    padding: 6px 0 20px 12px;
+    --seg: var(--nr-seg-home);
+    --verso: 90deg;
+}
+
+.nr-bug-side::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    border-bottom: 3px solid var(--seg);
+    background: linear-gradient(var(--verso), color-mix(in srgb, var(--seg) 42%, transparent), transparent 92%);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.nr-bug-side:has(.ha-palla) {
+    opacity: 1;
+}
+
+.nr-bug-side:has(.ha-palla)::before {
+    opacity: 1;
+}
+
+/* Lo spazio del pallone ora sta dentro il riquadro acceso. */
+.nr-board {
+    padding-bottom: 4px;
+}
+
+/* Fuori dalle azioni (prima del via, a partita finita) nessuno è spento. */
+.nr-board:not(:has(.ha-palla)) .nr-bug-side {
+    opacity: 1;
+}
+
+.nr-board .fst-bug {
+    position: relative;
+    z-index: 0;
+}
+
+/* La fascia del cambio di possesso, sopra il campo (`fasciaPossesso`). */
+.nr-campo {
+    position: relative;
+    overflow: hidden;
+}
+
+.nr-palla {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(10px, 3vw, 24px);
+    padding: 0 14px;
+    border-radius: 10px;
+    border-left: 6px solid var(--s);
+    background: linear-gradient(90deg, var(--f), color-mix(in srgb, var(--f) 82%, #000));
+    color: var(--i);
+}
+
+.nr-palla--casa {
+    flex-direction: row-reverse;
+    border-left: 0;
+    border-right: 6px solid var(--s);
+}
+
+.nr-palla img {
+    height: min(78%, 92px);
+    aspect-ratio: 1;
+    object-fit: contain;
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
+}
+
+.nr-palla-testo {
+    min-width: 0;
+    text-align: center;
+    font-size: clamp(0.72rem, 2vw, 0.95rem);
+    font-weight: 600;
+}
+
+.nr-palla b {
+    display: block;
+    font-family: var(--font-display);
+    font-size: clamp(1.05rem, 4.4vw, 2rem);
+    font-weight: 900;
+    line-height: 1.1;
+    text-transform: uppercase;
+}
+
+.nr-palla em {
+    font-style: normal;
+}
+
+.nr-palla.is-persa em {
+    padding: 1px 7px;
+    border-radius: 4px;
+    background: #b3261e;
+    color: #fff;
+    font-weight: 800;
+}
+
+.nr-palla > i {
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 5vw, 2.6rem);
+    font-style: normal;
+    font-weight: 900;
+    letter-spacing: -0.06em;
+    opacity: 0.75;
+}
+
+/* ── La partita senza nessuno dei miei: l'elenco delle due squadre ──────
+   Due colonne sempre, telefono compreso (js/ui/elenco-recap.js). */
+.nr-game--elenco .nr-stage {
+    min-height: 0;
+    padding: 0;
+}
+
+.nr-game--elenco .nr-players {
+    padding: 0;
+}
+
+.nr-elenco {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(8px, 2.5vw, 32px);
+    width: 100%;
+}
+
+.nr-el {
+    min-width: 0;
+    padding-top: 6px;
+    border-top: 3px solid var(--el);
+    transition: opacity 0.25s ease;
+}
+
+.nr-el.is-spenta {
+    opacity: 0.45;
+}
+
+.nr-el-squadra {
+    margin: 0 0 4px;
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 900;
+}
+
+.nr-el-blocco {
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+}
+
+.nr-el-riga {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 2.6rem 3rem 2.4rem 2.6rem;
+    align-items: center;
+    gap: 6px;
+    height: 1.55rem;
+    padding: 0 6px;
+    border-radius: 5px;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+    color: var(--text-secondary);
+}
+
+.nr-el-riga b {
+    font-weight: 800;
+    color: var(--text-primary);
+}
+
+.nr-el-testa,
+.nr-el-testa b {
+    height: 1.2rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.2rem;
+    color: var(--text-muted);
+}
+
+.nr-el-nome {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    text-align: left;
+}
+
+.nr-el-riga:not(.nr-el-testa) .nr-el-nome {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.nr-el-nome > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.nr-el-td {
+    flex-shrink: 0;
+    padding: 0 4px;
+    border-radius: 3px;
+    background: #f5c518;
+    color: #111;
+    font-size: 0.62rem;
+    font-style: normal;
+    font-weight: 900;
+    line-height: 1.5;
+}
+
+.nr-el-bar {
+    height: 7px;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.nr-el-riga:not(.nr-el-testa) .nr-el-bar:not(:empty) {
+    background: var(--nr-tick);
+}
+
+.nr-el-bar i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--el);
+}
+
+/* Chi ha appena toccato palla. */
+.nr-el-riga.is-ora {
+    background: color-mix(in srgb, var(--el) 30%, transparent);
+}
+
+/* Un titolare del mio avversario, nel colore della sua squadra di lega. */
+.nr-el-riga.is-suo .nr-el-nome > span {
+    color: var(--nr-rivale);
+    font-weight: 800;
+}
+
+.nr-el-riga.is-suo .nr-el-nome > span::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: var(--nr-rivale);
+    vertical-align: 1px;
+}
+
+/* Qui conta l'elenco: il campo si accorcia per lasciarlo intero. */
+.nr-show--1 .nr-game--elenco .nr-campo .fst-campo {
+    max-height: clamp(90px, 16vh, 220px);
+}
+
+/* Le due forme della targhetta: "TD"/"2TD" larga, solo il numero stretta. */
+.nr-el-td u {
+    display: none;
+    text-decoration: none;
+}
+
+.nr-el-td s {
+    text-decoration: none;
+}
+
+.nr-el-nome em {
+    font-style: normal;
+}
+
+/* Quando le partite non ci stanno (`adattaDensita`) restano i primi. */
+.nr-game--righe .nr-el-blocco--qb,
+.nr-game--righe .nr-el-blocco--rec .nr-el-riga:nth-child(n + 5),
+.nr-game--righe .nr-el-blocco--rush .nr-el-riga:nth-child(n + 3) {
+    display: none;
+}
+
+/* Su uno schermo alto, anche con due partite, il secondo corridore ci sta. */
+@media (min-height: 790px) {
+    .nr-show--2 .nr-game--righe .nr-el-blocco--rush .nr-el-riga:nth-child(3) {
+        display: grid;
+    }
+}
+
+@media (max-width: 560px) {
+    .nr-elenco {
+        padding: 0 6px;
+    }
+
+    .nr-el-riga {
+        grid-template-columns: minmax(0, 1fr) 1.6rem 1.65rem 1.3rem 1.7rem;
+        gap: 2px;
+        height: 1.35rem;
+        padding: 0 2px;
+        font-size: 0.68rem;
+    }
+
+    .nr-el-testa,
+    .nr-el-testa b {
+        font-size: 0.6rem;
+    }
+
+    .nr-el-blocco--qb .nr-el-riga {
+        grid-template-columns: minmax(0, 1fr) 2.4rem 1.6rem 1.7rem;
+    }
+
+    .nr-el-bar,
+    .nr-el-blocco--qb .nr-el-pct,
+    .nr-el-nome em,
+    .nr-el-td s {
+        display: none;
+    }
+
+    .nr-el-td u {
+        display: inline;
+    }
+
+    .nr-el-nome {
+        gap: 3px;
+    }
+
+    .nr-el-td {
+        padding: 0 3px;
+        font-size: 0.56rem;
+    }
+}
+
+/* Il risultato dell'altra partita della notte, in testa accanto a Skip. */
+.nr-altre {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.nr-altra {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: var(--nr-glass-2);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+}
+
+.nr-altra .fst-logo {
+    width: 20px;
+    height: 20px;
+}
+
+.nr-altra b {
+    display: inline-block;
+    min-width: 2ch;
+    text-align: center;
+}
+
+.nr-altra i {
+    font-size: 0.66rem;
+    font-style: normal;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.nr-altra i:empty {
+    display: none;
+}
+
+/* Il riassunto della partita seguita con l'elenco. */
+.nr-fine-gara {
+    width: 100%;
+}
+
+.nr-fine-ris {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(14px, 4vw, 36px);
+    margin: 0 0 14px;
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    font-weight: 800;
+}
+
+.nr-fine-ris > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nr-fine-ris .fst-logo {
+    width: 34px;
+    height: 34px;
+}
+
+.nr-fine-ris b {
+    font-size: 1.6em;
+    font-weight: 900;
+}
+
+.nr-fine-ris i {
+    font-size: 0.75rem;
+    font-style: normal;
+    color: var(--text-muted);
+}
+
 /* ── Il testo dell'azione ──────────────────────────────────────────────── */
 
 /* Altezza FISSA, non minima.
@@ -31962,8 +32406,8 @@ body.nr-open {
 
 /* L'animazione segue il passo (`--nr-trat`, scritta da `campoGiocata`), non
    il secondo e mezzo fisso del Live. */
-.nr-campo .fst-tratto:not(.is-dim) .fst-linea,
-.nr-campo .fst-tratto:not(.is-dim) .fst-linea-ombra {
+.nr-campo .fst-tratto:not(.is-dim, .fst-tratto--rit) .fst-linea,
+.nr-campo .fst-tratto:not(.is-dim, .fst-tratto--rit) .fst-linea-ombra {
     animation-duration: var(--nr-trat, 900ms);
 }
 
@@ -32441,28 +32885,50 @@ body.nr-open {
     background: var(--nr-flash);
 }
 
-/* ── Lo stacco di fine quarto ──────────────────────────────────────────
-   Senza, il cronometro arriva a 0:00 e riparte da 15:00 dentro lo stesso
-   respiro, e quindici minuti di partita passano inosservati. */
-.nr-quarto {
-    position: fixed;
-    inset: 0;
-    z-index: 10;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--nr-break);
-    backdrop-filter: blur(3px);
-    animation: nr-in 0.2s ease both;
+/* ── Le parole sul campo ───────────────────────────────────────────────
+   HALFTIME, TWO-MINUTE WARNING e le altre: il disegno e' quello del Live
+   (`cartello` in field-strip.js). I numeri delle yard si tolgono, o si
+   leggerebbero in mezzo alle lettere. */
+.nr-campo .fst-cartello-g {
+    animation: nr-in 0.25s ease both;
 }
 
-.nr-quarto b {
-    font-family: var(--font-display);
-    font-size: clamp(1.3rem, 5vw, 2.6rem);
-    font-weight: 900;
-    letter-spacing: 0.12em;
-    color: var(--text-primary);
-    text-shadow: 0 2px 30px rgba(0, 0, 0, 0.9);
+.nr-campo--scritta :is(.fst-num, .fst-freccia) {
+    opacity: 0;
+}
+
+/* Touchdown, field goal, punt: la parola si alza quando la palla e' arrivata,
+   e numeri e tracce le lasciano il posto. */
+.nr-campo--evento .fst-cartello-g {
+    animation: nr-in 0.2s ease var(--nr-trat) both;
+}
+
+.nr-campo--evento :is(.fst-num, .fst-freccia) {
+    animation: nr-via 0.2s ease var(--nr-trat) both;
+}
+
+@keyframes nr-via {
+    to { opacity: 0; }
+}
+
+/* Il colore di chi ha fatto la giocata, col bordo che lo stacca dall'erba. */
+.nr-campo--tinta .fst-cartello {
+    fill: var(--nr-tinta);
+    stroke: var(--nr-bordo);
+    stroke-width: 9px;
+    stroke-linejoin: round;
+    paint-order: stroke fill;
+}
+.nr-campo[data-evento="no"].nr-campo--evento .fst-cartello { fill: #ff8a80; }
+
+/* I timeout sotto il punteggio, come nel Live ma piu' corti. */
+.nr-board .fst-col {
+    align-items: center;
+}
+
+.nr-board .fst-to i {
+    width: clamp(8px, 2.2vw, 13px);
+    height: 3px;
 }
 
 /* ── Lo stacco fra due partite ─────────────────────────────────────────── */

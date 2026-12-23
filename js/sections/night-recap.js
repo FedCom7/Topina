@@ -32,6 +32,11 @@
  * non racconta niente. Senza squadra del cuore scelta non si sa di chi sia il
  * replay, e non si apre niente.
  *
+ * Se stanotte non giocava nessuno dei miei la partita si vede lo stesso, ma al
+ * posto dei cerchi c'è l'ELENCO di chi tocca palla nelle due squadre
+ * (`ui/elenco-recap.js`, lato 'elenco'). Se invece ne avevo in una partita
+ * sola, l'altra è un risultato in piccolo in testa (`altreHTML`).
+ *
  * Più partite di notte nella stessa nottata (giovedì + domenica + lunedì, se
  * uno non apre il sito per tre giorni) diventano CAPITOLI in fila, uno per
  * partita, ognuno col suo tabellone e i suoi giocatori.
@@ -48,13 +53,16 @@ import { ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statRingHTML } from '../ui/stat-ring.js?v=1';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { montaLivello, effettoPer, sparaEffetto, fermaEffetti } from '../ui/live-fx.js?v=38';
-import { logoImg, pallaPossesso, campoHTML, tracceRecapSVG } from '../ui/field-strip.js?v=157';
-import { statoPartita } from '../data/campo-partita.js?v=15';
+import { logoImg, pallaPossesso, campoHTML, tracceRecapSVG, cartello } from '../ui/field-strip.js?v=159';
+import { statoPartita, SIGLE_REFERTO } from '../data/campo-partita.js?v=19';
 import { raceRecapSVG, secondiGiocati } from '../ui/race-recap.js?v=3';
 import {
     partiteDiNotte, eDiNotte, eFresca, costruisciSequenza, intreccia, giocateDeiMiei, eDecisiva, tempoDiGioco,
-    fattoreSupplementari, segnalibro, segnaViste, segnaTentativo, valeTentare,
-} from '../data/night-recap.js?v=27';
+    fattoreSupplementari, segnalibro, segnaViste, segnaTentativo, valeTentare, restante, punteggioA, giornoRomano,
+} from '../data/night-recap.js?v=33';
+import {
+    nomiElenco, creaElenco, aggiungiUso, comeTocchi, squadraHTML, elencoHTML, tinteSquadra, segniPartita,
+} from '../ui/elenco-recap.js?v=1';
 import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=1';
 import { ngsChartHTML, ngsLegendaHTML, ngsFasceHTML, bindNgsChart } from '../ui/ngs-chart.js?v=3';
 import { tieni as tieniSipario, rilascia } from '../ui/sipario.js?v=1';
@@ -249,8 +257,8 @@ async function raccogli() {
         }
         if (!lega?.drafted) continue;   // rose segnaposto: non sono di nessuno
 
+        // Senza sfida (settimana finita, bye) resta la partita con l'elenco.
         const mia = squadraMia(lega.matchups, chiave);
-        if (!mia) continue;
 
         /*
          * Di chi è il replay.
@@ -259,35 +267,41 @@ async function raccogli() {
          * e la sfida si decideva stanotte (`eDecisiva`: dopo, nessuno dei
          * nostri ha più da giocare), è il replay dell'AVVERSARIO: i suoi
          * titolari in campo, la scena nel suo colore, e in fondo il margine
-         * fra i due totali. Una partita qualunque dell'avversario invece non
-         * si racconta — un giovedì in cui gioca solo lui non decide niente.
+         * fra i due totali. In tutti gli altri casi si vedono le partite della
+         * notte con l'elenco delle due squadre, e i titolari dell'avversario,
+         * se ce ne sono, segnati nel suo colore.
          *
          * Nella notte decisiva il margine compare anche nel replay normale.
          * I punti dell'avversario nelle partite di stanotte salgono comunque
          * insieme ai miei (`rivali`), senza card: servono alla race, che
          * mostra i due totali in ogni replay.
          */
-        const decisiva = eDecisiva(mia.team, mia.opp);
-        const suoi = (partita) => (mia.opp?.starters || []).filter(p => giocaIn(p, partita));
-        const miei = notturne
-            .map(partita => ({ partita, titolari: (mia.team.starters || []).filter(p => giocaIn(p, partita)) }))
-            .filter(c => c.titolari.length);
-        const lato = miei.length ? 'mio' : 'suo';
-        const scelti = miei.length ? miei
-            : decisiva ? notturne.map(partita => ({ partita, titolari: suoi(partita) })).filter(c => c.titolari.length)
-                : [];
+        const decisiva = !!mia && eDecisiva(mia.team, mia.opp);
+        const suoi = (partita) => (mia?.opp?.starters || []).filter(p => giocaIn(p, partita));
+        const con = (chi) => notturne.map(partita => ({ partita, titolari: chi(partita) })).filter(c => c.titolari.length);
+        const miei = con(partita => (mia?.team.starters || []).filter(p => giocaIn(p, partita)));
+        const suoiCap = !miei.length && decisiva ? con(suoi) : [];
+        const lato = miei.length ? 'mio' : suoiCap.length ? 'suo' : 'elenco';
+        const scelti = lato === 'mio' ? miei : lato === 'suo' ? suoiCap
+            : notturne.map(partita => ({ partita, titolari: [] }));
+        // Le partite che non vanno in scena contano comunque come viste
+        // (`saltate`), o domani tornerebbero con l'elenco. Di quelle della
+        // STESSA notte si vede anche il risultato, in piccolo in testa.
+        const saltate = notturne.filter(p => !scelti.some(c => c.partita === p));
+        const altre = saltate.filter(p => scelti.some(c => giornoRomano(c.partita.start) === giornoRomano(p.start)));
         for (const c of scelti) {
             capitoli.push({
-                ...c, week: w, mia, notturne, lato, decisiva,
-                rivali: lato === 'mio' ? suoi(c.partita) : [],
+                ...c, week: w, mia, notturne, altre, saltate, lato, decisiva,
+                rivali: lato === 'suo' ? [] : suoi(c.partita),
             });
         }
     }
 
     // Due settimane con due modi diversi nella stessa apertura non si
-    // mescolano: vince il replay dei miei, l'altro resta "visto".
-    const scartati = capitoli.some(c => c.lato === 'mio')
-        ? capitoli.filter(c => c.lato === 'suo') : [];
+    // mescolano: vince il replay dei miei, poi quello dell'avversario, poi
+    // l'elenco. Gli altri restano "visti".
+    const vince = ['mio', 'suo', 'elenco'].find(l => capitoli.some(c => c.lato === l));
+    const scartati = capitoli.filter(c => c.lato !== vince);
     for (const c of scartati) capitoli.splice(capitoli.indexOf(c), 1);
 
     if (!capitoli.length) return { capitoli: [], prossimaFine };
@@ -302,7 +316,13 @@ async function raccogli() {
     const inScena = [...new Map(capitoli.flatMap(c => c.titolari).map(p => [p.name, p])).values()];
     const [notizie] = await Promise.all([
         Promise.all(inScena.map(async p => [p.name, await fetchNotizie(p.espn_id)])).then(v => new Map(v)),
-        ...capitoli.map(async cap => { cap.giocate = await fetchPlays(cap.partita.eventId, { all: true }); }),
+        ...capitoli.map(async cap => {
+            cap.giocate = await fetchPlays(cap.partita.eventId, { all: true });
+            if (cap.lato === 'elenco') cap.nomi = await nomiElenco(cap.giocate);
+        }),
+        ...[...new Set(capitoli.flatMap(c => c.altre))].map(async p => {
+            p.giocate = await fetchPlays(p.eventId, { all: true });
+        }),
     ]);
 
     /*
@@ -338,6 +358,7 @@ async function raccogli() {
             comprimiGiocate: false,
             rivali: cap.rivali?.length ? { titolari: cap.rivali, chiE: agganciatore(cap.rivali) } : null,
             fisici: perGiocata,
+            elenco: cap.lato === 'elenco',
         });
         // Le stesse giocate, nella forma che serve al campo del riassunto.
         cap.giocateGrafico = giocateDeiMiei(cap.giocate, chiE);
@@ -442,11 +463,12 @@ export async function risolviNightRecap() {
 
     if (!sipario) return;                        // già chiuso a mano nel frattempo
     if (niente) {
-        chiudi({ segna: (esito?.vuoti || []).map(c => c.partita.eventId) });
+        chiudi({ segna: (esito?.vuoti || []).flatMap(c => [c.partita, ...(c.saltate || [])]).map(p => p.eventId) });
         return;
     }
     riproduci(esito.capitoli,
-        [...esito.capitoli, ...(esito.vuoti || [])].map(c => c.partita.eventId),
+        [...new Set([...esito.capitoli, ...(esito.vuoti || [])]
+            .flatMap(c => [c.partita, ...(c.saltate || [])]).map(p => p.eventId))],
         esito.prossimaFine || 0);
 }
 
@@ -468,11 +490,12 @@ function sfidaDi(capitoli) {
     const somma = (lista) => lista.reduce((s, p) => s + (Number.parseFloat(p.fantasy_points) || 0), 0);
     const inScena = capitoli.flatMap(c => c.titolari);
     const contati = capitoli.flatMap(c => c.rivali || []);
-    const [mieiStanotte, suoiStanotte] = lato === 'mio' ? [inScena, contati] : [[], inScena];
+    // Nell'elenco i titolari in scena non ci sono: i suoi si contano e basta.
+    const [mieiStanotte, suoiStanotte] = lato === 'suo' ? [[], inScena] : [inScena, contati];
     const chiaveSua = TEAM_KEYS[displayName(mia.opp.name)];
     return {
         lato,
-        margine: capitoli.every(c => c.decisiva),
+        margine: lato !== 'elenco' && capitoli.every(c => c.decisiva),
         rivaliCorr: 0,
         mio: {
             nome: displayName(mia.team.name),
@@ -500,14 +523,16 @@ export function titoliTuffo(capitoli) {
         ? new Date(c0.partita.start).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'America/New_York' })
         : '';
     const suo = c0?.lato === 'suo';
+    const elenco = c0?.lato === 'elenco';
     return {
         kicker: `Night Recap${c0?.week ? ` · Week ${c0.week}` : ''}`,
         titolo: giorno ? `${giorno} Night` : 'Last night',
         righe: capitoli.map(c => {
             const n = c.titolari?.length || 0;
-            return `<span><b>${esc(c.partita.away)}</b> at <b>${esc(c.partita.home)}</b></span><small>${n} ${suo ? 'opponent' : 'of your'} starter${n === 1 ? '' : 's'}</small>`;
+            const partita = `<span><b>${esc(c.partita.away)}</b> at <b>${esc(c.partita.home)}</b></span>`;
+            return elenco ? partita : `${partita}<small>${n} ${suo ? 'opponent' : 'of your'} starter${n === 1 ? '' : 's'}</small>`;
         }),
-        piede: suo ? 'Opponent watch' : 'Every play of yours, again',
+        piede: suo ? 'Opponent watch' : elenco ? 'The whole game, play by play' : 'Every play of yours, again',
     };
 }
 
@@ -563,7 +588,7 @@ function riproduciOra(capitoli, daSegnare, prossimaFine = 0, opz = {}) {
     /* La race parte dai totali di prima di stanotte e la scala la fissano i
        totali ufficiali, che si sanno già: vedi `raceRecapSVG`. */
     const sf = attivo.sfida;
-    attivo.race = sf ? {
+    attivo.race = sf && sf.lato !== 'elenco' ? {
         ora: 0,
         durata: Math.max(...capitoli.map(c => tempoDiGioco(c.giocate || []))),
         lati: [
@@ -629,11 +654,12 @@ function scenaHTML(capitoli) {
     <div class="nr-show nr-show--${capitoli.length}">
         <header class="nr-head">
             <span class="nr-chapter" data-nr-chapter></span>
+            ${altreHTML(capitoli[0]?.altre || [])}
             <button type="button" class="nr-skip">Skip</button>
         </header>
         <div class="nr-palco">
-            ${capitoli.map((_, i) => `
-            <section class="nr-game" data-nr-game="${i}">
+            ${capitoli.map((c, i) => `
+            <section class="nr-game${c.lato === 'elenco' ? ' nr-game--elenco' : ''}" data-nr-game="${i}">
                 <div class="nr-board" data-nr-board></div>
                 <div class="nr-stage live-stage" data-nr-stage>
                     <div class="nr-players" data-nr-players></div>
@@ -648,6 +674,43 @@ function scenaHTML(capitoli) {
             ${lineaHTML()}
         </footer>
     </div>`;
+}
+
+/**
+ * Il risultato delle altre partite della notte, in piccolo accanto a Skip:
+ * quelle in cui non ho nessuno mentre ne ho in un'altra. Cammina col replay.
+ */
+function altreHTML(altre) {
+    if (!altre.length) return '';
+    return `<div class="nr-altre">${altre.map((p, i) => `
+        <span class="nr-altra" data-nr-altra="${i}">
+            ${logoImg({ logo: logoNFL(p.away), abbr: p.away })}<b data-a>0</b>
+            <b data-h>0</b>${logoImg({ logo: logoNFL(p.home), abbr: p.home })}
+            <i data-f></i>
+        </span>`).join('')}</div>`;
+}
+
+/** Porta quei risultati al momento di gioco del passo; `null` = a fine partita. */
+function aggiornaAltre(passo) {
+    const altre = attivo.capitoli[0]?.altre || [];
+    altre.forEach((p, i) => {
+        const el = overlay?.querySelector(`[data-nr-altra="${i}"]`);
+        if (!el) return;
+        p.ordinate ||= [...(p.giocate || [])].sort((a, b) => (a.seq || 0) - (b.seq || 0));
+        const t = passo && passo.kind !== 'assesta'
+            ? restante({ period: passo.periodo, clock: passo.clock }) : -Infinity;
+        if (t == null) return;
+        // Senza play-by-play resta il risultato finale, e solo alla fine.
+        const s = p.ordinate.length ? punteggioA(p.ordinate, t)
+            : { away: t === -Infinity ? p.awayScore : 0, home: t === -Infinity ? p.homeScore : 0, finita: t === -Infinity };
+        for (const [sel, v] of [['[data-a]', s.away], ['[data-h]', s.home]]) {
+            const b = el.querySelector(sel);
+            if (b.textContent === String(v)) continue;
+            b.textContent = String(v);
+            if (v && !ridotto()) b.animate([{ color: '#fbbf24', scale: 1.5 }, { scale: 1 }], { duration: 900, easing: 'ease-out' });
+        }
+        el.querySelector('[data-f]').textContent = s.finita ? 'F' : '';
+    });
 }
 
 /**
@@ -681,11 +744,14 @@ function preparaPannello(cap, i) {
     // giocata. Il totale ufficiale non si scrive mai a schermo prima del tempo.
     cap.correnti = new Map(titolari.map(p => [p.name, 0]));
     cap.statistiche = new Map(titolari.map(p => [p.name, {}]));
+    cap.finita = false;
+    cap.timeout = { away: 3, home: 3 };
     cap.fuori = new Set();   // chi in questo momento non è in campo per infortunio
 
     const pan = pannello(i);
     const via = getTeamIdentity(partita.away), casa = getTeamIdentity(partita.home);
     const q = (sel) => pan.querySelector(sel);
+    const segni = segniPartita(via, casa);
 
     /*
      * Lo stesso scorebug di "Inside the game" nel Live (`fieldStripHTML` in
@@ -707,14 +773,14 @@ function preparaPannello(cap, i) {
      * contenuto si ricentra da capo ogni volta che quel testo cambia.
      */
     q('[data-nr-board]').innerHTML = `
-        <div class="fst-bug" style="--nr-fb-away:${via?.color || '#555'};--nr-fb-home:${casa?.color || '#555'}">
+        <div class="fst-bug" style="--nr-fb-away:${via?.color || '#555'};--nr-fb-home:${casa?.color || '#555'};--nr-seg-away:${segni[0]};--nr-seg-home:${segni[1]}">
             <div class="nr-bug-side">
                 <div class="fst-lato" data-nr-lato="${esc(partita.away)}">
                     ${logoImg({ logo: logoNFL(partita.away), abbr: partita.away })}
                     <span class="fst-abbr">${esc(partita.away)}</span>
                     ${pallaPossesso()}
                 </div>
-                <div class="fst-col"><span class="fst-score" data-nr-away>0</span></div>
+                <div class="fst-col"><span class="fst-score" data-nr-away>0</span>${timeoutHTML('away')}</div>
             </div>
             <div class="fst-mid">
                 <span class="fst-dd" data-nr-dd></span>
@@ -727,7 +793,7 @@ function preparaPannello(cap, i) {
                 </div>
             </div>
             <div class="nr-bug-side nr-bug-side--r">
-                <div class="fst-col"><span class="fst-score" data-nr-home>0</span></div>
+                <div class="fst-col"><span class="fst-score" data-nr-home>0</span>${timeoutHTML('home')}</div>
                 <div class="fst-lato fst-lato--r" data-nr-lato="${esc(partita.home)}">
                     ${logoImg({ logo: logoNFL(partita.home), abbr: partita.home })}
                     <span class="fst-abbr">${esc(partita.home)}</span>
@@ -736,7 +802,14 @@ function preparaPannello(cap, i) {
             </div>
         </div>`;
 
-    q('[data-nr-players]').innerHTML = titolari.map(cardHTML).join('');
+    if (cap.lato === 'elenco') {
+        cap.elenco = creaElenco([partita.away, partita.home], cap.nomi || new Map(), (cap.rivali || []).map(p => p.espn_id));
+        q('[data-nr-players]').innerHTML = elencoHTML(cap.elenco, segni);
+        const opp = attivo.sfida?.suo;
+        if (opp) overlay.style.setProperty('--nr-rivale', opp.tinta);
+    } else {
+        q('[data-nr-players]').innerHTML = titolari.map(cardHTML).join('');
+    }
 
     /*
      * Il campo della giocata, se acceso: erba, end zone e loghi si disegnano
@@ -777,7 +850,13 @@ function preparaPannello(cap, i) {
         const piede = overlay.querySelector('[data-nr-total]');
         const margine = sfida?.margine ? sfida : null;
         piede.classList.toggle('nr-total--sfida', !!margine);
-        piede.innerHTML = margine ? margineHTML(margine)
+        if (cap.lato === 'elenco') {
+            // Si conta solo l'avversario, se stanotte ha qualcuno: il mio
+            // totale non si muoverebbe.
+            piede.innerHTML = sfida?.suo.gioca
+                ? `<span class="nr-team">${esc(sfida.suo.nome)}<span class="nr-team-notte">opponent tonight</span></span>`
+                + `<b class="nr-pts" style="color:${sfida.suo.tinta}"><span class="pts-val">0.0</span></b>` : '';
+        } else piede.innerHTML = margine ? margineHTML(margine)
             : `<span class="nr-team">${esc(displayName(cap.mia.team.name))}<span class="nr-team-notte">tonight</span></span>`
             + `<b class="nr-pts" style="color:${tinta}"><span class="pts-val">0.0</span></b>`;
         if (margine) contaMargine(piede.querySelector('[data-nr-diff]'), sfida.mio.base - sfida.suo.base, 0);
@@ -824,7 +903,8 @@ function mostraRiassunto() {
     const mioTot = rivale ? 0 : [...punti.values()].reduce((s, v) => s + v, 0);
 
     const tinta = TEAM_PALETTE[squadraPreferita()]?.bright || '#fff';
-    const grafico = ngsChartHTML(giocate, nomi);
+    const elenco = capitoli[0].lato === 'elenco';
+    const grafico = elenco ? '' : ngsChartHTML(giocate, nomi);
 
     overlay.querySelector('.nr-show')?.remove();
     const el = document.createElement('div');
@@ -833,9 +913,10 @@ function mostraRiassunto() {
         <header class="nr-fine-testa">
             <span class="nr-fine-kick">${rivale
         ? `Last night · ${esc(genitivo(attivo.sfida.suo.nome))} starters`
-        : 'Last night · your starters'}</span>
+        : elenco ? 'Last night · none of your starters' : 'Last night · your starters'}</span>
         </header>
-        ${sfidaHTML(mia, mioTot, tinta, capitoli[0]?.notturne || capitoli.map(c => c.partita), attivo.sfida?.margine ? attivo.sfida.suo.tinta : '')}
+        ${elenco ? capitoli.map(finaleElencoHTML).join('') : ''}
+        ${elenco && !attivo.sfida?.suo.gioca ? '' : sfidaHTML(mia, mioTot, tinta, capitoli[0]?.notturne || capitoli.map(c => c.partita), attivo.sfida?.margine ? attivo.sfida.suo.tinta : '')}
         ${fisiciHTML(capitoli)}
         ${grafico ? `
         <div class="nr-fine-campo">
@@ -847,11 +928,24 @@ function mostraRiassunto() {
                 <b>Length and direction are real.</b> Route shapes are illustrative —
                 ESPN publishes no tracking data.
             </p>
-        </div>` : '<p class="nr-fine-nota">No plays to chart.</p>'}
+        </div>` : elenco ? '' : '<p class="nr-fine-nota">No plays to chart.</p>'}
         <button type="button" class="nr-home">Go to the site</button>`;
     overlay.appendChild(el);
     el.querySelector('.nr-home')?.addEventListener('click', vaiAlSito);
     bindNgsChart(el);
+}
+
+/** Il riassunto della partita seguita con l'elenco: risultato e numeri finali. */
+function finaleElencoHTML(cap) {
+    const { partita, linea = attivo.linea.passi.findLast(p => p.gioco === attivo.capitoli.indexOf(cap)) } = cap;
+    const id = [partita.away, partita.home].map(getTeamIdentity);
+    const lato = (ab, pts) => `${logoImg({ logo: logoNFL(ab), abbr: ab })}<span>${esc(ab)}</span><b>${pts ?? 0}</b>`;
+    return `
+    <section class="nr-fine-gara">
+        <p class="nr-fine-ris"><span>${lato(partita.away, partita.awayScore ?? linea?.away)}</span>
+            <i>Final</i><span>${lato(partita.home, partita.homeScore ?? linea?.home)}</span></p>
+        ${elencoHTML(cap.elenco, segniPartita(...id), true)}
+    </section>`;
 }
 
 /** "Lasers'" e "Sommo's": il genitivo inglese di un nome di squadra. */
@@ -1059,6 +1153,7 @@ function avanza() {
     if (!passo) {
         // Finita la partita non si chiude: si apre il riassunto, e da lì si
         // entra nel sito col pulsante.
+        aggiornaAltre(null);
         if (!attivo.riassuntoAperto) attivo.timer = setTimeout(mostraRiassunto, 1200);
         return;
     }
@@ -1067,6 +1162,7 @@ function avanza() {
     const cap = passo.gioco == null ? null : attivo.capitoli[passo.gioco];
     mostra(cap, passo);
     aggiornaRace(passo);
+    aggiornaAltre(passo);
     orologiGlobali(passo);
     attivo.onPasso?.({
         cap: passo.gioco ?? 0, i: attivo.passo, tot: attivo.linea.passi.length, passo,
@@ -1110,7 +1206,19 @@ function linea(passo) {
 function mostra(cap, passo) {
     const pan = passo.gioco == null ? overlay : pannello(passo.gioco);
     const q = (s) => pan?.querySelector(s) || null;
-    if (passo.kind === 'quarto') { cartelloQuarto(passo); return; }
+    if (passo.kind === 'quarto') {
+        // Vale per tutte, meno chi ha gia' finito (l'altra e' ai supplementari).
+        attivo.capitoli.forEach((c, i) => { if (c.finita) return;
+            scriviSulCampo(pannello(i), passo.testo);
+            // Tre a testa per tempo, due nei supplementari.
+            if (passo.periodo === 2 || passo.periodo >= 4) {
+                const n = passo.periodo === 2 ? 3 : 2;
+                c.timeout = { away: n, home: n };
+                scriviTimeout(c, pannello(i));
+            }
+        });
+        return;
+    }
     if (!cap || !pan) return;
 
     // ── Il tabellone NFL vero, che sale col replay ──────────────────────
@@ -1130,7 +1238,14 @@ function mostra(cap, passo) {
         : null;
 
     dirigiTabellone(pan, passo);
+    pan.querySelector('.nr-palla')?.remove();
+    q('[data-nr-campo]')?.classList.remove('nr-campo--evento');
+    // FINAL resta sul campo anche mentre i punti si assestano.
+    if (passo.kind !== 'assesta') pulisciScritta(pan);
+    if (passo.kind === 'possesso') fasciaPossesso(cap, pan, passo);
+    if (cap.elenco) aggiornaElenco(cap, pan, passo);
     if (attivo.campo) campoGiocata(cap, pan, passo);
+    if (passo.evento?.lato) battiPunteggio(pan, passo.evento.lato, Math.min(600, passo.dwell * 0.35));
 
     // ── Il testo dell'azione ────────────────────────────────────────────
     /*
@@ -1152,8 +1267,26 @@ function mostra(cap, passo) {
     if (passo.fisico) statoFisico(cap, pan, passo);
     play.textContent = passo.kind === 'salta'
         ? `${passo.saltate} play${passo.saltate > 1 ? 's' : ''}`
+        : passo.kind === 'possesso' ? fraseFascia(cap, passo)
         : passo.fisico ? fraseFisica(passo.fisico)
-        : (mia ? ((stretti || attivo.campo) ? riassunto(passo.tocchi) : passo.testo) : '');
+        : cap.elenco ? riassunto(comeTocchi(cap.elenco, passo.uso))
+        : (mia ? ((stretti || attivo.campo) ? riassunto(passo.tocchi) : passo.testo)
+            : passo.evento?.tipo === 'td' ? fraseMeta(passo.testo)
+            : passo.evento && (stretti || !attivo.campo) ? testoEvento(cap, passo.evento) : '');
+    if (passo.kind === 'cartello') {
+        scriviSulCampo(pan, passo.squadra ? testoTimeout(passo.squadra) : passo.testo, passo.squadra && siglaReferto(passo.squadra));
+        cap.finita = passo.testo === 'FINAL';
+        if (passo.squadra) spendiTimeout(cap, pan, siglaReferto(passo.squadra), passo);
+    }
+    if (passo.challenge) {
+        // "Dallas", "NY Jets", "LA Rams": la città, col soprannome dove le squadre sono due.
+        const { chi } = passo.challenge;
+        const sua = ['away', 'home'].map(l => cap.partita[l]).find(s => {
+            const nome = getTeamIdentity(s)?.name || '';
+            return nome.startsWith(chi) || nome.split(' ').pop() === chi.split(' ').pop();
+        });
+        if (sua) spendiTimeout(cap, pan, sua, { periodo: passo.periodo, numero: passo.challenge.numero });
+    }
 
     // ── Chi ha la palla: arancione, e rosso in red zone ─────────────────
     // Stessa lettura del Live (`inCampoOra`/`inRedZoneOra`): si accende tutta
@@ -1206,7 +1339,9 @@ function mostra(cap, passo) {
     if (attivo.sfida && passo.rivali) {
         attivo.sfida.rivaliCorr = +(attivo.sfida.rivaliCorr + passo.rivali).toFixed(2);
     }
-    if (passo.tocchi.length || (attivo.sfida && passo.rivali)) totale(cap, Math.min(1100, passo.dwell * 0.7));
+    if (cap.elenco) {
+        if (passo.rivali) contaSu(overlay.querySelector('[data-nr-total] .nr-pts'), attivo.sfida.rivaliCorr, 1, Math.min(1100, passo.dwell * 0.7));
+    } else if (passo.tocchi.length || (attivo.sfida && passo.rivali)) totale(cap, Math.min(1100, passo.dwell * 0.7));
 
     // ── La festa, con gli effetti del Live ──────────────────────────────
     if (festa && protagonista) festeggia(pan, festa, protagonista, passo.dwell);
@@ -1227,7 +1362,9 @@ function mostra(cap, passo) {
  */
 function orologiGlobali(passo) {
     if (!attivo || !overlay) return;
-    const festa = (passo.cambi?.length && passo.kind !== 'salta') || passo.kind === 'fisico';
+    // Col cambio di possesso il gioco è fermo davvero, e con lui l'orologio.
+    const festa = (passo.cambi?.length && passo.kind !== 'salta') || ['fisico', 'possesso', 'cartello'].includes(passo.kind)
+        || ['segueTd', 'segueColpo', 'segueFg'].includes(passo.tipo);
     for (const [i, cap] of attivo.capitoli.entries()) {
         const pan = pannello(i);
         if (!pan) continue;
@@ -1344,7 +1481,9 @@ function dirigiTabellone(pan, passo) {
        secondo) serve anche alla barra qui sotto per sapere chi è l'ospite. */
     const lati = [...(pan?.querySelectorAll('[data-nr-lato]') || [])];
     lati.forEach((lato, idx) => {
-        const attacca = !!passo.attacco && lato.dataset.nrLato === passo.attacco;
+        // Su una meta della difesa si accende chi ha segnato, non chi attaccava.
+        const attacca = passo.evento?.tipo === 'td' ? passo.evento.lato === (idx === 0 ? 'away' : 'home')
+            : !!passo.attacco && lato.dataset.nrLato === passo.attacco;
         lato.classList.toggle('ha-palla', attacca);
         pan?.querySelector(idx === 0 ? '[data-nr-away]' : '[data-nr-home]')
             ?.classList.toggle('is-pos', attacca);
@@ -1391,7 +1530,8 @@ function dirigiTabellone(pan, passo) {
                      * numero del commento sopra `.nr-fieldbar-track` in
                      * main.css, va cambiato in tutti e due i posti insieme.
                      */
-                    const versoCasa = passo.attacco === abbrOspite;
+                    // Un pick-six finisce nella end zone opposta: conta chi segna.
+                    const versoCasa = passo.evento?.lato ? passo.evento.lato === 'away' : passo.attacco === abbrOspite;
                     tick.style.left = versoCasa ? 'calc(100% + 6.5px)' : '-6.5px';
                 } else {
                     const assoluta = passo.attacco === abbrOspite ? (100 - passo.toEZ) : passo.toEZ;
@@ -1408,24 +1548,149 @@ function dirigiTabellone(pan, passo) {
     }
 }
 
-/** Lo stacco di fine quarto: il campo si abbassa e resta il cartello. */
-function cartelloQuarto(passo) {
-    /* Sull'overlay, non sul palco: coprendo solo il riquadro della scena il
-       velo scuro aveva i bordi netti, e il bagliore del replay
-       dell'avversario restava tagliato a metà da una riga orizzontale. A
-       schermo pieno la tinta si abbassa tutta insieme. */
-    const show = overlay?.querySelector('.nr-palco') ? overlay : null;
-    if (!show) return;
-    show.querySelector('.nr-quarto')?.remove();
-    const el = document.createElement('div');
-    el.className = 'nr-quarto';
-    el.innerHTML = `<b>${esc(passo.testo)}</b>`;
-    show.appendChild(el);
-    setTimeout(() => {
-        el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, fill: 'forwards' })
-            .onfinish = () => el.remove();
-    }, Math.max(400, passo.dwell - 320));
+/* ── La palla cambia squadra ─────────────────────────────────────────── */
+
+/** "Packers ball · after the punt": quando il campo non c'è, resta la riga. */
+function fraseFascia(cap, passo) {
+    if (attivo.campo && !overlay.querySelector('.nr-show--fitto')) return '';
+    return `${getTeamIdentity(passo.attacco)?.name || passo.attacco} ball${passo.motivo ? ` · ${passo.motivo}` : ''}`;
 }
+
+/**
+ * La fascia del cambio di possesso, sul campo: logo, squadra, com'è finito il
+ * drive prima e da dove si riparte. Entra dal lato della squadra nel tabellone
+ * (ospite da sinistra, casa da destra) e la freccia dice dove attacca.
+ */
+function fasciaPossesso(cap, pan, passo) {
+    const campo = pan.querySelector('[data-nr-campo]');
+    if (!campo || !attivo.campo) return;
+    // Le tracce del drive finito se ne vanno con lui.
+    const tracce = campo.querySelector('[data-nr-tracce]');
+    if (tracce) tracce.innerHTML = '';
+    const id = getTeamIdentity(passo.attacco);
+    const t = tinteSquadra(id);
+    const ospite = passo.attacco === cap.partita.away;
+    const el = document.createElement('div');
+    el.className = `nr-palla${ospite ? '' : ' nr-palla--casa'}${passo.persa ? ' is-persa' : ''}`;
+    el.style.cssText = `--f:${t.fondo};--i:${t.inchiostro};--s:${t.segno}`;
+    el.innerHTML = `
+        <img src="${logoNFL(passo.attacco)}" alt="">
+        <span class="nr-palla-testo"><b>${esc(id?.name || passo.attacco)} ball</b>
+        <span>${[passo.motivo && `<em>${esc(passo.motivo)}</em>`, esc(passo.campo)].filter(Boolean).join(' · ')}</span></span>
+        <i aria-hidden="true">${ospite ? '›››' : '‹‹‹'}</i>`;
+    campo.appendChild(el);
+    if (ridotto()) { setTimeout(() => el.remove(), passo.dwell); return; }
+    const da = ospite ? '-100%' : '100%';
+    el.animate([
+        { transform: `translateX(${da})`, opacity: 0 },
+        { transform: 'none', opacity: 1, offset: 0.2 },
+        { transform: 'none', opacity: 1, offset: 0.88 },
+        { transform: 'none', opacity: 0 },
+    ], { duration: passo.dwell, easing: 'ease-out', fill: 'both' }).onfinish = () => el.remove();
+}
+
+/** L'elenco dopo una giocata: si riscrive la sola squadra che ha la palla. */
+function aggiornaElenco(cap, pan, passo) {
+    if (passo.uso?.length) {
+        const toccati = aggiungiUso(cap.elenco, passo.uso);
+        const sigla = passo.uso[0].squadra;
+        const box = pan.querySelector(`[data-nr-el="${CSS.escape(sigla)}"]`);
+        if (box) box.innerHTML = squadraHTML(cap.elenco, sigla, toccati);
+    }
+    if (passo.kind === 'possesso') pan.querySelectorAll('.nr-el-riga.is-ora').forEach(x => x.classList.remove('is-ora'));
+    for (const box of pan.querySelectorAll('[data-nr-el]')) {
+        box.parentElement.classList.toggle('is-spenta', !!passo.attacco && box.dataset.nrEl !== passo.attacco);
+    }
+}
+
+/**
+ * La parola in piedi sul campo, come nel Live: HALFTIME, END OF 1ST,
+ * TWO-MINUTE WARNING, FINAL, i timeout. Prima il fine quarto era un velo a
+ * tutto schermo. Dove il campo non c'e' (`nr-show--fitto`) la dice la riga.
+ */
+function scriviSulCampo(pan, testo, squadra = '') {
+    const campo = pan.querySelector('[data-nr-campo]');
+    const tracce = campo?.querySelector('[data-nr-tracce]');
+    pan.querySelector('.nr-palla')?.remove();
+    if (tracce) {
+        tingiScritta(campo, squadra);
+        tracce.innerHTML = cartello(testo);
+        campo.classList.remove('nr-campo--altri', 'nr-campo--evento');
+        campo.classList.add('nr-campo--scritta');
+    }
+    const senzaCampo = !attivo.campo || overlay.querySelector('.nr-show--fitto');
+    const riga = pan.querySelector('[data-nr-play]');
+    riga.textContent = senzaCampo ? testo : '';
+    riga.dataset.fisico = '';
+    riga.classList.toggle('nr-play--salto', !!senzaCampo);
+}
+
+/**
+ * La parola prende il colore della sua squadra, col bordo chiaro (o scuro sui
+ * colori chiari): il verde dei Packers sull'erba da solo non si leggerebbe.
+ * Senza squadra (HALFTIME, NO GOOD) resta com'è.
+ */
+function tingiScritta(campo, sigla) {
+    const t = sigla ? tinteSquadra(getTeamIdentity(sigla)) : null;
+    campo.classList.toggle('nr-campo--tinta', !!t);
+    if (!t) return;
+    campo.style.setProperty('--nr-tinta', t.fondo);
+    campo.style.setProperty('--nr-bordo', t.inchiostro);
+}
+
+/** Toglie la parola: la prossima giocata si disegna sul campo pulito. */
+function pulisciScritta(pan) {
+    const campo = pan.querySelector('.nr-campo--scritta');
+    if (!campo) return;
+    campo.classList.remove('nr-campo--scritta');
+    campo.querySelector('[data-nr-tracce]').innerHTML = '';
+}
+
+/** "VIKINGS TIMEOUT", dalla sigla che usa il referto. */
+function testoTimeout(sigla) {
+    return `${soprannome(siglaReferto(sigla))} TIMEOUT`;
+}
+
+const siglaReferto = (s) => canonAbbr(SIGLE_REFERTO[s] || s);
+
+/** "VIKINGS": l'ultima parola del nome, che sul campo ci sta sempre. */
+const soprannome = (sigla) => (getTeamIdentity(sigla)?.name?.split(' ').pop() || sigla).toUpperCase();
+
+/** I timeout rimasti sotto il punteggio: le tre lineette del Live. */
+const timeoutHTML = (lato) => `<span class="fst-to" data-nr-to="${lato}"><i></i><i></i><i></i></span>`;
+
+/** Il timeout numero N di una squadra: ne restano tre meno N, due ai supplementari. */
+function spendiTimeout(cap, pan, sigla, { periodo, numero }) {
+    cap.timeout[sigla === cap.partita.home ? 'home' : 'away'] = Math.max(0, (periodo >= 5 ? 2 : 3) - numero);
+    scriviTimeout(cap, pan);
+}
+
+function scriviTimeout(cap, pan) {
+    for (const lato of ['away', 'home']) {
+        pan.querySelectorAll(`[data-nr-to="${lato}"] i`).forEach((el, i) => el.classList.toggle('is-off', i >= cap.timeout[lato]));
+    }
+}
+
+/** Cosa scrivere sul campo per un evento: "VIKINGS TOUCHDOWN", "63-YARD PUNT". */
+function testoEvento(cap, ev) {
+    const chi = ev.lato ? soprannome(cap.partita[ev.lato]) : '';
+    if (ev.tipo === 'td') return `${chi} TOUCHDOWN`;
+    if (ev.tipo === 'safety') return `${chi} SAFETY`;
+    if (ev.tipo === 'fg') return `${chi} FIELD GOAL`;
+    if (ev.tipo === 'no') return ev.bloccato ? 'BLOCKED KICK' : 'NO GOOD';
+    return ev.bloccato ? 'BLOCKED PUNT' : ev.yard ? `${ev.yard}-YARD PUNT` : 'PUNT';
+}
+
+/** Il punteggio di chi ha appena segnato batte un colpo, quando la palla arriva. */
+function battiPunteggio(pan, lato, ritardo) {
+    if (ridotto()) return;
+    pan.querySelector(`[data-nr-${lato}]`)?.animate([
+        { scale: 1 }, { scale: 1.45, color: '#fbbf24', offset: 0.25 }, { scale: 1.2, color: '#fbbf24', offset: 0.7 }, { scale: 1 },
+    ], { duration: 1200, delay: ritardo, easing: 'ease-out' });
+}
+
+/** Il touchdown di chi non è dei miei, in una frase: quella di ESPN fino alla meta. */
+const fraseMeta = (t) => String(t || '').replace(/^\s*(\([^)]*\)\s*)+/, '').split(/,? TOUCHDOWN/)[0];
 
 /**
  * La giocata in due parole: chi, e cosa ha fatto.
@@ -1455,16 +1720,29 @@ function campoGiocata(cap, pan, passo) {
      * c'è niente di mio. Il tratto resta, spento (`nr-campo--altri`).
      */
     const mia = passo.tocchi.length > 0;
-    if (!mia && st.giocate[st.giocataIdx]) {
+    // Nella partita con l'elenco le facce solo sui momenti: a mezzo secondo a
+    // giocata cambierebbero più in fretta di quanto si leggano.
+    const conFacce = cap.elenco ? passo.dwell >= 1000 : mia;
+    if (!conFacce && st.giocate[st.giocataIdx]) {
         st.giocate = st.giocate.map((g, i) => (i === st.giocataIdx ? { ...g, fotoDa: '', fotoA: '' } : g));
     }
     const campo = pan.querySelector('[data-nr-campo]');
-    campo.classList.toggle('nr-campo--altri', !mia);
+    campo.classList.toggle('nr-campo--altri', !mia && !cap.elenco && !passo.evento);
     /* L'animazione del Live dura un secondo e mezzo fisso; qui un passo può
        durarne 0,4. Il tratto si disegna in poco più di metà del passo, e
        l'esito compare prima che il passo finisca. */
-    campo.style.setProperty('--nr-trat', `${Math.round(Math.min(1500, Math.max(220, passo.dwell * 0.55)))}ms`);
-    tracce.innerHTML = tracceRecapSVG(st, esitoGiocata(st.giocate[st.giocataIdx]));
+    /* Touchdown, field goal e punt si scrivono in grande: prima la palla
+       arriva, poi la parola si alza, nel colore della squadra. Anche quando
+       a segnare è uno dei miei: la festa sta sulla card, e chi guarda il
+       campo la parola la cerca lì. */
+    const ev = passo.evento;
+    if (ev) tingiScritta(campo, ev.tipo === 'no' ? '' : ev.lato ? cap.partita[ev.lato] : passo.attacco);
+    const tratto = ev ? Math.min(650, passo.dwell * 0.4) : Math.min(1500, Math.max(220, passo.dwell * 0.55));
+    campo.style.setProperty('--nr-trat', `${Math.round(tratto)}ms`);
+    campo.classList.toggle('nr-campo--evento', !!ev);
+    campo.dataset.evento = ev?.tipo || '';
+    tracce.innerHTML = tracceRecapSVG(st, ev ? null : esitoGiocata(st.giocate[st.giocataIdx]))
+        + (ev ? cartello(testoEvento(cap, ev)) : '');
 }
 
 /** "+17", "TD", "INT": l'esito di una giocata, da scrivere in fondo al tratto. */
@@ -1474,7 +1752,7 @@ function esitoGiocata(g) {
     if (g.persa) return { testo: /intercept/i.test(g.testo) ? 'INT' : /fumble/i.test(g.testo) ? 'FUM' : 'TO', cls: 'to' };
     if (g.tipo === 'fg') return { testo: g.buono ? 'FG' : 'NO GOOD', cls: g.buono ? 'sc' : 'to' };
     if (g.tipo === 'incomplete') return { testo: 'INC', cls: 'none' };
-    if (g.tipo === 'kick') return null;           // il volo del calcio si legge da sé
+    if (g.tipo === 'kick') return null;           // il volo si legge da sé, il punt ha la parola
     if (g.penalita) return { testo: 'FLAG', cls: 'pen' };
     const y = Math.round(Number(g.yards) || 0);
     return { testo: y > 0 ? `+${y}` : y < 0 ? `\u2212${-y}` : '0', cls: y > 0 ? 'gain' : y < 0 ? 'loss' : 'none' };
@@ -1600,8 +1878,8 @@ function totaliCorrenti() {
     const somma = attivo.capitoli.reduce(
         (s, c) => s + [...(c.correnti?.values() || [])].reduce((a, v) => a + v, 0), 0);
     return {
-        mio: sfida.mio.base + (sfida.lato === 'mio' ? somma : 0),
-        suo: sfida.suo.base + (sfida.lato === 'mio' ? sfida.rivaliCorr : somma),
+        mio: sfida.mio.base + (sfida.lato === 'suo' ? 0 : somma),
+        suo: sfida.suo.base + (sfida.lato === 'suo' ? somma : sfida.rivaliCorr),
     };
 }
 
@@ -1621,7 +1899,7 @@ function aggiornaRace(passo) {
     // Chi ha segnato un touchdown in questo passo: i titolari in scena li
     // dicono i tocchi, gli altri `rivaliTd` della sequenza.
     const tdTocchi = passo.tocchi.some(t => Object.entries(t.stats || {}).some(([k, v]) => /_td$/.test(k) && v > 0));
-    const td = attivo.sfida.lato === 'mio' ? [tdTocchi, !!passo.rivaliTd] : [false, tdTocchi];
+    const td = attivo.sfida.lato !== 'suo' ? [tdTocchi, !!passo.rivaliTd] : [false, tdTocchi];
     [mio, suo].forEach((v, i) => {
         const l = race.lati[i];
         const prima = l.punti.length ? l.punti[l.punti.length - 1].v : l.base;

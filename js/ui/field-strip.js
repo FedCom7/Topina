@@ -502,6 +502,10 @@ function tratto(g, possesso, corrente, lato, attr = '') {
         : calcio ? (g.buono ? 'kick' : 'to')
         : g.segna ? 'sc' : (g.persa || incompleto) ? 'to'
         : yards > 0 ? 'gain' : yards < 0 ? 'loss' : 'none';
+    // Il tratto si scopre dal punto di PARTENZA: verso sinistra si apre da
+    // destra. Aperto sempre da sinistra, un calcio di casa sembrava partire
+    // da dove la palla atterra e finire al piede.
+    const sx = (da, a) => (a < da ? ' fst-linea--sx' : '');
     const stato = corrente === null ? '' : corrente ? ' is-cur' : ' is-dim';
 
     // Il pallone per aria lascia una scia di PALLINI — e' un volo, non un
@@ -541,7 +545,7 @@ function tratto(g, possesso, corrente, lato, attr = '') {
             const rd = `M${f(rx1)},${f(ry1)} L${f(rx2)},${f(ry2)}`;
             const rang = Math.atan2(ry2 - ry1, rx2 - rx1) * 180 / Math.PI;
             ritorno = `
-                <path class="fst-linea fst-corsa pp-fd-gain" d="${rd}"/>
+                <path class="fst-linea fst-corsa pp-fd-gain fst-ritorno${sx(rx1, rx2)}" d="${rd}"/>
                 <path class="fst-punta pp-fd-gain"
                       transform="translate(${f(rx2)},${f(ry2)}) rotate(${rang.toFixed(1)})"
                       d="M3,0 L-12,-6.5 L-8,0 L-12,6.5 Z"/>
@@ -565,7 +569,7 @@ function tratto(g, possesso, corrente, lato, attr = '') {
         const [ax2, ay2] = P(uDaYard(aAnn), vLato);
         annX = ax2; annY = ay2;
         cancellata = `
-            <path class="fst-linea fst-corsa fst-cancellata"
+            <path class="fst-linea fst-corsa fst-cancellata${sx(ax1, ax2)}"
                   d="M${f(ax1)},${f(ay1)} L${f(ax2)},${f(ay2)}"/>
             <g class="fst-x" transform="translate(${f((ax1 + ax2) / 2)},${f((ay1 + ay2) / 2)})">
                 <path d="M-9,-9 L9,9"/><path d="M9,-9 L-9,9"/></g>`;
@@ -587,10 +591,10 @@ function tratto(g, possesso, corrente, lato, attr = '') {
         // e' la misura del fallo, non una corsa — i due volti finivano
         // appiccicati sulla stessa yard.
         annX, annY,
-        svg: `<g class="fst-tratto${stato}"${attr ? ' ' + attr : ''}>
-            <path class="fst-linea-ombra ${classe}-ombra" d="${d}"/>
+        svg: `<g class="fst-tratto${stato}${ritorno ? ' fst-tratto--rit' : ''}"${attr ? ' ' + attr : ''}>
+            <path class="fst-linea-ombra ${classe}-ombra${sx(x1, x2)}" d="${d}"/>
             ${cancellata}
-            <path class="fst-linea ${classe} pp-fd-${cat}" d="${d}"/>
+            <path class="fst-linea ${classe} pp-fd-${cat}${sx(x1, x2)}" d="${d}"/>
             ${ritorno}
             ${((!aereo || annulla) && !ritorno) ? `<ellipse class="fst-fine"
                 cx="${f(x2)}" cy="${f(y2)}" rx="6.5" ry="3"/>` : ''}
@@ -749,7 +753,7 @@ export function tracceRecapSVG(s, esito = null) {
  * Il corpo si stringe da solo sulle scritte lunghe: "TWO-MINUTE WARNING" a
  * corpo fisso sbordava oltre le end zone.
  */
-function cartello(testo) {
+export function cartello(testo) {
     // La riga dove le lettere POGGIANO i piedi. Non e' il centro del campo:
     // da li' in su ci vuole spazio per l'altezza, e verso il fondo il campo
     // si stringe e la scritta non ci starebbe piu'.
