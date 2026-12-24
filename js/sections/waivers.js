@@ -22,10 +22,10 @@
  */
 
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=601';
-import { TEAMS } from './team.js?v=962';
+import { TEAMS } from './team.js?v=963';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
-import { getWaiverMoves, ordina, accorpa } from '../data/waiver-moves.js?v=121';
-import { posBadge, headshotImg, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=1011';
+import { getWaiverMoves, ordina, accorpa } from '../data/waiver-moves.js?v=122';
+import { posBadge, headshotImg, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=1012';
 
 
 /** I nomi arrivano da ESPN: si scrivono nel markup, quindi si ripuliscono. */

@@ -5,7 +5,7 @@
  */
 import { heroHTML, aggiornaHero, avviaHero, coloriPartita } from './gameday-scena.js?v=42';
 import { bindFieldStrip, sostituisciStriscia } from './field-strip.js?v=196';
-import { esc, f1, img, logoNfl as LOGO } from './live-scena.js?v=2';
+import { esc, f1, img, logoNfl as LOGO } from './live-scena.js?v=3';
 
 /** La fila delle partite: prima quelle coi miei, un filo, poi le altre. I puntini sono i miei titolari. */
 function filaHTML(giochi, id) {

@@ -143,7 +143,7 @@ export function aggiornaFeed(box, giocate, tutte) {
 
 /* ── Score race: i due totali giocata per giocata, sul solo tempo in cui si gioca ── */
 const GIORNO = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', weekday: 'short' });
-/** `r`: { vivo, blocchi, eventi, finali, adesso } — vedi `datiRace` in live.js. */
+/** `r`: { vivo, blocchi, eventi, finali, previsto, adesso } — vedi `datiRace` in live.js. */
 export function raceSVG(r, s, W, H) {
     const st = stretto.matches, PR = st ? 62 : 84, PB = 26, LD = 34, fine = r.blocchi.at(-1).b, tot = Math.max(1, r.vivo(fine));
     const mete = s.finita || !s.prob ? r.finali : s.via ? [s.prob.exp1, s.prob.exp2] : s.lati.map(l => l.proj || 0), mx = Math.max(60, ...r.finali, ...mete) * 1.1;
@@ -158,6 +158,8 @@ export function raceSVG(r, s, W, H) {
     r.finali.forEach((v, i) => { d[i] += ` H${n(xf)} V${n(y(v))}`; });
     const scosta = (ys, min) => { const o = [...ys]; if (Math.abs(o[0] - o[1]) < min) { const m = (o[0] + o[1]) / 2, a = o[0] <= o[1] ? 0 : 1; o[a] = m - min / 2; o[1 - a] = m + min / 2; } return o; };
     const ye = scosta(r.finali.map(y), st ? 21 : 26), yp = scosta(mete.map(y), 20), passo = mx > 120 ? 50 : 25;
+    // il pronostico sale quando giocano i titolari di quella squadra (`curvaPrevista`), non tutto dritto
+    const verso = (i) => (r.previsto?.[i] || []).map(p => ` L${n(Math.max(xf, x(p.ts)))},${n(y(r.finali[i] + (mete[i] - r.finali[i]) * p.q))}`).join('');
     let righe = '';
     for (let v = passo; v < mx; v += passo) righe += `<path d="M${LD},${n(y(v))}H${W - PR}" class="gr"/><text x="0" y="${n(y(v) + 4)}">${v}</text>`;
     let ultimo = '';
@@ -166,7 +168,7 @@ export function raceSVG(r, s, W, H) {
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Score race: ${s.lati.map((l, i) => `${esc(l.nome)} ${f1(r.finali[i])}`).join(', ')}">${righe}${giorni}
         <defs>${[1, 2].map(i => `<linearGradient id="lv-a${i}" x1="0" x2="0" y1="0" y2="1"><stop style="stop-color:var(--c${i})" stop-opacity=".28"/><stop offset="1" style="stop-color:var(--c${i})" stop-opacity="0"/></linearGradient>`).join('')}</defs>
         ${cominciata ? [0, 1].map(i => `<path d="${d[i]} V${n(y(0))} H${LD} Z" fill="url(#lv-a${i + 1})"/>`).join('') + [0, 1].map(i => `<path d="${d[i]}" class="ln l${i + 1}"/>`).join('') + td.join('') : ''}
-        ${s.prob && !s.finita ? [0, 1].map(i => `<path d="M${n(xf)},${n(y(r.finali[i]))} L${W - PR},${n(y(mete[i]))}" class="pj l${i + 1}"/><text x="${W - PR + 8}" y="${n(yp[i] + 5)}" class="pt l${i + 1}">${f1(mete[i])}</text>`).join('') : ''}
+        ${s.prob && !s.finita ? [0, 1].map(i => `<path d="M${n(xf)},${n(y(r.finali[i]))}${verso(i)} L${W - PR},${n(y(mete[i]))}" class="pj l${i + 1}"/><text x="${W - PR + 8}" y="${n(yp[i] + 5)}" class="pt l${i + 1}">${f1(mete[i])}</text>`).join('') : ''}
         ${cominciata && (stacca || s.finita || !s.prob) ? r.finali.map((v, i) => `<text x="${n(xf + 10)}" y="${n(ye[i] + 7)}" class="tt l${i + 1}">${f1(v)}</text>`).join('') : ''}</svg>`;
 }
 

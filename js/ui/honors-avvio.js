@@ -33,7 +33,7 @@ const playoffChiusi = (data, anno) =>
 
 /** Manda in onda la cerimonia di un anno. Torna false se non e' il momento. */
 export async function mostraCerimonia(anno, opz) {
-    const m = await import('../sections/honors-ceremony.js?v=43');
+    const m = await import('../sections/honors-ceremony.js?v=44');
     return m.cerimonia(anno, opz);
 }
 

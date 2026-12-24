@@ -16,7 +16,7 @@
  * Cornice, vetro e sfumature di squadra sono CSS (`.sbj-*` in main.css). Niente immagini dei giocatori: un maxischermo
  * mostra numeri e loghi, e le foto a quella scala sarebbero francobolli.
  */
-import { matchupWinProb } from '../data/win-prob.js?v=1';
+import { matchupWinProb } from '../data/win-prob.js?v=2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const P = (v) => parseFloat(v) || 0;

@@ -22,7 +22,7 @@
 
 import { fetchFantasyData, fetchDraftData, displayName, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=962';
+import { TEAMS } from './team.js?v=963';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=561';
 import { fetchPlays, fetchPlaysTail, resolveAthlete, fetchSituation } from '../data/nfl-plays.js?v=579';
 import { fieldStripHTML, yardCalcio } from '../ui/field-strip.js?v=196';
@@ -34,17 +34,17 @@ import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProject
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statoPartita, drivesDi } from '../data/campo-partita.js?v=56';
-import { initPlayerModal } from '../components/player-modal.js?v=898';
+import { initPlayerModal } from '../components/player-modal.js?v=899';
 import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=4';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
-import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
+import { getWinProbCalib, matchupWinProb, puntiAttesi } from '../data/win-prob.js?v=2';
 import { squadraPreferita, vistaLive } from '../utils/preferenze.js?v=2';
-import { creaFx } from '../ui/live-feste.js?v=2';
-import { aggiornaPartita } from '../ui/live-partita.js?v=4';
-import { duoHTML, aggiornaDuo, confrontoHTML, aggiornaConfronto, aggiornaUltima, pancaHTML, aggiornaPanca, aggiornaFeed, raceSVG, menuHTML, legaMenu, segnaMenu, colori, filigrana, logoNfl, stretto, inPiedi, fermo } from '../ui/live-scena.js?v=2';
-import { costruisciRace, asseVivo } from '../data/live-race.js?v=4';
+import { creaFx } from '../ui/live-feste.js?v=3';
+import { aggiornaPartita } from '../ui/live-partita.js?v=5';
+import { duoHTML, aggiornaDuo, confrontoHTML, aggiornaConfronto, aggiornaUltima, pancaHTML, aggiornaPanca, aggiornaFeed, raceSVG, menuHTML, legaMenu, segnaMenu, colori, filigrana, logoNfl, stretto, inPiedi, fermo } from '../ui/live-scena.js?v=3';
+import { costruisciRace, asseVivo, curvaPrevista } from '../data/live-race.js?v=5';
 import { prossimiDi } from '../data/next-up.js?v=3';
 import { aggiornaPannello } from '../ui/next-up-panel.js?v=3';
 import { statRingHTML as anelloHTML, statValue } from '../ui/stat-ring.js?v=1';
@@ -1834,7 +1834,7 @@ function statoLive(meno) {
    ============================================================ */
 
 /** Le visioni che stanno in un file loro: si scarica solo quella scelta. */
-const VISIONI = { lame: () => import('../ui/live-lame.js?v=5'), zone: () => import('../ui/live-sezioni.js?v=2') };
+const VISIONI = { lame: () => import('../ui/live-lame.js?v=6'), zone: () => import('../ui/live-sezioni.js?v=3') };
 const CLASSE = { campo: 'lv--campo', lame: 'lv--lame', zone: 'lv--sez' };
 let visione = { nome: 'campo', monta: vistaCampo }, visionePronta = Promise.resolve();
 function preparaVista() {
@@ -2039,7 +2039,13 @@ function datiRace(entry) {
     }
     if (!finestre.size) return null;
     const { eventi, finali } = costruisciRace(giocateDellaRace(entry), lati, chiEDellaRace(rosterIndex()), fineDellaPartita);
-    return { ...asseVivo([...finestre.values()]), eventi, finali, adesso: Date.now() };
+    // chi e' in campo ha davanti il resto della sua partita, gli altri la loro intera
+    const adesso = Date.now();
+    const previsto = lati.map(l => curvaPrevista(l.titolari.map(p => {
+        const g = partitaDi(p);
+        return g ? { a: Math.max(+g.start, adesso), b: Math.max(+g.end, adesso + 10 * 60e3), punti: winCalib ? puntiAttesi(p, winCalib) : 0 } : { punti: 0 };
+    }), adesso));
+    return { ...asseVivo([...finestre.values()]), eventi, finali, previsto, adesso };
 }
 
 /** Le giocate dei titolari delle due squadre, dalla piu' recente. */

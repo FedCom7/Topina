@@ -109,3 +109,19 @@ export function asseVivo(finestre, margine = 10 * 60 * 1000) {
     };
     return { vivo, blocchi };
 }
+
+/**
+ * Come arriveranno i punti che mancano a una squadra: ogni titolare porta i suoi
+ * durante la SUA partita, a passo costante. Cosi' la linea del pronostico sta
+ * ferma nelle pause e sale quando giocano i suoi, di piu' se sono in tanti.
+ *
+ * `attese`: [{ a, b, punti }], la finestra di gioco che resta e i punti attesi.
+ * Ritorna [{ ts, q }]: a quell'ora e' arrivata la quota q (0-1) di quei punti.
+ * Vuoto se non manca niente a nessuno.
+ */
+export function curvaPrevista(attese, adesso) {
+    const vere = attese.filter(x => x.punti > 0 && x.b > x.a), tot = vere.reduce((s, x) => s + x.punti, 0);
+    if (!tot) return [];
+    const ore = [...new Set([adesso, ...vere.flatMap(x => [x.a, x.b])])].filter(t => t >= adesso).sort((a, b) => a - b);
+    return ore.map(ts => ({ ts, q: vere.reduce((s, x) => s + x.punti * Math.min(1, Math.max(0, (ts - x.a) / (x.b - x.a))), 0) / tot }));
+}

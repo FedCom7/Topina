@@ -4,7 +4,7 @@
  *
  * Si scarica solo se e' la visione scelta nelle impostazioni (vedi sections/live.js), e porta con se' il suo CSS.
  */
-import { POSTI, esc, img, inPiedi, stretto, segni, salto, logoNfl, logoSquadra } from './live-scena.js?v=2';
+import { POSTI, esc, img, inPiedi, stretto, segni, salto, logoNfl, logoSquadra } from './live-scena.js?v=3';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
 
 const CSS = `

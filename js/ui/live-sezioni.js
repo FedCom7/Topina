@@ -5,7 +5,7 @@
  *
  * Si scarica solo se e' la visione scelta nelle impostazioni (vedi sections/live.js), e porta con se' il suo CSS.
  */
-import { POSTI, esc, img, inPiedi, prima, segni, salto, logoSquadra } from './live-scena.js?v=2';
+import { POSTI, esc, img, inPiedi, prima, segni, salto, logoSquadra } from './live-scena.js?v=3';
 
 const CSS = `
 .lv.lv--sez > .tbl, .lv .sz { width: min(var(--vw) - 48px, 1480px); margin-inline: calc(50% - min(var(--vw) - 48px, 1480px) / 2); }

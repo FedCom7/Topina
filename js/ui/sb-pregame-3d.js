@@ -11,8 +11,8 @@
  * CSS `.sb3-*`.
  */
 import { fetchFantasyData, getSuperBowlMatchup, getPlayoffMatchups, weeksWithPending } from '../data.js?v=601';
-import { campoFinaleHTML, hydrateSlotPhotos } from '../sections/game-center.js?v=989';
-import { initPlayerModal } from '../components/player-modal.js?v=898';
+import { campoFinaleHTML, hydrateSlotPhotos } from '../sections/game-center.js?v=990';
+import { initPlayerModal } from '../components/player-modal.js?v=899';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { telo } from './bandiera-telo.js?v=1';
 import { piazza, bordo, anello, pianiLontani, TETTI } from './sb-stadio-alto.js?v=15';

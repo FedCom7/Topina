@@ -188,6 +188,9 @@ function contributo(p, calib) {
     return { fatti, attesi: attesiDa(calib, pos, proj), sd: sigmaOf(calib, pos, proj), pos };
 }
 
+/** I punti che un titolare deve ancora fare, secondo lo stesso modello della probabilita'. */
+export const puntiAttesi = (p, calib = FALLBACK) => (p && !p.placeholder ? contributo(p, calib).attesi : 0);
+
 /** Totale atteso e varianza di una squadra, dai suoi titolari. */
 function latoSquadra(team, calib) {
     const starters = (team?.starters || []).filter(p => p && !p.placeholder);
