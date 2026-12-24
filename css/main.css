@@ -44482,16 +44482,16 @@ html.pg-gameday, html.pg-gameday body { overscroll-behavior-x: none; } /* se no 
    coi loro moduli, cosi' chi non li usa non li scarica. `--tx` e `--sf` sono testo e fondo: seguono il tema sulla pagina
    e tornano scuri dentro i pannelli coi colori delle squadre, che sono scuri sempre.
    ============================================================ */
-.lv { --tx: #f5f5f7; --sf: #0b0d10; --c1: var(--c1v); --c2: var(--c2v); }
-:root[data-theme="light"] .lv { --tx: #16181c; --sf: #fff; --c1: color-mix(in srgb, var(--c1v) 62%, #000); --c2: color-mix(in srgb, var(--c2v) 62%, #000); }
-.lv :is(.duo, .fac, .sq-m, .ir button, .vista) { --tx: #fff; --sf: #0b0d10; --c1: var(--c1v); --c2: var(--c2v); color: var(--tx); }
+.lv { --prev: #7db4ff; --tx: #f5f5f7; --sf: #0b0d10; --c1: var(--c1v); --c2: var(--c2v); }
+:root[data-theme="light"] .lv { --prev: #2563eb; --tx: #16181c; --sf: #fff; --c1: color-mix(in srgb, var(--c1v) 62%, #000); --c2: color-mix(in srgb, var(--c2v) 62%, #000); }
+.lv :is(.duo, .fac, .sq-m, .ir button, .vista) { --prev: #7db4ff; --tx: #fff; --sf: #0b0d10; --c1: var(--c1v); --c2: var(--c2v); color: var(--tx); }
 .lv .l1 { --c: var(--c1); --i: var(--i1); } .lv .l2 { --c: var(--c2); --i: var(--i2); }
 .lv { max-width: 1180px; width: 100%; margin: 0 auto; padding: 0 0 40px; color: var(--tx); font-family: var(--font-body); font-variant-numeric: tabular-nums; display: grid; gap: 30px; }
 .lv > * { min-width: 0; }
 .lv h2 { margin: 0 0 14px; font: 800 1.05rem/1.2 var(--font-display); color: var(--tx); letter-spacing: -.01em; }
 .lv .fil { position: absolute; background: var(--tx); opacity: .13; -webkit-mask: var(--m) center/contain no-repeat; mask: var(--m) center/contain no-repeat; pointer-events: none; }
 .lv .big { font: 900 1em/.8 var(--font-display); letter-spacing: -.05em; }
-.lv .pre { color: var(--sf) !important; paint-order: stroke fill; stroke-linejoin: round; -webkit-text-stroke: 2.6px color-mix(in srgb, var(--tx) 82%, transparent); letter-spacing: .01em !important; }
+.lv .pre { color: var(--prev) !important; paint-order: stroke fill; stroke-linejoin: round; -webkit-text-stroke: 2.6px color-mix(in srgb, var(--sf) 82%, transparent); letter-spacing: .01em !important; }
 .lv .palla { width: 16px; height: 10px; flex: none; border-radius: 50%; background: var(--tx); clip-path: ellipse(50% 50%); opacity: 0; transition: opacity .3s; }
 .lv .on-palla .palla { opacity: 1; }
 .lv .pop { position: absolute; font: 900 1.5rem/1 var(--font-display); color: var(--tx); pointer-events: none; text-shadow: 0 2px 10px #000; animation: lvPop 1.6s cubic-bezier(.2,.8,.2,1) both; z-index: 8; white-space: nowrap; }

@@ -1833,7 +1833,7 @@ function statoLive(meno) {
    ============================================================ */
 
 /** Le visioni che stanno in un file loro: si scarica solo quella scelta. */
-const VISIONI = { lame: () => import('../ui/live-lame.js?v=2'), zone: () => import('../ui/live-sezioni.js?v=1') };
+const VISIONI = { lame: () => import('../ui/live-lame.js?v=3'), zone: () => import('../ui/live-sezioni.js?v=1') };
 const CLASSE = { campo: 'lv--campo', lame: 'lv--lame', zone: 'lv--sez' };
 let visione = { nome: 'campo', monta: vistaCampo }, visionePronta = Promise.resolve();
 function preparaVista() {

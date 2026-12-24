@@ -30,6 +30,7 @@ export function initNavbar() {
     numeraVoci(navbar);
     initDropdowns(navbar);
     initSearch(navbar);
+    initIngranaggio();
     initTheme();
     coloraTeams(navbar);
 }
@@ -514,4 +515,26 @@ function fillLevel2(level2, item, panel) {
     }
 
     level2.el.scrollTop = 0;
+}
+
+/**
+ * L'ingranaggio apre Settings e, ripremuto, riporta alla pagina da cui si era partiti.
+ * Si torna con la cronologia, cosi' il tasto indietro non ripassa da Settings. Chi ha aperto il sito direttamente su
+ * #settings non ha una pagina prima: va alla home. La voce di cronologia ricorda quale dei due casi e'.
+ */
+function initIngranaggio() {
+    const btn = document.getElementById('nav-prefs-btn');
+    if (!btn) return;
+    const qui = () => location.hash === '#settings';
+    const segna = (dentro) => {
+        if (qui() && history.state?.dentro == null) history.replaceState({ ...history.state, dentro }, '');
+        btn.setAttribute('aria-label', qui() ? 'Close settings' : 'Settings');
+    };
+    segna(false);
+    window.addEventListener('hashchange', () => segna(true));
+    btn.addEventListener('click', (e) => {
+        if (!qui()) return;
+        e.preventDefault();
+        if (history.state?.dentro) history.back(); else location.hash = '#home';
+    });
 }

@@ -35,13 +35,13 @@ import { initWaivers } from './sections/waivers.js?v=239';
 import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=57';
 
 import { initMagazine } from './sections/magazine.js?v=904';
-import { initLive } from './sections/live.js?v=1298';
+import { initLive } from './sections/live.js?v=1299';
 import { initSettings } from './sections/settings.js?v=2';
 import { avviaNightRecap } from './sections/night-recap.js?v=110';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=53';
 import { avviaCerimonia } from './ui/honors-avvio.js?v=40';
 import { temaPerPagina, salaBuia } from './ui/tema-pagina.js?v=6';
-import { initNavbar } from './ui/navbar.js?v=794';
+import { initNavbar } from './ui/navbar.js?v=795';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
 import { startPracticeLoaders } from './ui/loading-practice.js?v=4';

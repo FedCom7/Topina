@@ -1252,7 +1252,7 @@ ultime giocate (`live-scena.js`), "Inside the game" (`live-partita.js`), feste
 2. **Un giro passa sempre da `avanza()`**, coi dati veri, col simulatore e con
    `?pbpdemo=`. La pagina si ricostruisce solo se cambiano le rose
    (`firmaDi`), se no si ritocca. Una festa sola per giro, la piu' importante.
-3. **Numero col solo contorno = previsione**, in tutte le visioni.
+3. **Numero blu = previsione** (`--prev`), in tutte le visioni (chiesto dall'utente, 2026-12-24; prima era solo contorno).
 4. `--tx` e `--sf` sono testo e fondo: seguono il tema, ma nei pannelli coi
    colori delle squadre restano scuri. Dentro `.lv` non si scrive `#fff`.
 5. Nelle lame le facce hanno tutte la stessa misura: il viso si trova con
@@ -1264,7 +1264,8 @@ ultime giocate (`live-scena.js`), "Inside the game" (`live-partita.js`), feste
 L'ingranaggio in alto apre una pagina (`sections/settings.js`), non piu' un
 riquadro: squadra, visione del Live (schizzi SVG in stile blueprint), tema.
 Tutto si salva sul dispositivo con `js/utils/preferenze.js`, che avvisa chi e'
-gia' a schermo con `topina:squadra`, `topina:vista`, `topina:theme`.
+gia' a schermo con `topina:squadra`, `topina:vista`, `topina:theme`. Ripremendo
+l'ingranaggio si torna alla pagina di prima (`initIngranaggio` in navbar.js).
 
 ### Game Center 3D — lo stadio sopra le card
 
