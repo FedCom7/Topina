@@ -19,18 +19,18 @@
  */
 
 import { TEAM_PALETTE, TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=539';
-import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.js?v=2';
-import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=2';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.js?v=3';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=3';
+import { playerImageService } from '../services/player-image-service.js?v=537';
 import { montaLivello, razziDaiLati, coriandoliAttorno, fermaEffetti } from '../ui/live-fx.js?v=38';
-import { CURRENT_SEASON, fetchFantasyData, displayName } from '../data.js?v=599';
+import { CURRENT_SEASON, fetchFantasyData, displayName } from '../data.js?v=600';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 import {
     esitoSettimana, ultimaGiornataChiusa, segnalibroEsito, segnaEsitoVisto, segnaControllato,
     valeControllare, primaVoltaMostrabile, chiaveGiornata, piuNuova,
-} from '../data/week-result.js?v=5';
-import { turnoPlayoff } from '../data/playoff-recap.js?v=11';
-import { tieni as tieniSipario, rilascia, rilasciato } from '../ui/sipario.js?v=1';
+} from '../data/week-result.js?v=6';
+import { turnoPlayoff } from '../data/playoff-recap.js?v=12';
+import { tieni as tieniSipario, rilascia, rilasciato } from '../ui/sipario.js?v=4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fmt = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -519,7 +519,7 @@ async function risolvi() {
 /** Il recap speciale di semifinali e Super Bowl (sections/playoff-recap.js): si
  *  scarica solo in quelle due settimane. */
 export async function mostraRecapPlayoff(data, anno, week, chiave, opz = {}) {
-    const { recapPlayoff } = await import('./playoff-recap.js?v=35');
+    const { recapPlayoff } = await import('./playoff-recap.js?v=37');
     return recapPlayoff(data, anno, week, chiave, { pioggia, ...opz });
 }
 

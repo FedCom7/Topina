@@ -9,10 +9,10 @@
  */
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { TEAM_KEYS, TEAM_LOGOS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { vociPunti, statisticheMute, rigaStats, tondo } from '../data/scheda-giocatore.js?v=2';
-import { dataBreve, fineLega, etichettaGiornata, sigla } from '../data/giornate-future.js?v=1';
+import { vociPunti, statisticheMute, rigaStats, tondo } from '../data/scheda-giocatore.js?v=3';
+import { dataBreve, fineLega, etichettaGiornata, sigla } from '../data/giornate-future.js?v=2';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { dividiNome } from './player-card.js?v=4';
+import { dividiNome } from './player-card.js?v=6';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const f1 = (x) => (Number(x) || 0).toFixed(1), f0 = (x) => Math.round(x).toLocaleString('en-US');
@@ -179,7 +179,7 @@ export function schedaHTML({ name, pos, nfl, schede, pagine, link }) {
             <div class="schg-chi">${esc(chi)}</div>
         </div>
         <div class="schg-dx">
-            <div class="schg-tabs" role="tablist">${schede.map(t => `<button type="button" role="tab" data-t="${t}">${t}</button>`).join('')}</div>
+            <div class="schg-tabs" role="tablist">${schede.map(t => `<button type="button" role="tab" data-t="${t}"${t === 'News' ? ' hidden' : ''}>${t}</button>`).join('')}</div>
             <div class="schg-pagine">${schede.map(t => `<div class="schg-pag" data-p="${t}" role="tabpanel">${pagine[t]}</div>`).join('')}</div>
             <div class="schg-piede"><div class="schg-sua"></div><a class="schg-link" href="${esc(link)}">Full stats</a></div>
         </div>

@@ -4,8 +4,8 @@
  * card delle squadre ci scorrono accanto cambiando giornata; sotto, cosa
  * c'e' in palio. I conti in js/data/classifica.js.
  */
-import { preparaStagione, classificaAl } from '../data/classifica.js?v=3';
-import { teamAbbr, teamNameHTML } from '../data.js?v=599';
+import { preparaStagione, classificaAl } from '../data/classifica.js?v=4';
+import { teamAbbr, teamNameHTML } from '../data.js?v=600';
 import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=539';
 import { montaCampo } from './corsa-campo.js?v=19';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';

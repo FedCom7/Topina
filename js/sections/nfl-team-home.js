@@ -1,52 +1,14 @@
 /**
- * Blocchi della tab Home della pagina squadra NFL (layout a 3 colonne):
- * calendario a blocchi (sx), campo formazione da depth chart (centro-alto),
- * draft più recente (dx-alto), classifica di division + team stats (dx-basso).
- * Il riassunto grafici (centro-basso) resta in nfl-team-page.js, che riusa
- * gli helper privati dei grafici già montati nella tab Stats.
- * Nessun fetch proprio: riceve dati già caricati da nfl-team-page.js.
+ * Il campo coi titolari della pagina squadra NFL (dal depth chart, vista
+ * dall'alto) e l'etichetta delle settimane di preseason. Nessun fetch proprio:
+ * riceve dati già caricati da nfl-team-page.js.
  */
 
-import { esc, teamLogo } from './player-page.js?v=1179';
-import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { esc } from '../data/player-search-core.js?v=633';
 import { fieldMarker, fieldClipDefs, hydrateFieldPhotos } from '../ui/field-formation.js?v=3';
 
-// ─── Calendario a blocchi ─────────────────────────────────────────────────
-
-const _dateFmt = (iso) => {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-};
-/**
- * L'orario della partita, per chi la guarda da qui.
- *
- * Prima c'era il solo ET, che è l'orario di ESPN e della lega ma non quello di
- * chi legge: per sapere se una partita è alle 19 o alle 2 di notte bisognava
- * fare i conti a mente, e cambiano due volte l'anno perché Italia e Stati Uniti
- * non spostano le lancette lo stesso giorno. Ora davanti c'è Roma e l'ET resta
- * sotto in piccolo — serve ancora, perché è come la partita viene annunciata
- * ovunque. Il fuso lo fa `toLocaleTimeString`, che l'ora legale la sa.
- *
- * Esce HTML, non testo: chi lo usa NON deve passarlo da `esc()`.
- */
-const _whenHtml = (g) => {
-    const tv = g.tv ? `<span class="nfl-sched-tv">${esc(g.tv)}</span>` : '';
-    const riga = (dentro) => `<span class="nfl-home-game-when">${tv}${dentro}</span>`;
-    const d = g.date ? new Date(g.date) : null;
-    if (!d || isNaN(d.getTime())) return tv ? riga('') : '';
-    if (g.timeValid === false) return riga('<b class="nfl-home-game-time">TBD</b>');
-    const it = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' });
-    const et = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
-    // Rete a sinistra, e i due orari incolonnati a destra: sopra l'ET, piccolo,
-    // che è il riferimento con cui la partita viene annunciata ovunque; sotto
-    // Roma, grande, che è l'ora a cui ci si siede davvero a guardarla.
-    return riga(`<span class="nfl-home-game-times">`
-        + `<i class="nfl-home-game-et">${esc(et)} ET</i>`
-        + `<b class="nfl-home-game-time">${esc(it)} IT</b>`
-        + `</span>`);
-};
+// ─── Preseason ────────────────────────────────────────────────────────────
 
 /**
  * L'etichetta della settimana in preseason, che NON è il numero che manda ESPN.
@@ -70,129 +32,13 @@ export function preseasonWeek(g) {
     return g.weekNum != null ? `Wk ${Math.max(1, g.weekNum - 1)}` : '';
 }
 
-function gameCardHtml(g, seasonType, nextKey) {
-    const ha = g.homeAway === 'home' ? 'vs' : '@';
-    const isNext = (g.eventId || `${g.seasonType}-${g.weekNum}-${g.date}`) === nextKey;
-    const wk = seasonType === 3 ? (g.weekText || 'Post')
-        : seasonType === 1 ? preseasonWeek(g)
-        : (g.weekNum != null ? `Wk ${g.weekNum}` : '');
-    let resultHtml;
-    if (g.completed && g.score != null && g.oppScore != null) {
-        const s = +g.score, o = +g.oppScore;
-        const cls = s > o ? 'w' : s < o ? 'l' : 't';
-        const letter = cls === 'w' ? 'W' : cls === 'l' ? 'L' : 'T';
-        resultHtml = `<span class="pp-res pp-res--${cls}">${letter} ${g.score}-${g.oppScore}</span>`;
-    } else {
-        resultHtml = _whenHtml(g);
-    }
-    return `
-    <div class="nfl-home-game-card${isNext ? ' is-next' : ''}">
-        <span class="nfl-home-game-wk">${esc(wk)}</span>
-        <img class="nfl-home-game-logo" src="${teamLogo(g.opp)}" alt="" onerror="this.style.display='none'">
-        <div class="nfl-home-game-body">
-            <b>${esc(ha)} ${esc(g.opp || g.oppName || '—')}</b>
-            <span class="pm-note">${esc(_dateFmt(g.date))}</span>
-        </div>
-        <div class="nfl-home-game-result">${resultHtml}</div>
-    </div>`;
-}
-
-/** Calendario a blocchi (una card per gara): Preseason → Regular → Postseason, tutta la stagione. */
-export function calendarBlocksBlock(live) {
-    const all = live?.fullSchedule;
-    if (!all?.length) return '';
-    const groups = [
-        { type: 1, label: 'Preseason' },
-        { type: 2, label: 'Regular Season' },
-        { type: 3, label: 'Postseason' },
-    ];
-    // Prossima gara (o l'ultima in corso/appena passata) da evidenziare e a cui scrollare.
-    const now = Date.now();
-    let nextKey = null, minDelta = Infinity;
-    for (const g of all) {
-        if (g.completed || !g.date) continue;
-        const dt = new Date(g.date).getTime() - now;
-        if (dt > -6 * 3600 * 1000 && dt < minDelta) { minDelta = dt; nextKey = g.eventId || `${g.seasonType}-${g.weekNum}-${g.date}`; }
-    }
-    const body = groups.map(grp => {
-        const gs = all.filter(g => g.seasonType === grp.type)
-            .sort((a, b) => (a.weekNum || 0) - (b.weekNum || 0) || (new Date(a.date) - new Date(b.date)));
-        if (!gs.length) return '';
-        return `<h4 class="nfl-sched-group nfl-home-cal-group">${grp.label}</h4>${gs.map(g => gameCardHtml(g, grp.type, nextKey)).join('')}`;
-    }).join('');
-    if (!body.trim()) return '';
-    return `
-    <section class="pm-block pp-block nfl-home-cal">
-        <span class="mc-kicker">Full schedule</span>
-        <div class="nfl-home-cal-list">${body}</div>
-    </section>`;
-}
-
-// ─── Draft (anno corrente) ──────────────────────────────────────────────────
-
-/** Pick del draft NFL reale più recente della squadra: Round(Pick) / Player / Pos / School. La home mostra solo l'anno corrente. */
-export function draftBlock(draftHistory) {
-    if (!draftHistory?.length) return '';
-    const latestSeason = Math.max(...draftHistory.map(p => p.season));
-    const picks = draftHistory.filter(p => p.season === latestSeason).sort((a, b) => (a.pick || 0) - (b.pick || 0));
-    if (!picks.length) return '';
-    const rows = picks.map(p => `
-        <tr>
-            <td>R${p.round ?? '—'} (${p.pick ?? '—'})</td>
-            <td>${esc(p.name || '—')}</td>
-            <td>${esc(p.pos || '—')}</td>
-            <td>${esc(p.college || '—')}</td>
-        </tr>`).join('');
-    return `
-    <section class="pm-block pp-block nfl-home-draft">
-        <span class="mc-kicker">Draft ${latestSeason}</span>
-        <div class="pm-table-wrap pp-scroll">
-            <table class="pm-table pp-table">
-                <thead><tr><th>Round (Pick)</th><th>Player</th><th>Pos</th><th>School</th></tr></thead>
-                <tbody>${rows}</tbody>
-            </table>
-        </div>
-        <p class="pm-note">Full draft history (all years) is in the Franchise tab.</p>
-    </section>`;
-}
-
-// ─── Classifica di division + team stats ───────────────────────────────────
-
-/** Classifica dei soli 4 team della division della squadra (da getLeagueStandings) + PF/PA/diff. */
-export function divisionStandingsBlock(standings, identity, abbr) {
-    if (!standings?.length || !identity) return '';
-    const teammates = new Set(Object.entries(NFL_TEAMS).filter(([, v]) => v.division === identity.division).map(([k]) => k));
-    const entries = standings.flatMap(c => c.entries || []).filter(e => teammates.has(e.abbr))
-        .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99) || (b.wins ?? 0) - (a.wins ?? 0));
-    if (!entries.length) return '';
-    const rows = entries.map(e => `
-        <tr class="${e.abbr === abbr ? 'is-self' : ''}">
-            <td class="nfl-home-stand-team"><img src="${teamLogo(e.abbr)}" alt="" onerror="this.style.display='none'">${esc(e.abbr)}</td>
-            <td>${e.wins ?? 0}-${e.losses ?? 0}${e.ties ? '-' + e.ties : ''}</td>
-            <td>${e.pf ?? '—'}</td>
-            <td>${e.pa ?? '—'}</td>
-            <td>${e.diff ?? '—'}</td>
-        </tr>`).join('');
-    const self = entries.find(e => e.abbr === abbr);
-    return `
-    <section class="pm-block pp-block nfl-home-stand">
-        <span class="mc-kicker">${esc(identity.division)} standings</span>
-        <div class="pm-table-wrap pp-scroll">
-            <table class="pm-table pp-table">
-                <thead><tr><th>Team</th><th>W-L-T</th><th>PF</th><th>PA</th><th>Diff</th></tr></thead>
-                <tbody>${rows}</tbody>
-            </table>
-        </div>
-        ${self ? `<p class="pm-note">Streak: ${esc(self.streak || '—')}${self.clincher ? ` · ${esc(self.clincher)}` : ''}</p>` : ''}
-    </section>`;
-}
-
 // ─── Campo formazione (depth chart, vista dall'alto) ───────────────────────
 
 // Proiezione lineare pura (vera vista dall'alto, niente omografia/prospettiva).
 // Scala non uniforme x/y intenzionale: campo "ritratto" stilizzato per impilare
 // attacco/difesa e lasciare spazio ai nomi sotto ogni foto.
-const TDF = { W: 53.3, vbW: 460, spanY: 24, vbH: 660, losY: 13.3 };
+// Basso apposta (2026-12): sei file a 77 unita' l'una bastano a disco, nome e ruolo.
+const TDF = { W: 53.3, vbW: 460, spanY: 24, vbH: 480, losY: 12.55 };
 const tdX = (fx) => (fx / TDF.W) * TDF.vbW;
 const tdY = (fy) => (fy / TDF.spanY) * TDF.vbH;
 
@@ -200,45 +46,45 @@ const tdY = (fy) => (fy / TDF.spanY) * TDF.vbH;
 // Coordinate distanziate (split di linea "aperti") così che disco foto + nome
 // sotto non si sovrappongano tra giocatori adiacenti.
 const OFFENSE_SLOTS = [
-    { key: 'WR1', fx: 5, fy: 14.2, label: 'WR' },
-    { key: 'WR3', fx: 10, fy: 16.4, label: 'WR' },
-    { key: 'LT', fx: 15, fy: 14.8, label: 'LT' },
-    { key: 'LG', fx: 20.6, fy: 14.8, label: 'LG' },
-    { key: 'C', fx: 26.65, fy: 14.8, label: 'C' },
-    { key: 'RG', fx: 32.7, fy: 14.8, label: 'RG' },
-    { key: 'RT', fx: 38.3, fy: 14.8, label: 'RT' },
-    { key: 'TE', fx: 44, fy: 14.8, label: 'TE' },
-    { key: 'WR2', fx: 48.6, fy: 14.2, label: 'WR' },
-    { key: 'QB', fx: 26.65, fy: 17.8, label: 'QB' },
-    { key: 'RB', fx: 21, fy: 19.8, label: 'RB' },
+    { key: 'WR1', fx: 5, fy: 14.4, label: 'WR' },
+    { key: 'WR3', fx: 11, fy: 18.4, label: 'WR' },
+    { key: 'LT', fx: 15, fy: 14.6, label: 'LT' },
+    { key: 'LG', fx: 20.6, fy: 14.6, label: 'LG' },
+    { key: 'C', fx: 26.65, fy: 14.6, label: 'C' },
+    { key: 'RG', fx: 32.7, fy: 14.6, label: 'RG' },
+    { key: 'RT', fx: 38.3, fy: 14.6, label: 'RT' },
+    { key: 'TE', fx: 44, fy: 14.6, label: 'TE' },
+    { key: 'WR2', fx: 48, fy: 18.4, label: 'WR' },
+    { key: 'QB', fx: 26.65, fy: 18.4, label: 'QB' },
+    { key: 'RB', fx: 19.6, fy: 21.2, label: 'RB' },
 ];
 // Secondario e safety sono uguali nei due fronti: definiti una volta sola.
 const BACK_SEVEN_TAIL = [
-    { key: 'CBL', fx: 4, fy: 7, label: 'CB' },
-    { key: 'CBR', fx: 49.3, fy: 7, label: 'CB' },
-    { key: 'FS', fx: 24, fy: 2.2, label: 'FS' },
-    { key: 'SS', fx: 33, fy: 4.4, label: 'SS' },
+    { key: 'CBL', fx: 4.4, fy: 5.4, label: 'CB' },
+    { key: 'CBR', fx: 48.9, fy: 5.4, label: 'CB' },
+    { key: 'FS', fx: 20, fy: 2.4, label: 'FS' },
+    { key: 'SS', fx: 33.3, fy: 2.4, label: 'SS' },
 ];
 const DEFENSE_SLOTS_43 = [
-    { key: 'LE', fx: 15, fy: 11.8, label: 'DE' },
-    { key: 'DT1', fx: 22, fy: 11.8, label: 'DT' },
-    { key: 'DT2', fx: 31.3, fy: 11.8, label: 'DT' },
-    { key: 'RE', fx: 38.3, fy: 11.8, label: 'DE' },
-    { key: 'WLB', fx: 17.5, fy: 9, label: 'LB' },
-    { key: 'MLB', fx: 26.65, fy: 9, label: 'LB' },
-    { key: 'SLB', fx: 35.8, fy: 9, label: 'LB' },
+    { key: 'LE', fx: 15, fy: 10.4, label: 'DE' },
+    { key: 'DT1', fx: 22, fy: 10.4, label: 'DT' },
+    { key: 'DT2', fx: 31.3, fy: 10.4, label: 'DT' },
+    { key: 'RE', fx: 38.3, fy: 10.4, label: 'DE' },
+    { key: 'WLB', fx: 17.5, fy: 6.5, label: 'LB' },
+    { key: 'MLB', fx: 26.65, fy: 6.5, label: 'LB' },
+    { key: 'SLB', fx: 35.8, fy: 6.5, label: 'LB' },
     ...BACK_SEVEN_TAIL,
 ];
 // Fronte 3-4 (20 squadre su 32 secondo ESPN): tre uomini sulla linea, i due
 // outside linebacker larghi e vicini alla linea, i due inside al centro.
 const DEFENSE_SLOTS_34 = [
-    { key: 'LE', fx: 18.65, fy: 11.8, label: 'DE' },
-    { key: 'NT', fx: 26.65, fy: 11.8, label: 'NT' },
-    { key: 'RE', fx: 34.65, fy: 11.8, label: 'DE' },
-    { key: 'WLB', fx: 10.5, fy: 10.8, label: 'OLB' },
-    { key: 'SLB', fx: 42.8, fy: 10.8, label: 'OLB' },
-    { key: 'LILB', fx: 22, fy: 8.6, label: 'ILB' },
-    { key: 'RILB', fx: 31.3, fy: 8.6, label: 'ILB' },
+    { key: 'LE', fx: 18.65, fy: 10.4, label: 'DE' },
+    { key: 'NT', fx: 26.65, fy: 10.4, label: 'NT' },
+    { key: 'RE', fx: 34.65, fy: 10.4, label: 'DE' },
+    { key: 'WLB', fx: 10.5, fy: 9.2, label: 'OLB' },
+    { key: 'SLB', fx: 42.8, fy: 9.2, label: 'OLB' },
+    { key: 'LILB', fx: 22, fy: 6.5, label: 'ILB' },
+    { key: 'RILB', fx: 31.3, fy: 6.5, label: 'ILB' },
     ...BACK_SEVEN_TAIL,
 ];
 
@@ -414,7 +260,26 @@ function _fieldMarkings() {
 }
 
 function _playerMarker({ fx, fy, label, player, side, abbr, year }) {
-    return fieldMarker({ x: tdX(fx), y: tdY(fy), label, player, side, abbr, year, clipId: 'nfl-fd-clip' });
+    const s = stato(player), segno = s ? `<g class="nfl-fd-stato is-${s.k}" transform="translate(${(tdX(fx) + 17).toFixed(1)},${(tdY(fy) - 13).toFixed(1)})"><title>${s.dice}</title><rect x="-${s.a.length * 3.4 + 4}" y="-7" width="${s.a.length * 6.8 + 8}" height="14" rx="7"/><text y="3.6" text-anchor="middle">${s.a}</text></g>` : '';
+    return fieldMarker({ x: tdX(fx), y: tdY(fy), label, player, side, abbr, year, clipId: 'nfl-fd-clip' }) + segno;
+}
+
+/** Chi e' fuori (rosso) e chi e' in dubbio (giallo), solo dal depth chart di oggi. */
+function stato(p) {
+    const s = String(p?.injury?.status || ''), a = String(p?.injury?.abbr || '');
+    if (!s && !a) return null;
+    if (/question|day/i.test(s) || a === 'Q') return { k: 'dubbio', a: 'Q', dice: 'Questionable' };
+    if (/doubt/i.test(s) || a === 'D') return { k: 'dubbio', a: 'D', dice: 'Doubtful' };
+    return /probable|active/i.test(s) && !/inactive/i.test(s) ? null : { k: 'fuori', a: /injured|^ir/i.test(s) || a === 'IR' ? 'IR' : 'OUT', dice: 'Out' };
+}
+
+/** Fra i 22 disegnati in campo: i nomi di chi e' fuori e di chi e' in dubbio. */
+export function titolariFermi(depthChart) {
+    const v = { fuori: [], dubbi: [] };
+    if (!depthChart || depthChart.source === 'build') return v;
+    const { offAssign, defAssign } = buildFormationSlots(depthChart);
+    for (const p of [...Object.values(offAssign), ...Object.values(defAssign)]) { const s = stato(p); if (s) v[s.k === 'fuori' ? 'fuori' : 'dubbi'].push(p.name); }
+    return v;
 }
 
 /** Campo vista dall'alto con attacco/difesa titolari schierati (template 11 personnel / 4-3 base). */
@@ -430,10 +295,10 @@ export function formationFieldBlock(depthChart, abbr, year) {
     const marker = (slot, assign, side) => _playerMarker({ fx: slot.fx, fy: slot.fy, label: slot.label, player: assign[slot.key], side, abbr, year });
     const offMarkers = OFFENSE_SLOTS.map(s => marker(s, offAssign, 'off')).join('');
     const defMarkers = defSlots.map(s => marker(s, defAssign, 'def')).join('');
-    const losY = tdY(TDF.losY);
+    const losY = tdY(TDF.losY), F = titolariFermi(depthChart);
+    const fermi = [F.fuori.length && `<b>Out:</b> ${F.fuori.map(esc).join(', ')}.`, F.dubbi.length && `<b>In doubt:</b> ${F.dubbi.map(esc).join(', ')}.`].filter(Boolean).map(t => `${t} `).join('');
     return `
     <section class="pm-block pp-block nfl-home-field">
-        <span class="mc-kicker">Starting lineup · base ${scheme}</span>
         <div class="nfl-fd2" data-fd2>
             <svg class="nfl-fd2-svg" viewBox="0 0 ${TDF.vbW} ${TDF.vbH}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Starting lineup, top-down view">
                 <defs>${fieldClipDefs('nfl-fd-clip')}</defs>
@@ -445,7 +310,7 @@ export function formationFieldBlock(depthChart, abbr, year) {
                 ${defMarkers}${offMarkers}
             </svg>
         </div>
-        <p class="pm-note">Starters from the current depth chart, laid out in a generic template (11 personnel offense, base ${scheme} defense${depthChart.scheme ? ', the front the team declares' : ''}) — not the team's actual scheme play by play. Top-down "lineup" view, not a real play alignment.</p>
+        <p class="pm-note">${fermi}Starters from the depth chart: three-receiver offense, base ${scheme} defense.</p>
     </section>`;
 }
 

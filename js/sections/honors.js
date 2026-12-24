@@ -5,11 +5,11 @@
  * Super Bowl week: prima si mostrano solo i finalisti, come nella realtà.
  */
 
-import { CURRENT_SEASON } from '../data.js?v=599';
-import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=729';
-import { TEAMS } from './team.js?v=957';
-import { mostraCerimonia } from '../ui/honors-avvio.js?v=39';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { CURRENT_SEASON } from '../data.js?v=600';
+import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=730';
+import { TEAMS } from './team.js?v=960';
+import { mostraCerimonia } from '../ui/honors-avvio.js?v=42';
+import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

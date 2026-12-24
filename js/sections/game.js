@@ -13,22 +13,22 @@
  * in più: i dati erano già tutti in pagina.
  */
 
-import { fetchFantasyData, displayName, teamNameHTML, getSeasonConfig } from '../data.js?v=599';
+import { fetchFantasyData, displayName, teamNameHTML, getSeasonConfig } from '../data.js?v=600';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { mostraEsitoPartita } from './week-result.js?v=52';
-import { getLeagueData } from '../data/league-data.js?v=590';
-import { getHonorsBundle } from '../data/honors.js?v=729';
-import { buildCareers } from '../data/careers.js?v=651';
+import { mostraEsitoPartita } from './week-result.js?v=55';
+import { getLeagueData } from '../data/league-data.js?v=591';
+import { getHonorsBundle } from '../data/honors.js?v=730';
+import { buildCareers } from '../data/careers.js?v=653';
 import { chiaveNome } from '../data/depth-usage.js?v=2';
-import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=559';
+import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=560';
 import {
     slotPairs, weekPosRanks, diffMakers, teamStatTotals, seasonAvg,
     playerComment, playerNotes, recapArticle,
 } from '../data/matchup-analysis.js?v=819';
 import { dumbbell, dotPlot, multiLine, inkFor } from '../ui/charts.js?v=15';
-import { TEAMS } from './team.js?v=957';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1007';
+import { TEAMS } from './team.js?v=960';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1008';
 
 const _fantasyCache = {};
 const fmt = (n) => (+n).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

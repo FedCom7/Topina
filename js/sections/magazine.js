@@ -27,12 +27,12 @@ import {
     fetchFantasyData, fetchDraftData, flattenDraft,
     displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON,
     getSeasonConfig, getWeekCount, getSuperBowlMatchup,
-} from '../data.js?v=599';
+} from '../data.js?v=600';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=957';
-import { getLeagueData } from '../data/league-data.js?v=590';
-import { getHonorsBundle } from '../data/honors.js?v=729';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { TEAMS } from './team.js?v=960';
+import { getLeagueData } from '../data/league-data.js?v=591';
+import { getHonorsBundle } from '../data/honors.js?v=730';
+import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { weekPosRanks, recapArticle, diffMakers, statLine, playerComment, seasonAvg, teamStatTotals } from '../data/matchup-analysis.js?v=819';
 import {
     pickSeeded, TRASH_TALK, STREAK_JABS, GOSSIP_EXCUSES,
@@ -50,19 +50,19 @@ import {
     DRAFT_LEDE_OPENERS, DRAFT_GM_QUOTES, DRAFT_GM_DEFENSE_QUOTES,
     DRAFT_STEAL_LINES, DRAFT_REACH_LINES, DRAFT_NOTE_LEADS, DRAFT_CLOSERS,
 } from '../data/magazine-voices.js?v=519';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { playerImageService } from '../services/player-image-service.js?v=537';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
 import { leagueShieldSVG, markSVG, LEAGUE_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 // Edizione post-draft: il voto NON si ricalcola qui. Si importa lo stesso
 // motore di Draft Grades — un solo voto in tutto il sito — con la stessa
 // catena usata dalle card della home (vedi home.js:loadPostDraftGrades).
-import { getSeasonProjections } from '../data/projections.js?v=638';
-import { getHistoryIndex } from '../data/player-history.js?v=597';
-import { predictSeason } from '../data/draft-predictions.js?v=698';
-import { evaluateLeague } from '../data/team-eval.js?v=598';
-import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=71';
-import { computeGrades, makeEvaluator } from './draftgrades.js?v=941';
+import { getSeasonProjections } from '../data/projections.js?v=729';
+import { getHistoryIndex } from '../data/player-history.js?v=598';
+import { predictSeason } from '../data/draft-predictions.js?v=699';
+import { evaluateLeague } from '../data/team-eval.js?v=599';
+import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=72';
+import { computeGrades, makeEvaluator } from './draftgrades.js?v=943';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

@@ -5,10 +5,10 @@
  * CSS `.gd-*` in main.css.
  */
 import { cascoSVG } from './casco-svg.js?v=19';
-import { vicini, tinteDue } from './field-strip.js?v=194';
+import { vicini, tinteDue } from './field-strip.js?v=195';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { headshotUrl } from '../data/nfl-plays.js?v=577';
-import { normName } from '../data/espn-boxscore.js?v=581';
+import { headshotUrl } from '../data/nfl-plays.js?v=578';
+import { normName } from '../data/espn-boxscore.js?v=582';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -37,6 +37,9 @@ function casco(abbr, lato, verso) {
     const [shell, mask, logo] = CASCHI[abbr] || [GRIGIO, NERO, null];   // squadra ancora da decidere: casco vuoto
     return cascoSVG({ shell, mask, scala: .82, specchia: specchia(abbr), logo: logo === null ? '' : `https://a.espncdn.com/combiner/i?img=/i/teamlogos/nfl/500-dark/${abbr.toLowerCase()}.png&amp;w=200&amp;h=200` }, `gd-${lato}`, verso);
 }
+
+/** Il casco di una squadra NFL fuori da Game Day (podio dell'NFL Hub): `id` unico nella pagina. */
+export const cascoNfl = (abbr, id, verso) => casco(abbr, id, verso);
 
 /** Lo sfondo di ogni meta': il primo colore, e se le due si somigliano una prende l'altro. */
 function sfondi(g) {

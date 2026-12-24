@@ -14,7 +14,7 @@
  */
 import { fieldMarker, fieldClipDefs, lastName } from './field-formation.js?v=3';
 import { inchiostro } from './field-gc-svg.js?v=16';
-import { esc } from '../data/player-search-core.js?v=631';
+import { esc } from '../data/player-search-core.js?v=633';
 
 // Geometria del campo orizzontale: stesse unità (yard) e stessa larghezza
 // campo (53.3 yd) del campo formazione della pagina squadra NFL, solo
@@ -174,6 +174,7 @@ export function fitEndZones(root) {
 const SB_R = 25;
 const SB_SET = {
     slots: AP_PRO_SET.slots.map((s, i) => {
+        if (i === 2) return { ...s, fx: 35.5 };              // RB destro: più largo, sulle 20 c'è il logo del Super Bowl
         if (i === 3 || i === 4) return { ...s, fy: 15 };     // WR: la targhetta non tocca le 50
         if (i === 7 || i === 8) return { ...s, fy: 20.1 };   // K e DEF: fuori dalla end zone
         return s;

@@ -37,8 +37,13 @@ const RUN = `
     <line class="tl-run-streak tl-run-streak-2" x1="1" y1="20" x2="13" y2="20" />
     <line class="tl-run-streak tl-run-streak-3" x1="3" y1="28" x2="11" y2="28" />
   </g>
-  <!-- la linea di corsa: i trattini scorrono all'indietro, così sembra che avanzi -->
-  <line class="tl-run-line" x1="2" y1="38" x2="74" y2="38" />
+  <!-- il pavimento non c'è: nasce sotto il piede a ogni appoggio, scivola
+       indietro e sparisce. Quattro passi in tutto, due per gamba; corti e svelti,
+       o in fila tornano a sembrare una linea continua -->
+  <g class="tl-run-passo"><line x1="18" y1="40.3" x2="26" y2="40.3" /><circle cx="16" cy="39" r="0.9" /><circle cx="13" cy="39.4" r="0.7" /></g>
+  <g class="tl-run-passo"><line x1="18" y1="40.3" x2="26" y2="40.3" /><circle cx="16" cy="39" r="0.9" /><circle cx="13" cy="39.4" r="0.7" /></g>
+  <g class="tl-run-passo"><line x1="18" y1="40.3" x2="26" y2="40.3" /><circle cx="16" cy="39" r="0.9" /><circle cx="13" cy="39.4" r="0.7" /></g>
+  <g class="tl-run-passo"><line x1="18" y1="40.3" x2="26" y2="40.3" /><circle cx="16" cy="39" r="0.9" /><circle cx="13" cy="39.4" r="0.7" /></g>
 
   <!-- 1. gambe, busto e testa: sotto la palla -->
   <g class="tl-run-guy">
@@ -138,7 +143,10 @@ const PASS = `
      gli stessi gruppi tl-pass-r e tl-pass-r-upper, quindi prendono la
      stessa identica animazione e partono insieme: restano incollati. -->
 <svg class="tl-pass" viewBox="0 -6 154 52" role="img" aria-label="Loading" focusable="false">
-  <line class="tl-pass-line" x1="2" y1="38" x2="152" y2="38" />
+  <!-- niente linea da un capo all'altro: a ognuno la sua terra, che si accende
+       quando fa il passo del lancio e quando atterra dalla presa -->
+  <line class="tl-pass-terra tl-pass-terra-l" x1="13" y1="40.3" x2="29" y2="40.3" />
+  <line class="tl-pass-terra tl-pass-terra-r" x1="125" y1="40.3" x2="141" y2="40.3" />
 
   <!-- 1. il corpo di destra, senza il braccio che lancia: va SOTTO la palla -->
   <g class="tl-pass-r">

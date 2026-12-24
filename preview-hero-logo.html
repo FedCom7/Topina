@@ -16,8 +16,8 @@
         `?t=playoffs|superbowl`, `?theme=light`. Si apre anche dall'hub:
         preview.html#hero.
     -->
-    <link rel="stylesheet" href="css/main.css?v=1677">
-    <link rel="stylesheet" href="css/home-themes.css?v=13">
+    <link rel="stylesheet" href="css/main.css?v=1697">
+    <link rel="stylesheet" href="css/home-themes.css?v=16">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -41,7 +41,7 @@
         <div id="palco"></div>
     </div>
     <script type="module">
-        import { vestiHero } from './js/ui/hero-reveal.js?v=2';
+        import { vestiHero } from './js/ui/hero-reveal.js?v=6';
         import { TEAM_PALETTE } from './js/data/team-config.js';
 
         // esempi: sul sito è il miglior giocatore della stagione di ogni squadra
@@ -69,7 +69,7 @@
                 tema, year: 2026, forza: true,
                 squadre: soloBadge ? [] : chiavi.map(key => {
                     const [name, giocatore, pos, nfl] = SQUADRE[key];
-                    return { key, name, logo: `Team%20Logo/team_${key}.svg`, color: TEAM_PALETTE[key].identity, top: { name: giocatore, pos, nfl } };
+                    return { key, name, color: TEAM_PALETTE[key].identity, top: { name: giocatore, pos, nfl } };
                 }),
             });
         }

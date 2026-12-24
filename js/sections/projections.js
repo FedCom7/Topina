@@ -17,19 +17,19 @@
  * Come draft.js: `loaded` per non re-inizializzare, stato del ruolo in modulo.
  */
 
-import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
+import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=600';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=957';
-import { initPlayerModal } from '../components/player-modal.js?v=893';
-import { getSeasonProjections, getSeasonStats, matchProjection, normName } from '../data/projections.js?v=638';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { TEAMS } from './team.js?v=960';
+import { initPlayerModal } from '../components/player-modal.js?v=896';
+import { getSeasonProjections, getSeasonStats, matchProjection, normName } from '../data/projections.js?v=729';
+import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { decorateTerms } from '../ui/glossary.js?v=4';
-import { computeStrategy, simulateDraft, POSITION_COLORS, TAIL_COLORS, lastName, ordinal, roundOf } from '../data/draft-strategy.js?v=52';
+import { computeStrategy, simulateDraft, POSITION_COLORS, TAIL_COLORS, lastName, ordinal, roundOf } from '../data/draft-strategy.js?v=53';
 import { multiLine, dumbbell, donutPoint, donutSeg, donutLabel } from '../ui/charts.js?v=15';
-import { renderPreDraft, resetPreDraft } from './predraft.js?v=78';
-import { decomposeSeason, seasonVerdict, getPerfCauses, describeCauses } from '../data/perf-explain.js?v=589';
-import { perfWaterfall, injuryLabelForSeason, injuryHistoryDetails, fmt0 } from './player-page.js?v=1179';
-import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1007';
+import { renderPreDraft, resetPreDraft } from './predraft.js?v=79';
+import { decomposeSeason, seasonVerdict, getPerfCauses, describeCauses } from '../data/perf-explain.js?v=590';
+import { perfWaterfall, injuryLabelForSeason, injuryHistoryDetails, fmt0 } from './player-page.js?v=1181';
+import { getPlayerInjuries } from '../data/nfl-team-extras.js?v=1008';
 
 const POSITIONS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 const POS_NAME = { QB: 'Quarterback', RB: 'Running back', WR: 'Wide receiver', TE: 'Tight end' };

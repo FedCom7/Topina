@@ -1,14 +1,14 @@
 {
  "season": 2026,
- "generatedAt": "2026-12-22T16:30:15.970Z",
+ "generatedAt": "2026-12-24T08:03:53.712Z",
  "weeks": 18,
  "scheduleOnly": false,
  "teams": {
   "SEA": {
    "games": 14,
    "record": {
-    "w": 11,
-    "l": 3,
+    "w": 9,
+    "l": 5,
     "t": 0
    },
    "offense": {
@@ -28,7 +28,7 @@
     "snapsPg": 63.7
    },
    "defense": {
-    "papg": 15.7,
+    "papg": 16.6,
     "totYdsAllowedPg": 252.6,
     "passYdsAllowedPg": 180,
     "rushYdsAllowedPg": 90.9,
@@ -110,114 +110,138 @@
     {
      "week": 1,
      "opp": "NE",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 13,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "ARI",
      "home": false,
-     "pa": 7,
      "pf": 31,
+     "pa": 7,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "WAS",
      "home": false,
-     "pa": 27,
      "pf": 31,
-     "result": "W"
+     "pa": 33,
+     "result": "L"
     },
     {
      "week": 4,
      "opp": "LAC",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 30,
+     "pa": 23,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "SF",
-     "home": false,
-     "pa": 26,
+     "home": true,
      "pf": 29,
-     "result": "W"
+     "pa": 32,
+     "result": "L"
     },
     {
      "week": 6,
      "opp": "DEN",
      "home": false,
-     "pa": 17,
      "pf": 14,
+     "pa": 17,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "KC",
-     "home": false,
-     "pa": 3,
+     "home": true,
      "pf": 20,
+     "pa": 3,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "CHI",
-     "home": false,
-     "pa": 34,
+     "home": true,
      "pf": 17,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "ARI",
-     "home": false,
-     "pa": 3,
+     "home": true,
      "pf": 17,
+     "pa": 3,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "LV",
      "home": false,
-     "pa": 13,
      "pf": 21,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "SF",
      "home": false,
-     "pa": 20,
      "pf": 17,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "DAL",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 36,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "NYG",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 38,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "PHI",
      "home": false,
-     "pa": 17,
      "pf": 25,
+     "pa": 17,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "LAR",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "CAR",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "LAR",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -229,7 +253,7 @@
     "t": 0
    },
    "offense": {
-    "ppg": 22,
+    "ppg": 22.4,
     "totYdsPg": 353.6,
     "passYdsPg": 239.2,
     "rushYdsPg": 114.4,
@@ -290,12 +314,12 @@
     "DEF": {
      "pgLeague": 7.1,
      "pgHalf": 7.9,
-     "rank": 10
+     "rank": 11
     }
    },
    "ranks": {
     "offense": {
-     "ppg": 16,
+     "ppg": 17,
      "totYdsPg": 11,
      "passYdsPg": 12,
      "rushYdsPg": 15,
@@ -328,125 +352,149 @@
      "week": 1,
      "opp": "SEA",
      "home": false,
-     "pa": 13,
      "pf": 10,
+     "pa": 13,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "PIT",
-     "home": false,
+     "home": true,
+     "pf": 20,
      "pa": 3,
-     "pf": 14,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "JAX",
      "home": false,
-     "pa": 35,
      "pf": 6,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "BUF",
      "home": false,
-     "pa": 26,
      "pf": 29,
+     "pa": 26,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "LV",
-     "home": false,
-     "pa": 17,
+     "home": true,
      "pf": 45,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "NYJ",
-     "home": false,
-     "pa": 19,
+     "home": true,
      "pf": 26,
+     "pa": 19,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "CHI",
      "home": false,
-     "pa": 30,
      "pf": 24,
+     "pa": 30,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "MIA",
      "home": false,
-     "pa": 19,
      "pf": 24,
+     "pa": 19,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "GB",
-     "home": false,
-     "pa": 45,
+     "home": true,
      "pf": 27,
+     "pa": 45,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "DET",
      "home": false,
-     "pa": 35,
      "pf": 10,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "LAC",
      "home": false,
-     "pa": 10,
      "pf": 35,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "BUF",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 26,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "MIN",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 9,
+     "pa": 10,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "KC",
      "home": false,
-     "pa": 20,
      "pf": 23,
+     "pa": 20,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "NYJ",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "DEN",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "MIA",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "SF": {
    "games": 14,
    "record": {
-    "w": 12,
-    "l": 2,
+    "w": 13,
+    "l": 1,
     "t": 0
    },
    "offense": {
-    "ppg": 29.2,
+    "ppg": 30.5,
     "totYdsPg": 400.1,
     "passYdsPg": 264.7,
     "rushYdsPg": 135.4,
@@ -512,7 +560,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 2,
+     "ppg": 1,
      "totYdsPg": 2,
      "passYdsPg": 7,
      "rushYdsPg": 4,
@@ -545,121 +593,145 @@
      "week": 1,
      "opp": "LAR",
      "home": false,
-     "pa": 7,
      "pf": 27,
+     "pa": 7,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "MIA",
-     "home": false,
-     "pa": 13,
+     "home": true,
      "pf": 35,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "ARI",
-     "home": false,
-     "pa": 30,
+     "home": true,
      "pf": 36,
+     "pa": 30,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "DEN",
-     "home": false,
-     "pa": 14,
+     "home": true,
      "pf": 24,
+     "pa": 14,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "SEA",
      "home": false,
+     "pf": 32,
      "pa": 29,
-     "pf": 26,
-     "result": "L"
+     "result": "W"
     },
     {
      "week": 6,
      "opp": "WAS",
-     "home": false,
-     "pa": 17,
+     "home": true,
      "pf": 23,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "ATL",
      "home": false,
-     "pa": 29,
      "pf": 20,
+     "pa": 29,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "LV",
-     "home": false,
+     "home": true,
+     "pf": 38,
      "pa": 17,
-     "pf": 32,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "DAL",
      "home": false,
-     "pa": 40,
      "pf": 46,
+     "pa": 40,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "MIN",
-     "home": false,
+     "home": true,
+     "pf": 35,
      "pa": 10,
-     "pf": 29,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "SEA",
-     "home": false,
-     "pa": 17,
+     "home": true,
      "pf": 20,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "NYG",
      "home": false,
-     "pa": 23,
      "pf": 33,
+     "pa": 23,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "LAR",
-     "home": false,
-     "pa": 12,
+     "home": true,
      "pf": 27,
+     "pa": 12,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "LAC",
      "home": false,
-     "pa": 21,
      "pf": 31,
+     "pa": 21,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "KC",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "PHI",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "ARI",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "LAR": {
    "games": 14,
    "record": {
-    "w": 9,
-    "l": 5,
+    "w": 8,
+    "l": 6,
     "t": 0
    },
    "offense": {
@@ -679,7 +751,7 @@
     "snapsPg": 69.1
    },
    "defense": {
-    "papg": 18.6,
+    "papg": 19.1,
     "totYdsAllowedPg": 294.7,
     "passYdsAllowedPg": 206.3,
     "rushYdsAllowedPg": 98.2,
@@ -729,7 +801,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 13,
+     "ppg": 14,
      "totYdsPg": 6,
      "passYdsPg": 14,
      "rushYdsPg": 3,
@@ -761,114 +833,138 @@
     {
      "week": 1,
      "opp": "SF",
-     "home": false,
-     "pa": 27,
+     "home": true,
      "pf": 7,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "NYG",
-     "home": false,
-     "pa": 6,
+     "home": true,
      "pf": 28,
+     "pa": 6,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "DEN",
      "home": false,
-     "pa": 24,
      "pf": 26,
-     "result": "W"
+     "pa": 30,
+     "result": "L"
     },
     {
      "week": 4,
      "opp": "PHI",
      "home": false,
-     "pa": 20,
      "pf": 24,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "BUF",
-     "home": false,
-     "pa": 37,
+     "home": true,
      "pf": 34,
+     "pa": 37,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "ARI",
-     "home": false,
-     "pa": 18,
+     "home": true,
      "pf": 16,
+     "pa": 18,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "LV",
      "home": false,
-     "pa": 21,
      "pf": 35,
+     "pa": 21,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "LAC",
-     "home": false,
-     "pa": 9,
+     "home": true,
      "pf": 24,
+     "pa": 9,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "WAS",
      "home": false,
-     "pa": 13,
      "pf": 20,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "ARI",
      "home": false,
-     "pa": 6,
      "pf": 34,
+     "pa": 6,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "GB",
-     "home": false,
-     "pa": 13,
+     "home": true,
      "pf": 26,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "KC",
-     "home": false,
-     "pa": 17,
+     "home": true,
      "pf": 10,
+     "pa": 17,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "SF",
      "home": false,
-     "pa": 27,
      "pf": 12,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "DAL",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 30,
+     "pa": 23,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "SEA",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "TB",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "SEA",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -880,7 +976,7 @@
     "t": 0
    },
    "offense": {
-    "ppg": 24.1,
+    "ppg": 24.2,
     "totYdsPg": 338.4,
     "passYdsPg": 250.3,
     "rushYdsPg": 88.1,
@@ -896,7 +992,7 @@
     "snapsPg": 66
    },
    "defense": {
-    "papg": 28.6,
+    "papg": 29.4,
     "totYdsAllowedPg": 378.1,
     "passYdsAllowedPg": 255.1,
     "rushYdsAllowedPg": 134.1,
@@ -978,114 +1074,138 @@
     {
      "week": 1,
      "opp": "MIA",
-     "home": false,
-     "pa": 13,
+     "home": true,
      "pf": 27,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "LAC",
      "home": false,
+     "pf": 26,
      "pa": 14,
-     "pf": 24,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "NO",
      "home": false,
-     "pa": 27,
      "pf": 35,
+     "pa": 27,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "KC",
-     "home": false,
-     "pa": 30,
+     "home": true,
      "pf": 27,
+     "pa": 30,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "NE",
      "home": false,
-     "pa": 45,
      "pf": 17,
+     "pa": 45,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "BUF",
-     "home": false,
-     "pa": 33,
+     "home": true,
      "pf": 30,
+     "pa": 33,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "LAR",
-     "home": false,
-     "pa": 35,
+     "home": true,
      "pf": 21,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "NYJ",
      "home": false,
-     "pa": 33,
      "pf": 38,
+     "pa": 33,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "SF",
      "home": false,
-     "pa": 32,
      "pf": 17,
+     "pa": 38,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "SEA",
-     "home": false,
-     "pa": 21,
+     "home": true,
      "pf": 13,
+     "pa": 21,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "DEN",
      "home": false,
-     "pa": 32,
      "pf": 24,
+     "pa": 38,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "CLE",
      "home": false,
-     "pa": 13,
      "pf": 16,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "LAC",
-     "home": false,
-     "pa": 41,
+     "home": true,
      "pf": 18,
+     "pa": 41,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "DEN",
-     "home": false,
-     "pa": 31,
+     "home": true,
      "pf": 30,
+     "pa": 31,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "TEN",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "ARI",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "KC",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -1097,7 +1217,7 @@
     "t": 0
    },
    "offense": {
-    "ppg": 14.5,
+    "ppg": 14.9,
     "totYdsPg": 283.6,
     "passYdsPg": 181.9,
     "rushYdsPg": 101.7,
@@ -1113,7 +1233,7 @@
     "snapsPg": 60.6
    },
    "defense": {
-    "papg": 26.1,
+    "papg": 26.5,
     "totYdsAllowedPg": 335.6,
     "passYdsAllowedPg": 225.8,
     "rushYdsAllowedPg": 117.6,
@@ -1177,7 +1297,7 @@
      "passInt": 12
     },
     "defense": {
-     "papg": 24,
+     "papg": 26,
      "totYdsAllowedPg": 18,
      "passYdsAllowedPg": 9,
      "rushYdsAllowedPg": 18,
@@ -1196,113 +1316,137 @@
      "week": 1,
      "opp": "LV",
      "home": false,
-     "pa": 27,
      "pf": 13,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "SF",
      "home": false,
-     "pa": 35,
      "pf": 13,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "KC",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 10,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "MIN",
      "home": false,
-     "pa": 15,
      "pf": 10,
+     "pa": 15,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "CIN",
-     "home": false,
-     "pa": 31,
+     "home": true,
      "pf": 24,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "NYJ",
      "home": false,
-     "pa": 25,
      "pf": 28,
+     "pa": 25,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "NE",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 19,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "DET",
-     "home": false,
-     "pa": 19,
+     "home": true,
      "pf": 9,
+     "pa": 19,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "IND",
      "home": false,
-     "pa": 18,
-     "pf": 16,
+     "pf": 22,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "BUF",
      "home": false,
-     "pa": 26,
      "pf": 9,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "NYJ",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 12,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "DEN",
      "home": false,
-     "pa": 41,
      "pf": 10,
+     "pa": 41,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "CHI",
-     "home": false,
-     "pa": 29,
+     "home": true,
      "pf": 23,
+     "pa": 29,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "GB",
      "home": false,
-     "pa": 28,
      "pf": 7,
+     "pa": 28,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "LAC",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "BUF",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "NE",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -1330,7 +1474,7 @@
     "snapsPg": 66.4
    },
    "defense": {
-    "papg": 28.9,
+    "papg": 30.2,
     "totYdsAllowedPg": 344.5,
     "passYdsAllowedPg": 233.4,
     "rushYdsAllowedPg": 125.1,
@@ -1375,12 +1519,12 @@
     "DEF": {
      "pgLeague": 8.4,
      "pgHalf": 9.4,
-     "rank": 3
+     "rank": 4
     }
    },
    "ranks": {
     "offense": {
-     "ppg": 27,
+     "ppg": 29,
      "totYdsPg": 25,
      "passYdsPg": 22,
      "rushYdsPg": 24,
@@ -1394,7 +1538,7 @@
      "passInt": 31
     },
     "defense": {
-     "papg": 31,
+     "papg": 32,
      "totYdsAllowedPg": 22,
      "passYdsAllowedPg": 15,
      "rushYdsAllowedPg": 25,
@@ -1413,113 +1557,137 @@
      "week": 1,
      "opp": "LAC",
      "home": false,
-     "pa": 14,
      "pf": 26,
+     "pa": 14,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "SEA",
-     "home": false,
-     "pa": 31,
+     "home": true,
      "pf": 7,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "SF",
      "home": false,
-     "pa": 36,
      "pf": 30,
+     "pa": 36,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "NYG",
      "home": false,
-     "pa": 30,
      "pf": 24,
+     "pa": 36,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "DET",
-     "home": false,
-     "pa": 45,
+     "home": true,
      "pf": 21,
+     "pa": 45,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "LAR",
      "home": false,
-     "pa": 16,
      "pf": 18,
+     "pa": 16,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "DEN",
-     "home": false,
-     "pa": 30,
+     "home": true,
      "pf": 16,
+     "pa": 30,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "DAL",
      "home": false,
-     "pa": 30,
      "pf": 33,
+     "pa": 30,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "SEA",
      "home": false,
-     "pa": 17,
      "pf": 3,
+     "pa": 17,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "LAR",
-     "home": false,
-     "pa": 34,
+     "home": true,
      "pf": 6,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "KC",
      "home": false,
-     "pa": 34,
      "pf": 7,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "WAS",
-     "home": false,
-     "pa": 21,
+     "home": true,
      "pf": 17,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "PHI",
-     "home": false,
-     "pa": 32,
+     "home": true,
      "pf": 39,
+     "pa": 38,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "NYJ",
-     "home": false,
-     "pa": 35,
+     "home": true,
      "pf": 14,
+     "pa": 35,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "NO",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "LV",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "SF",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -1547,7 +1715,7 @@
     "snapsPg": 64.6
    },
    "defense": {
-    "papg": 26.3,
+    "papg": 26.4,
     "totYdsAllowedPg": 351.7,
     "passYdsAllowedPg": 244.1,
     "rushYdsAllowedPg": 118.3,
@@ -1592,7 +1760,7 @@
     "DEF": {
      "pgLeague": 8.8,
      "pgHalf": 10.4,
-     "rank": 1
+     "rank": 2
     }
    },
    "ranks": {
@@ -1611,7 +1779,7 @@
      "passInt": 30
     },
     "defense": {
-     "papg": 27,
+     "papg": 25,
      "totYdsAllowedPg": 25,
      "passYdsAllowedPg": 23,
      "rushYdsAllowedPg": 19,
@@ -1629,114 +1797,138 @@
     {
      "week": 1,
      "opp": "ARI",
-     "home": false,
-     "pa": 26,
+     "home": true,
      "pf": 14,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "LV",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 14,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "BUF",
      "home": false,
-     "pa": 24,
      "pf": 16,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "SEA",
      "home": false,
-     "pa": 30,
      "pf": 23,
+     "pa": 30,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "DEN",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 17,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "KC",
      "home": false,
-     "pa": 22,
      "pf": 6,
+     "pa": 22,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "LAR",
      "home": false,
-     "pa": 24,
      "pf": 9,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "HOU",
-     "home": false,
-     "pa": 44,
+     "home": true,
      "pf": 22,
+     "pa": 44,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "BAL",
      "home": false,
-     "pa": 20,
      "pf": 23,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "NYJ",
-     "home": false,
-     "pa": 27,
+     "home": true,
      "pf": 24,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "NE",
-     "home": false,
-     "pa": 35,
+     "home": true,
      "pf": 10,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "TB",
      "home": false,
-     "pa": 20,
      "pf": 12,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "LV",
      "home": false,
-     "pa": 18,
      "pf": 41,
+     "pa": 18,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "SF",
-     "home": false,
-     "pa": 31,
+     "home": true,
      "pf": 21,
+     "pa": 31,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "MIA",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "KC",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "DEN",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -1764,7 +1956,7 @@
     "snapsPg": 63.1
    },
    "defense": {
-    "papg": 27.9,
+    "papg": 28,
     "totYdsAllowedPg": 379.9,
     "passYdsAllowedPg": 270.6,
     "rushYdsAllowedPg": 120.4,
@@ -1846,114 +2038,138 @@
     {
      "week": 1,
      "opp": "NYJ",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 10,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "PHI",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 20,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "NYG",
      "home": false,
-     "pa": 12,
      "pf": 7,
+     "pa": 12,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "BAL",
      "home": false,
-     "pa": 24,
      "pf": 18,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "HOU",
-     "home": false,
-     "pa": 26,
+     "home": true,
      "pf": 3,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "IND",
      "home": false,
-     "pa": 20,
      "pf": 26,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "CLE",
-     "home": false,
-     "pa": 27,
+     "home": true,
      "pf": 24,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "CIN",
      "home": false,
-     "pa": 41,
      "pf": 36,
+     "pa": 43,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "JAX",
-     "home": false,
-     "pa": 40,
+     "home": true,
      "pf": 23,
+     "pa": 40,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "DAL",
      "home": false,
-     "pa": 51,
      "pf": 30,
+     "pa": 51,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "JAX",
      "home": false,
-     "pa": 37,
      "pf": 20,
+     "pa": 37,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "WAS",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 27,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "DET",
      "home": false,
-     "pa": 31,
      "pf": 24,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "IND",
-     "home": false,
-     "pa": 14,
+     "home": true,
      "pf": 20,
+     "pa": 14,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "LV",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "PIT",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "HOU",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -2031,7 +2247,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 20,
+     "ppg": 22,
      "totYdsPg": 17,
      "passYdsPg": 16,
      "rushYdsPg": 17,
@@ -2064,113 +2280,137 @@
      "week": 1,
      "opp": "TEN",
      "home": false,
-     "pa": 10,
      "pf": 23,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "GB",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 17,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "DET",
      "home": false,
-     "pa": 31,
      "pf": 24,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "CHI",
      "home": false,
-     "pa": 23,
      "pf": 12,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "CLE",
-     "home": false,
-     "pa": 12,
+     "home": true,
      "pf": 17,
+     "pa": 12,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "NE",
      "home": false,
-     "pa": 26,
      "pf": 19,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "MIA",
-     "home": false,
-     "pa": 28,
+     "home": true,
      "pf": 25,
+     "pa": 28,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "LV",
-     "home": false,
-     "pa": 38,
+     "home": true,
      "pf": 33,
+     "pa": 38,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "KC",
      "home": false,
-     "pa": 35,
      "pf": 12,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "BUF",
-     "home": false,
-     "pa": 31,
+     "home": true,
      "pf": 12,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "LAC",
      "home": false,
-     "pa": 24,
      "pf": 27,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "MIA",
      "home": false,
-     "pa": 12,
      "pf": 23,
+     "pa": 12,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "DEN",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 22,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "ARI",
      "home": false,
-     "pa": 14,
      "pf": 35,
+     "pa": 14,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "NE",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "MIN",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "BUF",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -2248,7 +2488,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 26,
+     "ppg": 27,
      "totYdsPg": 16,
      "passYdsPg": 13,
      "rushYdsPg": 21,
@@ -2281,113 +2521,137 @@
      "week": 1,
      "opp": "JAX",
      "home": false,
-     "pa": 34,
      "pf": 10,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "TB",
      "home": false,
-     "pa": 19,
      "pf": 23,
+     "pa": 19,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "CAR",
-     "home": false,
-     "pa": 18,
+     "home": true,
      "pf": 21,
+     "pa": 18,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "PIT",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 27,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "NYJ",
      "home": false,
-     "pa": 17,
      "pf": 12,
+     "pa": 17,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "BAL",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 13,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "TEN",
      "home": false,
-     "pa": 24,
      "pf": 27,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "PIT",
      "home": false,
-     "pa": 27,
      "pf": 6,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "NO",
      "home": false,
-     "pa": 23,
      "pf": 22,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "HOU",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 27,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "LV",
-     "home": false,
-     "pa": 16,
+     "home": true,
      "pf": 13,
+     "pa": 16,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "CIN",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 27,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "ATL",
-     "home": false,
-     "pa": 13,
+     "home": true,
      "pf": 27,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "NYG",
      "home": false,
-     "pa": 21,
      "pf": 13,
+     "pa": 21,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "BAL",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "IND",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "CIN",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -2399,7 +2663,7 @@
     "t": 0
    },
    "offense": {
-    "ppg": 26.4,
+    "ppg": 26.9,
     "totYdsPg": 345.9,
     "passYdsPg": 232.5,
     "rushYdsPg": 113.4,
@@ -2497,114 +2761,138 @@
     {
      "week": 1,
      "opp": "CLE",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 34,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "DEN",
      "home": false,
-     "pa": 20,
      "pf": 13,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "NE",
-     "home": false,
-     "pa": 6,
+     "home": true,
      "pf": 35,
+     "pa": 6,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "CIN",
      "home": false,
-     "pa": 17,
      "pf": 22,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "PHI",
-     "home": false,
-     "pa": 17,
+     "home": true,
      "pf": 19,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "HOU",
-     "home": false,
-     "pa": 34,
+     "home": true,
      "pf": 31,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "IND",
-     "home": false,
+     "home": true,
+     "pf": 42,
      "pa": 7,
-     "pf": 36,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "BAL",
      "home": false,
-     "pa": 10,
      "pf": 33,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "TEN",
      "home": false,
-     "pa": 23,
      "pf": 40,
+     "pa": 23,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "NYG",
      "home": false,
-     "pa": 23,
      "pf": 18,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "TEN",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 37,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "CHI",
      "home": false,
-     "pa": 27,
      "pf": 9,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "PIT",
-     "home": false,
-     "pa": 9,
+     "home": true,
      "pf": 27,
+     "pa": 9,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "HOU",
      "home": false,
-     "pa": 10,
      "pf": 16,
+     "pa": 10,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "DAL",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "WAS",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "IND",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -2696,7 +2984,7 @@
      "passInt": 16
     },
     "defense": {
-     "papg": 16,
+     "papg": 14,
      "totYdsAllowedPg": 9,
      "passYdsAllowedPg": 5,
      "rushYdsAllowedPg": 27,
@@ -2715,121 +3003,145 @@
      "week": 1,
      "opp": "MIN",
      "home": false,
-     "pa": 39,
      "pf": 22,
+     "pa": 39,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "NYJ",
      "home": false,
-     "pa": 17,
      "pf": 20,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "ATL",
-     "home": false,
-     "pa": 35,
+     "home": true,
      "pf": 14,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "TB",
      "home": false,
-     "pa": 14,
      "pf": 17,
+     "pa": 14,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "CHI",
-     "home": false,
-     "pa": 7,
+     "home": true,
      "pf": 31,
+     "pa": 7,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "DAL",
-     "home": false,
-     "pa": 13,
+     "home": true,
      "pf": 23,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "DET",
      "home": false,
-     "pa": 20,
      "pf": 17,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "CAR",
-     "home": false,
-     "pa": 19,
+     "home": true,
      "pf": 27,
+     "pa": 19,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "NE",
      "home": false,
-     "pa": 27,
      "pf": 45,
+     "pa": 27,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "MIN",
-     "home": false,
-     "pa": 30,
+     "home": true,
      "pf": 10,
+     "pa": 30,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "LAR",
      "home": false,
-     "pa": 26,
      "pf": 13,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "NO",
      "home": false,
-     "pa": 20,
      "pf": 33,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "BUF",
-     "home": false,
-     "pa": 40,
+     "home": true,
      "pf": 37,
+     "pa": 40,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "MIA",
-     "home": false,
-     "pa": 7,
+     "home": true,
      "pf": 28,
+     "pa": 7,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "CHI",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "HOU",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "DET",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "MIN": {
    "games": 14,
    "record": {
-    "w": 11,
-    "l": 3,
+    "w": 10,
+    "l": 4,
     "t": 0
    },
    "offense": {
@@ -2849,7 +3161,7 @@
     "snapsPg": 64.3
    },
    "defense": {
-    "papg": 15,
+    "papg": 16.3,
     "totYdsAllowedPg": 280.4,
     "passYdsAllowedPg": 195.6,
     "rushYdsAllowedPg": 109.9,
@@ -2899,7 +3211,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 24,
+     "ppg": 25,
      "totYdsPg": 27,
      "passYdsPg": 27,
      "rushYdsPg": 22,
@@ -2931,114 +3243,138 @@
     {
      "week": 1,
      "opp": "GB",
-     "home": false,
-     "pa": 22,
+     "home": true,
      "pf": 39,
+     "pa": 22,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "CHI",
      "home": false,
-     "pa": 3,
      "pf": 9,
+     "pa": 3,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "TB",
      "home": false,
-     "pa": 16,
      "pf": 23,
+     "pa": 16,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "MIA",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 15,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "NO",
      "home": false,
-     "pa": 7,
      "pf": 23,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "IND",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 16,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "DET",
      "home": false,
-     "pa": 19,
      "pf": 15,
+     "pa": 19,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "BUF",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 6,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "GB",
      "home": false,
-     "pa": 10,
      "pf": 30,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "SF",
      "home": false,
-     "pa": 29,
      "pf": 10,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "ATL",
-     "home": false,
-     "pa": 14,
+     "home": true,
      "pf": 28,
+     "pa": 14,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "CAR",
-     "home": false,
-     "pa": 17,
+     "home": true,
      "pf": 30,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "NE",
      "home": false,
-     "pa": 9,
      "pf": 10,
+     "pa": 9,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "DET",
-     "home": false,
-     "pa": 21,
+     "home": true,
      "pf": 24,
-     "result": "W"
+     "pa": 27,
+     "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "WAS",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "NYJ",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "CHI",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -3079,7 +3415,7 @@
     "takeaways": 15,
     "passDefended": 84,
     "tacklesForLoss": 63,
-    "qbHits": 108,
+    "qbHits": 109,
     "blockedKicks": 1
    },
    "fpa": {
@@ -3116,7 +3452,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 1,
+     "ppg": 2,
      "totYdsPg": 5,
      "passYdsPg": 11,
      "rushYdsPg": 1,
@@ -3149,113 +3485,137 @@
      "week": 1,
      "opp": "HOU",
      "home": false,
-     "pa": 31,
      "pf": 36,
+     "pa": 31,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "DET",
-     "home": false,
-     "pa": 31,
+     "home": true,
      "pf": 41,
+     "pa": 31,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "LAC",
-     "home": false,
-     "pa": 16,
+     "home": true,
      "pf": 24,
+     "pa": 16,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "NE",
-     "home": false,
-     "pa": 29,
+     "home": true,
      "pf": 26,
+     "pa": 29,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "LAR",
      "home": false,
-     "pa": 34,
      "pf": 37,
+     "pa": 34,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "LV",
      "home": false,
-     "pa": 30,
      "pf": 33,
+     "pa": 30,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "BAL",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 36,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "MIN",
      "home": false,
-     "pa": 6,
      "pf": 23,
+     "pa": 6,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "NYJ",
      "home": false,
-     "pa": 12,
      "pf": 31,
+     "pa": 12,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "MIA",
-     "home": false,
-     "pa": 9,
+     "home": true,
      "pf": 26,
+     "pa": 9,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "KC",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 13,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "NE",
      "home": false,
-     "pa": 26,
      "pf": 24,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "GB",
      "home": false,
-     "pa": 37,
      "pf": 40,
+     "pa": 37,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "CHI",
-     "home": false,
-     "pa": 28,
+     "home": true,
      "pf": 34,
+     "pa": 28,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "DEN",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "MIA",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "NYJ",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -3267,7 +3627,7 @@
     "t": 0
    },
    "offense": {
-    "ppg": 23,
+    "ppg": 23.1,
     "totYdsPg": 352.1,
     "passYdsPg": 266.9,
     "rushYdsPg": 85.3,
@@ -3347,7 +3707,7 @@
      "passInt": 8
     },
     "defense": {
-     "papg": 10,
+     "papg": 9,
      "totYdsAllowedPg": 11,
      "passYdsAllowedPg": 10,
      "rushYdsAllowedPg": 13,
@@ -3365,114 +3725,138 @@
     {
      "week": 1,
      "opp": "BUF",
-     "home": false,
-     "pa": 36,
+     "home": true,
      "pf": 31,
+     "pa": 36,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "CIN",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 6,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "IND",
      "home": false,
-     "pa": 19,
      "pf": 17,
+     "pa": 19,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "DAL",
-     "home": false,
-     "pa": 34,
+     "home": true,
      "pf": 30,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "TEN",
      "home": false,
-     "pa": 3,
      "pf": 26,
+     "pa": 3,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "JAX",
      "home": false,
-     "pa": 31,
      "pf": 34,
+     "pa": 31,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "NYG",
-     "home": false,
-     "pa": 27,
+     "home": true,
      "pf": 21,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "LAC",
      "home": false,
-     "pa": 22,
      "pf": 44,
+     "pa": 22,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "CLE",
      "home": false,
-     "pa": 27,
      "pf": 24,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "IND",
-     "home": false,
+     "home": true,
+     "pf": 26,
      "pa": 3,
-     "pf": 24,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "BAL",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 26,
+     "pa": 23,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "PIT",
      "home": false,
-     "pa": 13,
      "pf": 10,
+     "pa": 13,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "WAS",
      "home": false,
-     "pa": 22,
      "pf": 19,
+     "pa": 22,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "JAX",
-     "home": false,
-     "pa": 16,
+     "home": true,
      "pf": 10,
+     "pa": 16,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "PHI",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "GB",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "TEN",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -3484,7 +3868,7 @@
     "t": 0
    },
    "offense": {
-    "ppg": 21.8,
+    "ppg": 22.2,
     "totYdsPg": 339.3,
     "passYdsPg": 236.8,
     "rushYdsPg": 102.5,
@@ -3500,7 +3884,7 @@
     "snapsPg": 68.2
    },
    "defense": {
-    "papg": 27.1,
+    "papg": 27.2,
     "totYdsAllowedPg": 358.8,
     "passYdsAllowedPg": 242.1,
     "rushYdsAllowedPg": 133.9,
@@ -3583,125 +3967,149 @@
      "week": 1,
      "opp": "DET",
      "home": false,
-     "pa": 31,
      "pf": 30,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "BAL",
      "home": false,
-     "pa": 17,
      "pf": 24,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "LV",
-     "home": false,
-     "pa": 35,
+     "home": true,
      "pf": 27,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "ATL",
-     "home": false,
-     "pa": 45,
+     "home": true,
      "pf": 24,
+     "pa": 45,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "MIN",
-     "home": false,
+     "home": true,
+     "pf": 13,
      "pa": 23,
-     "pf": 7,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "NYG",
      "home": false,
-     "pa": 27,
      "pf": 34,
+     "pa": 27,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "PIT",
-     "home": false,
-     "pa": 16,
+     "home": true,
      "pf": 10,
+     "pa": 16,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "CLE",
-     "home": false,
-     "pa": 22,
+     "home": true,
      "pf": 23,
+     "pa": 22,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "CAR",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 17,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "CHI",
      "home": false,
-     "pa": 19,
      "pf": 13,
+     "pa": 21,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "CIN",
      "home": false,
-     "pa": 19,
      "pf": 9,
+     "pa": 19,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "GB",
-     "home": false,
-     "pa": 33,
+     "home": true,
      "pf": 20,
+     "pa": 33,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "CAR",
      "home": false,
-     "pa": 52,
      "pf": 35,
+     "pa": 52,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "TB",
      "home": false,
-     "pa": 20,
      "pf": 32,
+     "pa": 20,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "ARI",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "ATL",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "TB",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "DET": {
    "games": 14,
    "record": {
-    "w": 10,
-    "l": 4,
+    "w": 11,
+    "l": 3,
     "t": 0
    },
    "offense": {
-    "ppg": 28.1,
+    "ppg": 28.6,
     "totYdsPg": 402.9,
     "passYdsPg": 267.6,
     "rushYdsPg": 135.3,
@@ -3717,7 +4125,7 @@
     "snapsPg": 66.4
    },
    "defense": {
-    "papg": 22.6,
+    "papg": 22.8,
     "totYdsAllowedPg": 329,
     "passYdsAllowedPg": 260.8,
     "rushYdsAllowedPg": 91.5,
@@ -3781,7 +4189,7 @@
      "passInt": 2
     },
     "defense": {
-     "papg": 17,
+     "papg": 16,
      "totYdsAllowedPg": 14,
      "passYdsAllowedPg": 30,
      "rushYdsAllowedPg": 5,
@@ -3799,114 +4207,138 @@
     {
      "week": 1,
      "opp": "NO",
-     "home": false,
-     "pa": 30,
+     "home": true,
      "pf": 31,
+     "pa": 30,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "BUF",
      "home": false,
-     "pa": 41,
      "pf": 31,
+     "pa": 41,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "NYJ",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 31,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "CAR",
      "home": false,
-     "pa": 32,
      "pf": 26,
+     "pa": 32,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "ARI",
      "home": false,
-     "pa": 21,
      "pf": 45,
+     "pa": 21,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "GB",
-     "home": false,
-     "pa": 17,
+     "home": true,
      "pf": 20,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "MIN",
-     "home": false,
-     "pa": 15,
+     "home": true,
      "pf": 19,
+     "pa": 15,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "MIA",
      "home": false,
-     "pa": 9,
      "pf": 19,
+     "pa": 9,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "NE",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 35,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "TB",
-     "home": false,
-     "pa": 21,
+     "home": true,
      "pf": 31,
+     "pa": 21,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "CHI",
-     "home": false,
+     "home": true,
+     "pf": 35,
      "pa": 39,
-     "pf": 33,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "ATL",
      "home": false,
-     "pa": 10,
      "pf": 20,
+     "pa": 12,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "TEN",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 31,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "MIN",
      "home": false,
+     "pf": 27,
      "pa": 24,
-     "pf": 21,
-     "result": "L"
+     "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "NYG",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "CHI",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "GB",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -3914,11 +4346,11 @@
    "games": 14,
    "record": {
     "w": 4,
-    "l": 9,
+    "l": 10,
     "t": 0
    },
    "offense": {
-    "ppg": 18.2,
+    "ppg": 18.6,
     "totYdsPg": 287.7,
     "passYdsPg": 195.5,
     "rushYdsPg": 92.2,
@@ -3977,14 +4409,14 @@
      "rank": 1
     },
     "DEF": {
-     "pgLeague": 6.5,
+     "pgLeague": 7.2,
      "pgHalf": 7.9,
-     "rank": 12
+     "rank": 10
     }
    },
    "ranks": {
     "offense": {
-     "ppg": 29,
+     "ppg": 30,
      "totYdsPg": 31,
      "passYdsPg": 29,
      "rushYdsPg": 27,
@@ -3998,7 +4430,7 @@
      "passInt": 19
     },
     "defense": {
-     "papg": 25,
+     "papg": 23,
      "totYdsAllowedPg": 28,
      "passYdsAllowedPg": 21,
      "rushYdsAllowedPg": 29,
@@ -4016,126 +4448,150 @@
     {
      "week": 1,
      "opp": "WAS",
-     "home": false,
-     "pa": 22,
+     "home": true,
      "pf": 24,
+     "pa": 22,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "TEN",
      "home": false,
-     "pa": 20,
      "pf": 24,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "CHI",
      "home": false,
-     "pa": 27,
      "pf": 7,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "LAR",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 20,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "JAX",
      "home": false,
-     "pa": 19,
      "pf": 17,
+     "pa": 19,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "CAR",
-     "home": false,
-     "pa": 25,
+     "home": true,
      "pf": 14,
+     "pa": 25,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "DAL",
-     "home": false,
-     "pa": 38,
+     "home": true,
      "pf": 21,
+     "pa": 38,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "WAS",
      "home": false,
-     "pa": 27,
      "pf": 10,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "NYG",
-     "home": false,
-     "pa": 19,
+     "home": true,
      "pf": 11,
+     "pa": 19,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "PIT",
-     "home": false,
-     "pa": 16,
+     "home": true,
      "pf": 19,
+     "pa": 16,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "DAL",
      "home": false,
-     "pa": 38,
      "pf": 39,
+     "pa": 38,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "ARI",
      "home": false,
+     "pf": 38,
      "pa": 39,
-     "pf": 32,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "IND",
-     "home": false,
+     "home": true,
+     "pf": 0,
      "pa": 27,
-     "pf": null,
-     "result": null
+     "result": "L"
     },
     {
      "week": 15,
      "opp": "SEA",
-     "home": false,
-     "pa": 25,
+     "home": true,
      "pf": 17,
+     "pa": 25,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "HOU",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "SF",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "NYG",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "WAS": {
    "games": 14,
    "record": {
-    "w": 5,
-    "l": 8,
+    "w": 6,
+    "l": 7,
     "t": 1
    },
    "offense": {
-    "ppg": 20.7,
+    "ppg": 22,
     "totYdsPg": 338.1,
     "passYdsPg": 214.9,
     "rushYdsPg": 123.3,
@@ -4201,7 +4657,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 22,
+     "ppg": 21,
      "totYdsPg": 20,
      "passYdsPg": 25,
      "rushYdsPg": 10,
@@ -4234,113 +4690,137 @@
      "week": 1,
      "opp": "PHI",
      "home": false,
-     "pa": 24,
      "pf": 22,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "DAL",
      "home": false,
-     "pa": 37,
      "pf": 20,
+     "pa": 37,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "SEA",
-     "home": false,
+     "home": true,
+     "pf": 33,
      "pa": 31,
-     "pf": 27,
-     "result": "L"
+     "result": "W"
     },
     {
      "week": 4,
      "opp": "IND",
-     "home": false,
-     "pa": 30,
+     "home": true,
      "pf": 13,
+     "pa": 30,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "NYG",
-     "home": false,
-     "pa": 27,
+     "home": true,
      "pf": 27,
+     "pa": 27,
      "result": "T"
     },
     {
      "week": 6,
      "opp": "SF",
      "home": false,
-     "pa": 23,
      "pf": 17,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "PHI",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 27,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "LAR",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 13,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "NYG",
      "home": false,
-     "pa": 21,
      "pf": 24,
+     "pa": 21,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "CIN",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 22,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "ARI",
      "home": false,
+     "pf": 27,
      "pa": 17,
-     "pf": 21,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "TEN",
      "home": false,
-     "pa": 27,
      "pf": 20,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "HOU",
-     "home": false,
-     "pa": 19,
+     "home": true,
      "pf": 22,
+     "pa": 19,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "ATL",
-     "home": false,
+     "home": true,
+     "pf": 21,
      "pa": 22,
-     "pf": 15,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "MIN",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "JAX",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "DAL",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -4352,7 +4832,7 @@
     "t": 1
    },
    "offense": {
-    "ppg": 22,
+    "ppg": 22.4,
     "totYdsPg": 337.2,
     "passYdsPg": 226.5,
     "rushYdsPg": 110.7,
@@ -4418,7 +4898,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 17,
+     "ppg": 18,
      "totYdsPg": 22,
      "passYdsPg": 19,
      "rushYdsPg": 18,
@@ -4450,114 +4930,138 @@
     {
      "week": 1,
      "opp": "DAL",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 28,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "LAR",
      "home": false,
-     "pa": 28,
      "pf": 6,
+     "pa": 28,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "TEN",
-     "home": false,
-     "pa": 7,
+     "home": true,
      "pf": 12,
+     "pa": 7,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "ARI",
-     "home": false,
+     "home": true,
+     "pf": 36,
      "pa": 24,
-     "pf": 30,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "WAS",
      "home": false,
-     "pa": 27,
      "pf": 27,
+     "pa": 27,
      "result": "T"
     },
     {
      "week": 6,
      "opp": "NO",
-     "home": false,
-     "pa": 34,
+     "home": true,
      "pf": 27,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "HOU",
      "home": false,
-     "pa": 21,
      "pf": 27,
+     "pa": 21,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "PHI",
      "home": false,
-     "pa": 11,
      "pf": 19,
+     "pa": 11,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "WAS",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 21,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "JAX",
-     "home": false,
-     "pa": 18,
+     "home": true,
      "pf": 23,
+     "pa": 18,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "IND",
      "home": false,
-     "pa": 30,
      "pf": 34,
+     "pa": 30,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "SF",
-     "home": false,
-     "pa": 33,
+     "home": true,
      "pf": 23,
+     "pa": 33,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "SEA",
      "home": false,
-     "pa": 38,
      "pf": 10,
+     "pa": 38,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "CLE",
-     "home": false,
-     "pa": 13,
+     "home": true,
      "pf": 21,
+     "pa": 13,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "DET",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "DAL",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "PHI",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -4649,7 +5153,7 @@
      "passInt": 13
     },
     "defense": {
-     "papg": 32,
+     "papg": 31,
      "totYdsAllowedPg": 32,
      "passYdsAllowedPg": 24,
      "rushYdsAllowedPg": 32,
@@ -4668,125 +5172,149 @@
      "week": 1,
      "opp": "NYG",
      "home": false,
-     "pa": 28,
      "pf": 20,
+     "pa": 28,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "WAS",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 37,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "BAL",
-     "home": false,
-     "pa": 34,
+     "home": true,
      "pf": 31,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "HOU",
      "home": false,
-     "pa": 30,
      "pf": 34,
+     "pa": 30,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "TB",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 16,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "GB",
      "home": false,
-     "pa": 23,
      "pf": 13,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "PHI",
      "home": false,
-     "pa": 21,
      "pf": 38,
+     "pa": 21,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "ARI",
-     "home": false,
-     "pa": 33,
+     "home": true,
      "pf": 30,
+     "pa": 33,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "IND",
      "home": false,
-     "pa": 23,
      "pf": 27,
+     "pa": 23,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "SF",
-     "home": false,
-     "pa": 46,
+     "home": true,
      "pf": 40,
+     "pa": 46,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "TEN",
-     "home": false,
-     "pa": 30,
+     "home": true,
      "pf": 51,
+     "pa": 30,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "PHI",
-     "home": false,
-     "pa": 39,
+     "home": true,
      "pf": 38,
+     "pa": 39,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "SEA",
      "home": false,
-     "pa": 36,
      "pf": 10,
+     "pa": 36,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "LAR",
      "home": false,
-     "pa": 30,
      "pf": 23,
+     "pa": 30,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "JAX",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "NYG",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "WAS",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "CHI": {
    "games": 14,
    "record": {
-    "w": 10,
-    "l": 4,
+    "w": 11,
+    "l": 3,
     "t": 0
    },
    "offense": {
-    "ppg": 26.9,
+    "ppg": 27.5,
     "totYdsPg": 398.1,
     "passYdsPg": 263.1,
     "rushYdsPg": 135,
@@ -4802,7 +5330,7 @@
     "snapsPg": 70.8
    },
    "defense": {
-    "papg": 21.1,
+    "papg": 21.3,
     "totYdsAllowedPg": 339.1,
     "passYdsAllowedPg": 243.9,
     "rushYdsAllowedPg": 111.9,
@@ -4866,7 +5394,7 @@
      "passInt": 20
     },
     "defense": {
-     "papg": 11,
+     "papg": 10,
      "totYdsAllowedPg": 20,
      "passYdsAllowedPg": 22,
      "rushYdsAllowedPg": 14,
@@ -4885,113 +5413,137 @@
      "week": 1,
      "opp": "CAR",
      "home": false,
-     "pa": 37,
      "pf": 59,
+     "pa": 37,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "MIN",
-     "home": false,
-     "pa": 9,
+     "home": true,
      "pf": 3,
+     "pa": 9,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "PHI",
-     "home": false,
-     "pa": 7,
+     "home": true,
      "pf": 27,
+     "pa": 7,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "NYJ",
-     "home": false,
-     "pa": 12,
+     "home": true,
      "pf": 23,
+     "pa": 12,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "GB",
      "home": false,
-     "pa": 31,
      "pf": 7,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "ATL",
      "home": false,
-     "pa": 23,
      "pf": 31,
+     "pa": 23,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "NE",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 30,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "SEA",
      "home": false,
-     "pa": 17,
      "pf": 34,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "TB",
-     "home": false,
+     "home": true,
+     "pf": 27,
      "pa": 24,
-     "pf": 21,
-     "result": "L"
+     "result": "W"
     },
     {
      "week": 11,
      "opp": "NO",
-     "home": false,
+     "home": true,
+     "pf": 21,
      "pa": 13,
-     "pf": 19,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "DET",
      "home": false,
-     "pa": 33,
      "pf": 39,
+     "pa": 35,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "JAX",
-     "home": false,
-     "pa": 9,
+     "home": true,
      "pf": 27,
+     "pa": 9,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "MIA",
      "home": false,
-     "pa": 23,
      "pf": 29,
+     "pa": 23,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "BUF",
      "home": false,
-     "pa": 34,
      "pf": 28,
+     "pa": 34,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "GB",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "DET",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "MIN",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -5003,7 +5555,7 @@
     "t": 0
    },
    "offense": {
-    "ppg": 28.6,
+    "ppg": 29,
     "totYdsPg": 399.2,
     "passYdsPg": 280.4,
     "rushYdsPg": 118.8,
@@ -5019,7 +5571,7 @@
     "snapsPg": 69.1
    },
    "defense": {
-    "papg": 26.1,
+    "papg": 26.7,
     "totYdsAllowedPg": 361.9,
     "passYdsAllowedPg": 252.7,
     "rushYdsAllowedPg": 123.4,
@@ -5083,7 +5635,7 @@
      "passInt": 7
     },
     "defense": {
-     "papg": 26,
+     "papg": 27,
      "totYdsAllowedPg": 29,
      "passYdsAllowedPg": 28,
      "rushYdsAllowedPg": 23,
@@ -5101,126 +5653,150 @@
     {
      "week": 1,
      "opp": "CHI",
-     "home": false,
-     "pa": 59,
+     "home": true,
      "pf": 37,
+     "pa": 59,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "ATL",
      "home": false,
+     "pf": 34,
      "pa": 3,
-     "pf": 28,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "CLE",
      "home": false,
-     "pa": 21,
      "pf": 18,
+     "pa": 21,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "DET",
-     "home": false,
-     "pa": 26,
+     "home": true,
      "pf": 32,
+     "pa": 26,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "PHI",
      "home": false,
-     "pa": 14,
      "pf": 25,
+     "pa": 14,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "TB",
-     "home": false,
-     "pa": 37,
+     "home": true,
      "pf": 13,
+     "pa": 43,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "GB",
      "home": false,
-     "pa": 27,
      "pf": 19,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "DEN",
-     "home": false,
-     "pa": 26,
+     "home": true,
      "pf": 21,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "NO",
      "home": false,
-     "pa": 17,
      "pf": 20,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "BAL",
-     "home": false,
-     "pa": 31,
+     "home": true,
      "pf": 35,
+     "pa": 33,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "TB",
      "home": false,
-     "pa": 20,
      "pf": 38,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "MIN",
      "home": false,
-     "pa": 30,
      "pf": 17,
+     "pa": 30,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "NO",
-     "home": false,
-     "pa": 35,
+     "home": true,
      "pf": 52,
+     "pa": 35,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "CIN",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 45,
+     "pa": 20,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "PIT",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "SEA",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "ATL",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "IND": {
    "games": 14,
    "record": {
-    "w": 3,
+    "w": 4,
     "l": 10,
     "t": 0
    },
    "offense": {
-    "ppg": 19.7,
+    "ppg": 20.1,
     "totYdsPg": 305.8,
     "passYdsPg": 181.1,
     "rushYdsPg": 124.7,
@@ -5236,7 +5812,7 @@
     "snapsPg": 64.6
    },
    "defense": {
-    "papg": 24.1,
+    "papg": 25.1,
     "totYdsAllowedPg": 344.1,
     "passYdsAllowedPg": 229.6,
     "rushYdsAllowedPg": 130.9,
@@ -5281,12 +5857,12 @@
     "DEF": {
      "pgLeague": 8.6,
      "pgHalf": 9.7,
-     "rank": 2
+     "rank": 3
     }
    },
    "ranks": {
     "offense": {
-     "ppg": 25,
+     "ppg": 24,
      "totYdsPg": 30,
      "passYdsPg": 32,
      "rushYdsPg": 7,
@@ -5300,7 +5876,7 @@
      "passInt": 27
     },
     "defense": {
-     "papg": 22,
+     "papg": 21,
      "totYdsAllowedPg": 21,
      "passYdsAllowedPg": 11,
      "rushYdsAllowedPg": 28,
@@ -5318,126 +5894,150 @@
     {
      "week": 1,
      "opp": "BAL",
-     "home": false,
-     "pa": 41,
+     "home": true,
      "pf": 23,
+     "pa": 41,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "KC",
      "home": false,
-     "pa": 33,
      "pf": 30,
+     "pa": 33,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "HOU",
-     "home": false,
-     "pa": 17,
+     "home": true,
      "pf": 19,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "WAS",
      "home": false,
-     "pa": 13,
      "pf": 30,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "PIT",
      "home": false,
-     "pa": 34,
      "pf": 22,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "TEN",
-     "home": false,
-     "pa": 26,
+     "home": true,
      "pf": 20,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "MIN",
      "home": false,
-     "pa": 16,
      "pf": 10,
+     "pa": 16,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "JAX",
      "home": false,
-     "pa": 36,
      "pf": 7,
+     "pa": 42,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "DAL",
-     "home": false,
-     "pa": 27,
+     "home": true,
      "pf": 23,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "MIA",
-     "home": false,
-     "pa": 16,
-     "pf": 18,
+     "home": true,
+     "pf": 24,
+     "pa": 22,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "HOU",
      "home": false,
-     "pa": 24,
      "pf": 3,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "NYG",
-     "home": false,
-     "pa": 34,
+     "home": true,
      "pf": 30,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "PHI",
      "home": false,
-     "pa": null,
      "pf": 27,
-     "result": null
+     "pa": 0,
+     "result": "W"
     },
     {
      "week": 15,
      "opp": "TEN",
      "home": false,
-     "pa": 20,
      "pf": 14,
+     "pa": 20,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "CIN",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "CLE",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "JAX",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "BAL": {
    "games": 14,
    "record": {
-    "w": 5,
-    "l": 8,
+    "w": 4,
+    "l": 9,
     "t": 1
    },
    "offense": {
-    "ppg": 22,
+    "ppg": 22.1,
     "totYdsPg": 351.1,
     "passYdsPg": 228.1,
     "rushYdsPg": 123,
@@ -5453,7 +6053,7 @@
     "snapsPg": 62.7
    },
    "defense": {
-    "papg": 25.3,
+    "papg": 26.1,
     "totYdsAllowedPg": 331.1,
     "passYdsAllowedPg": 244.4,
     "rushYdsAllowedPg": 102.1,
@@ -5498,12 +6098,12 @@
     "DEF": {
      "pgLeague": 6.6,
      "pgHalf": 7.9,
-     "rank": 11
+     "rank": 12
     }
    },
    "ranks": {
     "offense": {
-     "ppg": 18,
+     "ppg": 20,
      "totYdsPg": 13,
      "passYdsPg": 18,
      "rushYdsPg": 11,
@@ -5517,7 +6117,7 @@
      "passInt": 14
     },
     "defense": {
-     "papg": 23,
+     "papg": 24,
      "totYdsAllowedPg": 15,
      "passYdsAllowedPg": 25,
      "rushYdsAllowedPg": 10,
@@ -5536,113 +6136,137 @@
      "week": 1,
      "opp": "IND",
      "home": false,
-     "pa": 23,
      "pf": 41,
+     "pa": 23,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "NO",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 17,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "DAL",
      "home": false,
-     "pa": 31,
      "pf": 34,
+     "pa": 31,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "TEN",
-     "home": false,
-     "pa": 18,
+     "home": true,
      "pf": 24,
+     "pa": 18,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "ATL",
      "home": false,
-     "pa": 17,
      "pf": 30,
+     "pa": 23,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "CLE",
      "home": false,
-     "pa": 13,
      "pf": 10,
+     "pa": 13,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "CIN",
-     "home": false,
-     "pa": 35,
+     "home": true,
      "pf": 13,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "BUF",
      "home": false,
-     "pa": 36,
      "pf": 10,
+     "pa": 36,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "JAX",
-     "home": false,
-     "pa": 33,
+     "home": true,
      "pf": 10,
+     "pa": 33,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "LAC",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 20,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "CAR",
      "home": false,
+     "pf": 33,
      "pa": 35,
-     "pf": 31,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "HOU",
      "home": false,
-     "pa": 26,
      "pf": 23,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "TB",
-     "home": false,
-     "pa": 27,
+     "home": true,
      "pf": 32,
-     "result": "W"
+     "pa": 33,
+     "result": "L"
     },
     {
      "week": 15,
      "opp": "PIT",
      "home": false,
-     "pa": 13,
      "pf": 13,
+     "pa": 13,
      "result": "T"
+    },
+    {
+     "week": 16,
+     "opp": "CLE",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "CIN",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "PIT",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -5654,7 +6278,7 @@
     "t": 1
    },
    "offense": {
-    "ppg": 18.4,
+    "ppg": 19.7,
     "totYdsPg": 324.6,
     "passYdsPg": 222.2,
     "rushYdsPg": 102.4,
@@ -5670,7 +6294,7 @@
     "snapsPg": 65.1
    },
    "defense": {
-    "papg": 17.7,
+    "papg": 18.3,
     "totYdsAllowedPg": 298.1,
     "passYdsAllowedPg": 232.1,
     "rushYdsAllowedPg": 83.4,
@@ -5720,7 +6344,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 28,
+     "ppg": 26,
      "totYdsPg": 24,
      "passYdsPg": 21,
      "rushYdsPg": 25,
@@ -5752,114 +6376,138 @@
     {
      "week": 1,
      "opp": "ATL",
-     "home": false,
+     "home": true,
+     "pf": 20,
      "pa": 13,
-     "pf": 14,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "NE",
      "home": false,
-     "pa": 14,
      "pf": 3,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "CIN",
-     "home": false,
-     "pa": 27,
+     "home": true,
      "pf": 30,
+     "pa": 27,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "CLE",
      "home": false,
-     "pa": 27,
      "pf": 24,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "IND",
-     "home": false,
-     "pa": 22,
+     "home": true,
      "pf": 34,
+     "pa": 22,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "TB",
      "home": false,
-     "pa": 19,
      "pf": 26,
+     "pa": 19,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "NO",
      "home": false,
-     "pa": 10,
      "pf": 16,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "CLE",
-     "home": false,
-     "pa": 6,
+     "home": true,
      "pf": 27,
+     "pa": 6,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "CIN",
      "home": false,
-     "pa": 38,
      "pf": 18,
+     "pa": 38,
      "result": "L"
     },
     {
      "week": 11,
      "opp": "PHI",
      "home": false,
-     "pa": 19,
      "pf": 16,
+     "pa": 19,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "DEN",
-     "home": false,
-     "pa": 3,
-     "pf": 15,
+     "home": true,
+     "pf": 27,
+     "pa": 5,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "HOU",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 13,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "JAX",
      "home": false,
-     "pa": 27,
      "pf": 9,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "BAL",
-     "home": false,
-     "pa": 13,
+     "home": true,
      "pf": 13,
+     "pa": 13,
      "result": "T"
+    },
+    {
+     "week": 16,
+     "opp": "CAR",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "TEN",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "BAL",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -5867,11 +6515,11 @@
    "games": 14,
    "record": {
     "w": 4,
-    "l": 9,
+    "l": 10,
     "t": 0
    },
    "offense": {
-    "ppg": 18.1,
+    "ppg": 18.7,
     "totYdsPg": 338.1,
     "passYdsPg": 217.1,
     "rushYdsPg": 121.1,
@@ -5887,7 +6535,7 @@
     "snapsPg": 63.6
    },
    "defense": {
-    "papg": 24,
+    "papg": 25.3,
     "totYdsAllowedPg": 349.1,
     "passYdsAllowedPg": 243.8,
     "rushYdsAllowedPg": 117.4,
@@ -5930,14 +6578,14 @@
      "rank": 24
     },
     "DEF": {
-     "pgLeague": 8.3,
+     "pgLeague": 9,
      "pgHalf": 10.2,
-     "rank": 4
+     "rank": 1
     }
    },
    "ranks": {
     "offense": {
-     "ppg": 30,
+     "ppg": 28,
      "totYdsPg": 21,
      "passYdsPg": 23,
      "rushYdsPg": 12,
@@ -5951,7 +6599,7 @@
      "passInt": 32
     },
     "defense": {
-     "papg": 21,
+     "papg": 22,
      "totYdsAllowedPg": 24,
      "passYdsAllowedPg": 20,
      "rushYdsAllowedPg": 17,
@@ -5970,125 +6618,149 @@
      "week": 1,
      "opp": "PIT",
      "home": false,
-     "pa": 14,
      "pf": 13,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "CAR",
-     "home": false,
-     "pa": 28,
+     "home": true,
      "pf": 3,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "GB",
      "home": false,
-     "pa": 14,
      "pf": 35,
+     "pa": 14,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "NO",
      "home": false,
-     "pa": 24,
      "pf": 45,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 5,
      "opp": "BAL",
-     "home": false,
+     "home": true,
+     "pf": 23,
      "pa": 30,
-     "pf": 17,
      "result": "L"
     },
     {
      "week": 6,
      "opp": "CHI",
-     "home": false,
-     "pa": 31,
+     "home": true,
      "pf": 23,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "SF",
-     "home": false,
-     "pa": 20,
+     "home": true,
      "pf": 29,
+     "pa": 20,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "TB",
      "home": false,
+     "pf": 0,
      "pa": 16,
-     "pf": null,
-     "result": null
+     "result": "L"
     },
     {
      "week": 9,
      "opp": "CIN",
-     "home": false,
-     "pa": 34,
+     "home": true,
      "pf": 17,
+     "pa": 34,
      "result": "L"
     },
     {
      "week": 10,
      "opp": "KC",
-     "home": false,
-     "pa": 35,
+     "home": true,
      "pf": 13,
+     "pa": 35,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "MIN",
      "home": false,
-     "pa": 28,
      "pf": 14,
+     "pa": 28,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "DET",
-     "home": false,
+     "home": true,
+     "pf": 12,
      "pa": 20,
-     "pf": 10,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "CLE",
      "home": false,
-     "pa": 27,
      "pf": 13,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "WAS",
      "home": false,
-     "pa": 15,
      "pf": 22,
+     "pa": 21,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "TB",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "NO",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "CAR",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "TB": {
    "games": 14,
    "record": {
-    "w": 4,
+    "w": 5,
     "l": 9,
     "t": 0
    },
    "offense": {
-    "ppg": 21.3,
+    "ppg": 22.6,
     "totYdsPg": 336.1,
     "passYdsPg": 188.6,
     "rushYdsPg": 147.6,
@@ -6104,7 +6776,7 @@
     "snapsPg": 67.7
    },
    "defense": {
-    "papg": 22.2,
+    "papg": 23.1,
     "totYdsAllowedPg": 322.4,
     "passYdsAllowedPg": 239.7,
     "rushYdsAllowedPg": 93.5,
@@ -6154,7 +6826,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 21,
+     "ppg": 16,
      "totYdsPg": 23,
      "passYdsPg": 30,
      "rushYdsPg": 2,
@@ -6168,7 +6840,7 @@
      "passInt": 28
     },
     "defense": {
-     "papg": 15,
+     "papg": 17,
      "totYdsAllowedPg": 10,
      "passYdsAllowedPg": 17,
      "rushYdsAllowedPg": 6,
@@ -6187,113 +6859,137 @@
      "week": 1,
      "opp": "CIN",
      "home": false,
-     "pa": 27,
-     "pf": 21,
+     "pf": 27,
+     "pa": 33,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "CLE",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 19,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 3,
      "opp": "MIN",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 16,
+     "pa": 23,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "GB",
-     "home": false,
-     "pa": 17,
+     "home": true,
      "pf": 14,
+     "pa": 17,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "DAL",
      "home": false,
-     "pa": 16,
      "pf": 24,
+     "pa": 16,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "PIT",
-     "home": false,
-     "pa": 26,
+     "home": true,
      "pf": 19,
+     "pa": 26,
      "result": "L"
     },
     {
      "week": 7,
      "opp": "CAR",
      "home": false,
+     "pf": 43,
      "pa": 13,
-     "pf": 37,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "ATL",
-     "home": false,
-     "pa": null,
+     "home": true,
      "pf": 16,
-     "result": null
+     "pa": 0,
+     "result": "W"
     },
     {
      "week": 9,
      "opp": "CHI",
      "home": false,
-     "pa": 21,
      "pf": 24,
-     "result": "W"
+     "pa": 27,
+     "result": "L"
     },
     {
      "week": 11,
      "opp": "DET",
      "home": false,
-     "pa": 31,
      "pf": 21,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "CAR",
-     "home": false,
-     "pa": 38,
+     "home": true,
      "pf": 20,
+     "pa": 38,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "LAC",
-     "home": false,
-     "pa": 12,
+     "home": true,
      "pf": 20,
+     "pa": 12,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "BAL",
      "home": false,
+     "pf": 33,
      "pa": 32,
-     "pf": 27,
-     "result": "L"
+     "result": "W"
     },
     {
      "week": 15,
      "opp": "NO",
-     "home": false,
-     "pa": 32,
+     "home": true,
      "pf": 20,
+     "pa": 32,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "ATL",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "LAR",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "NO",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -6305,7 +7001,7 @@
     "t": 0
    },
    "offense": {
-    "ppg": 25.9,
+    "ppg": 26.9,
     "totYdsPg": 376.3,
     "passYdsPg": 289.4,
     "rushYdsPg": 86.9,
@@ -6321,7 +7017,7 @@
     "snapsPg": 64.3
    },
    "defense": {
-    "papg": 22.1,
+    "papg": 22.6,
     "totYdsAllowedPg": 356.3,
     "passYdsAllowedPg": 247.9,
     "rushYdsAllowedPg": 125.7,
@@ -6385,7 +7081,7 @@
      "passInt": 10
     },
     "defense": {
-     "papg": 14,
+     "papg": 15,
      "totYdsAllowedPg": 26,
      "passYdsAllowedPg": 26,
      "rushYdsAllowedPg": 26,
@@ -6403,126 +7099,150 @@
     {
      "week": 1,
      "opp": "TB",
-     "home": false,
-     "pa": 21,
-     "pf": 27,
+     "home": true,
+     "pf": 33,
+     "pa": 27,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "HOU",
      "home": false,
-     "pa": 6,
      "pf": 20,
+     "pa": 6,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "PIT",
      "home": false,
-     "pa": 30,
      "pf": 27,
+     "pa": 30,
      "result": "L"
     },
     {
      "week": 4,
      "opp": "JAX",
-     "home": false,
-     "pa": 22,
+     "home": true,
      "pf": 17,
+     "pa": 22,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "MIA",
      "home": false,
-     "pa": 24,
      "pf": 31,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "BAL",
      "home": false,
-     "pa": 13,
      "pf": 35,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "TEN",
-     "home": false,
+     "home": true,
+     "pf": 43,
      "pa": 36,
-     "pf": 41,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "ATL",
      "home": false,
-     "pa": 17,
      "pf": 34,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "PIT",
-     "home": false,
-     "pa": 18,
+     "home": true,
      "pf": 38,
+     "pa": 18,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "WAS",
      "home": false,
-     "pa": 22,
      "pf": 20,
+     "pa": 22,
      "result": "L"
     },
     {
      "week": 12,
      "opp": "NO",
-     "home": false,
-     "pa": 9,
+     "home": true,
      "pf": 19,
+     "pa": 9,
      "result": "W"
     },
     {
      "week": 13,
      "opp": "CLE",
      "home": false,
-     "pa": 27,
      "pf": 10,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 14,
      "opp": "KC",
-     "home": false,
+     "home": true,
+     "pf": 30,
      "pa": 20,
-     "pf": 24,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "CAR",
      "home": false,
-     "pa": 45,
      "pf": 20,
+     "pa": 45,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "IND",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "BAL",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "CLE",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
   "DEN": {
    "games": 14,
    "record": {
-    "w": 10,
-    "l": 4,
+    "w": 11,
+    "l": 3,
     "t": 0
    },
    "offense": {
-    "ppg": 23.1,
+    "ppg": 24.1,
     "totYdsPg": 307.9,
     "passYdsPg": 216.9,
     "rushYdsPg": 91.1,
@@ -6538,7 +7258,7 @@
     "snapsPg": 65
    },
    "defense": {
-    "papg": 20.5,
+    "papg": 21.4,
     "totYdsAllowedPg": 333.6,
     "passYdsAllowedPg": 229.6,
     "rushYdsAllowedPg": 124.1,
@@ -6588,7 +7308,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 14,
+     "ppg": 12,
      "totYdsPg": 29,
      "passYdsPg": 24,
      "rushYdsPg": 28,
@@ -6602,7 +7322,7 @@
      "passInt": 17
     },
     "defense": {
-     "papg": 9,
+     "papg": 11,
      "totYdsAllowedPg": 16,
      "passYdsAllowedPg": 12,
      "rushYdsAllowedPg": 24,
@@ -6621,113 +7341,137 @@
      "week": 1,
      "opp": "KC",
      "home": false,
-     "pa": 31,
      "pf": 10,
+     "pa": 31,
      "result": "L"
     },
     {
      "week": 2,
      "opp": "JAX",
-     "home": false,
-     "pa": 13,
+     "home": true,
      "pf": 20,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "LAR",
-     "home": false,
+     "home": true,
+     "pf": 30,
      "pa": 26,
-     "pf": 24,
-     "result": "L"
+     "result": "W"
     },
     {
      "week": 4,
      "opp": "SF",
      "home": false,
-     "pa": 24,
      "pf": 14,
+     "pa": 24,
      "result": "L"
     },
     {
      "week": 5,
      "opp": "LAC",
      "home": false,
-     "pa": 17,
      "pf": 23,
+     "pa": 17,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "SEA",
-     "home": false,
-     "pa": 14,
+     "home": true,
      "pf": 17,
+     "pa": 14,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "ARI",
      "home": false,
-     "pa": 16,
      "pf": 30,
+     "pa": 16,
      "result": "W"
     },
     {
      "week": 8,
      "opp": "KC",
-     "home": false,
-     "pa": 24,
+     "home": true,
      "pf": 28,
+     "pa": 24,
      "result": "W"
     },
     {
      "week": 9,
      "opp": "CAR",
      "home": false,
-     "pa": 21,
      "pf": 26,
+     "pa": 21,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "LV",
-     "home": false,
+     "home": true,
+     "pf": 38,
      "pa": 24,
-     "pf": 32,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "PIT",
      "home": false,
-     "pa": 15,
-     "pf": 3,
+     "pf": 5,
+     "pa": 27,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "MIA",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 41,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "NYJ",
      "home": false,
-     "pa": 22,
      "pf": 24,
+     "pa": 22,
      "result": "W"
     },
     {
      "week": 15,
      "opp": "LV",
      "home": false,
-     "pa": 30,
      "pf": 31,
+     "pa": 30,
      "result": "W"
+    },
+    {
+     "week": 16,
+     "opp": "BUF",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "NE",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "LAC",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   },
@@ -6755,7 +7499,7 @@
     "snapsPg": 64.6
    },
    "defense": {
-    "papg": 16.6,
+    "papg": 17.1,
     "totYdsAllowedPg": 298,
     "passYdsAllowedPg": 206,
     "rushYdsAllowedPg": 107.4,
@@ -6805,7 +7549,7 @@
    },
    "ranks": {
     "offense": {
-     "ppg": 12,
+     "ppg": 13,
      "totYdsPg": 7,
      "passYdsPg": 9,
      "rushYdsPg": 9,
@@ -6837,114 +7581,138 @@
     {
      "week": 1,
      "opp": "DEN",
-     "home": false,
-     "pa": 10,
+     "home": true,
      "pf": 31,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 2,
      "opp": "IND",
-     "home": false,
-     "pa": 30,
+     "home": true,
      "pf": 33,
+     "pa": 30,
      "result": "W"
     },
     {
      "week": 3,
      "opp": "MIA",
      "home": false,
-     "pa": 10,
      "pf": 24,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 4,
      "opp": "LV",
      "home": false,
-     "pa": 27,
      "pf": 30,
+     "pa": 27,
      "result": "W"
     },
     {
      "week": 6,
      "opp": "LAC",
-     "home": false,
-     "pa": 6,
+     "home": true,
      "pf": 22,
+     "pa": 6,
      "result": "W"
     },
     {
      "week": 7,
      "opp": "SEA",
      "home": false,
-     "pa": 20,
      "pf": 3,
+     "pa": 20,
      "result": "L"
     },
     {
      "week": 8,
      "opp": "DEN",
      "home": false,
-     "pa": 28,
      "pf": 24,
+     "pa": 28,
      "result": "L"
     },
     {
      "week": 9,
      "opp": "NYJ",
-     "home": false,
-     "pa": 12,
+     "home": true,
      "pf": 35,
+     "pa": 12,
      "result": "W"
     },
     {
      "week": 10,
      "opp": "ATL",
      "home": false,
-     "pa": 13,
      "pf": 35,
+     "pa": 13,
      "result": "W"
     },
     {
      "week": 11,
      "opp": "ARI",
-     "home": false,
-     "pa": 7,
+     "home": true,
      "pf": 34,
+     "pa": 7,
      "result": "W"
     },
     {
      "week": 12,
      "opp": "BUF",
      "home": false,
-     "pa": 13,
      "pf": 10,
+     "pa": 13,
      "result": "L"
     },
     {
      "week": 13,
      "opp": "LAR",
      "home": false,
-     "pa": 10,
      "pf": 17,
+     "pa": 10,
      "result": "W"
     },
     {
      "week": 14,
      "opp": "CIN",
      "home": false,
-     "pa": 24,
      "pf": 20,
+     "pa": 30,
      "result": "L"
     },
     {
      "week": 15,
      "opp": "NE",
-     "home": false,
-     "pa": 23,
+     "home": true,
      "pf": 20,
+     "pa": 23,
      "result": "L"
+    },
+    {
+     "week": 16,
+     "opp": "SF",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 17,
+     "opp": "LAC",
+     "home": false,
+     "pf": null,
+     "pa": null,
+     "result": null
+    },
+    {
+     "week": 18,
+     "opp": "LV",
+     "home": true,
+     "pf": null,
+     "pa": null,
+     "result": null
     }
    ]
   }

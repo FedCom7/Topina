@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>NFL logos — Topina League</title>
+    <!--
+        STRUMENTO DI SVILUPPO, non fa parte del sito.
+
+        I 32 loghi NFL nelle tre versioni che il sito usa:
+        - color: i file di ESPN, `500` (per fondo chiaro) e `500-dark` (per fondo scuro);
+        - line: il disegno al tratto di images/filigrana/nfl (scripts/loghi-tratto.py),
+          usato come maschera: il colore lo mette il CSS;
+        - card: la figurina vera (js/ui/player-card.js) senza il giocatore.
+          Sul sito usa il file `500`, cioè "Dark".
+        Indirizzo: ?v=color|line|card&logo=light|dark&bg=dark|light|team
+        Si apre anche dall'hub: preview.html#nfllogos.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;800;900&display=swap" rel="stylesheet">
+    <!-- il CSS vero del sito: serve alla figurina -->
+    <link rel="stylesheet" href="css/main.css?v=1697">
+    <style>
+        body { --fondo-pg: #0a0a0b; --testo: #f2f2f2; --tenue: #a3a3ab; --filo: rgba(255, 255, 255, .2); margin: 0; min-height: 100vh; background: var(--fondo-pg); color: var(--testo); font-family: var(--font-body); }
+        body[data-bg="light"] { --fondo-pg: #f5f5f7; --testo: #111; --tenue: #5c5c64; --filo: rgba(0, 0, 0, .2); }
+        .barra { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 14px 20px; background: var(--fondo-pg); border-bottom: 1px solid var(--filo); }
+        .barra div { display: flex; align-items: center; gap: 6px; }
+        .barra span { margin-right: 4px; font-size: .82rem; color: var(--tenue); }
+        .barra button { padding: 7px 14px; border: 1px solid var(--filo); border-radius: 99px; background: none; color: inherit; font: 600 .82rem var(--font-body); cursor: pointer; }
+        .barra button[aria-pressed="true"] { background: var(--testo); color: var(--fondo-pg); }
+        main { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 40px; max-width: 1400px; margin: 0 auto; padding: 28px 20px 56px; }
+        h2 { margin: 0 0 12px; font: 800 1.15rem var(--font-display); color: var(--testo); }
+        .quattro { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+        figure { margin: 0; min-width: 0; }
+        .riquadro { display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px; }
+        body[data-bg="team"] .riquadro { background: var(--sq); }
+        .riquadro img { width: 86%; height: 86%; object-fit: contain; }
+        .riquadro i { width: 100%; height: 100%; background: var(--tratto); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+        body[data-logo="light"] { --tratto: #fff; }
+        body[data-logo="dark"] { --tratto: #111; }
+        .pm-panini-nome strong { font-size: min(15cqi, calc(136cqi / var(--len))); }   /* Commanders è più largo di un cognome */
+        figcaption { margin-top: 6px; font-size: .8rem; line-height: 1.35; text-align: center; }
+        figcaption small { display: block; font-size: .74rem; color: var(--tenue); }
+        @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+        @media (max-width: 560px) {
+            .quattro { grid-template-columns: 1fr 1fr; }
+            .barra { gap: 8px; padding: 10px 14px; }
+            .barra span { width: 78px; margin: 0; }
+            .barra button { padding: 6px 11px; }
+            main { padding-inline: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="barra" aria-label="Logo options"></nav>
+    <main></main>
+    <script type="module">
+        import { NFL_TEAMS } from './js/data/nfl-teams.js?v=513';
+        import { paniniCard } from './js/ui/player-card.js?v=6';
+
+        // le sole squadre per cui ESPN ha due file diversi: per le altre 24 `500` e
+        // `500-dark` sono identici (confrontati il 24 dicembre 2026)
+        const DUE = new Set(['DAL', 'DEN', 'GB', 'LAR', 'LV', 'MIN', 'NYG', 'NYJ']);
+        const SCELTE = {
+            v: ['Version', [['color', 'Color'], ['line', 'Line'], ['card', 'Card']]],
+            logo: ['Logo', [['light', 'Light'], ['dark', 'Dark']]],
+            bg: ['Background', [['dark', 'Dark'], ['light', 'Light'], ['team', 'Team color']]],
+        };
+        const opposto = (logo) => (logo === 'light' ? 'dark' : 'light');
+        const q = new URLSearchParams(location.search);
+        const leggi = (k, base) => (SCELTE[k][1].some(([id]) => id === q.get(k)) ? q.get(k) : base);
+        const stato = { v: leggi('v', 'color'), logo: leggi('logo', 'light') };
+        stato.bg = leggi('bg', opposto(stato.logo));
+
+        const file = (a) => `https://a.espncdn.com/i/teamlogos/nfl/${stato.logo === 'light' ? '500-dark' : '500'}/${a.toLowerCase()}.png`;
+
+        function figura(a, t) {
+            if (stato.v === 'card') return `<figure data-a="${a}">${paniniCard({ name: t.name, nfl: a, compact: true })}${nota(a)}</figure>`;
+            const u = `url('images/filigrana/nfl/${a.toLowerCase()}.webp')`;
+            return `<figure style="--sq:${t.color}"><div class="riquadro">${stato.v === 'line'
+                ? `<i style="-webkit-mask-image:${u};mask-image:${u}"></i>`
+                : `<img src="${file(a)}" alt="">`}</div><figcaption>${t.name}${stato.v === 'color' ? dice(a) : ''}</figcaption></figure>`;
+        }
+        const dice = (a) => (DUE.has(a) ? '<small>Light and dark differ</small>' : '');
+        const nota = (a) => (DUE.has(a) ? `<figcaption>${dice(a)}</figcaption>` : '');
+
+        function disegna() {
+            Object.assign(document.body.dataset, stato);
+            document.querySelector('.barra').innerHTML = Object.entries(SCELTE)
+                // la figurina porta il suo fondo: lì il colore squadra non cambia niente
+                .map(([k, [nome, voci]]) => `<div role="group" aria-label="${nome}"><span>${nome}</span>${voci.filter(([id]) => !(stato.v === 'card' && id === 'team')).map(([id, testo]) =>
+                    `<button type="button" data-k="${k}" data-id="${id}" aria-pressed="${stato[k] === id}">${testo}</button>`).join('')}</div>`).join('');
+            document.querySelector('main').innerHTML = ['East', 'North', 'South', 'West'].flatMap(z => [`AFC ${z}`, `NFC ${z}`]).map(d =>
+                `<section><h2>${d}</h2><div class="quattro">${Object.entries(NFL_TEAMS).filter(([, t]) => t.division === d).map(([a, t]) => figura(a, t)).join('')}</div></section>`).join('');
+            // la figurina resta quella vera: si toglie il giocatore e si sceglie il file dello stemma
+            document.querySelectorAll('figure[data-a]').forEach(f => {
+                f.querySelector('.pm-headshot').remove();
+                f.querySelector('.pm-panini-stemma').src = file(f.dataset.a);
+            });
+        }
+
+        document.querySelector('.barra').addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            const { k, id } = b.dataset;
+            stato[k] = id;
+            // cambiando logo il fondo lo segue, così si vede subito bene; poi si può cambiare a mano
+            if (k === 'logo' && stato.bg !== 'team') stato.bg = opposto(id);
+            if (stato.v === 'card' && stato.bg === 'team') stato.bg = opposto(stato.logo);
+            history.replaceState(null, '', `?${new URLSearchParams(stato)}`);
+            disegna();
+            document.querySelector(`.barra [data-k="${k}"][data-id="${id}"]`)?.focus();
+        });
+        disegna();
+    </script>
+</body>
+</html>

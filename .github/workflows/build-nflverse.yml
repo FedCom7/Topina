@@ -118,6 +118,19 @@ jobs:
       - name: Genera report infortuni squadre NFL
         run: node scripts/build-nfl-injuries.mjs ${{ steps.yrs.outputs.seasons }}
 
+      # Timeline degli infortuni (pagina squadra, Injuries): giorni di allenamento dai
+      # siti ufficiali delle squadre, snap e liste da nflverse. Incrementale: rilegge
+      # solo le ultime due settimane, una pagina per partita.
+      - name: Genera disponibilita' settimana per settimana
+        run: node scripts/build-nfl-availability.mjs ${{ steps.yrs.outputs.seasons }}
+        continue-on-error: true   # fonte di rete: se i siti sono giu' restano i dati precedenti
+
+      # Da dove viene ogni giocatore in rosa (Transactions › Overview): anno prima, draft,
+      # free agent, scambi, con gli snap giocati.
+      - name: Genera provenienza delle rose NFL
+        run: node scripts/build-nfl-origins.mjs ${{ steps.yrs.outputs.seasons }}
+        continue-on-error: true
+
       # Statistiche di squadra (attacco, difesa, fantasy concessi, rank 1-32).
       # Prima non le generava NESSUNA Action: il file della stagione in corso
       # nasceva `scheduleOnly` prima del via e restava tale per tutto l'anno, e
@@ -245,7 +258,7 @@ jobs:
                    data/nfl/combine_draft.json data/nfl/team_trades.json \
                    data/nfl/unrostered_scores_*.json data/nfl/best_available_*.json \
                    data/nfl/player_status_*.json data/nfl/inactives_*.json \
-                   data/nfl/depth/*.json data/nfl/tactics/*/*.json data/nfl/plays/*/*.json \
+                   data/nfl/availability/*.json data/nfl/origins/*.json data/nfl/depth/*.json data/nfl/tactics/*/*.json data/nfl/plays/*/*.json \
                    data/nfl/advfull/*.json data/nfl/advweek/*.json \
                    data/nfl/honors.json; do
             [ -e "$p" ] && git add "$p"

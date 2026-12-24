@@ -15,28 +15,28 @@
  * Non si inventano mai dati: se non c'è niente da mostrare si dice.
  */
 
-import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=599';
+import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=600';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=957';
-import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=559';
-import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=577';
-import { fieldStripHTML, bindFieldStrip, sostituisciStriscia, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=194';
+import { TEAMS } from './team.js?v=960';
+import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=560';
+import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=578';
+import { fieldStripHTML, bindFieldStrip, sostituisciStriscia, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=195';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { scorePlay, scoreWeeklyStats } from '../data/scoring.js?v=594';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=581';
-import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=181';
-import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=582';
+import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=182';
+import { applyDraftLineups } from '../data/draft-lineups.js?v=51';
 import { fieldSVG } from '../ui/field-svg.js?v=30';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=54';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=55';
 import { slotPairs } from '../data/matchup-analysis.js?v=819';
-import { initPlayerModal } from '../components/player-modal.js?v=893';
-import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=2';
-import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=2';
+import { initPlayerModal } from '../components/player-modal.js?v=896';
+import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=3';
+import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=3';
 import { mountFx, effettoPer, sparaEffetto, fermaEffetti, montaLivello, festaAttorno } from '../ui/live-fx.js?v=38';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { cacheGet, cacheSet } from '../utils/storage.js?v=20';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
@@ -608,7 +608,7 @@ let pbpDemoQueue = null;
  * capitano da adesso in poi. Senza, chi apriva il Live di lunedì non vedeva
  * nulla, e quello che aveva visto la domenica era già sparito.
  */
-function gamesToWatch({ finite = false } = {}) {
+function gamesToWatch({ finite = false, future = false } = {}) {
     if (pbpDemo()) return [pbpDemo()];
     if (!liveSchedule || !leagueDrafted) return [];
     const ids = new Map();
@@ -617,7 +617,7 @@ function gamesToWatch({ finite = false } = {}) {
             for (const p of [...(m[side]?.starters || []), ...(m[side]?.bench || [])]) {
                 const g = liveSchedule.get(canonAbbr(p.nfl_team || ''));
                 if (!g?.eventId) continue;
-                if (g.state === 'in' || (finite && g.state === 'post')) ids.set(g.eventId, true);
+                if (g.state === 'in' || (finite && g.state === 'post') || (future && g.state === 'pre')) ids.set(g.eventId, true);
             }
         }
     }
@@ -3489,7 +3489,9 @@ function playFeedHTML() {
                 ? 'Waiting for the next play...'
                 : gamesToWatch({ finite: true }).length
                     ? 'No play from your players in this week\'s games yet.'
-                    : 'No NFL game this week with your players.'}</p>`}
+                    : gamesToWatch({ future: true }).length
+                        ? 'Plays show up here from the first kickoff.'
+                        : 'No NFL game this week with your players.'}</p>`}
         </div>
     </div>`;
 }
@@ -4383,9 +4385,9 @@ function deepDiveHTML(team) {
             }).join('')}
         </div>`;
 
-    const colore = teamOf(team.name)?.color || 'var(--accent-red)';
+    const colore = teamOf(team.name)?.color || 'var(--accent-red)', tinte = TEAM_PALETTE[TEAM_KEYS[displayName(team.name)]];
     return `
-    <section class="live-deep" id="live-deep" style="--tc-sel:${colore}">
+    <section class="live-deep" id="live-deep" style="--tc-sel:${colore}${tinte ? `;--tc-chiara:${tinte.bright};--tc-scura:${tinte.ink}` : ''}">
         <div class="live-deep-title">
             <span class="mc-kicker">Inside the game</span>
             <span class="live-deep-hint">how the offense spreads the ball — yours highlighted</span>

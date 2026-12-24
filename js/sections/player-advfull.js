@@ -19,6 +19,8 @@
  * come "0,07%".
  */
 
+import { testa } from '../ui/hub-nfl.js?v=2';
+
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const _cache = {};
 const carica = (url) => (_cache[url] ??= fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null));
@@ -96,16 +98,16 @@ function formatta(v, frazione) {
 export function advFullBlock(advSeasons) {
     const reali = (advSeasons || []).filter(s => !s.provisional && (s.gsis || s.pfr));
     if (!reali.length) return '';
-    return `<section class="pm-block pp-block pp-advfull" id="pp-advfull">
-        <span class="mc-kicker">Every Next Gen Stats and PFR column</span>
-        <details class="pp-af-box" data-af-season>
-            <summary><b>Season by season</b> <small>all columns of Next Gen Stats and PFR advanced, ${reali.length} season${reali.length > 1 ? 's' : ''}</small></summary>
+    return `<section class="pm-block pp-block pp-advfull nh-cap" id="pp-advfull">
+        ${testa('Every column', 'All of Next Gen Stats and PFR advanced.')}
+        <div class="nh-altro"><details class="pp-af-box" data-af-season>
+            <summary>Season by season <small>${reali.length} season${reali.length > 1 ? 's' : ''}</small></summary>
             <div class="pp-af-body" data-af-body-season></div>
         </details>
         <details class="pp-af-box" data-af-week>
-            <summary><b>Game by game</b> <small>the same columns, week by week — pick a season</small></summary>
+            <summary>Game by game <small>pick a season</small></summary>
             <div class="pp-af-body" data-af-body-week></div>
-        </details>
+        </details></div>
         <p class="pm-note">Columns are the sources' own. Next Gen Stats tracking starts in 2016, PFR advanced in 2018; the most recent season appears when nflverse publishes it. Percentages are shown as the source gives them, with fractions converted to %.</p>
     </section>`;
 }

@@ -22,7 +22,7 @@
  */
 
 import { LEAGUE_SCORING } from './scoring.js?v=594';
-import { normName } from './projections.js?v=638';
+import { normName } from './projections.js?v=729';
 
 // ── CAUSE reali (fase 2): file per-anno precalcolato da build-perf-causes.mjs ──
 const _causes = {}; // year → Map(normName|POS → causes) | null
@@ -31,7 +31,7 @@ async function fetchJson(url) { try { const r = await fetch(url); return r.ok ? 
 /** Carica (una volta) le cause dell'anno; Map per giocatore. null se assente. */
 export async function getPerfCauses(year) {
     if (year in _causes) return _causes[year];
-    const d = await fetchJson(`data/model/perf_causes_${year}.json`);
+    const d = +year < 2018 ? null : await fetchJson(`data/model/perf_causes_${year}.json`); // i file partono dal 2018
     if (!d?.players) return (_causes[year] = null);
     const m = new Map();
     for (const p of d.players) m.set(`${normName(p.name)}|${(p.pos || '').toUpperCase()}`, p.causes);
@@ -233,7 +233,9 @@ export function seasonVerdict(dec, injuryLabel) {
         const lbl = injuryLabel ? ` (${injuryLabel.toLowerCase()})` : '';
         const perG = dec.perGameError >= 6 ? ' — though he outperformed expectations when he played'
             : dec.perGameError <= -6 ? ' — and fell short even on a per-game basis' : '';
-        bits.push(`Missed ${missed} ${missed === 1 ? 'game' : 'games'}${lbl}: most of the drop is from missed time${perG}`);
+        // punti sopra la proiezione nonostante le assenze: non c'e' nessun calo da spiegare
+        bits.push(dec.error >= 0 ? `Missed ${missed} games${lbl} and still beat the projection`
+            : `Missed ${missed} games${lbl}: most of the drop is from missed time${perG}`);
     }
     // le voci di stat più pesanti in valore assoluto
     const rel = dec.rows.filter(r => Math.abs(r.pts) >= 4)

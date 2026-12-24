@@ -27,7 +27,7 @@
 
 import { DIMS } from '../data/tactics-catalog.js?v=2';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { scorebugHTML } from '../ui/field-strip.js?v=194';
+import { scorebugHTML } from '../ui/field-strip.js?v=195';
 import { scenaGiocata, filmSVG, montaFilm, NOMI_COPERTURA } from '../ui/film-field.js?v=3';
 
 const LOGO = (abbr) => `https://a.espncdn.com/i/teamlogos/nfl/500/${String(abbr || '').toLowerCase()}.png`;
@@ -132,8 +132,8 @@ async function caricaPartita(corpo) {
 function testataPartita() {
     const r = S.rows[0] || {}, g = S.game;
     const pezzi = [
-        r.game_date, r.stadium || r.game_stadium, r.roof && `Roof: ${r.roof}`, r.surface && `Surface: ${r.surface}`,
-        r.temp && `${r.temp}°F`, r.wind && `Wind ${r.wind} mph`, r.weather,
+        r.game_date && new Date(`${r.game_date}T12:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), r.stadium || r.game_stadium, r.roof && `Roof: ${r.roof}`, r.surface && `Surface: ${r.surface}`,
+        ...(r.weather ? [r.weather.replace(/° F/g, '°F')] : [r.temp && `${r.temp}°F`, r.wind && `Wind ${r.wind} mph`]),
     ].filter(Boolean);
     const coach = [r.away_coach && `${sito(g.away)}: ${r.away_coach}`, r.home_coach && `${sito(g.home)}: ${r.home_coach}`].filter(Boolean).join(' · ');
     const linea = [r.spread_line && `Spread ${r.spread_line > 0 ? `${sito(g.home)} -${r.spread_line}` : `${sito(g.away)} -${-r.spread_line}`}`, r.total_line && `O/U ${r.total_line}`].filter(Boolean).join(' · ');
@@ -225,7 +225,7 @@ function visibili() {
 // ─── lista per drive ─────────────────────────────────────────────────────
 
 const ord = (d) => ({ 1: '1st', 2: '2nd', 3: '3rd', 4: '4th' })[d] || '';
-const segno = (x, d = 2) => (x == null || x === '' || Number.isNaN(+x) ? '—' : `${+x > 0 ? '+' : ''}${(+x).toFixed(d)}`);
+const segno = (x, d = 2) => (x == null || x === '' || Number.isNaN(+x) ? '—' : `${+x > 0 ? '+' : ''}${(+x).toFixed(d).replace(/^-(0\.0+)$/, '$1')}`);
 const orologio = (r) => (r.qtr ? `${+r.qtr >= 5 ? 'OT' : `Q${r.qtr}`} ${r.time || ''}` : '');
 const situazione = (r) => (r.down ? `${ord(r.down)} & ${r.goal_to_go === '1' ? 'Goal' : r.ydstogo} · ${r.yrdln || ''}` : (r.yrdln || ''));
 
@@ -257,15 +257,20 @@ function disegnaLista(corpo) {
     const yds = sc.length ? sc.reduce((s, r) => s + (+r.yards_gained || 0), 0) / sc.length : null;
     let html = `<p class="fr-summary"><b>${vis.length}</b> play${vis.length === 1 ? '' : 's'}${sc.length ? ` · EPA/play <b class="${epa > 0 ? 'is-good' : 'is-bad'}">${segno(epa)}</b> · success <b>${Math.round(succ * 100)}%</b> · ${yds.toFixed(1)} yds/play` : ''}</p>`;
     // Raggruppate per drive, nell'ordine della partita.
-    let driveCorr = null;
+    // I timeout non hanno squadra in attacco: prendono quella del loro drive,
+    // altrimenti lo spezzavano in due con in mezzo un drive senza nome.
+    const diChi = new Map();
+    for (const r of S.rows) if (r.posteam && !diChi.has(r.fixed_drive)) diChi.set(r.fixed_drive, r.posteam);
+    let driveCorr = null, ultima = [];
     for (const r of S.rows) {
+        if (r.posteam) ultima = [r.fixed_drive, r.posteam];   // dopo un fumble la palla cambia dentro allo stesso drive
         if (!set.has(r._i)) continue;
-        const dk = `${r.fixed_drive}|${r.posteam}`;
+        const palla = r.posteam || (ultima[0] === r.fixed_drive ? ultima[1] : diChi.get(r.fixed_drive)), dk = `${r.fixed_drive}|${palla}`;
         if (dk !== driveCorr) {
             if (driveCorr) html += '</ol>';
             driveCorr = dk;
-            const pos = sito(r.posteam);
-            html += `<div class="fr-drive"><img src="${LOGO(pos)}" alt=""><b>${esc(pos || '—')}</b> drive ${esc(r.fixed_drive || '')}<span>${esc(r.fixed_drive_result || '')}${r.drive_play_count ? ` · ${r.drive_play_count} plays` : ''}${r.drive_time_of_possession ? ` · ${r.drive_time_of_possession}` : ''}${r.drive_start_yard_line ? ` · from ${r.drive_start_yard_line}` : ''}</span></div><ol class="fr-plays">`;
+            const pos = sito(palla);
+            html += `<div class="fr-drive">${pos ? `<img src="${LOGO(pos)}" alt="">` : ''}<b>${esc(pos || '—')}</b> drive ${esc(r.fixed_drive || '')}<span>${esc(r.fixed_drive_result || '')}${r.drive_play_count ? ` · ${r.drive_play_count} plays` : ''}${r.drive_time_of_possession ? ` · ${r.drive_time_of_possession}` : ''}${r.drive_start_yard_line ? ` · from ${r.drive_start_yard_line}` : ''}</span></div><ol class="fr-plays">`;
         }
         const y = r.yards_gained;
         html += `<li><button type="button" class="fr-play${S.sel === r._i ? ' is-sel' : ''}${r.touchdown === '1' ? ' is-td' : ''}${r.interception === '1' || r.fumble_lost === '1' ? ' is-to' : ''}" data-fr-play="${r._i}">

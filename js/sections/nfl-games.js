@@ -14,17 +14,17 @@
  * tornava all'inizio, lontano dalla partita scelta (successo nel Live).
  */
 
-import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=559';
-import { fetchPlays, fetchPlaysTail, headshotUrl } from '../data/nfl-plays.js?v=577';
-import { getStarters } from '../data/nfl-flip-card.js?v=15';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=581';
+import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=560';
+import { fetchPlays, fetchPlaysTail, headshotUrl } from '../data/nfl-plays.js?v=578';
+import { getStarters } from '../data/nfl-flip-card.js?v=17';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=582';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=194';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=54';
-import { heroHTML, avviaHero, aggiornaHero, coloriPartita, protagonistiHTML, undiciHTML, settimanaHTML, numeriTitolari, aggiornaUndici } from '../ui/gameday-scena.js?v=40';
+import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=195';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=55';
+import { heroHTML, avviaHero, aggiornaHero, coloriPartita, protagonistiHTML, undiciHTML, settimanaHTML, numeriTitolari, aggiornaUndici } from '../ui/gameday-scena.js?v=41';
 import { bindTabSwipe } from '../ui/tab-swipe.js?v=1';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { CURRENT_SEASON } from '../data.js?v=599';
+import { CURRENT_SEASON } from '../data.js?v=600';
 
 const POLL_MS = 30000;
 const LOGO = (abbr) => `https://a.espncdn.com/i/teamlogos/nfl/500/${String(abbr || '').toLowerCase()}.png`;
@@ -351,6 +351,13 @@ async function aggiornaPartita(daCapo = false) {
     disegna(daCapo, serveBox || cambiate);
 }
 
+/**
+ * Le giocate in ordine: ESPN mette il timeout ufficiale prima della segnatura
+ * che lo precede, e a volte lo mescola col drive dopo (pastiglie doppie). In
+ * `plays` resta l'ordine di ESPN, su cui `fetchPlaysTail` conta le pagine.
+ */
+const giocateDi = (ev) => [...(stato.plays.get(String(ev)) || [])].sort((a, b) => (a.seq || 0) - (b.seq || 0));
+
 function squadre(g) {
     const lato = (t) => ({
         abbr: t.abbr, name: t.name || t.abbr, logo: LOGO(t.abbr),
@@ -366,7 +373,7 @@ function statoCampo(g) {
     return statoPartita({
         sigla: g.home.abbr, home, away,
         stato: g.state, detail: g.state === 'pre' ? (oraItaliana(g.date) || '') : (g.status || ''),
-        tutte: stato.plays.get(String(g.eventId)) || [],
+        tutte: giocateDi(g.eventId),
         scelta: stato.scelta,
     });
 }
@@ -489,7 +496,7 @@ function aggiornaCampo(corpo, nuova) {
 
 /** Dalla timeline o da una pastiglia di drive: come nel Live. */
 function scegliGiocata(i, drive) {
-    const tutte = stato.plays.get(stato.sel) || [];
+    const tutte = giocateDi(stato.sel);
     if (drive != null) {
         const primo = drivesDi(tutte)[drive]?.plays?.find(x => x.toEZ != null);
         if (primo) stato.scelta = tutte.indexOf(primo);
@@ -567,7 +574,7 @@ function fumbleDaGiocate() {
     const lati = [...(stato.box?.usage?.values?.() || [])].map(q => new Set((q.players || []).map(p => p.id)));
     const lato = (id) => lati.findIndex(l => l.has(id));
     const piu = (m, id) => m.set(id, (m.get(id) || 0) + 1);
-    for (const p of stato.plays.get(stato.sel) || []) {
+    for (const p of giocateDi(stato.sel)) {
         const f = p.fumble;
         if (!f) continue;
         if (f.forcedBy) piu(conta.ff, f.forcedBy);

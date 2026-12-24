@@ -4,7 +4,7 @@
  * decide `sections/week-result.js`, come per ogni altra giornata.
  */
 
-import { getSeasonConfig, getSuperBowlMatchup, processPlayoffStandings, displayName } from '../data.js?v=599';
+import { getSeasonConfig, getSuperBowlMatchup, processPlayoffStandings, displayName } from '../data.js?v=600';
 import { TEAM_KEYS } from './team-config.js?v=539';
 
 const P = (v) => Number.parseFloat(v) || 0;

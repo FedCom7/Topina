@@ -25,7 +25,10 @@
  * a fuoco: un'animazione su una pagina che e' gia' pronta e' solo un ritardo.
  */
 
-import { cacheGet, cacheSet } from '../utils/storage.js?v=20';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
+import { rilievo, strizza, sagomeHTML } from './metamorfosi.js?v=1';
+import { avviaCorsa } from './corsa-scritta.js?v=3';
+import { revealPrevisto } from './hero-attesa.js?v=1';
 
 const MIN_VISTO_MS = 160;   // sotto, lo scheletro non e' quasi arrivato a schermo
 const PASSO_MS = 70;        // fra una card e la successiva, mettendosi a fuoco
@@ -95,19 +98,13 @@ const TIPI = {
     home({ forma = formaHome() } = {}) {
         const righe = (n, base) => Array.from({ length: n }, (_, k) =>
             `<p class="sk-riga">${bar(base - (k % 3) * 3.5)}</p>`).join('');
-        const card = ({ k, h, w }, i) => {
-            // l'hero e' sempre lo stesso: si disegna davvero, a contorno — la
-            // card, la scritta (anche LEAGUE solo col filo) e la pillola della
-            // settimana vuota, larga come l'ultima volta. All'arrivo si riempie.
-            if (k === 'hero') return `<article class="mosaic-card mc-in mc-hero sk-hero-card" style="--card-i:${i};height:${h}px" aria-hidden="true">${COSTRUZIONE}
-                <div class="mc-hero-content">
-                    <span class="mc-pill sk-vuoto"${w ? ` style="width:${w}px"` : ''}>Season 2026 · Week 14</span>
-                    <div class="mc-wordmark">
-                        <span class="mc-word mc-word--outline">Topina</span>
-                        <span class="mc-word mc-word--outline">League</span>
-                    </div>
-                    <p class="mc-tagline">${bar(16)}</p>
-                </div></article>`;
+        const card = ({ k, h, c, st, html, b }, i) => {
+            // l'hero e' quello vero, com'era l'ultima volta (logo, settimana,
+            // ornamenti): prima e dopo il caricamento e' la stessa card. Gli
+            // manca solo il pieno di LEAGUE (js/ui/corsa-scritta.js)
+            if (k === 'hero') return `<article class="mosaic-card mc-in ${c || heroTipico().c} sk-hero-card${revealPrevisto() ? ' hr-attesa' : ''}" style="--card-i:${i};height:${h}px" aria-hidden="true">${COSTRUZIONE}${html || heroTipico().html}</article>`;
+            // col calco: la pelle della card vera e le sagome dei suoi pezzi
+            if (b) return `<article class="mosaic-card mc-in ${c} sk-card" style="${st || ''};--card-i:${i};height:${h}px">${COSTRUZIONE}${sagomeHTML(b)}</article>`;
             // il corpo: tante righe quante ne stanno, lasciando posto a titolo e bottone
             // le card altissime sono quelle del Game Center: in cima il campo
             const campo = h > 800 ? Math.round(h / 3) : 0;
@@ -147,14 +144,47 @@ const FORME_HOME = {
     'phone:OFFSEASON': [["hero",242],["half",367],["half",328],["half",584],["half",385],["half",340],["half",357],["wide",417],["half",309],["half",401],["wide",556],["wide",480]],
 };
 
-/** La forma della home a schermo: ogni card col suo taglio e la sua altezza. */
+/* L'hero prima di averne mai visto uno: quello di home.js, col logo della
+   fase finale se il <head> ha gia' acceso il suo tema. La settimana non si sa
+   ancora, il suo posto resta vuoto. */
+function heroTipico() {
+    const playoff = document.documentElement.classList.contains('tema-playoffs');
+    return {
+        c: `mc-hero${playoff ? ' hr-badge' : ''}`,
+        html: `<div class="mc-hero-grid"></div><div class="mc-hero-content">
+            ${playoff ? '<span class="hr-logo hr-logo--playoffs"><img src="Logos/nfl-playoffs.png" alt=""></span>' : '<span class="mc-pill sk-vuoto">Season 2026 · Week 14</span>'}
+            <div class="mc-wordmark"><span class="mc-word mc-word--outline">Topina</span><span class="mc-word mc-word--fill">League</span></div>
+            <p class="mc-tagline">Four franchises. One crown. Since 2019.</p></div>`,
+    };
+}
+
+/* Le classi che valgono solo per adesso (entrata, puntatore, animazioni). */
+const PASSEGGERE = /^(mc-in|mc-lit|mf-ferma|tl-focus|hr-volo|hr-attesa|sk-.*)$/;
+const pelle = (el) => [...el.classList].filter(x => !PASSEGGERE.test(x)).join(' ');
+
+/** L'hero com'e' a schermo, da ristampare identico; null se in questo momento e' altro. */
+function calcoHero(hero) {
+    if (hero.classList.contains('sbj-host') || hero.classList.contains('hr-volo')) return null;
+    const c = hero.cloneNode(true);
+    // le tele e le scene non si ristampano: ripartono da sole
+    c.querySelectorAll('canvas, .hr-scena, .th-jet, .mc-hero-stamp, .mf-sagome, script').forEach(e => e.remove());
+    const html = c.innerHTML.trim();
+    return html.length < 30000 ? { c: pelle(hero), html } : null;
+}
+
+/** La forma della home a schermo: ogni card col suo taglio e la sua altezza,
+ *  e per quelle in cima (le sole che si vedono caricare) il calco dei pezzi. */
 export function calcoHome(mosaic) {
     if (!mosaic) return null;
-    return [...mosaic.children].filter(c => c.classList.contains('mosaic-card') && c.offsetHeight > 0).map(c => ({
-        k: c.classList.contains('mc-hero') ? 'hero' : c.classList.contains('mc-wide') ? 'wide' : 'half',
-        h: c.offsetHeight,
-        ...(c.classList.contains('mc-hero') && c.querySelector('.mc-pill') ? { w: c.querySelector('.mc-pill').offsetWidth } : {}),
-    }));
+    const inizio = mosaic.getBoundingClientRect().top;
+    return [...mosaic.children].filter(c => c.classList.contains('mosaic-card') && c.offsetHeight > 0).map(c => {
+        const hero = c.classList.contains('mc-hero');
+        const v = { k: hero ? 'hero' : c.classList.contains('mc-wide') ? 'wide' : 'half', h: c.offsetHeight };
+        if (hero) return { ...v, ...calcoHero(c) };
+        if (c.getBoundingClientRect().top - inizio > innerHeight * 1.1) return v;
+        const pezzi = rilievo(c).filter(p => p.y < innerHeight * 1.2);
+        return { ...v, c: pelle(c), st: (c.getAttribute('style') || '').replace(/["<>]/g, "'").replace(/(^|;)\s*(height|--(i|mx|my|card-i))\s*:[^;]*/g, ''), b: strizza(pezzi, c.offsetWidth) };
+    });
 }
 
 /** La forma tipica di una fase per questo schermo. */
@@ -182,9 +212,23 @@ export function scheletroHome(section, fase) {
         wrap.dataset.t0 = String(performance.now());
         wrap.innerHTML = skeleton('home', { forma: salvata?.length ? salvata : formaHome(fase || 'REGULAR_SEASON') });
         section.prepend(wrap);
+        const hero = wrap.querySelector('.sk-hero-card');
+        deriva(hero);
+        // se oggi cadono le lame la card carica senza scritte: niente da riempire
+        if (!hero?.classList.contains('hr-attesa')) avviaCorsa(hero, 900);
     }
     apriDaNero();
     return { wrap, fase, t0: Number(wrap.dataset.t0) || performance.now() };
+}
+
+/* Il parallasse della scritta (`parallax` di utils/motion.js), gia' fermo dove
+   lo mettera' la home: senza, allo scambio la scritta si sposterebbe di 3 px. */
+export function deriva(hero) {
+    const el = hero?.querySelector('[data-depth]');
+    if (!el) return;
+    const r = hero.getBoundingClientRect();
+    el.style.transform = matchMedia('(min-width: 769px)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches && r.height
+        ? `translate3d(0, ${(-(r.top + r.height / 2 - innerHeight / 2) / innerHeight * parseFloat(el.dataset.depth) * 120).toFixed(1)}px, 0)` : '';
 }
 
 /* L'apertura (index.html, `apertura-nero`) parte quando lo scheletro e' a
@@ -203,12 +247,6 @@ function apriDaNero() {
 export function salvaFormaHome(mosaic, fase) {
     const calco = calcoHome(mosaic);
     if (calco?.length) cacheSet(chiaveHome(fase), calco);
-}
-
-/** Mette a fuoco dei nodi gia' a posto, uno dopo l'altro (per chi non scrive sopra lo scheletro). */
-export function mettiAFuoco(nodi) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    aFuoco(nodi);
 }
 
 /** Il markup dello scheletro di una pagina: 'standings' | 'game-center' | 'home' | 'cards'. */
@@ -231,13 +269,6 @@ function bersagli(arrivati) {
 }
 
 function aFuoco(nodi) {
-    // l'hero della home era gia' disegnato a contorno: non si sfoca, si riempie
-    nodi = nodi.filter(n => {
-        if (!n.classList.contains('mc-hero')) return true;
-        n.classList.add('sk-riempi');
-        setTimeout(() => n.classList.remove('sk-riempi'), 1600);
-        return false;
-    });
     nodi.forEach((n, i) => {
         n.style.animationDelay = `${i * PASSO_MS}ms`;
         n.classList.add('tl-focus');

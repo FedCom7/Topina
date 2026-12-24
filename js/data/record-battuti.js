@@ -19,7 +19,7 @@
  * Valori e campioni sono quelli della griglia di All-Time Stats
  * (`recordGiocatori`, `calculateStats`): se cambia la', cambia qua.
  */
-import { fetchFantasyData, getSeasonConfig, displayName, SEASONS, CURRENT_SEASON } from '../data.js?v=599';
+import { fetchFantasyData, getSeasonConfig, displayName, SEASONS, CURRENT_SEASON } from '../data.js?v=600';
 import { TEAM_KEYS } from './team-config.js?v=539';
 import { chiaveNome } from './depth-usage.js?v=2';
 import { STAT_CATS } from './record-giocatori.js?v=6';

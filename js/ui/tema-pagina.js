@@ -15,14 +15,14 @@ export function temaPerPagina(gameDay) {
         if (tema) { html.classList.remove(tema); html.dataset.temaTolto = tema; }
         if (!html.dataset.temaTolto || !periodoNatale()) return;
         html.classList.add('natale');
-        import('./natale.js?v=19')
+        import('./natale.js?v=20')
             .then(m => { if (html.dataset.temaTolto) m.soloNeve(); })
             .catch(e => console.warn('[natale]', e.message));
     } else if (html.dataset.temaTolto) {
         // senza la classe la neve si ferma da sola; poi si tolgono i pezzi posati
         if (html.classList.contains('natale')) {
             html.classList.remove('natale');
-            import('./natale.js?v=19').then(m => { if (!html.classList.contains('natale')) m.spegniNatale(); }).catch(() => { });
+            import('./natale.js?v=20').then(m => { if (!html.classList.contains('natale')) m.spegniNatale(); }).catch(() => { });
         }
         html.classList.add(html.dataset.temaTolto);
         delete html.dataset.temaTolto;

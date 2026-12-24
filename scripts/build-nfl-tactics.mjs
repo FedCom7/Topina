@@ -324,6 +324,13 @@ async function buildSeason(Y) {
         out.players = giocatori.perSquadra(t);
         await writeFile(path.join(dir, `${t}.json`), JSON.stringify(out));
     }
+    // Le sole metriche delle 32 squadre insieme, per la pagina Analysis (#nfl-analysis):
+    // senza, dovrebbe scaricare i 32 file interi.
+    await writeFile(path.join(dir, 'teams.json'), JSON.stringify({
+        generatedAt, season: +Y, throughWeek: maxWeek,
+        teams: Object.fromEntries(sigle.map(t => [t, Object.fromEntries(['off', 'def'].map(s =>
+            [s, Object.fromEntries(Object.entries(valori[t][s]).map(([k, v]) => [k, v == null ? null : r3(v)]))]))])),
+    }));
     console.log(`  ${Y}: ${sigle.length} squadre fino alla week ${maxWeek}`);
 }
 

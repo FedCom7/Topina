@@ -12,7 +12,7 @@
  * `<div id="…">` per ogni riquadro dichiarato in `box`. Piu' viste possono
  * condividere lo stesso riquadro.
  */
-import { pickDropdownHTML, bindPickDropdown } from './dropdown-pick.js?v=2';
+import { pickDropdownHTML, bindPickDropdown } from './dropdown-pick.js?v=3';
 import { montaGhiera } from './ghiera.js?v=1';
 
 /** La stessa soglia del CSS di `.vs-barra`. */

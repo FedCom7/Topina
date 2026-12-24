@@ -9,12 +9,13 @@
  * Le DEF hanno come id l'abbreviazione della squadra (es. "DAL").
  */
 
-import { getSeasonStats, matchProjection, trimStats } from './projections.js?v=638';
-import { cacheGet, cacheSet } from '../utils/storage.js?v=20';
-import { scoreProjectedStats, LEAGUE_SCORING } from './scoring.js?v=594';
+import { getSeasonStats, matchProjection, trimStats } from './projections.js?v=729';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
+import { scoreProjectedStats } from './scoring.js?v=594';
+import { puntiDifesa } from './punti-difesa.js?v=1';
 import { TEAM_ABBR_MAP } from './player-map.js?v=513';
-import { canonAbbr } from './nfl-schedule.js?v=559';
-import { CURRENT_SEASON } from '../data.js?v=599';
+import { canonAbbr } from './nfl-schedule.js?v=560';
+import { CURRENT_SEASON } from '../data.js?v=600';
 
 export const FIRST_STATS_YEAR = 2015; // prima stagione con stats Sleeper affidabili
 const MAX_SEASONS = 10;
@@ -46,15 +47,12 @@ function store(key, data) {
     cacheSet(key, data);
 }
 
-/** Punti-lega di una prestazione DEF: coefficienti + fascia punti subiti. */
-function defLeaguePts(s) {
-    if (!s || s.pts_allow == null) return null;
-    let pts = scoreProjectedStats(s) ?? 0;
-    for (const [max, p] of LEAGUE_SCORING.def_pts_allowed_tiers) {
-        if (s.pts_allow <= max) { pts += p; break; }
-    }
-    return +pts.toFixed(1);
-}
+/**
+ * Punti-lega di una DEF. `puntiDifesa` conta quante partite sono finite in ogni
+ * fascia: qui si applicava UNA fascia ai punti subiti in tutta la stagione, e il
+ * totale non era mai la somma delle giornate (Chiefs 2025: 57 invece di 88).
+ */
+const defLeaguePts = (s) => (s ? puntiDifesa(s) : null);
 
 /** Punti di riferimento di una prestazione: lega se calcolabili, altrimenti half-PPR. */
 function refPts(s, pos) {
@@ -140,7 +138,7 @@ function weeklyTtl(season) {
  * Array vuoto se il giocatore non ha giocato quella stagione.
  */
 export async function getPlayerWeekly(playerId, season, pos) {
-    const key = `topina_pweek_v3_${season}_${playerId}`;
+    const key = `topina_pweek_v4_${season}_${playerId}`;
     const hit = cached(key, weeklyTtl(season));
     if (hit) return hit;
 
@@ -168,7 +166,7 @@ export async function getPlayerWeekly(playerId, season, pos) {
 
 /** Totali stagionali raw ({ stats, pts, posRank }) o null se stagione vuota. */
 export async function getPlayerSeasonTotals(playerId, season, pos) {
-    const key = `topina_pseason_v3_${season}_${playerId}`;
+    const key = `topina_pseason_v4_${season}_${playerId}`;
     const hit = cached(key, weeklyTtl(season));
     if (hit) return hit.empty ? null : hit;
 

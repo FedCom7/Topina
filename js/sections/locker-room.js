@@ -3,11 +3,11 @@
  * La scena e' js/ui/spogliatoio.js, i dati js/data/spogliatoio.js: si scaricano solo entrando qui o arrivando
  * alla fascia nel capitolo Roster della pagina squadra (`montaFascia`), che porta a questa pagina.
  */
-import { initPlayerModal, openPlayerModal } from '../components/player-modal.js?v=893';
+import { initPlayerModal, openPlayerModal } from '../components/player-modal.js?v=896';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
 
-const carica = () => Promise.all([import('../ui/spogliatoio.js?v=3'), import('../data/spogliatoio.js?v=6')]);
+const carica = () => Promise.all([import('../ui/spogliatoio.js?v=3'), import('../data/spogliatoio.js?v=7')]);
 const FRECCIA = (d) => `<svg viewBox="0 0 26 52" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="${d}"/></svg>`;
 let sala = null, inCorso = false;
 

@@ -14,10 +14,10 @@
 import {
     fetchFantasyData, fetchDraftData, flattenDraft,
     SEASONS, getSeasonConfig, getSuperBowlMatchup, displayName,
-} from '../data.js?v=599';
+} from '../data.js?v=600';
 import { TEAM_KEYS } from './team-config.js?v=539';
-import { getHonorsBundle } from './honors.js?v=729';
-import { normName } from './projections.js?v=638';
+import { getHonorsBundle } from './honors.js?v=730';
+import { normName } from './projections.js?v=729';
 import { chiaveNome } from './depth-usage.js?v=2';
 
 let careersCache = null;

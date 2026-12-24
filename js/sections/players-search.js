@@ -7,15 +7,16 @@
  * confronto squadre della NFL reale (vedi loadLeaguePanel).
  */
 
-import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=650';
-import { CURRENT_SEASON } from '../data.js?v=599';
-import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=631';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
-import { getLeagueTeamsAdvanced } from '../data/context-score.js?v=687';
-import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=559';
+import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=651';
+import { CURRENT_SEASON } from '../data.js?v=600';
+import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=633';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=859';
+import { getLeagueTeamsAdvanced } from '../data/context-score.js?v=688';
+import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=560';
 import { getTeamIdentity, NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { getSeasonStats, getSeasonProjections } from '../data/projections.js?v=638';
-import { currentNflSeason } from '../data/nfl-team-extras.js?v=1007';
+import { getSeasonStats, getSeasonProjections } from '../data/projections.js?v=729';
+import { logoNfl, testa, partitaClou, partiteHTML, PORTE, frasePlayoff, classificaHTML, legendaClassifica, idrataVolti, podioHTML, nick, fotoHTML, idrataFoto, fraseLeader, leaderHTML, notizieHTML } from '../ui/hub-nfl.js?v=2';
+import { currentNflSeason, squadreDellAnno } from '../data/nfl-team-extras.js?v=1008';
 
 /*
  * Game Day si apre come DOCUMENTO a se', non come cambio di hash: la query
@@ -267,7 +268,7 @@ function _ridisegnaAlCambio(host, draw) {
 /**
  * Etichette che non si accavallano. Per ognuna si prova a destra, a sinistra,
  * sopra e sotto il suo segno: vince il primo posto che non tocca altre
- * etichette ne' altri segni, poi il primo che non tocca altre etichette.
+ * etichette ne' altri segni, poi il primo che tocca al massimo un puntino.
  * Se non c'e' posto l'etichetta salta (il logo o il tooltip dicono chi e'),
  * tranne quella evidenziata (`forza`), che va comunque a destra.
  * items: [{cx, cy, r, text, fs, weight, fill, forza}] in ordine di priorita';
@@ -290,7 +291,8 @@ function _etichette(items, segni, area) {
         const liberoDaEtichette = p => !prese.some(q => ov(p.b, q));
         const liberoDaSegni = p => !boxSegni.some(q => !(q.g.cx === it.cx && q.g.cy === it.cy) && ov(p.b, q));
         const p = posti.find(q => liberoDaEtichette(q) && liberoDaSegni(q))
-            || posti.find(liberoDaEtichette)
+            // un puntino sotto il nome si tollera, un volto o un logo no
+            || posti.find(q => liberoDaEtichette(q) && !boxSegni.some(b => b.g.r >= 14 && !(b.g.cx === it.cx && b.g.cy === it.cy) && ov(q.b, b)))
             || (it.forza ? { x: it.cx + it.r + gap, y: it.cy + h * 0.35, a: 'start', b: { x0: 0, x1: 0, y0: 0, y1: 0 } } : null);
         if (!p) continue;
         prese.push(p.b);
@@ -317,6 +319,9 @@ function _lcTicks(min, max, n = 4) {
     return out;
 }
 
+/** Il logo in un grafico: versione per fondi scuri e normale, il CSS mostra quella del tema. */
+const _logoSvg = (abbr, x, y, s) => ['500-dark', '500'].map(k => `<image class="lc-logo-${k === '500' ? 'chiaro' : 'scuro'}" href="${teamLogoUrl(abbr).replace('/500/', `/${k}/`)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${s}" height="${s}"/>`).join('');
+
 /**
  * Scatter grande e interattivo (lo usano sia l'hero che il configurabile).
  * cfg: { xKey, yKey, cKey?, hi?, iso? }. Assi orientati per metrica (low-good →
@@ -331,6 +336,7 @@ function _lcBigScatter(rows, cfg) {
     if (P.length < 6) return '<p class="pm-note">Not enough data for this metric combination.</p>';
     const N = _stretto();
     const W = N ? 400 : 900, H = N ? 540 : 500, m = N ? { l: 46, r: 14, t: 30, b: 52 } : { l: 66, r: 26, t: 30, b: 60 };
+    const LS = N ? 26 : 34;   // lato dei loghi
     const fs = N ? 13 : 12;   // sul telefono il viewBox si rimpicciolisce meno, ma comunque un po'
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
     const xs = P.map(p => p.x), ys = P.map(p => p.y);
@@ -341,9 +347,14 @@ function _lcBigScatter(rows, cfg) {
     const X = v => m.l + (mx.low ? (xmax - v) : (v - xmin)) / xr * pw; // low-good → migliore a destra
     const Y = v => m.t + (my.low ? (v - ymin) : (ymax - v)) / yr * ph; // low-good → migliore in alto
     const med = arr => { const a = [...arr].sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; };
-    const yTicks = _lcTicks(ymin, ymax).map(v => `<line x1="${m.l}" y1="${Y(v).toFixed(1)}" x2="${m.l + pw}" y2="${Y(v).toFixed(1)}" stroke="var(--border-subtle)"/><text x="${m.l - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--text-muted)">${my.fmt(v)}</text>`).join('');
-    const xTicks = _lcTicks(xmin, xmax, N ? 3 : 4).map(v => `<line x1="${X(v).toFixed(1)}" y1="${m.t}" x2="${X(v).toFixed(1)}" y2="${m.t + ph}" stroke="var(--border-subtle)" opacity="0.55"/><text x="${X(v).toFixed(1)}" y="${(m.t + ph + 20).toFixed(1)}" text-anchor="middle" font-size="${fs}" fill="var(--text-muted)">${mx.fmt(v)}</text>`).join('');
-    const guides = `<line x1="${X(med(xs)).toFixed(1)}" y1="${m.t}" x2="${X(med(xs)).toFixed(1)}" y2="${m.t + ph}" class="ts-guide"/><line x1="${m.l}" y1="${Y(med(ys)).toFixed(1)}" x2="${m.l + pw}" y2="${Y(med(ys)).toFixed(1)}" class="ts-guide"/>`;
+    const yTicks = _lcTicks(ymin, ymax).map(v => `<text x="${m.l - 10}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--text-muted)">${my.fmt(v)}</text>`).join('');
+    const xTicks = _lcTicks(xmin, xmax, N ? 3 : 4).map(v => `<text x="${X(v).toFixed(1)}" y="${(m.t + ph + 20).toFixed(1)}" text-anchor="middle" font-size="${fs}" fill="var(--text-muted)">${mx.fmt(v)}</text>`).join('');
+    // le mediane dividono il campo in quattro; in alto a destra i migliori in tutt'e due
+    const gx = X(med(xs)), gy = Y(med(ys)), r2 = (x, y, w, h, c) => `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" class="${c}"/>`;
+    const nomi = cfg.angoli || [], angolo = (t, x, y, a) => t ? `<text x="${x}" y="${y}" text-anchor="${a}" class="lc-angolo">${esc(t)}</text>` : '';
+    const guides = `${r2(m.l, m.t, pw, ph, 'lc-zona')}${r2(gx, m.t, m.l + pw - gx, gy - m.t, 'lc-zona lc-zona--su')}${r2(m.l, gy, gx - m.l, m.t + ph - gy, 'lc-zona lc-zona--giu')}
+        <path d="M${gx.toFixed(1)} ${m.t}V${m.t + ph}M${m.l} ${gy.toFixed(1)}H${m.l + pw}" class="lc-mediana"/>
+        ${angolo(nomi[0], m.l + 12, m.t + 22, 'start')}${angolo(nomi[1], m.l + pw - 12, m.t + 22, 'end')}${angolo(nomi[2], m.l + 12, m.t + ph - 12, 'start')}${angolo(nomi[3], m.l + pw - 12, m.t + ph - 12, 'end')}`;
     let colOf = () => 'var(--text-muted)';
     if (mc) {
         const sorted = P.map(p => p.c).filter(v => v != null).sort((a, b) => a - b);
@@ -356,10 +367,10 @@ function _lcBigScatter(rows, cfg) {
     const dots = draw.map(p => {
         const isHi = cfg.hi && p.abbr === cfg.hi;
         const dim = cfg.iso && cfg.hi && !isHi;
-        const s = isHi ? 30 : 22, cx = X(p.x), cy = Y(p.y);
+        const s = isHi ? LS + 10 : LS, cx = X(p.x), cy = Y(p.y);
         if (!dim) {
             segni.push({ cx, cy, r: s / 2 });
-            etich.push({ cx, cy, r: s / 2, text: p.abbr, fs: isHi ? 13 : (N ? 12 : 11), weight: isHi ? 800 : 600, fill: isHi ? 'var(--accent-red)' : 'var(--text-secondary)', forza: isHi });
+            if (isHi) etich.push({ cx, cy, r: s / 2, text: nick(p.abbr), fs: 15, weight: 800, fill: 'var(--text-primary)', forza: true });
         }
         const auraCol = isHi ? 'var(--accent-red)' : (mc ? colOf(p.c) : null);
         const aura = auraCol
@@ -368,7 +379,7 @@ function _lcBigScatter(rows, cfg) {
                 : `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(s / 2 + 2).toFixed(1)}" fill="${auraCol}" fill-opacity="0.9"/>`)
             : '';
         const tip = `${p.name}\n${mx.label}: ${mx.fmt(p.x)}\n${my.label}: ${my.fmt(p.y)}${mc ? `\n${mc.label}: ${mc.fmt(p.c)}` : ''}`;
-        return `<a href="#nfl-team/${p.abbr}" data-tip="${esc(tip)}"><g opacity="${dim ? 0.14 : 1}">${aura}<image href="${teamLogoUrl(p.abbr)}" x="${(cx - s / 2).toFixed(1)}" y="${(cy - s / 2).toFixed(1)}" width="${s}" height="${s}"/></g></a>`;
+        return `<a href="#nfl-team/${p.abbr}" data-tip="${esc(tip)}"><g class="lc-squadra" opacity="${dim ? 0.18 : 1}">${aura}${_logoSvg(p.abbr, cx - s / 2, cy - s / 2, s)}</g></a>`;
     }).join('');
     const lbls = _etichette(etich, segni, { x0: m.l - 4, x1: W - 2, y0: m.t - 6, y1: m.t + ph + 4 });
     const axl = `<text x="${m.l}" y="18" text-anchor="start" font-size="13" font-weight="700" fill="var(--text-secondary)">↑ ${esc(my.label)} · better</text><text x="${m.l + pw}" y="${H - 6}" text-anchor="end" font-size="13" font-weight="700" fill="var(--text-secondary)">${esc(mx.label)} · better →</text>`;
@@ -404,12 +415,11 @@ function leagueTable(rows) {
             const v = r[c.key], rk = c.rank ? r[c.rank] : null;
             return `<td data-v="${v == null ? -1e9 : v}" style="text-align:center" class="${_lcTierT(rk)}">${c.fmt(v)}${rk != null ? ` <small>${_ord(rk)}</small>` : ''}</td>`;
         }).join('');
-        return `<tr><td><a class="ps-inline-team" href="#nfl-team/${r.abbr}"><img src="${teamLogoUrl(r.abbr)}" alt="" onerror="this.style.display='none'"> ${esc(r.abbr)}</a></td>${cells}</tr>`;
+        return `<tr><td><a class="ps-inline-team" href="#nfl-team/${r.abbr}">${logoNfl(r.abbr)} ${esc(r.abbr)}</a></td>${cells}</tr>`;
     }).join('');
     return `<div class="pm-table-wrap pp-scroll" style="margin-top:14px"><table class="pm-table pp-table lc-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
-/** Modulo completo "Confronta le 32 squadre": hero A×D + scatter configurabile + tabella. */
 /** Indice power ranking 0-100: media pesata dei percentili di 6 componenti già
  *  disponibili (differenziale, EPA off/dif, success off/dif, FPI). Difesa (EPA/
  *  success concessi) con percentile invertito. Ritorna righe ordinate + scomposizione. */
@@ -436,22 +446,20 @@ function _powerRanking(rows) {
     }).filter(r => r.power != null).sort((a, b) => b.power - a.power);
 }
 
-/** Lollipop della classifica composita: barra per squadra, top-5 verdi, bottom-5 rossi. */
+/** Il power ranking: le prime tre sul podio, le altre in righe con la barra
+ *  nel colore della squadra. */
 function _powerLollipop(scored, opt = {}) {
     if (scored.length < 6) return '';
-    const n = scored.length;
     const largh = opt.largh || (r => r.power);
     const valore = opt.valore || (r => r.power);
-    const titolo = opt.titolo || (r => `${r.name} · ${r.power}/100 — Diff ${r.parts.net ?? '—'}° · EPA off ${r.parts.epa ?? '—'}° · EPA def ${r.parts.defEpa ?? '—'}° · FPI ${r.parts.fpi ?? '—'}°`);
-    return `<div class="lc-pr">${scored.map((r, i) => {
-        const tier = i < 5 ? 'good' : i >= n - 5 ? 'bad' : 'mid';
-        return `<a class="lc-pr-row" href="#nfl-team/${r.abbr}" title="${esc(titolo(r))}">
-            <span class="lc-pr-rank">${i + 1}</span>
-            <span class="lc-pr-team"><img src="${teamLogoUrl(r.abbr)}" alt="" onerror="this.style.display='none'"><b>${esc(r.abbr)}</b></span>
-            <span class="lc-pr-track"><span class="lc-pr-fill lc-pr-${tier}" style="width:${Math.max(3, Math.min(100, largh(r)))}%"></span></span>
+    const pezzo = (r, k, t) => r.parts[k] == null ? '' : `, ${t} ${r.parts[k]}`;
+    const titolo = opt.titolo || (r => `${r.name}: ${r.power} of 100. Percentiles${pezzo(r, 'net', 'point difference')}${pezzo(r, 'epa', 'offense')}${pezzo(r, 'defEpa', 'defense')}${pezzo(r, 'fpi', 'FPI')}`.replace('Percentiles,', 'Percentiles:'));
+    return `${podioHTML(scored, valore, titolo)}<div class="lc-pr">${scored.slice(3).map((r, i) => `<a class="lc-pr-row" href="#nfl-team/${r.abbr}" title="${esc(titolo(r))}">
+            <span class="lc-pr-rank">${i + 4}</span>
+            <span class="lc-pr-team">${logoNfl(r.abbr)}<b>${esc(nick(r.abbr))}</b></span>
+            <span class="lc-pr-track"><span class="lc-pr-fill" style="width:${Math.max(3, Math.min(100, largh(r)))}%;background:${sbGlow(r.abbr) || 'var(--text-muted)'}"></span></span>
             <span class="lc-pr-val">${esc(String(valore(r)))}</span>
-        </a>`;
-    }).join('')}</div>`;
+        </a>`).join('')}</div>`;
 }
 
 /** Classifica FPI di ESPN nella stessa forma del composito: barra = posizione
@@ -471,7 +479,7 @@ function _fpiLollipop(fpiByAbbr) {
 }
 
 /** Il "mostra tutte" del power ranking: sul telefono se ne vedono dieci. */
-const _prAltre = n => n > 10 ? `<button type="button" class="lc-pr-more" aria-expanded="false">Show all ${n}</button>` : '';
+const _prAltre = n => n > 10 ? `<button type="button" class="lc-pr-more" aria-expanded="false" data-n="${n}">Show all ${n}</button>` : '';
 
 /**
  * Power ranking da solo, prima del kickoff: quando non è stata giocata
@@ -496,54 +504,55 @@ function preseasonPowerRankingBlock(fpiByAbbr, year) {
     const scored = _powerRanking(rows);
     if (scored.length < 6) return '';
     return `
-    <section class="pm-block pp-block lc-module">
-        <span class="mc-kicker">Power ranking · ${year} preseason</span>
-        <p class="pm-note">No regular-season game has been played yet, so point differential, EPA and success rate don't exist for this season: this early ranking runs on ESPN's Football Power Index alone. It turns into the full "Compare all 32 teams" module — differential, EPA, success rate, extended stats — as soon as Week 1 kicks off.</p>
+    <section class="nh-cap">
+        ${testa('Team rankings', `The ${nick(scored[0].abbr)} start ${year} as the favorites.`)}
         <div class="lc-prwrap"><div class="lc-pr-panel">${_powerLollipop(scored)}${_prAltre(scored.length)}</div></div>
+        <p class="pm-note">No regular-season game has been played yet: this ranking uses ESPN's Football Power Index alone.</p>
     </section>`;
 }
 
-/** Strip/beeswarm di una metrica: un punto per squadra, migliore a destra,
- *  colore = fascia percentile, quartili come guide. Mostra distacchi e gruppone. */
-function _lcStrip(rows, metricKey, hiKey) {
-    const m = _lcMetric(metricKey);
-    const pts = rows.map(r => ({ abbr: r.abbr, name: r.name, v: r[metricKey] })).filter(p => p.v != null);
-    if (pts.length < 6) return '<p class="pm-note">Not enough data for this metric.</p>';
-    // sul telefono piu' stretta e piu' alta: i loghi si impilano invece di sparire
-    const N = _stretto();
-    const W = N ? 400 : 900, H = N ? 230 : 160, mn = { l: 16, r: 16, t: 26, b: 28 };
-    const pw = W - mn.l - mn.r;
-    const vals = pts.map(p => p.v);
-    let vmin = Math.min(...vals), vmax = Math.max(...vals);
-    const pad = (vmax - vmin) * 0.06 || 1; vmin -= pad; vmax += pad;
-    const xr = (vmax - vmin) || 1;
-    const X = v => mn.l + (m.low ? (vmax - v) : (v - vmin)) / xr * pw; // low-good → migliore a destra
-    const R = 8, midY = mn.t + (H - mn.t - mn.b) / 2;
-    const sorted = [...vals].sort((a, b) => a - b);
-    const pctOf = v => { const pr = sorted.filter(x => x <= v).length / sorted.length; return m.low ? 1 - pr : pr; };
-    const qAt = f => sorted[Math.round((sorted.length - 1) * f)];
-    const guides = [0.25, 0.5, 0.75].map(f => `<line x1="${X(qAt(f)).toFixed(1)}" y1="${mn.t}" x2="${X(qAt(f)).toFixed(1)}" y2="${(H - mn.b).toFixed(1)}" class="ts-guide"/>`).join('');
-    const byX = pts.map(p => ({ ...p, x: X(p.v) })).sort((a, b) => a.x - b.x);
-    const placed = [];
-    for (const p of byX) {
-        let y = midY, step = 0;
-        while (placed.some(q => Math.abs(q.x - p.x) < R * 1.9 && Math.abs(q.y - y) < R * 1.9)) {
-            step++; y = midY + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * (R * 1.9);
+/** Una statistica, tutte e 32 le squadre su un campo: piu' il logo e' vicino alla end zone
+ *  di destra, meglio fa. Le iarde sono i valori, la linea gialla la mediana; chi ha
+ *  quasi lo stesso valore si impila. */
+function _lcCampo(rows, metricKey, hiKey) {
+    const m = _lcMetric(metricKey), N = _stretto();
+    const v = rows.map(r => ({ abbr: r.abbr, name: r.name, v: r[metricKey] })).filter(p => p.v != null);
+    if (v.length < 6) return '<p class="pm-note">Not enough data for this metric.</p>';
+    const ord = v.map(p => p.v).sort((a, b) => a - b), med = (ord[Math.floor((ord.length - 1) / 2)] + ord[Math.ceil((ord.length - 1) / 2)]) / 2;
+    const min = ord[0], max = ord[ord.length - 1], W = N ? 400 : 960, L = N ? 28 : 40, EZ = N ? 26 : 50, passo = L * 1.04;
+    const x0 = EZ + L * .7, x1 = W - EZ - L * .7, X = (n) => { const t = (n - min) / ((max - min) || 1); return x0 + (m.low ? 1 - t : t) * (x1 - x0); };
+    const messi = [];
+    for (const p of v.map(q => ({ ...q, x: X(q.v) })).sort((a, b) => a.x - b.x)) {
+        // il primo posto libero partendo dal centro, un po' sopra e un po' sotto
+        for (let k = 0; ; k++) {
+            const y = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (passo / 4);
+            if (!messi.some(q => Math.hypot(q.x - p.x, q.y - y) < passo)) { messi.push({ ...p, y }); break; }
         }
-        placed.push({ ...p, y });
     }
-    const dots = placed.map(p => {
-        const isHi = hiKey && p.abbr === hiKey;
-        const s = isHi ? 22 : 17;
-        const band = `hsl(${Math.round(pctOf(p.v) * 125)}, 60%, 47%)`; // fascia = colore alone
-        const aura = isHi
-            ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(s / 2 + 2.5).toFixed(1)}" fill="none" stroke="var(--accent-red)" stroke-width="2.5"/>`
-            : `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(s / 2 + 1.5).toFixed(1)}" fill="${band}" fill-opacity="0.9"/>`;
-        return `<a href="#nfl-team/${p.abbr}">${aura}<image href="${teamLogoUrl(p.abbr)}" x="${(p.x - s / 2).toFixed(1)}" y="${(p.y - s / 2).toFixed(1)}" width="${s}" height="${s}"><title>${esc(p.name)} — ${esc(m.label)}: ${esc(m.fmt(p.v))}</title></image>${isHi ? `<text x="${p.x.toFixed(1)}" y="${(p.y - s / 2 - 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="var(--accent-red)">${esc(p.abbr)}</text>` : ''}</a>`;
+    const mezza = Math.max(N ? 120 : 130, ...messi.map(p => Math.abs(p.y) + L * .5 + 30)), H = mezza * 2;
+    const iarde = _lcTicks(min, max, N ? 3 : 6).map(n => { const x = X(n).toFixed(1); return `<path d="M${x} 0V${H}" class="lc-iarda"/>${Math.abs(X(n) - X(med)) < 20 ? '' : `<text x="${x}" y="${H - 9}" text-anchor="middle" class="lc-iarda-n">${esc(m.fmt(n))}</text>`}`; }).join('');
+    const tacche = Array.from({ length: Math.floor((W - EZ * 2) / 12) }, (_, i) => `M${EZ + 6 + i * 12} 0v6`).join('');
+    const loghi = [...messi].sort((a, b) => (a.abbr === hiKey) - (b.abbr === hiKey)).map(p => {
+        const hi = p.abbr === hiKey, l = hi ? L * 1.3 : L, cy = mezza + p.y;
+        return `<a href="#nfl-team/${p.abbr}" data-tip="${esc(`${p.name}\n${m.label}: ${m.fmt(p.v)}`)}" aria-label="${esc(`${p.name}, ${m.fmt(p.v)}`)}"><g class="lc-squadra" opacity="${hiKey && !hi ? .3 : 1}">${hi ? `<circle cx="${p.x.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(l * .62).toFixed(1)}" fill="none" stroke="#fff" stroke-width="2.5"/>` : ''}<image href="${teamLogoUrl(p.abbr).replace('/500/', '/500-dark/')}" x="${(p.x - l / 2).toFixed(1)}" y="${(cy - l / 2).toFixed(1)}" width="${l}" height="${l}"/></g></a>`;
     }).join('');
-    const axl = `<text x="${mn.l}" y="16" text-anchor="start" font-size="12" fill="var(--text-muted)">← worse</text><text x="${W - mn.r}" y="16" text-anchor="end" font-size="12" fill="var(--text-muted)">better →</text>`;
-    return `<svg viewBox="0 0 ${W} ${H}" class="lc-svg lc-strip-svg" role="img" aria-label="League distribution ${esc(m.label)}">${guides}${dots}${axl}</svg>`;
+    const meta = (x, t, g) => `<text transform="translate(${x} ${mezza}) rotate(${g})" text-anchor="middle" dominant-baseline="central" class="lc-meta">${t}</text>`;
+    const xm = X(med).toFixed(1);
+    return `<svg viewBox="0 0 ${W} ${H.toFixed(0)}" class="lc-svg lc-campo" role="group" aria-label="${esc(m.label)}, all 32 teams from worst to best">
+        <rect width="${EZ}" height="${H}" class="lc-ez lc-ez--giu"/><rect x="${W - EZ}" width="${EZ}" height="${H}" class="lc-ez lc-ez--su"/>${meta(EZ / 2, 'WORST', -90)}${meta(W - EZ / 2, 'BEST', 90)}
+        ${iarde}<path d="${tacche}${tacche.replace(/ 0v6/g, ` ${H}v-6`)}" class="lc-iarda"/><path d="M${xm} 0V${H}" class="lc-iarda-med"/>${loghi}</svg>
+        <p class="pm-note">The yellow line is the league median, ${esc(m.fmt(med))}.</p>`;
 }
+
+/** Quante squadre stanno sopra la mediana sia in attacco sia in difesa. */
+function _fraseQuadranti(rows, live) {
+    const [a, d] = live ? ['ppg', 'papg'] : ['epa', 'defEpa'], v = rows.filter(r => r[a] != null && r[d] != null);
+    const med = (k) => v.map(r => r[k]).sort((x, y) => x - y)[Math.floor(v.length / 2)], ma = med(a), md = med(d);
+    const n = v.filter(r => r[a] > ma && r[d] < md).length;
+    return n ? `${n} team${n === 1 ? ' is' : 's are'} better than the median on both offense and defense.` : 'No team is better than the median on both sides.';
+}
+
+const _opzioni = (sel) => LC_METRICS.map(m => `<option value="${m.key}"${m.key === sel ? ' selected' : ''}>${esc(m.label)}</option>`).join('');
 
 function leagueCompareModule({ year, stats, adv, live }, fpiByAbbr) {
     const rows = buildLeagueRows(stats, adv, fpiByAbbr);
@@ -553,177 +562,135 @@ function leagueCompareModule({ year, stats, adv, live }, fpiByAbbr) {
     const teamOpts = ['<option value="">— no team —</option>'].concat(
         [...rows].sort((a, b) => a.name.localeCompare(b.name))
             .map(r => `<option value="${r.abbr}">${esc(r.name)} (${esc(r.abbr)})</option>`)).join('');
-    const metricOpts = (sel) => LC_METRICS.map(m => `<option value="${m.key}"${m.key === sel ? ' selected' : ''}>${esc(m.label)}</option>`).join('');
-    const colorOpts = (sel) => '<option value="">— none —</option>' + LC_METRICS.map(m => `<option value="${m.key}"${m.key === sel ? ' selected' : ''}>${esc(m.label)}</option>`).join('');
-    const p0 = LC_PRESETS[0]; // preset iniziale (Points scored × allowed — non richiede EPA/Succ%, va bene anche live)
-    const presetOpts = LC_PRESETS.map((p, i) => `<option value="${i}"${i === 0 ? ' selected' : ''}>${esc(p.label)}</option>`).join('') + '<option value="custom">Custom…</option>';
+    const fpi = _fpiLollipop(fpiByAbbr);
+    const due = scored.length >= 6 && !!fpi;
     return `
-    <section class="pm-block pp-block lc-module">
-        <span class="mc-kicker">Compare all 32 teams · ${year}</span>
-        ${live ? `<p class="pm-note">Season in progress: EPA/play, success rate and PROE come from nflverse's raw play-by-play, rebuilt after the season (or periodically) rather than live — for now this runs on points, yards, sacks and takeaways only, computed live from Sleeper's weekly stats.</p>` : ''}
-
-        ${scored.length >= 6 ? (() => {
-            // un power ranking solo: il composito e quello FPI di ESPN, che prima
-            // era un blocco a parte piu' in basso con le stesse 32 squadre
-            const fpi = _fpiLollipop(fpiByAbbr);
-            return `<div class="lc-prwrap" data-pr="comp">
-            <div class="lc-pr-head">
-                <h3 class="pp-cat-title">Power ranking</h3>
-                ${fpi ? `<div class="lc-pr-tabs" role="group" aria-label="Ranking">
-                    <button type="button" class="lc-pr-tab is-on" data-pr-tab="comp" aria-pressed="true">Composite</button>
-                    <button type="button" class="lc-pr-tab" data-pr-tab="fpi" aria-pressed="false">ESPN FPI</button>
-                </div>` : ''}
-            </div>
+    <section class="nh-cap lc-module">
+        ${testa('Team rankings', scored.length >= 6 ? `${nick(scored[0].abbr)} first, ${nick(scored[1].abbr)} second, ${nick(scored[2].abbr)} third.` : 'All 32 teams, side by side.', {
+        comandi: due ? `<div class="an-avg-toggle" role="group" aria-label="Ranking">
+            <button type="button" class="an-avg-pill lc-pr-tab active" data-pr-tab="comp" aria-pressed="true">Our ranking</button>
+            <button type="button" class="an-avg-pill lc-pr-tab" data-pr-tab="fpi" aria-pressed="false">ESPN FPI</button>
+        </div>` : '' })}
+        ${scored.length >= 6 ? `<div class="lc-prwrap">
             <div class="lc-pr-panel" data-pr-panel="comp">
-                <p class="pm-note">Composite ranking 0-100: weighted average of percentiles for point differential (30%), offensive EPA (20%), defensive EPA (20%), off/def success rate (10%+10%) and FPI (10%)${live ? ' — EPA/success not available yet this season, so for now it runs on differential + FPI only' : ''}. <b style="color:#22c55e">Green</b> = top-5, <b style="color:var(--accent-red)">red</b> = bottom-5. Hover for the breakdown, click for the team page.</p>
                 ${_powerLollipop(scored)}
                 ${_prAltre(scored.length)}
+                <p class="pm-note">Score from 0 to 100: point difference 30%, ${live ? 'ESPN FPI 10%. Offense and defense efficiency join in once the play-by-play is published.' : 'offense and defense EPA 20% each, success rates 10% each, ESPN FPI 10%.'}</p>
             </div>
             ${fpi ? `<div class="lc-pr-panel" data-pr-panel="fpi" hidden>
-                <p class="pm-note">ESPN Football Power Index: net team strength, as the expected point margin against an average opponent on a neutral field.</p>
                 ${fpi}
                 ${_prAltre(Object.values(fpiByAbbr).filter(v => v != null).length)}
+                <p class="pm-note">ESPN Football Power Index: expected point margin against an average team on a neutral field.</p>
             </div>` : ''}
-        </div>`;
-        })() : ''}
+        </div>` : ''}
 
-        <div class="lc-toolbar">
-            <label class="lc-field"><span>Highlight team</span><select id="lc-team">${teamOpts}</select></label>
-            <label class="lc-check"><input type="checkbox" id="lc-iso"> Isolate only this</label>
-        </div>
-
-        <div class="lc-strip-wrap">
-            <div class="lc-toolbar">
-                <label class="lc-field lc-field-wide"><span>League distribution · metric</span><select id="lc-strip-metric">${metricOpts(live ? 'ppg' : 'epa')}</select></label>
-            </div>
-            <div id="lc-strip"></div>
-            <p class="pm-note">Each team is a dot on the chosen metric: gaps (who pulls away, who's in the pack) show up better than a list. Better to the right; color = tier (red→green); lines = quartiles. Hover for the value, click for the page.</p>
-        </div>
-
-        <div class="lc-hero-wrap">
-            <h3 class="pp-cat-title">${live ? 'Points scored × allowed · the entire NFL' : 'Offense × Defense · the entire NFL'}</h3>
+        <div class="nh-grafico">
+            <header><div><h3>${esc(_fraseQuadranti(rows, live))}</h3><p>${live ? 'Points scored and allowed per game' : 'Offense and defense, expected points added per play'}</p></div>
+                <label class="lc-field"><span>Highlight</span><select id="lc-team">${teamOpts}</select></label></header>
             <div id="lc-hero" class="lc-chart-host"></div>
-            <p class="pm-note">${live
-            ? 'X = points scored/game, Y = points allowed/game (inverted so top-right = better). Cross = NFL medians. Hover for details, click for the team page.'
-            : 'X = offensive efficiency (EPA/play), Y = defensive efficiency (EPA allowed). Top-right = complete teams, bottom-left = those struggling. Cross = NFL medians. Hover for details, click for the team page.'}</p>
+        </div>
+        <div class="nh-grafico">
+            <header><div><h3 id="lc-col-frase"></h3><p>One stat, all 32 teams. The further right, the better.</p></div>
+                <label class="lc-field"><span>Stat</span><select id="lc-strip-metric">${_opzioni(live ? 'ppg' : 'epa')}</select></label></header>
+            <div id="lc-strip" class="lc-chart-host"></div>
         </div>
 
-        <details class="pp-recap-ids lc-cfg-wrap" style="margin-top:14px">
-            <summary>Explore · configurable scatter (free axes and color)</summary>
-            <div class="lc-toolbar" style="margin-top:10px">
-                <label class="lc-field lc-field-wide"><span>Suggested comparison</span><select id="lc-preset">${presetOpts}</select></label>
-            </div>
-            <div class="lc-toolbar">
-                <label class="lc-field"><span>X axis</span><select id="lc-x">${metricOpts(p0.x)}</select></label>
-                <label class="lc-field"><span>Y axis</span><select id="lc-y">${metricOpts(p0.y)}</select></label>
-                <label class="lc-field"><span>Dot color</span><select id="lc-c">${colorOpts(p0.c)}</select></label>
-            </div>
-            <div id="lc-cfg-legend"></div>
-            <div id="lc-cfg" class="lc-chart-host"></div>
-            <p class="pm-note">Start from a <b>suggested comparison</b> (X↔Y pairs with a meaningful link) or freely pick the axis and color metrics: it switches to "Custom". Axes oriented so <b>top-right = better</b>; color from red (worse) to green (better).</p>
-        </details>
-
-        <details class="pp-recap-ids" style="margin-top:18px">
-            <summary>Extended stats — all 32 teams × metrics</summary>
-            <div style="margin-top:10px">
-                <p class="pm-note" style="margin-bottom:8px">Sort by clicking the headers; click a row for the team page.</p>
-                ${leagueTable(rows)}
-                <p class="pm-note">Diff = points scored − allowed per game. Off/def EPA and success rate from nflverse play-by-play (def EPA = allowed, lower = better); FPI from ESPN. Cell color = rank tier out of 32 (green top-10, red bottom-10). Regular season.</p>
-            </div>
-        </details>
     </section>`;
 }
 
-/** Rende interattivi i due scatter (assi/colore/squadra/isola), il tooltip e la tabella. */
-function bindLeagueCompare(container) {
-    // Tabella ordinabile (nell'espandibile).
-    const table = container.querySelector('.lc-table');
-    if (table) {
-        const tbody = table.querySelector('tbody');
-        table.querySelectorAll('th[data-sortable]').forEach(th => {
-            th.addEventListener('click', () => {
-                const idx = +th.dataset.col;
-                const asc = th.dataset.dir !== 'asc';
-                table.querySelectorAll('th').forEach(h => { if (h !== th) h.removeAttribute('data-dir'); });
-                th.dataset.dir = asc ? 'asc' : 'desc';
-                [...tbody.querySelectorAll('tr')]
-                    .sort((a, b) => { const va = +a.children[idx].dataset.v, vb = +b.children[idx].dataset.v; return asc ? va - vb : vb - va; })
-                    .forEach(r => tbody.appendChild(r));
-            });
-        });
-    }
+/** Lo spazio di un grafico: uno slot per l'SVG, che si ridisegna, e il riquadro che
+ *  segue il puntatore, fratello dello slot così i ridisegni non lo portano via. */
+function _grafico(host) {
+    host.innerHTML = '<div class="lc-slot"></div>';
+    const slot = host.querySelector('.lc-slot');
+    const tip = document.createElement('div');
+    tip.className = 'lc-tip';
+    tip.hidden = true;
+    host.appendChild(tip);
+    host.addEventListener('mousemove', (e) => {
+        const a = e.target.closest('a[data-tip]');
+        if (!a) { tip.hidden = true; return; }
+        const lines = a.dataset.tip.split('\n');
+        tip.innerHTML = `<b>${esc(lines[0])}</b>` + lines.slice(1).map(l => `<span>${esc(l)}</span>`).join('');
+        tip.hidden = false;
+        const rect = host.getBoundingClientRect();
+        let x = e.clientX - rect.left + 14, y = e.clientY - rect.top + 14;
+        if (x + tip.offsetWidth > rect.width) x = e.clientX - rect.left - tip.offsetWidth - 10;
+        if (y + tip.offsetHeight > rect.height) y = e.clientY - rect.top - tip.offsetHeight - 10;
+        tip.style.left = Math.max(0, x) + 'px';
+        tip.style.top = Math.max(0, y) + 'px';
+    });
+    host.addEventListener('mouseleave', () => { tip.hidden = true; });
+    return slot;
+}
 
+/** I due grafici delle squadre: quella scelta spegne le altre. */
+function bindLeagueCompare(container) {
     const rows = _lcState.rows || [];
     const live = _lcState.live;
     const heroHost = container.querySelector('#lc-hero');
-    const cfgHost = container.querySelector('#lc-cfg');
-    const legendHost = container.querySelector('#lc-cfg-legend');
     const teamSel = container.querySelector('#lc-team');
-    const isoChk = container.querySelector('#lc-iso');
-    const presetSel = container.querySelector('#lc-preset');
-    const xSel = container.querySelector('#lc-x');
-    const ySel = container.querySelector('#lc-y');
-    const cSel = container.querySelector('#lc-c');
-    if (!rows.length || !heroHost || !cfgHost) return;
+    if (!rows.length || !heroHost) return;
 
-    // Ogni host: uno slot per l'SVG (rigenerato) + un tooltip persistente (fratello
-    // dello slot, così i redraw dell'SVG non lo distruggono).
-    const mkChart = (host) => {
-        host.innerHTML = '<div class="lc-slot"></div>';
-        const slot = host.querySelector('.lc-slot');
-        const tip = document.createElement('div');
-        tip.className = 'lc-tip';
-        tip.hidden = true;
-        host.appendChild(tip);
-        host.addEventListener('mousemove', (e) => {
-            const a = e.target.closest('a[data-tip]');
-            if (!a) { tip.hidden = true; return; }
-            const lines = a.dataset.tip.split('\n');
-            tip.innerHTML = `<b>${esc(lines[0])}</b>` + lines.slice(1).map(l => `<span>${esc(l)}</span>`).join('');
-            tip.hidden = false;
-            const rect = host.getBoundingClientRect();
-            let x = e.clientX - rect.left + 14, y = e.clientY - rect.top + 14;
-            if (x + tip.offsetWidth > rect.width) x = e.clientX - rect.left - tip.offsetWidth - 10;
-            if (y + tip.offsetHeight > rect.height) y = e.clientY - rect.top - tip.offsetHeight - 10;
-            tip.style.left = Math.max(0, x) + 'px';
-            tip.style.top = Math.max(0, y) + 'px';
-        });
-        host.addEventListener('mouseleave', () => { tip.hidden = true; });
-        return slot;
-    };
-    const heroSlot = mkChart(heroHost), cfgSlot = mkChart(cfgHost);
+    const heroSlot = _grafico(heroHost);
 
     const stripSel = container.querySelector('#lc-strip-metric');
     const stripHost = container.querySelector('#lc-strip');
 
-    const common = () => ({ hi: teamSel.value || null, iso: isoChk.checked && !!teamSel.value });
-    const drawHero = () => { heroSlot.innerHTML = _lcBigScatter(rows, live ? { xKey: 'ppg', yKey: 'papg', ...common() } : { xKey: 'epa', yKey: 'defEpa', ...common() }); };
-    const drawCfg = () => {
-        legendHost.innerHTML = _lcColorLegend(cSel.value ? _lcMetric(cSel.value) : null);
-        cfgSlot.innerHTML = _lcBigScatter(rows, { xKey: xSel.value, yKey: ySel.value, cKey: cSel.value || null, ...common() });
-    };
-    const drawStrip = () => { if (stripHost && stripSel) stripHost.innerHTML = _lcStrip(rows, stripSel.value, teamSel.value || null); };
+    const common = () => ({ hi: teamSel.value || null, iso: !!teamSel.value });
+    const drawHero = () => { heroSlot.innerHTML = _lcBigScatter(rows, { xKey: live ? 'ppg' : 'epa', yKey: live ? 'papg' : 'defEpa', angoli: _stretto() ? ['Defense first', 'Good on both', 'Struggling', 'Offense first'] : ['Defense carries them', 'Good on both sides', 'Struggling on both sides', 'Offense carries them'], ...common() }); };
+    const stripSlot = stripHost ? _grafico(stripHost) : null;
+    const drawStrip = () => { if (stripHost && stripSel) {
+        stripSlot.innerHTML = _lcCampo(rows, stripSel.value, teamSel.value || null);
+        const m = _lcMetric(stripSel.value), v = rows.filter(r => r[m.key] != null).sort((a, b) => m.low ? a[m.key] - b[m.key] : b[m.key] - a[m.key]);
+        container.querySelector('#lc-col-frase').textContent = v.length ? `The ${nick(v[0].abbr)} are first with ${m.fmt(v[0][m.key])}, the ${nick(v[v.length - 1].abbr)} last with ${m.fmt(v[v.length - 1][m.key])}.` : 'No data for this stat.';
+    } };
 
     stripSel?.addEventListener('change', drawStrip);
-    teamSel.addEventListener('change', () => { drawHero(); drawCfg(); drawStrip(); });
-    isoChk.addEventListener('change', () => { drawHero(); drawCfg(); });
-    // Preset: imposta i tre selettori (senza dispatch → non li marca "custom") e ridisegna.
-    presetSel?.addEventListener('change', () => {
-        const p = LC_PRESETS[+presetSel.value];
-        if (!p) return; // "Personalizzato" scelto a mano: nessun cambio
-        xSel.value = p.x; ySel.value = p.y; cSel.value = p.c || '';
-        drawCfg();
-    });
-    // Modifica manuale di un asse/colore → passa a "Personalizzato".
-    const markCustom = () => { if (presetSel) presetSel.value = 'custom'; drawCfg(); };
-    xSel.addEventListener('change', markCustom);
-    ySel.addEventListener('change', markCustom);
-    cSel.addEventListener('change', markCustom);
-
+    teamSel.addEventListener('change', () => { drawHero(); drawStrip(); });
     drawHero();
-    drawCfg();
     drawStrip();
-    _ridisegnaAlCambio(heroHost, () => { drawHero(); drawCfg(); drawStrip(); });
+    _ridisegnaAlCambio(heroHost, () => { drawHero(); drawStrip(); });
+}
+
+/**
+ * Il confronto libero fra due statistiche e la tabella completa: stanno nella pagina
+ * Analysis (sections/nfl-analysis.js), sempre aperti. Qui perche' usano le stesse
+ * metriche e lo stesso disegno dei grafici dell'Hub.
+ */
+export async function confrontoLibero(year) {
+    const [dati, fpi] = await Promise.all([getLeagueStatsForYear(year).catch(() => null), getLeaguePowerRankings(year).catch(() => null)]);
+    const rows = dati ? buildLeagueRows(dati.stats, dati.adv, Object.fromEntries((fpi || []).map(r => [canonAbbr(r.abbr), r.fpi ?? null]))) : [];
+    if (rows.length < 6) return null;
+    const p0 = LC_PRESETS[0];
+    const preset = LC_PRESETS.map((p, i) => `<option value="${i}">${esc(p.label)}</option>`).join('') + '<option value="custom">Custom…</option>';
+    const squadre = [...rows].sort((a, b) => a.name.localeCompare(b.name)).map(r => `<option value="${r.abbr}">${esc(r.name)}</option>`).join('');
+    const campo = (id, nome, voci) => `<label class="lc-field"><span>${nome}</span><select id="${id}">${voci}</select></label>`;
+    return {
+        grafico: `<div class="lc-toolbar">${campo('lc-preset', 'Suggested comparison', preset)}${campo('lc-x', 'X axis', _opzioni(p0.x))}${campo('lc-y', 'Y axis', _opzioni(p0.y))}${campo('lc-c', 'Dot color', `<option value="">None</option>${_opzioni(p0.c)}`)}${campo('lc-hi', 'Highlight', `<option value="">No team</option>${squadre}`)}</div>
+            <div id="lc-cfg-legend"></div><div id="lc-cfg" class="lc-chart-host"></div>`,
+        tabella: leagueTable(rows),
+        monta(box) {
+            const q = (id) => box.querySelector(id), [pre, x, y, c, hi] = ['#lc-preset', '#lc-x', '#lc-y', '#lc-c', '#lc-hi'].map(q);
+            const slot = _grafico(q('#lc-cfg'));
+            const disegna = () => {
+                q('#lc-cfg-legend').innerHTML = _lcColorLegend(c.value ? _lcMetric(c.value) : null);
+                slot.innerHTML = _lcBigScatter(rows, { xKey: x.value, yKey: y.value, cKey: c.value || null, hi: hi.value || null, iso: !!hi.value });
+            };
+            pre.addEventListener('change', () => { const p = LC_PRESETS[+pre.value]; if (!p) return; x.value = p.x; y.value = p.y; c.value = p.c || ''; disegna(); });
+            [x, y, c].forEach(e => e.addEventListener('change', () => { pre.value = 'custom'; disegna(); }));
+            hi.addEventListener('change', disegna);
+            const corpo = q('.lc-table tbody');
+            box.querySelectorAll('.lc-table th[data-sortable]').forEach(th => th.addEventListener('click', () => {
+                const i = +th.dataset.col, su = th.dataset.dir !== 'asc';
+                box.querySelectorAll('.lc-table th').forEach(h => { if (h !== th) h.removeAttribute('data-dir'); });
+                th.dataset.dir = su ? 'asc' : 'desc';
+                [...corpo.children].sort((a, b) => (su ? 1 : -1) * (a.children[i].dataset.v - b.children[i].dataset.v)).forEach(r => corpo.appendChild(r));
+            }));
+            disegna();
+            _ridisegnaAlCambio(q('#lc-cfg'), disegna);
+        },
+    };
 }
 
 /** Power ranking: Composite / ESPN FPI, e "Show all" sul telefono. Delegato
@@ -732,8 +699,8 @@ function bindPowerRanking(container) {
     container.addEventListener('click', (e) => {
         const tab = e.target.closest('.lc-pr-tab');
         if (tab) {
-            const wrap = tab.closest('.lc-prwrap');
-            wrap.querySelectorAll('.lc-pr-tab').forEach(t => { const on = t === tab; t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', on); });
+            const wrap = tab.closest('.nh-cap');
+            wrap.querySelectorAll('.lc-pr-tab').forEach(t => { const on = t === tab; t.classList.toggle('active', on); t.setAttribute('aria-pressed', on); });
             wrap.querySelectorAll('.lc-pr-panel').forEach(p => { p.hidden = p.dataset.prPanel !== tab.dataset.prTab; });
             return;
         }
@@ -743,7 +710,7 @@ function bindPowerRanking(container) {
             const tutte = !panel.classList.contains('is-all');
             panel.classList.toggle('is-all', tutte);
             piu.setAttribute('aria-expanded', tutte);
-            piu.textContent = tutte ? 'Show top 10' : `Show all ${panel.querySelectorAll('.lc-pr-row').length}`;
+            piu.textContent = tutte ? 'Show top 10' : `Show all ${piu.dataset.n}`;
         }
     });
 }
@@ -757,76 +724,63 @@ const LP_POS = ['RB', 'WR', 'QB', 'TE'];
 
 /** Metriche selezionabili per assi/colore dello scatter giocatori. */
 const LP_METRICS = [
-    { key: 'ptsLeague', label: 'League points (season)', fmt: _lcF0, low: false },
-    { key: 'ppg', label: 'League points / game', fmt: _lcF1, low: false },
-    { key: 'projPts', label: 'Projected points', fmt: _lcF0, low: false },
-    { key: 'vsProj', label: 'Gap vs projection', fmt: _lcSigned, low: false },
-    { key: 'adp', label: 'ADP · draft cost', fmt: _lcF1, low: true },
-    { key: 'tgt', label: 'Target', fmt: _lcF0, low: false },
-    { key: 'tgtShare', label: 'Team target share', fmt: _lcPct, low: false },
-    { key: 'rzTgt', label: 'Red zone targets', fmt: _lcF0, low: false },
-    { key: 'snaps', label: 'Offensive snaps', fmt: _lcF0, low: false },
-    { key: 'touches', label: 'Touches · carries + targets', fmt: _lcF0, low: false },
-    { key: 'ptsPerTouch', label: 'Points per touch', fmt: _lcF2, low: false },
-    { key: 'ptsPerTgt', label: 'Points per target', fmt: _lcF2, low: false },
-    { key: 'catchRate', label: 'Catch rate', fmt: _lcPct, low: false },
-    { key: 'ydsPerTouch', label: 'Yards per touch', fmt: _lcF1, low: false },
-    { key: 'yearsExp', label: 'NFL years of experience', fmt: _lcF0, low: false },
+    { key: 'ptsLeague', label: 'League points', fmt: _lcF0 },
+    { key: 'ppg', label: 'Points per game', fmt: _lcF1 },
+    { key: 'projPts', label: 'Projected points', fmt: _lcF0 },
+    { key: 'projPpg', label: 'Projected points per game', fmt: _lcF1 },
+    { key: 'vsProj', label: 'Gap from projection', fmt: _lcSigned },
+    { key: 'vsPpg', label: 'Gap per game', fmt: _lcSigned },
 ];
-const _lpMetric = k => LP_METRICS.find(m => m.key === k) || { key: k, label: k, fmt: _lcF1, low: false };
-
-/** Confronti giocatore "consigliati": ognuno risponde a una domanda fantasy. */
-const LP_PRESETS = [
-    { label: 'Value vs draft cost (ADP)', x: 'adp', y: 'ptsLeague', c: 'vsProj' },
-    { label: 'Usage → Production (targets × points)', x: 'tgt', y: 'ptsLeague', c: 'ptsPerTgt' },
-    { label: 'Volume × Efficiency (touches × pts/touch)', x: 'touches', y: 'ptsPerTouch', c: 'ppg' },
-    { label: 'Red zone × Production', x: 'rzTgt', y: 'ptsLeague', c: 'ppg' },
-    { label: 'Snaps × Points per game', x: 'snaps', y: 'ppg', c: 'ppg' },
-    { label: 'Experience × Output (rookies/veterans)', x: 'yearsExp', y: 'ppg', c: 'vsProj' },
-    { label: 'Target share × Points per game', x: 'tgtShare', y: 'ppg', c: 'ptsPerTgt' },
-];
+const _lpMetric = k => LP_METRICS.find(m => m.key === k);
+/** Totale o media a partita: la media toglie di mezzo chi ha solo saltato partite. */
+const LP_MODI = {
+    tot: { nome: 'Season total', x: 'projPts', y: 'ptsLeague', c: 'vsProj', scala: 30, nota: 'Season points against the preseason projection.' },
+    gara: { nome: 'Per game', x: 'projPpg', y: 'ppg', c: 'vsPpg', scala: 2, nota: 'Points per game played against the projected average, so missed games do not count.' },
+};
+let _lpModo = 'tot';   // resta quello scelto anche cambiando stagione
 
 const LP_MIN_GP = 4; // sotto le 4 gare i totali sono rumore
 
 let _lpState = { rows: [], year: null };
 
 /** Una riga per giocatore skill: totali reali + proiezione + metriche derivate (target share per squadra). */
-function buildPlayerRows(stats, proj) {
-    const skill = new Set(LP_POS);
-    const teamTgt = {};
-    for (const p of stats.values()) if (skill.has(p.pos) && p.tgt) teamTgt[p.team] = (teamTgt[p.team] || 0) + p.tgt;
+function buildPlayerRows(stats, proj, { gareDi, intera }) {
     const rows = [];
     for (const [key, p] of stats.entries()) {
-        if (!skill.has(p.pos)) continue;
         const gp = p.gp || 0, pts = p.ptsLeague;
-        if (pts == null || gp < 1) continue;
-        const pr = proj?.get(key) || null;
-        const touches = (p.rushAtt || 0) + (p.tgt || 0);
-        const yds = (p.rushYd || 0) + (p.recYd || 0);
+        if (!LP_POS.includes(p.pos) || pts == null || gp < 1) continue;
+        const pr = proj?.get(key) || null, team = canonAbbr(p.team || '');
+        // A stagione in corso la proiezione si riporta alle partite che la squadra ha
+        // gia' giocato, come nella pagina giocatore (proiezioneAOggi in player-page.js).
+        const fatte = Math.min(gareDi(team) ?? intera, intera), previste = Math.min(pr?.gp || intera, intera);
+        const projPts = pr?.projPts == null ? null : pr.projPts * Math.min(1, fatte / previste), projPpg = pr?.projPts == null ? null : pr.projPts / previste;
         rows.push({
-            key, name: p.name, pos: p.pos, team: canonAbbr(p.team || ''),
-            gp, ptsLeague: pts, ppg: gp ? pts / gp : null, posRank: p.posRank ?? null,
-            projPts: pr?.projPts ?? null,
-            vsProj: (pr?.projPts != null) ? pts - pr.projPts : null,
-            adp: pr?.adp ?? null,
-            tgt: p.tgt ?? null, rzTgt: p.rzTgt ?? null,
-            tgtShare: (p.tgt && teamTgt[p.team]) ? p.tgt / teamTgt[p.team] : null,
-            snaps: p.snaps ?? null, touches: touches || null,
-            ptsPerTouch: touches ? pts / touches : null,
-            ptsPerTgt: p.tgt ? pts / p.tgt : null,
-            catchRate: p.tgt ? (p.rec || 0) / p.tgt : null,
-            ydsPerTouch: touches ? yds / touches : null,
-            yearsExp: pr?.yearsExp ?? null,
+            key, name: p.name, pos: p.pos, team, gp, fatte, ptsLeague: pts, ppg: pts / gp, projPts, projPpg,
+            vsProj: projPts == null ? null : pts - projPts, vsPpg: projPpg == null ? null : pts / gp - projPpg,
         });
     }
     return rows;
+}
+
+/** "BUF · 9 of 14 games": la squadra NFL, e le partite se ne ha saltate. */
+const _lpChi = (r) => `${esc(r.team || '—')}${r.gp < r.fatte ? ` · ${r.gp} of ${r.fatte} games` : ''}`;
+
+let _nVolto = 0;
+const LP_MIN_ATTESA = 40;   // punti previsti (a oggi) per entrare nel conto
+const LP_RUOLO = { RB: 'running backs', WR: 'wide receivers', QB: 'quarterbacks', TE: 'tight ends' };
+/** Chi ha una proiezione vera; per la media servono anche abbastanza partite. */
+const lpInGioco = (rows) => rows.filter(r => r.vsProj != null && r.projPts >= LP_MIN_ATTESA && (_lpModo === 'tot' || r.gp >= LP_MIN_GP));
+/** "41 of 88 running backs are ahead of their projection." */
+function lpFraseAttese(rows) {
+    const k = LP_MODI[_lpModo].c, v = lpInGioco(rows), n = v.filter(r => r[k] > 0).length;
+    return v.length ? `${n} of ${v.length} ${LP_RUOLO[v[0].pos]} ${_lpState.year < currentNflSeason() ? 'finished' : 'are'} ahead of their projection.` : 'No projections for this position.';
 }
 
 /** Scatter giocatori: assi orientati "in alto a destra = meglio", colore = 3ª metrica
  *  a percentile (rosso→verde), diagonale y=x opzionale (breakout/bust). Punto = link scheda. */
 function _lpScatter(rows, cfg) {
     const mx = _lpMetric(cfg.xKey), my = _lpMetric(cfg.yKey), mc = cfg.cKey ? _lpMetric(cfg.cKey) : null;
-    const P = rows.map(r => ({ key: r.key, name: r.name, pos: r.pos, team: r.team, ppg: r.ppg, vsProj: r.vsProj, x: r[cfg.xKey], y: r[cfg.yKey], c: mc ? r[cfg.cKey] : null }))
+    const P = rows.map(r => ({ key: r.key, name: r.name, pos: r.pos, team: r.team, ppg: r.ppg, chi: _lpChi(r), vsProj: r[cfg.cKey], x: r[cfg.xKey], y: r[cfg.yKey], c: mc ? r[cfg.cKey] : null }))
         .filter(p => p.x != null && p.y != null);
     if (P.length < 5) return '<p class="pm-note">Not enough data for this combination (at least 5 players needed).</p>';
     const N = _stretto();
@@ -846,14 +800,12 @@ function _lpScatter(rows, cfg) {
     const xr = (xmax - xmin) || 1, yr = (ymax - ymin) || 1;
     const X = v => m.l + (mx.low ? (xmax - v) : (v - xmin)) / xr * pw;
     const Y = v => m.t + (my.low ? (v - ymin) : (ymax - v)) / yr * ph;
-    const yTicks = _lcTicks(ymin, ymax).map(v => `<line x1="${m.l}" y1="${Y(v).toFixed(1)}" x2="${m.l + pw}" y2="${Y(v).toFixed(1)}" stroke="var(--border-subtle)"/><text x="${m.l - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--text-muted)">${my.fmt(v)}</text>`).join('');
-    const xTicks = _lcTicks(xmin, xmax, N ? 3 : 4).map(v => `<line x1="${X(v).toFixed(1)}" y1="${m.t}" x2="${X(v).toFixed(1)}" y2="${m.t + ph}" stroke="var(--border-subtle)" opacity="0.55"/><text x="${X(v).toFixed(1)}" y="${(m.t + ph + 20).toFixed(1)}" text-anchor="middle" font-size="${fs}" fill="var(--text-muted)">${mx.fmt(v)}</text>`).join('');
-    // Diagonale "ha reso = proiezione": sopra = breakout, sotto = bust.
-    const diag = cfg.diag ? (() => {
-        const lo = Math.max(xmin, ymin), hi = Math.min(xmax, ymax);
-        return `<line x1="${X(lo).toFixed(1)}" y1="${Y(lo).toFixed(1)}" x2="${X(hi).toFixed(1)}" y2="${Y(hi).toFixed(1)}" class="ts-guide"/>
-            <text x="${(X(hi) - 6).toFixed(1)}" y="${(Y(hi) + 16).toFixed(1)}" text-anchor="end" font-size="11" font-weight="700" fill="var(--accent-green, #3fb950)">above = breakout ↑</text>`;
-    })() : '';
+    const yTicks = _lcTicks(ymin, ymax).map(v => `<text x="${m.l - 10}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--text-muted)">${my.fmt(v)}</text>`).join('');
+    const xTicks = _lcTicks(xmin, xmax, N ? 3 : 4).map(v => `<text x="${X(v).toFixed(1)}" y="${(m.t + ph + 20).toFixed(1)}" text-anchor="middle" font-size="${fs}" fill="var(--text-muted)">${mx.fmt(v)}</text>`).join('');
+    // La diagonale e' "ha reso quanto previsto": sopra il campo verde, sotto il rosso.
+    const x0 = m.l, x1 = m.l + pw, y0 = m.t, y1 = m.t + ph;
+    const diag = cfg.diag ? `<path d="M${x0} ${y1}V${y0}H${x1}Z" class="lc-zona--su"/><path d="M${x0} ${y1}H${x1}V${y0}Z" class="lc-zona--giu"/><path d="M${x0} ${y1}L${x1} ${y0}" class="lc-mediana"/>
+        <text x="${x0 + 12}" y="${y0 + 22}" class="lc-angolo">Ahead of projection</text><text x="${x1 - 12}" y="${y1 - 12}" text-anchor="end" class="lc-angolo">Behind projection</text>` : `<rect x="${x0}" y="${y0}" width="${pw}" height="${ph}" class="lc-zona"/>`;
     let colOf = () => 'var(--text-muted)';
     if (mc) {
         const sorted = P.map(p => p.c).filter(v => v != null).sort((a, b) => a - b);
@@ -869,158 +821,117 @@ function _lpScatter(rows, cfg) {
         byV.slice(0, 4).forEach(p => labelKeys.add(p.key));
         byV.slice(-4).forEach(p => labelKeys.add(p.key));
     }
+    // I casi piu' lontani dalla diagonale (o quello scelto) portano il volto e un filo fino alla previsione.
+    const volti = new Set(cfg.diag ? (cfg.hiKey ? [cfg.hiKey] : [...labelKeys].filter(k => { const p = P.find(q => q.key === k), v = P.map(q => q.vsProj ?? 0).sort((a, b) => b - a), n = N ? 2 : 4; return p?.vsProj != null && (p.vsProj >= v[n - 1] || p.vsProj <= v[v.length - n]); })) : []);
+    const FR = N ? 17 : 19;
+    // due volti uno sull'altro non si leggono: resta quello con lo scarto maggiore
+    const presi = [];
+    for (const p of P.filter(q => volti.has(q.key)).sort((a, b) => Math.abs(b.vsProj) - Math.abs(a.vsProj))) {
+        if (presi.some(q => Math.hypot(X(q.x) - X(p.x), Y(q.y) - Y(p.y)) < FR * 2 + 4)) volti.delete(p.key); else presi.push(p);
+    }
     const segni = [], etich = [];
-    const dots = P.map(p => {
+    const dots = [...P].sort((a, b) => volti.has(a.key) - volti.has(b.key)).map(p => {
         const isHi = cfg.hiKey && p.key === cfg.hiKey;
         const dim = cfg.iso && cfg.hiKey && !isHi;
-        const fill = isHi ? 'var(--accent-red)' : colOf(p.c);
-        const r = isHi ? 9 : (mc ? 6 : 5.5);
+        const su = (p.vsProj ?? 0) >= 0, volto = volti.has(p.key);
+        const fill = cfg.diag ? (su ? 'var(--accent-green)' : 'var(--accent-red)') : isHi ? 'var(--accent-red)' : colOf(p.c);
+        const r = volto ? FR : cfg.diag ? 4 + Math.min(4, Math.abs(p.vsProj ?? 0) / cfg.scala) : isHi ? 9 : 6;
         const op = dim ? 0.1 : (mc ? 0.92 : 0.82);
         const cx = X(p.x), cy = Y(p.y);
         if (!dim) {
             segni.push({ cx, cy, r });
-            if (isHi || labelKeys.has(p.key)) etich.push({ key: p.key, cx, cy, r, text: _cognome(p.name), fs: isHi ? 12.5 : (N ? 12 : 10.5), weight: isHi ? 800 : 600, fill: isHi ? 'var(--accent-red)' : 'var(--text-secondary)', forza: isHi });
+            if (isHi || volto || labelKeys.has(p.key)) etich.push({ key: p.key, cx, cy, r, text: volto ? `${_cognome(p.name)} ${_lcSigned(p.vsProj)}` : _cognome(p.name), fs: volto || isHi ? 14 : 12, weight: volto || isHi ? 800 : 600, fill: volto || isHi ? 'var(--text-primary)' : 'var(--text-secondary)', forza: isHi });
         }
-        const tip = `${p.name} · ${p.pos} ${p.team}\n${mx.label}: ${mx.fmt(p.x)}\n${my.label}: ${my.fmt(p.y)}${mc ? `\n${mc.label}: ${mc.fmt(p.c)}` : ''}\nPoints/game: ${_lcF1(p.ppg)}`;
+        const tip = `${p.name}\n${p.chi}\n${mx.label}: ${mx.fmt(p.x)}\n${my.label}: ${my.fmt(p.y)}${mc ? `\n${mc.label}: ${mc.fmt(p.c)}` : ''}`;
+        if (volto) {
+            const id = `lp-v${_nVolto++}`;
+            return `<a href="#player/${_lpState.year}/${p.pos}/${encodeURIComponent(p.name)}" data-tip="${esc(tip)}"><line x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${Y(p.x).toFixed(1)}" stroke="${fill}" stroke-width="2.5"/>
+                <clipPath id="${id}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${FR}"/></clipPath><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${FR}" fill="var(--bg-tertiary)" stroke="${fill}" stroke-width="5"/>
+                <image clip-path="url(#${id})" href="images/fallback-player.svg" data-nome="${esc(p.name)}" data-nfl="${esc(p.team || '')}" data-pos="${esc(p.pos)}" x="${(cx - FR * 1.45).toFixed(1)}" y="${(cy - FR * .95).toFixed(1)}" width="${(FR * 2.9).toFixed(1)}" height="${FR * 2}" preserveAspectRatio="xMidYMax meet"/></a>`;
+        }
         return `<a href="#player/${_lpState.year}/${p.pos}/${encodeURIComponent(p.name)}" data-tip="${esc(tip)}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${fill}" fill-opacity="${op}" stroke="#000" stroke-width="${isHi ? 2.5 : 0.7}"/></a>`;
     }).join('');
     // a priorita' gli estremi gia' scelti: l'ordine di labelKeys
     const ordineK = [...labelKeys];
     etich.sort((a, b) => ordineK.indexOf(a.key) - ordineK.indexOf(b.key));
+    // le due scritte d'angolo occupano posto: i nomi non ci vanno sopra
+    if (cfg.diag) for (let i = 0; i < 10; i++) segni.push({ cx: x0 + 18 + i * 14, cy: y0 + 17, r: 9 }, { cx: x1 - 18 - i * 14, cy: y1 - 17, r: 9 });
     const lbls = _etichette(etich, segni, { x0: m.l - 4, x1: W - 2, y0: m.t - 6, y1: m.t + ph + 4 });
     const axl = `<text x="${m.l}" y="18" text-anchor="start" font-size="13" font-weight="700" fill="var(--text-secondary)">↑ ${esc(my.label)}${my.low ? ' · better' : ''}</text><text x="${m.l + pw}" y="${H - 6}" text-anchor="end" font-size="13" font-weight="700" fill="var(--text-secondary)">${esc(mx.label)} ${mx.low ? '· better ' : ''}→</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" class="lc-svg" role="img" aria-label="${esc(mx.label)} vs ${esc(my.label)}">${xTicks}${yTicks}${diag}${dots}${lbls}${axl}</svg>`;
 }
 
-/** Classifica-insight compatta (lollipop orizzontale): una domanda fantasy per lista. */
-function _lpLeader(title, note, items, valFmt, accent) {
+/** Una classifica: il primo in foto col disegno della classifica, gli altri in riga. */
+function _lpLeader(titolo, items, valFmt, soggetto) {
     if (!items.length) return '';
-    const max = Math.max(...items.map(i => Math.abs(i.v)), 1);
-    const rows = items.map((it, i) => `
-        <a class="lp-lead-row" href="#player/${_lpState.year}/${it.pos}/${encodeURIComponent(it.name)}">
-            <span class="lp-lead-rank">${i + 1}</span>
-            <span class="lp-lead-name"><b>${esc(it.name)}</b><small>${esc(it.pos)} · ${esc(it.team || '—')}</small></span>
-            <span class="lp-lead-bar"><span style="width:${Math.max(4, Math.abs(it.v) / max * 100)}%;background:${accent}"></span></span>
+    const href = (it) => `#player/${_lpState.year}/${it.pos}/${encodeURIComponent(it.name)}`;
+    const [primo, ...altri] = items;
+    return `<div class="lp-lead">${fotoHTML(primo, titolo, valFmt(primo.v), href(primo), soggetto, _lpChi(primo))}${altri.map((it, i) => `
+        <a class="lp-lead-row" href="${href(it)}">
+            <span class="lp-lead-rank">${i + 2}</span>
+            <span class="lp-lead-name"><b>${esc(it.name)}</b><small>${_lpChi(it)}</small></span>
             <span class="lp-lead-val">${valFmt(it.v)}</span>
-        </a>`).join('');
-    return `<div class="lp-lead"><h4 class="pp-cat-title">${esc(title)}</h4><p class="pm-note lp-lead-note">${esc(note)}</p>${rows}</div>`;
+        </a>`).join('')}</div>`;
 }
 
-/** Le tre classifiche del ruolo selezionato: breakout, bust, top punti/gara. */
+/** Le tre classifiche di un ruolo: sopra le attese, sotto le attese, punti a partita. */
+function lpClassifiche(rows) {
+    const drafted = lpInGioco(rows), k = LP_MODI[_lpModo].c;
+    const top = (v, k, n = 6) => v.slice(0, n).map(r => ({ ...r, v: r[k] }));
+    return {
+        breakout: top([...drafted].sort((a, b) => b[k] - a[k]), k),
+        bust: top([...drafted].sort((a, b) => a[k] - b[k]), k),
+        scorers: top(rows.filter(r => r.gp >= LP_MIN_GP && r.ppg != null).sort((a, b) => b.ppg - a.ppg), 'ppg'),
+    };
+}
+
 function lpLeaderboards(rows) {
-    const drafted = rows.filter(r => r.vsProj != null && (r.projPts ?? 0) >= 40);
-    const breakout = [...drafted].sort((a, b) => b.vsProj - a.vsProj).slice(0, 7).map(r => ({ ...r, v: r.vsProj }));
-    const bust = [...drafted].sort((a, b) => a.vsProj - b.vsProj).slice(0, 7).map(r => ({ ...r, v: r.vsProj }));
-    const scorers = rows.filter(r => r.gp >= LP_MIN_GP && r.ppg != null).sort((a, b) => b.ppg - a.ppg).slice(0, 7).map(r => ({ ...r, v: r.ppg }));
-    return `
-    <div class="lp-leads-grid">
-        ${_lpLeader('Breakout of the season', 'Who beat their preseason projection the most.', breakout, _lcSigned, 'var(--accent-green, #3fb950)')}
-        ${_lpLeader('Bust of the season', 'Who underperformed draft expectations.', bust, _lcSigned, 'var(--accent-red)')}
-        ${_lpLeader('Top points/game', `Best average production (min ${LP_MIN_GP} games).`, scorers, _lcF1, 'var(--accent-blue, #4493f8)')}
+    const c = lpClassifiche(rows);
+    return `<div class="lp-leads-grid">
+        ${_lpLeader('Points per game', c.scorers, _lcF1, 'media')}
+        ${_lpLeader('Furthest above projection', c.breakout, _lcSigned, 'sopra')}
+        ${_lpLeader('Furthest below projection', c.bust, _lcSigned, 'sotto')}
     </div>`;
 }
 
-/** Tabella completa del ruolo, ordinabile, dentro un espandibile. */
-function lpTable(rows) {
-    const cols = [
-        { k: 'ppg', l: 'PTS/g', f: _lcF1 }, { k: 'ptsLeague', l: 'Tot PTS', f: _lcF0 },
-        { k: 'projPts', l: 'Proj.', f: _lcF0 }, { k: 'vsProj', l: 'vs proj', f: _lcSigned },
-        { k: 'adp', l: 'ADP', f: _lcF1 }, { k: 'tgt', l: 'Tgt', f: _lcF0 },
-        { k: 'tgtShare', l: 'Tgt%', f: _lcPct }, { k: 'rzTgt', l: 'RZ tgt', f: _lcF0 },
-        { k: 'ptsPerTgt', l: 'PTS/tgt', f: _lcF2 },
-    ];
-    const sorted = [...rows].sort((a, b) => (b.ppg ?? -99) - (a.ppg ?? -99));
-    const head = `<th>Player</th><th>Tm</th><th>GP</th>` + cols.map((c, i) => `<th data-sortable data-col="${i + 3}" style="cursor:pointer;text-align:center">${esc(c.l)}</th>`).join('');
-    const body = sorted.map(r => `<tr>
-        <td><a href="#player/${_lpState.year}/${r.pos}/${encodeURIComponent(r.name)}">${esc(r.name)}</a></td>
-        <td>${esc(r.team || '—')}</td><td data-v="${r.gp}" style="text-align:center">${r.gp}</td>
-        ${cols.map(c => `<td data-v="${r[c.k] == null ? -1e9 : r[c.k]}" style="text-align:center">${c.f(r[c.k])}</td>`).join('')}
-    </tr>`).join('');
-    return `<div class="pm-table-wrap pp-scroll" style="margin-top:10px"><table class="pm-table pp-table lp-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+/** La frase del capitolo giocatori, per il ruolo scelto. */
+function lpFrase(rows) {
+    const chiusa = _lpState.year < currentNflSeason();
+    const { breakout: [su], bust: [giu], scorers: [top] } = lpClassifiche(rows);
+    if (su?.v > 0 && giu?.v < 0) { const f = _lpModo === 'tot' ? Math.round : _lcF1; return `${su.name} ${chiusa ? 'finished' : 'is'} ${f(su.v)} points${_lpModo === 'tot' ? '' : ' a game'} above projection, ${giu.name} ${f(-giu.v)} below.`; }
+    return top ? `${top.name} ${chiusa ? 'led' : 'leads'} the way with ${_lcF1(top.v)} points a game.` : 'Not enough games played yet.';
 }
 
 /** Modulo completo dashboard giocatori. */
-function leaguePlayersModule({ year, rows }) {
+function leaguePlayersModule({ year, rows, inCorso }) {
     if (!rows.length) return '';
-    _lpState = { rows, year };
-    const posBtns = LP_POS.map((p, i) => `<button class="lp-pos-btn${i === 0 ? ' active' : ''}" data-pos="${p}">${p}</button>`).join('');
-    const p0 = LP_PRESETS[0];
-    const metricOpts = (sel) => LP_METRICS.map(m => `<option value="${m.key}"${m.key === sel ? ' selected' : ''}>${esc(m.label)}</option>`).join('');
-    const colorOpts = (sel) => '<option value="">— none —</option>' + LP_METRICS.map(m => `<option value="${m.key}"${m.key === sel ? ' selected' : ''}>${esc(m.label)}</option>`).join('');
-    const presetOpts = LP_PRESETS.map((p, i) => `<option value="${i}"${i === 0 ? ' selected' : ''}>${esc(p.label)}</option>`).join('') + '<option value="custom">Custom…</option>';
+    _lpState = { rows, year, inCorso };
+    const posBtns = LP_POS.map((p, i) => `<button type="button" class="an-avg-pill lp-pos-btn${i === 0 ? ' active' : ''}" data-pos="${p}" aria-pressed="${i === 0}">${p}</button>`).join('');
+    const modoBtns = Object.entries(LP_MODI).map(([k, m]) => `<button type="button" class="an-avg-pill lp-modo-btn${k === _lpModo ? ' active' : ''}" data-modo="${k}" aria-pressed="${k === _lpModo}">${m.nome}</button>`).join('');
+    const primi = rows.filter(r => r.pos === LP_POS[0]);
     return `
-    <section class="pm-block pp-block lc-module lp-module">
-        <span class="mc-kicker">Player radar · season ${year}</span>
-        <div class="lp-toolbar-top">
-            <div class="lp-pos-tabs" role="tablist" aria-label="Position">${posBtns}</div>
-            <label class="lc-field"><span>Highlight player</span><select id="lp-player"></select></label>
-            <label class="lc-check"><input type="checkbox" id="lp-iso"> Isolate</label>
-        </div>
+    <section class="nh-cap lc-module lp-module">
+        ${testa('Players', lpFrase(primi), { id: 'lp', comandi: `<div class="lp-comandi"><div class="an-avg-toggle" role="group" aria-label="Position">${posBtns}</div><div class="an-avg-toggle" role="group" aria-label="Totals or averages">${modoBtns}</div></div>` })}
+        <div id="lp-leads">${lpLeaderboards(primi)}</div>
 
-        <div class="lc-hero-wrap">
-            <h3 class="pp-cat-title">Actual vs Projected — who overperformed</h3>
+        <div class="nh-grafico">
+            <header><div><h3 id="lp-attese">${esc(lpFraseAttese(primi))}</h3><p id="lp-nota"></p></div>
+                <label class="lc-field"><span>Highlight</span><select id="lp-player"></select></label></header>
             <div id="lp-hero" class="lc-chart-host"></div>
-            <p class="pm-note">X = preseason projected points, Y = actual season points. Above the diagonal = <b>breakout</b> (overperformed), below = <b>bust</b>. Color = size of the gap. Hover for details, click a dot for the player page.</p>
         </div>
 
-        <div id="lp-leads">${lpLeaderboards(rows.filter(r => r.pos === LP_POS[0]))}</div>
-
-        <details class="pp-recap-ids lc-cfg-wrap" style="margin-top:14px">
-            <summary>Explore · configurable scatter (free axes and color)</summary>
-            <div class="lc-toolbar" style="margin-top:10px"><label class="lc-field lc-field-wide"><span>Suggested comparison</span><select id="lp-preset">${presetOpts}</select></label></div>
-            <div class="lc-toolbar">
-                <label class="lc-field"><span>X axis</span><select id="lp-x">${metricOpts(p0.x)}</select></label>
-                <label class="lc-field"><span>Y axis</span><select id="lp-y">${metricOpts(p0.y)}</select></label>
-                <label class="lc-field"><span>Color</span><select id="lp-c">${colorOpts(p0.c)}</select></label>
-            </div>
-            <div id="lp-cfg-legend"></div>
-            <div id="lp-cfg" class="lc-chart-host"></div>
-            <p class="pm-note">Each <b>suggested comparison</b> answers a fantasy question (value vs ADP, usage→production, red zone…). Axes oriented so <b>top-right = better</b>; color from red (worse) to green (better).</p>
-        </details>
-
-        <details class="pp-recap-ids" style="margin-top:18px">
-            <summary>Full position table — sort by clicking the headers</summary>
-            <div id="lp-table" style="margin-top:10px"></div>
-            <p class="pm-note">Season totals (Sleeper) in league scoring. Tgt% = team target share; vs proj = actual − projected points. Click a name for the full page.</p>
-        </details>
     </section>`;
 }
 
-/** Interazioni: filtro ruolo (ridisegna tutto), evidenzia giocatore, preset/assi/colore, isola, ordina tabella. */
+/** Ruolo, totale o media, giocatore evidenziato. */
 function bindLeaguePlayers(container) {
     const rows = _lpState.rows || [];
     if (!rows.length) return;
-    const heroHost = container.querySelector('#lp-hero'), cfgHost = container.querySelector('#lp-cfg');
-    const legendHost = container.querySelector('#lp-cfg-legend'), leadsHost = container.querySelector('#lp-leads');
-    const tableHost = container.querySelector('#lp-table');
-    const playerSel = container.querySelector('#lp-player'), isoChk = container.querySelector('#lp-iso');
-    const presetSel = container.querySelector('#lp-preset');
-    const xSel = container.querySelector('#lp-x'), ySel = container.querySelector('#lp-y'), cSel = container.querySelector('#lp-c');
-    if (!heroHost || !cfgHost) return;
+    const heroHost = container.querySelector('#lp-hero'), leadsHost = container.querySelector('#lp-leads');
+    const playerSel = container.querySelector('#lp-player');
+    if (!heroHost) return;
     let pos = LP_POS[0];
-
-    // host con slot SVG rigenerabile + tooltip persistente (stesso pattern del modulo squadre)
-    const mkChart = (host) => {
-        host.innerHTML = '<div class="lc-slot"></div>';
-        const slot = host.querySelector('.lc-slot');
-        const tip = document.createElement('div'); tip.className = 'lc-tip'; tip.hidden = true;
-        host.appendChild(tip);
-        host.addEventListener('mousemove', (e) => {
-            const a = e.target.closest('a[data-tip]');
-            if (!a) { tip.hidden = true; return; }
-            const lines = a.dataset.tip.split('\n');
-            tip.innerHTML = `<b>${esc(lines[0])}</b>` + lines.slice(1).map(l => `<span>${esc(l)}</span>`).join('');
-            tip.hidden = false;
-            const rect = host.getBoundingClientRect();
-            let x = e.clientX - rect.left + 14, y = e.clientY - rect.top + 14;
-            if (x + tip.offsetWidth > rect.width) x = e.clientX - rect.left - tip.offsetWidth - 10;
-            if (y + tip.offsetHeight > rect.height) y = e.clientY - rect.top - tip.offsetHeight - 10;
-            tip.style.left = Math.max(0, x) + 'px'; tip.style.top = Math.max(0, y) + 'px';
-        });
-        host.addEventListener('mouseleave', () => { tip.hidden = true; });
-        return slot;
-    };
-    const heroSlot = mkChart(heroHost), cfgSlot = mkChart(cfgHost);
+    const heroSlot = _grafico(heroHost);
     const posRows = () => rows.filter(r => r.pos === pos);
 
     const fillPlayers = () => {
@@ -1028,51 +939,46 @@ function bindLeaguePlayers(container) {
             posRows().sort((a, b) => (b.ppg ?? 0) - (a.ppg ?? 0)).map(r => `<option value="${esc(r.key)}">${esc(r.name)}</option>`));
         playerSel.innerHTML = opts.join('');
     };
-    const common = () => ({ hiKey: playerSel.value || null, iso: isoChk.checked && !!playerSel.value });
-    const drawHero = () => { heroSlot.innerHTML = _lpScatter(posRows(), { xKey: 'projPts', yKey: 'ptsLeague', cKey: 'vsProj', diag: true, ...common() }); };
-    const drawCfg = () => {
-        legendHost.innerHTML = _lcColorLegend(cSel.value ? _lpMetric(cSel.value) : null);
-        cfgSlot.innerHTML = _lpScatter(posRows(), { xKey: xSel.value, yKey: ySel.value, cKey: cSel.value || null, ...common() });
+    const drawHero = () => {
+        const m = LP_MODI[_lpModo], scelto = playerSel.value || null;
+        // nel totale entrano anche le sorprese che nessuno aveva previsto; nella media
+        // sarebbero solo riserve viste in campo due volte
+        const v = posRows().filter(r => r.key === scelto || lpInGioco([r]).length || (_lpModo === 'tot' && r.projPts != null && r.ptsLeague >= LP_MIN_ATTESA));
+        heroSlot.innerHTML = _lpScatter(v, { xKey: m.x, yKey: m.y, cKey: m.c, scala: m.scala, diag: true, hiKey: scelto, iso: !!scelto });
+        idrataVolti(heroSlot, _lpState.year);
+        container.querySelector('#lp-attese').textContent = lpFraseAttese(posRows());
+        container.querySelector('#lp-nota').textContent = `${m.nota}${_lpState.inCorso && _lpModo === 'tot' ? ' The projection counts only the weeks already played.' : ''} The bigger the dot, the wider the gap.`;
     };
-    const drawLeads = () => { leadsHost.innerHTML = lpLeaderboards(posRows()); };
-    const drawTable = () => { tableHost.innerHTML = lpTable(posRows()); bindLpSort(); };
-
-    function bindLpSort() {
-        const table = tableHost.querySelector('.lp-table'); if (!table) return;
-        const tbody = table.querySelector('tbody');
-        table.querySelectorAll('th[data-sortable]').forEach(th => th.addEventListener('click', () => {
-            const idx = +th.dataset.col, asc = th.dataset.dir !== 'asc';
-            table.querySelectorAll('th').forEach(h => { if (h !== th) h.removeAttribute('data-dir'); });
-            th.dataset.dir = asc ? 'asc' : 'desc';
-            [...tbody.querySelectorAll('tr')].sort((a, b) => { const va = +a.children[idx].dataset.v, vb = +b.children[idx].dataset.v; return asc ? va - vb : vb - va; }).forEach(r => tbody.appendChild(r));
-        }));
-    }
-
-    const redrawAll = () => { drawHero(); drawCfg(); };
+    const frase = container.querySelector('#lp-frase');
+    const drawLeads = () => { leadsHost.innerHTML = lpLeaderboards(posRows()); if (frase) frase.textContent = lpFrase(posRows()); idrataFoto(leadsHost, _lpState.year); };
     container.querySelectorAll('.lp-pos-btn').forEach(btn => btn.addEventListener('click', () => {
         pos = btn.dataset.pos;
-        container.querySelectorAll('.lp-pos-btn').forEach(b => b.classList.toggle('active', b === btn));
-        fillPlayers(); redrawAll(); drawLeads(); drawTable();
+        container.querySelectorAll('.lp-pos-btn').forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-pressed', b === btn); });
+        fillPlayers(); drawHero(); drawLeads();
     }));
-    playerSel.addEventListener('change', redrawAll);
-    isoChk.addEventListener('change', redrawAll);
-    presetSel.addEventListener('change', () => { const p = LP_PRESETS[+presetSel.value]; if (!p) return; xSel.value = p.x; ySel.value = p.y; cSel.value = p.c || ''; drawCfg(); });
-    const markCustom = () => { presetSel.value = 'custom'; drawCfg(); };
-    xSel.addEventListener('change', markCustom); ySel.addEventListener('change', markCustom); cSel.addEventListener('change', markCustom);
+    container.querySelectorAll('.lp-modo-btn').forEach(btn => btn.addEventListener('click', () => {
+        _lpModo = btn.dataset.modo;
+        container.querySelectorAll('.lp-modo-btn').forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-pressed', b === btn); });
+        drawHero(); drawLeads();
+    }));
+    playerSel.addEventListener('change', drawHero);
 
-    fillPlayers(); drawHero(); drawCfg(); drawTable();
-    _ridisegnaAlCambio(heroHost, redrawAll);
+    fillPlayers(); drawHero(); idrataFoto(leadsHost, _lpState.year);
+    _ridisegnaAlCambio(heroHost, drawHero);
 }
 
 /** Statistiche reali dei giocatori (join stats+proiezioni) della stagione scelta, o null. */
 async function getPlayerSeasonForYear(year) {
-    const [stats, proj] = await Promise.all([
+    const inCorso = year === currentNflSeason();
+    const [stats, proj, squadre] = await Promise.all([
         getSeasonStats(year).catch(() => null),
         getSeasonProjections(year).catch(() => null),
+        inCorso ? getTeamStats(year).catch(() => null) : null,
     ]);
     if (!stats || ![...stats.values()].some(p => p.gp)) return null;
-    const rows = buildPlayerRows(stats, proj);
-    return rows.length ? { year, rows } : null;
+    const intera = year >= 2021 ? 17 : 16, gare = Object.fromEntries(Object.entries(squadre?.teams || {}).map(([k, t]) => [canonAbbr(k), t.games]));
+    const rows = buildPlayerRows(stats, proj, { gareDi: (t) => gare[t], intera });
+    return rows.length ? { year, rows, inCorso: inCorso && Object.values(gare).some(g => g < intera) } : null;
 }
 
 function render(section, year) {
@@ -1092,26 +998,15 @@ function render(section, year) {
                 <button type="button" class="section-title nfl-year-title" id="ps-year-btn" aria-haspopup="listbox" aria-expanded="false" title="Change season"><span class="ps-year-val">${year}</span><span class="ps-year-caret" aria-hidden="true">▾</span></button>
             </div>
         </div>
-        <div id="ps-scoreboard" class="ps-sb-wrap"></div>
-        <!-- Le sezioni di studio e l'albo d'oro: si entra da qui (Tactics anche
-             dalla pagina squadra NFL), il menu delle 32 squadre per division
-             resta com'è. -->
-        <div class="ps-study-row">
-            <a class="ps-study" href="#nfl-tactics">
-                <span class="mc-kicker">Study the game</span>
-                <b>Tactics · Film room · Study of the Game</b>
-                <span>How every team plays (formations, personnel, motion, play action, coverages, blitzes, routes, situations — every scheme stat nflverse publishes, 2016 to today), every snap of every game since 2023, and a lab to line up two real depth charts against each other.</span>
-            </a>
-            <a class="ps-study" href="#nfl-honors">
-                <span class="mc-kicker">History</span>
-                <b>Champions &amp; awards</b>
-                <span>Every Super Bowl champion and every end-of-season award — MVP, Offensive and Defensive Player of the Year, the rookies, Comeback, Coach, Man of the Year — season by season, from ESPN.</span>
-            </a>
-        </div>
-        <div id="ps-divisions" class="ps-div-block"></div>
         <div id="ps-results" class="ps-results"></div>
-        <div id="ps-league" class="ps-league">
-            <div class="loading-state"><div class="spinner"></div></div>
+        <!-- Tutto cio' che lascia il posto ai risultati mentre si cerca. Tactics e
+             Honors: si entra da qui (Tactics anche dalla pagina squadra NFL), il
+             menu delle 32 squadre per division resta com'e'. -->
+        <div id="ps-corpo">
+            <div id="ps-scoreboard"></div>
+            ${PORTE}
+            <div id="ps-divisions"></div>
+            <div id="ps-league"><div class="loading-state"><div class="spinner"></div></div></div>
         </div>
     </div>`;
 }
@@ -1209,22 +1104,6 @@ const sbStepLabel = (sel) => sel.seasonType === 3
     ? (POST_ROUNDS.find(r => r.week === sel.week)?.full || 'Playoffs')
     : `Week ${sel.week}`;
 
-/** Orario di kickoff nel fuso dell'utente: "Sun 7:20 PM". */
-function sbKickoff(iso) {
-    const d = iso ? new Date(iso) : null;
-    if (!d || isNaN(d.getTime())) return 'TBD';
-    return d.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
-}
-
-function sbTeamRow(t, { showScore, dim }) {
-    return `
-        <div class="ps-sb-team${dim ? ' ps-sb-team--loser' : ''}">
-            <img src="${teamLogoUrl(t.abbr)}" alt="" onerror="this.style.display='none'">
-            <span class="ps-sb-name"><b class="ps-sb-abbr">${esc(t.abbr)}</b>${t.record ? `<span class="ps-sb-rec">${esc(t.record)}</span>` : ''}</span>
-            <span class="ps-sb-score">${showScore && t.score != null ? t.score : ''}</span>
-        </div>`;
-}
-
 /**
  * Colore di squadra leggibile sul fondo scuro, per il contorno al passaggio.
  * Navy e viola (BAL, CHI, DAL, NE…) su nero spariscono: se il primo colore è
@@ -1245,29 +1124,6 @@ function sbGlow(abbr) {
     if (ok(t.color2) && lum(t.color2) < 0.7) return t.color2;
     return `color-mix(in srgb, ${t.color} 55%, #ffffff)`;
 }
-
-function sbGameCard(g, year) {
-    const started = g.state !== 'pre';
-    // A partita finita il perdente resta in secondo piano (come su nfl.com).
-    const loser = g.completed && g.home.score != null && g.home.score !== g.away.score
-        ? (g.home.score > g.away.score ? 'away' : 'home') : null;
-    const body = `
-        <div class="ps-sb-status">${esc(started ? (g.status || 'Live') : sbKickoff(g.date))}</div>
-        ${sbTeamRow(g.away, { showScore: started, dim: loser === 'away' })}
-        ${sbTeamRow(g.home, { showScore: started, dim: loser === 'home' })}
-        <div class="ps-sb-tv">${esc(g.tv || (started ? '' : 'TBD'))}</div>`;
-
-    // Solo le gare cominciate o concluse hanno qualcosa da aprire.
-    if (!started || !g.eventId) return `<div class="ps-sb-game is-pre">${body}</div>`;
-    const cls = g.state === 'in' ? ' ps-sb-game--live' : '';
-    // Contorno al passaggio: dalla squadra in trasferta (sinistra) a quella di
-    // casa (destra). A Natale lo sostituisce il rosso del tema, dal CSS.
-    const ca = sbGlow(g.away.abbr), ch = sbGlow(g.home.abbr);
-    const glow = ca && ch ? ` style="--sb-c1:${ca};--sb-c2:${ch}"` : '';
-    return `<a class="ps-sb-game${cls}"${glow} href="#nfl-team/${esc(g.home.abbr)}/${year}/game/${esc(g.eventId)}"
-        title="${esc(g.away.name)} at ${esc(g.home.name)} — open ${esc(g.home.name)} · Schedule">${body}</a>`;
-}
-
 /* La strip si costruisce UNA volta sola e poi non si ritocca più l'HTML:
    rigenerarla a ogni cambio settimana azzerava `scrollLeft`, e la centratura
    partiva sempre dal bordo sinistro invece che dalla giornata precedente —
@@ -1347,12 +1203,15 @@ function sbSetWeek(weeks, sel, smooth) {
     strip.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' });
 }
 
-function sbBodyHtml(data, year) {
-    if (!data?.games?.length) return '<p class="pm-empty">Scoreboard not available for this week.</p>';
-    const byeHtml = data.bye?.length ? `
+function sbBodyHtml(data, year, giornata, playoff) {
+    if (!data?.games?.length) return '';
+    // nei playoff chi non gioca e' fuori, non a riposo
+    const byeHtml = data.bye?.length && !playoff ? `
         <div class="ps-sb-bye"><span class="ps-sb-bye-label">Bye</span>${data.bye.map(a => `
-            <a class="ps-sb-bye-team" href="#nfl-team/${esc(a)}"><img src="${teamLogoUrl(a)}" alt="" onerror="this.style.display='none'">${esc(a)}</a>`).join('')}</div>` : '';
-    return `<div class="ps-sb-grid">${data.games.map(g => sbGameCard(g, year)).join('')}</div>${byeHtml}`;
+            <a class="ps-sb-bye-team" href="#nfl-team/${esc(a)}">${logoNfl(a)}${esc(a)}</a>`).join('')}</div>` : '';
+    // una partita da giocare si apre in Game Day, una cominciata sulla pagina squadra
+    const apri = (g) => (g.state !== 'pre' && g.eventId ? `#nfl-team/${g.home.abbr}/${year}/game/${g.eventId}` : giornata);
+    return `${partiteHTML(data.games, apri)}${byeHtml}`;
 }
 
 /** Monta il tabellone e lo tiene aggiornato al cambio settimana. */
@@ -1366,17 +1225,14 @@ async function initWeekScoreboard(container, year, isCurrent = () => true) {
     let sel = (now && now.year === year) ? { seasonType: 2, week: now.week || 1 } : { seasonType: 2, week: 1 };
 
     container.innerHTML = `
-    <section class="pm-block pp-block ps-sb">
-        <div class="ps-sb-top">
-            <span class="mc-kicker">NFL Scoreboard · <span id="ps-sb-title">${sbStepLabel(sel)}</span></span>
-            <a class="ps-sb-full" id="ps-sb-full" href="${GAME_DAY}#nfl-games/${year}/${sel.seasonType}/${sel.week}">Every game ›</a>
-        </div>
+    <section class="nh-cap ps-sb">
+        ${testa(sbStepLabel(sel), '', { id: 'ps-sb', comandi: `<a class="nh-vai" id="ps-sb-full" href="${GAME_DAY}#nfl-games/${year}/${sel.seasonType}/${sel.week}">Every game ›</a>` })}
         <div class="ps-sb-weeks" id="ps-sb-weeks">${sbWeeksHtml()}</div>
         <div class="ps-sb-body" id="ps-sb-body"><div class="loading-state"><div class="spinner"></div></div></div>
-        <p class="pm-note">All ${year} games, regular season and playoffs, week by week (live from ESPN). Click a played or in-progress game to open the home team's page on that box score and play-by-play.</p>
     </section>`;
 
-    const title = container.querySelector('#ps-sb-title');
+    const title = container.querySelector('#ps-sb-titolo');
+    const frase = container.querySelector('#ps-sb-frase');
     // Il tasto porta alla pagina delle partite sulla giornata che si guarda.
     const full = container.querySelector('#ps-sb-full');
     const weeks = container.querySelector('#ps-sb-weeks');
@@ -1397,7 +1253,10 @@ async function initWeekScoreboard(container, year, isCurrent = () => true) {
         body.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
         const data = await getWeekGames(year, sel.week, sel.seasonType).catch(() => null);
         if (mine !== token || !isCurrent()) return;  // l'utente ha già cambiato settimana/stagione
-        body.innerHTML = sbBodyHtml(data, year);
+        // un nome solo per tutte: la partita in evidenza e la frase che la annuncia
+        const clou = data?.games?.length ? partitaClou(data.games) : { g: null, frase: 'No scoreboard for this week.' };
+        frase.textContent = clou.frase;
+        body.innerHTML = sbBodyHtml(data, year, full?.getAttribute('href') || '', sel.seasonType === 3);
     };
 
     weeks.addEventListener('click', (e) => {
@@ -1421,105 +1280,27 @@ async function initWeekScoreboard(container, year, isCurrent = () => true) {
 // Rosso AFC e blu NFC: il blu ufficiale (#013369) su fondo scuro non si legge,
 // quindi si usa la variante chiara della stessa tinta.
 const CONF_COLOR = { AFC: '#D50A0A', NFC: '#3D7DCA' };
-const DIV_ORDER = ['East', 'North', 'South', 'West'];
-const CLINCH_TITLE = {
-    x: 'Clinched Playoff', y: 'Clinched Wild Card',
-    z: 'Clinched Division', '*': 'Clinched Division and Homefield Advantage',
-};
+let vistaClassifica = 'division'; // resta quella scelta anche cambiando stagione
 
-/** Percentuale vittorie (pareggio = mezza vittoria), per l'ordine quando manca il seed. */
-const _winPct = (e) => {
-    const g = (e.wins || 0) + (e.losses || 0) + (e.ties || 0);
-    return g ? ((e.wins || 0) + (e.ties || 0) * 0.5) / g : 0;
-};
-
-/**
- * Probabilità di andare ai playoff, a sinistra del record. Viene dalle simulazioni
- * FPI di ESPN sul calendario RIMANENTE (tiebreaker ufficiali compresi); i
- * verdetti già scritti (clinch / eliminazione) comandano sulla stima, così una
- * squadra qualificata non legge mai "99%". Agli estremi non ancora decisi si
- * scrive ">99%" / "<1%": arrotondare a 100 o 0 direbbe un verdetto che non c'è.
- */
-function playoffOddsCell(e, odds) {
-    const code = (e.clincher || '').trim();
-    const p = odds?.[e.abbr];
-    let txt, cls = '';
-    if (CLINCH_TITLE[code]) { txt = 'IN'; cls = 'is-in'; }
-    else if (code === 'e') { txt = 'OUT'; cls = 'is-out'; }
-    else if (p == null) txt = '—';
-    else if (p >= 99.5) { txt = '>99%'; cls = 'is-hi'; }
-    else if (p < 0.5) { txt = '<1%'; cls = 'is-lo'; }
-    else {
-        txt = `${Math.round(p)}%`;
-        cls = p >= 75 ? 'is-hi' : p < 25 ? 'is-lo' : 'is-mid';
-    }
-    const title = p != null ? `Playoff odds: ${p.toFixed(1)}% (ESPN FPI, remaining schedule)` : 'Playoff odds';
-    return `<td class="ps-div-odds ${cls}" title="${esc(title)}">${txt}</td>`;
-}
-
-function divisionRow(e, odds) {
-    const seed = e.seed;
-    const code = (e.clincher || '').trim();
-    const out = code === 'e';                   // eliminata: non c'è più seed che la riprenda
-    const winner = !out && seed != null && seed <= 4;   // vincitrice di division: entra diretta
-    const wc = !out && seed != null && seed >= 5 && seed <= 7;
-    const bye = seed === 1 && !out;             // testa di serie: primo turno di riposo
-    const cls = ['ps-div-row', winner ? 'ps-div-row--winner' : '', wc ? 'ps-div-row--wc' : '', out ? 'ps-div-row--out' : ''].filter(Boolean).join(' ');
-    const clinch = CLINCH_TITLE[code]
-        ? `<span class="ps-div-clinch" title="${esc(CLINCH_TITLE[code])}">${esc(code)}</span>`
-        : out ? '<span class="ps-div-clinch ps-div-clinch--out" title="Eliminated from playoff contention">e</span>' : '';
-    return `
-        <tr class="${cls}">
-            <td class="ps-div-seed">${winner || wc ? seed : ''}</td>
-            <td class="ps-div-team">
-                <a href="#nfl-team/${esc(e.abbr)}"><img src="${teamLogoUrl(e.abbr)}" alt="" onerror="this.style.display='none'"><b>${esc(e.abbr)}</b></a>
-                ${clinch}${bye ? '<span class="ps-div-bye" title="First-round bye">BYE</span>' : ''}
-            </td>
-            ${odds ? playoffOddsCell(e, odds) : ''}
-            <td class="ps-div-rec">${e.wins ?? 0}-${e.losses ?? 0}${e.ties ? `-${e.ties}` : ''}</td>
-            <td class="ps-div-pct">${e.winPct != null ? String(e.winPct).replace(/^0/, '') : '—'}</td>
-        </tr>`;
-}
-
-function divisionsBlock({ year, value }, odds = null, classificaHtml = '') {
-    const confs = value.map(conf => {
-        const key = /american/i.test(conf.name || '') || conf.abbr === 'AFC' ? 'AFC' : 'NFC';
-        // Le division non arrivano dall'endpoint: si ricavano dall'anagrafica statica.
-        const divs = DIV_ORDER.map(d => ({
-            label: `${key} ${d}`,
-            teams: conf.entries.filter(e => NFL_TEAMS[e.abbr]?.division === `${key} ${d}`)
-                // il seed ESPN incorpora già i tiebreaker: dove c'è, comanda lui
-                .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99) || _winPct(b) - _winPct(a)),
-        })).filter(d => d.teams.length);
-        return { key, divs };
-    }).filter(c => c.divs.length).sort((a, b) => a.key.localeCompare(b.key));
-
-    if (!confs.length) return '';
-
-    const confHtml = ({ key, divs }) => `
-        <div class="ps-div-conf" data-conf="${key}" style="--conf:${CONF_COLOR[key]}">
-            <h4 class="ps-div-conf-title">${key}</h4>
-            <div class="ps-div-grid">${divs.map(d => `
-                <div class="ps-div">
-                    <div class="ps-div-name">${esc(d.label)}</div>
-                    <table class="ps-div-table"><tbody>${d.teams.map(t => divisionRow(t, odds)).join('')}</tbody></table>
-                </div>`).join('')}</div>
-        </div>`;
+function divisionsBlock({ year, value }, odds = null) {
+    const semi = value.map(conf => ({ key: /american/i.test(conf.name || '') || conf.abbr === 'AFC' ? 'AFC' : 'NFC', entries: conf.entries }))
+        .sort((a, b) => a.key.localeCompare(b.key));
+    if (!semi.length) return '';
+    const viste = [['division', 'Division'], ['conference', 'Conference']];
+    const comandi = `<div class="an-avg-toggle" role="group" aria-label="Standings view">${viste.map(([k, l]) =>
+        `<button type="button" class="an-avg-pill${k === vistaClassifica ? ' active' : ''}" data-vista="${k}" aria-pressed="${k === vistaClassifica}">${l}</button>`).join('')}</div>`;
+    const quadro = (vista) => `<div class="ps-div-wrap" data-vista-di="${vista}" data-conf-on="${semi[0].key}"${vista === vistaClassifica ? '' : ' hidden'}>${semi.map(({ key, entries }) => `
+        <div class="ps-div-conf" data-conf="${key}" style="--conf:${CONF_COLOR[key]}"><h4 class="ps-div-conf-title">${key}</h4>${classificaHTML(entries, key, year, odds, vista)}</div>`).join('')}</div>`;
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Divisions &amp; playoff picture · ${year}</span>
-        ${confs.length > 1 ? `<div class="ps-div-switch" role="group" aria-label="Conference">${confs.map((c, i) => `
+    <section class="nh-cap">
+        ${testa('Playoff picture', frasePlayoff(value, year, odds), { comandi })}
+        ${semi.length > 1 ? `<div class="ps-div-switch" role="group" aria-label="Conference">${semi.map((c, i) => `
             <button type="button" class="ps-div-sw${i ? '' : ' is-on'}" data-conf-sw="${c.key}" aria-pressed="${!i}" style="--conf:${CONF_COLOR[c.key]}">${c.key}</button>`).join('')}
         </div>` : ''}
-        <div class="ps-div-wrap" data-conf-on="${confs[0].key}">${confs.map(confHtml).join('')}</div>
-        <div class="ps-div-legend">
-            <span><i class="ps-div-key ps-div-key--winner"></i>Division leader — direct berth (seeds 1-4)</span>
-            <span><i class="ps-div-key ps-div-key--wc"></i>Wild card — best teams without a division (seeds 5-7)</span>
-            <span><i class="ps-div-bye">BYE</i>Top seed: first-round bye</span>
-        </div>
-        <p class="pm-note">Seeding as it stands today (ESPN, official tiebreakers). Clinch codes as on NFL.com: <b>x</b> clinched playoff · <b>y</b> clinched wild card · <b>z</b> clinched division · <b>*</b> clinched division and homefield advantage · <b>e</b> eliminated.${odds ? ' The % left of the record is the chance of making the playoffs: ESPN FPI simulates the rest of the schedule 10,000 times, weighting every remaining game by team strength and applying the official tiebreakers. <b>IN</b> / <b>OUT</b> = already decided.' : ''}</p>
-        ${classificaHtml}
+        ${viste.map(([k]) => quadro(k)).join('')}
+        ${legendaClassifica(year)}
+        <p class="pm-note">Seeds by ESPN, official tiebreakers. <b>x</b> clinched playoff, <b>y</b> clinched wild card, <b>z</b> clinched division, <b>*</b> clinched division and homefield advantage, <b>e</b> eliminated.${odds ? " Odds are the chance of making the playoffs, from ESPN's simulations of the remaining games." : ''}</p>
     </section>`;
 }
 
@@ -1531,11 +1312,19 @@ async function loadLeaguePanel(container, divisions, year, isCurrent = () => tru
     // sull'anno precedente — se non c'è nulla (es. preseason 0-0) si mostra lo
     // stato vuoto della sezione, così il numero a schermo è sempre quello scelto.
     const isEmptyStandings = (v) => !v.length || v.every(c => c.entries.every(e => !e.wins && !e.losses));
-    const [standingsRaw, rankingsRaw, news, leadersRaw, compare, players] = await Promise.all([
+    // I leader chiedono a ESPN un nome alla volta, una trentina di richieste: basta che
+    // una resti appesa e tutto l'Hub aspettava 10 secondi. Si aggiungono quando arrivano.
+    // ESPN ci mette la squadra di OGGI (Henry ai Ravens fra i leader 2019): per le
+    // stagioni passate la si prende dalle rose di quell'anno.
+    const leaderP = getLeagueLeaders(year).then(async cats => {
+        if (year >= currentNflSeason()) return cats;
+        const squadra = await squadreDellAnno(year);
+        return cats.map(c => ({ ...c, rows: c.rows.map(r => ({ ...r, team: squadra(r.name, r.team) })) }));
+    }).catch(() => null);
+    const [standingsRaw, rankingsRaw, news, compare, players] = await Promise.all([
         getLeagueStandings(year).catch(() => null),
         getLeaguePowerRankings(year).catch(() => null),
         getNews(null, 10).catch(() => []),
-        getLeagueLeaders(year).catch(() => null),
         getLeagueStatsForYear(year).catch(() => null),
         getPlayerSeasonForYear(year).catch(() => null),
     ]);
@@ -1543,9 +1332,8 @@ async function loadLeaguePanel(container, divisions, year, isCurrent = () => tru
 
     const standings = standingsRaw && !isEmptyStandings(standingsRaw) ? { year, value: standingsRaw } : null;
     const rankings = rankingsRaw?.length ? { year, value: rankingsRaw } : null;
-    const leaders = leadersRaw?.length ? { year, value: leadersRaw } : null;
 
-    if (!standings && !rankings && !news?.length && !leaders && !compare && !players) { container.innerHTML = ''; if (divisions) divisions.innerHTML = ''; return; }
+    if (!standings && !rankings && !news?.length && !compare && !players) { container.innerHTML = ''; if (divisions) divisions.innerHTML = ''; return; }
 
     // FPI ESPN (dal power ranking già caricato) per la colonna FPI del confronto.
     const fpiByAbbr = {};
@@ -1553,66 +1341,30 @@ async function loadLeaguePanel(container, divisions, year, isCurrent = () => tru
     const compareHtml = compare ? leagueCompareModule(compare, fpiByAbbr) : preseasonPowerRankingBlock(fpiByAbbr, year);
     const playersHtml = players ? leaguePlayersModule(players) : '';
 
-    const confTable = (conf) => `
-        <div class="ps-standings-conf">
-            <h4 class="pp-cat-title">${esc(conf.name)}</h4>
-            <div class="pm-table-wrap pp-scroll">
-                <table class="pm-table pp-table">
-                    <thead><tr><th>#</th><th>Team</th><th>W-L${conf.entries.some(e => e.ties) ? '-T' : ''}</th><th>%</th><th>PF</th><th>PA</th><th>Diff</th><th>Streak</th></tr></thead>
-                    <tbody>${conf.entries.map(e => `
-                        <tr>
-                            <td>${e.seed ?? '—'}</td>
-                            <td><a class="ps-inline-team" href="#nfl-team/${e.abbr}"><img src="${teamLogoUrl(e.abbr)}" alt="" onerror="this.style.display='none'"> ${esc(e.abbr)}</a></td>
-                            <td class="pm-td-strong">${e.wins ?? 0}-${e.losses ?? 0}${e.ties ? `-${e.ties}` : ''}</td>
-                            <td>${e.winPct ?? '—'}</td>
-                            <td>${e.pf ?? '—'}</td><td>${e.pa ?? '—'}</td>
-                            <td>${e.diff ?? '—'}</td>
-                            <td>${e.streak ?? '—'}</td>
-                        </tr>`).join('')}</tbody>
-                </table>
-            </div>
-        </div>`;
-
     // Probabilità playoff FPI, solo finché la corsa è aperta: a stagione chiusa
     // sarebbero tutte 0 o 100 e la colonna ripeterebbe i codici di clinch.
     const odds = {};
     for (const r of rankings?.value || []) if (r.abbr != null && r.probPlayoffs != null) odds[canonAbbr(r.abbr)] = r.probPlayoffs;
     const raceOpen = Object.values(odds).some(p => p > 0.5 && p < 99.5);
-    // La classifica per conference ripeteva i record delle division: sta
-    // dentro quel blocco, chiusa, per chi cerca punti fatti/subiti e serie.
-    const standingsHtml = standings ? `
-        <details class="pp-recap-ids ps-conf-standings">
-            <summary>Conference standings · points for and against, streak</summary>
-            <div class="ps-standings-grid">${standings.value.map(confTable).join('')}</div>
-            <p class="pm-note">Playoff seed, record, points scored/allowed and streak — live from ESPN. Click an abbreviation for the team page.</p>
-        </details>` : '';
-    if (divisions) divisions.innerHTML = standings ? divisionsBlock(standings, raceOpen ? odds : null, standingsHtml) : '';
+    if (divisions) divisions.innerHTML = standings ? divisionsBlock(standings, raceOpen ? odds : null) : '';
 
 
     const newsHtml = news?.length ? `
-        <section class="pm-block pp-block">
-            <span class="mc-kicker">Latest NFL news · ESPN</span>
-            <ul class="pp-news-list">${news.slice(0, 10).map(n => `
-                <li>${n.link ? `<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.headline)}</a>` : esc(n.headline)}${n.published ? ` <span class="pm-note">· ${new Date(n.published).toLocaleDateString('en-US')}</span>` : ''}</li>`).join('')}</ul>
+        <section class="nh-cap">
+            ${testa('News', 'Around the league, from ESPN.')}
+            ${notizieHTML(news.slice(0, 10))}
         </section>` : '';
 
-    const leadHtml = leaders ? `
-        <section class="pm-block pp-block">
-            <span class="mc-kicker">League leaders · ${leaders.year}</span>
-            <div class="ps-leaders-grid">${leaders.value.map(c => `
-                <div class="ps-leader-cat">
-                    <h4 class="pp-cat-title">${esc(c.label)}</h4>
-                    ${c.rows.map(r => `
-                        <div class="ps-leader-row">
-                            <span class="ps-leader-rank">${r.rank}</span>
-                            <span class="ps-leader-name">${esc(r.name)}${r.team ? ` <a class="ps-leader-team" href="#nfl-team/${r.team}">${esc(r.team)}</a>` : ''}</span>
-                            <span class="ps-leader-val">${esc(String(r.value ?? '—'))}</span>
-                        </div>`).join('')}
-                </div>`).join('')}</div>
-            <p class="pm-note">Top 5 NFL by category (regular season) — ESPN.</p>
-        </section>` : '';
-
-    container.innerHTML = `${playersHtml}${compareHtml}${leadHtml}${newsHtml}`;
+    container.innerHTML = `${playersHtml}${compareHtml}<div data-leader></div>${newsHtml}`;
+    leaderP.then(tutti => {
+        // se il nome del primo non e' arrivato la categoria salta: il secondo non e' il leader
+        const primati = (tutti || []).filter(c => c.rows[0]?.rank === 1), posto = container.querySelector('[data-leader]');
+        if (!isCurrent() || !posto || !primati.length) return;
+        posto.outerHTML = `<section class="nh-cap">
+            ${testa('League leaders', fraseLeader(primati, year < currentNflSeason()))}
+            ${leaderHTML(primati)}
+        </section>`;
+    });
     bindLeaguePlayers(container);
     bindLeagueCompare(container);
     if (!container.dataset.prBound) { container.dataset.prBound = '1'; bindPowerRanking(container); }
@@ -1626,6 +1378,7 @@ export async function initPlayersSearch() {
 
     const input = section.querySelector('#ps-input');
     const results = section.querySelector('#ps-results');
+    const corpo = section.querySelector('#ps-corpo');
     const league = section.querySelector('#ps-league');
     const scoreboard = section.querySelector('#ps-scoreboard');
     const divisions = section.querySelector('#ps-divisions');
@@ -1648,10 +1401,16 @@ export async function initPlayersSearch() {
     paintYear(year);
     bindYearPicker(section, year, paintYear);
     divisions?.addEventListener('click', (e) => {
+        const v = e.target.closest('[data-vista]');
+        if (v) {
+            vistaClassifica = v.dataset.vista;
+            divisions.querySelectorAll('[data-vista]').forEach(x => { x.classList.toggle('active', x === v); x.setAttribute('aria-pressed', x === v); });
+            divisions.querySelectorAll('[data-vista-di]').forEach(x => { x.hidden = x.dataset.vistaDi !== vistaClassifica; });
+            return;
+        }
         const b = e.target.closest('[data-conf-sw]');
         if (!b) return;
-        const wrap = divisions.querySelector('.ps-div-wrap');
-        if (wrap) wrap.dataset.confOn = b.dataset.confSw;
+        divisions.querySelectorAll('.ps-div-wrap').forEach(w => { w.dataset.confOn = b.dataset.confSw; });
         divisions.querySelectorAll('[data-conf-sw]').forEach(x => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
     });
 
@@ -1660,10 +1419,8 @@ export async function initPlayersSearch() {
 
     input.addEventListener('input', async () => {
         const q = input.value.trim();
-        // tabellone, division e pannello lega lasciano spazio ai risultati durante la ricerca
-        if (scoreboard) scoreboard.hidden = q.length >= 2;
-        if (divisions) divisions.hidden = q.length >= 2;
-        if (league) league.hidden = q.length >= 2;
+        // tutta la home lascia spazio ai risultati durante la ricerca
+        corpo.hidden = q.length >= 2;
         if (q.length < 2) { results.innerHTML = q.length ? '<p class="pm-empty">Type at least 2 characters.</p>' : ''; return; }
 
         // Le squadre sono un lookup statico: si mostrano subito, senza aspettare

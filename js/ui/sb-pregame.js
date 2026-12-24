@@ -52,7 +52,7 @@ const DIM = 0.26;                 // quanto la card scurisce la foto del campo (
 
 // i tempi, in millisecondi dall'inizio
 const B2S = 470 / 52.4;            // il B-2 in unità del mondo per metro di apertura
-const TL = {
+export const TL = {
     b2: [1400, 5300],
     flash: [600, 6400],
     flagOut: [4300, 7100],          // la bandiera si raccoglie: 2,8 s, come nel Game Center
@@ -91,7 +91,7 @@ const ease = (x) => {
 /** Raggio di una superellisse nella direzione th. */
 const seR = (th, a, b, n) => Math.pow(Math.pow(Math.abs(Math.cos(th) / a), n) + Math.pow(Math.abs(Math.sin(th) / b), n), -1 / n);
 /** Il numero romano del Super Bowl della lega: stagione 2019 = I. */
-function roman(n) {
+export function roman(n) {
     const t = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
     let s = '';
     for (const [v, r] of t) while (n >= v) { s += r; n -= v; }
@@ -268,7 +268,7 @@ function grana() {
  * strisce da 5 yard, vernice crema, numeri e nomi in Archivo Black, end zone
  * piene nel colore della squadra col SOLO nome (niente logo, chiesto
  * dall'utente). In più lo scudo NFL a metà campo e il logo del Super Bowl
- * sulle 10, dove non ci sta sopra nessun giocatore: sulle 25 lo coprivano.
+ * centrato sulle 20 (chiesto dall'utente): `SB_SET` gli tiene libero il posto.
  */
 function dipingiCampo(p, teams, tinte, { nfl, sbLogo, sb }) {
     const H0 = F.h, mid = H0 / 2;
@@ -337,7 +337,7 @@ function dipingiCampo(p, teams, tinte, { nfl, sbLogo, sb }) {
         p.restore();
     });
 
-    for (const cx of [YD(10), YD(90)]) {
+    for (const cx of [YD(20), YD(80)]) {
         if (!sbLogo) { discoSB(p, cx, mid, 32, sb); continue; }
         const k = Math.min(84 / sbLogo.width, 92 / sbLogo.height);
         p.drawImage(sbLogo, cx - sbLogo.width * k / 2, mid - sbLogo.height * k / 2, sbLogo.width * k, sbLogo.height * k);
@@ -654,16 +654,22 @@ function fxHtml() {
     </div>`;
 }
 
+/** Il B-2 e la sua ombra a misura 1 (54 x 22), per il pregame nello stadio 3D (sb-pregame-3d.js). */
+export function b2Html() {
+    const b2 = b2Svg(), box = (cls, dentro) => `<div class="${cls}"><svg viewBox="-27 -11 54 22" width="54" height="22" overflow="visible">${dentro}</svg></div>`;
+    return box('sbp-b2-shadow', `<g fill="rgba(8,10,14,0.42)">${b2.shadow}</g>`) + box('sbp-b2', b2.body);
+}
+
 // ─── Lo spettacolo ───────────────────────────────────────────────
 
 const oggi = () => new Date().toISOString().slice(0, 10);
-const giaVisto = () => { try { return localStorage.getItem(STORE) === oggi(); } catch { return false; } };
-const segnaVisto = () => { try { localStorage.setItem(STORE, oggi()); } catch { /* niente */ } };
+export const giaVisto = () => { try { return localStorage.getItem(STORE) === oggi(); } catch { return false; } };
+export const segnaVisto = () => { try { localStorage.setItem(STORE, oggi()); } catch { /* niente */ } };
 // nel banco della home parte sempre, a ogni caricamento
-const forzato = () => /[?&]pregame=1\b/.test(location.search) || /preview-home-lab\.html$/.test(location.pathname);
-const ridotto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export const forzato = () => /[?&]pregame=1\b/.test(location.search) || /preview-home-lab\.html$/.test(location.pathname);
+export const ridotto = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // `.hr-scena`: il reveal del logo nella copertina (hero-reveal.js) va prima
-const sipariAperti = () => document.documentElement.classList.contains('sipario-su') || document.querySelector('.nr-overlay, .wr-overlay, .pf-overlay, .hr-scena.is-vista');
+export const sipariAperti = () => document.documentElement.classList.contains('sipario-su') || document.querySelector('.nr-overlay, .wr-overlay, .pf-overlay, .hr-scena.is-vista');
 
 /**
  * Monta l'intro sulla card del Super Bowl. `teams.a` è la squadra della end

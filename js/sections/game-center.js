@@ -1,16 +1,16 @@
-import { fetchFantasyData, fetchDraftData, getWeekCount, weeksWithPending, displayName, teamNameHTML, SEASONS, SEASONS_DESC, CURRENT_SEASON, getSeasonConfig, getSuperBowlMatchup, processStandings } from '../data.js?v=599';
-import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
-import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
-import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=559';
+import { fetchFantasyData, fetchDraftData, getWeekCount, weeksWithPending, displayName, teamNameHTML, SEASONS, SEASONS_DESC, CURRENT_SEASON, getSeasonConfig, getSuperBowlMatchup, processStandings } from '../data.js?v=600';
+import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=182';
+import { applyDraftLineups } from '../data/draft-lineups.js?v=51';
+import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=560';
 import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=539';
-import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=2';
-import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=2';
-import { TEAMS } from './team.js?v=957';
+import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=3';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=3';
+import { TEAMS } from './team.js?v=960';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { prenotaEsitoPartita } from './week-result.js?v=52';
-import { initPlayerModal } from '../components/player-modal.js?v=893';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { prenotaEsitoPartita } from './week-result.js?v=55';
+import { initPlayerModal } from '../components/player-modal.js?v=896';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
 import { markSVG, leagueShieldSVG, LEAGUE_MARK, PLAYOFF_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
@@ -132,7 +132,7 @@ function teamScoreHTML(t) {
 export async function initGameCenter() {
     if (loaded) return;
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=13')
+    stadio = import('../ui/gc-stadio.js?v=18')
         .then(m => m.montaStadio())
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
@@ -607,6 +607,34 @@ function renderMatchups(grid) {
 }
 
 /**
+ * Il campo della finale coi titolari, per il pregame 3D della home
+ * (js/ui/sb-pregame-3d.js). I pezzi qui sotto leggono la giornata dallo stato del
+ * modulo: glielo si presta il tempo di disegnare. I nomi (nascosti dal CSS) li
+ * legge lo stadio per i colori delle squadre.
+ */
+export function campoFinaleHTML(dati, year, m) {
+    const prima = [currentData, currentYear, currentWeek];
+    [currentData, currentYear, currentWeek] = [dati, year, getSeasonConfig(year).superBowlWeek];
+    try {
+        return `
+        <div class="matchup-card">
+            <div class="sb3-nomi" hidden><span class="gc-banner-name">${teamNameHTML(m.team1.name)}</span><span class="gc-banner-name">${teamNameHTML(m.team2.name)}</span></div>
+            <div class="matchup-field-horizontal">
+                ${campoSVG(m, 'sb')}
+                <div class="field-overlay">
+                    <div class="formations-area">
+                        <div class="team-formation left">${renderRoster(m.team1, 'left')}</div>
+                        <div class="scrimmage-center"></div>
+                        <div class="team-formation right">${renderRoster(m.team2, 'right')}</div>
+                    </div>
+                    ${renderDefK(m.team1, 'left')}${renderDefK(m.team2, 'right')}
+                </div>
+            </div>
+        </div>`;
+    } finally { [currentData, currentYear, currentWeek] = prima; }
+}
+
+/**
  * Le card di una giornata futura: banner senza punteggi e senza link (non c'e'
  * niente da analizzare), con quello che e' ("Upcoming" o, per playoff e Super
  * Bowl ancora da decidere, "If the season ended today"), e il campo vuoto. La
@@ -772,7 +800,7 @@ function slotContent(p) {
  * dipinte: chi disegna la giornata la aspetta (con un tetto) per mostrare le
  * card già complete, invece di vederle spuntare una a una.
  */
-function hydrateSlotPhotos(grid) {
+export function hydrateSlotPhotos(grid) {
     const imgs = [...grid.querySelectorAll('img[data-headshot]')];
     return Promise.all(imgs.map(async (img) => {
         img.onerror = () => {

@@ -3855,7 +3855,7 @@ const FEDE = ['cuore', 'letsgo'];      // dal tifo di sempre, buone anche quando
 const DUR_TASTO = 10;      // secondi di una coreografia chiesta col tasto
 let premuti = 0;
 const AUTO_PRIMA = 60e3, AUTO_POI = 4 * 60e3, AUTO_QUANTI = 3;
-const DATI = import('../data.js?v=599');      // la stessa ?v= del Game Center: un modulo solo, una cache sola
+const DATI = import('../data.js?v=600');      // la stessa ?v= del Game Center: un modulo solo, una cache sola
 const tasto = document.createElement('button');
 tasto.type = 'button';
 tasto.className = 'g3-tifo';

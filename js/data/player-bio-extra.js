@@ -14,7 +14,8 @@ const BIO_FIELDS = ['college', 'height', 'weight', 'birth_date', 'birth_country'
 const MAX_AWARDS = 20; // dopo il conteggio (tallyAwards) resta compatto anche prendendone tanti
 
 async function fetchJson(url) {
-    try { const r = await fetch(url); return r.ok ? await r.json() : null; }
+    // i `$ref` di ESPN arrivano in http: sul sito, che e' in https, il browser li blocca
+    try { const r = await fetch(url.replace(/^http:/, 'https:')); return r.ok ? await r.json() : null; }
     catch { return null; }
 }
 

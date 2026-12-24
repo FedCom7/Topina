@@ -17,7 +17,7 @@
  * duplicata due volte con nomi diversi.
  */
 
-import { esc, teamLogo } from '../sections/player-page.js?v=1179';
+import { esc, teamLogo } from '../sections/player-page.js?v=1181';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 
 /** Filetto di squadra: uguale a `flipTeamColor` di nfl-team-page.js, duplicato
@@ -225,7 +225,7 @@ function teamRosterBlock(lato, mode) {
     <div class="fcp-teamroster">
         <h3 class="fcp-teamname" style="--fcp-team:${teamColor(id)}">${esc(id?.name || lato.abbr)}</h3>
         ${blocchi}
-        <p class="fcp-coach">Head coach: <b>${esc(lato.coach || '—')}</b></p>
+        ${lato.coach ? `<p class="fcp-coach">Head coach: <b>${esc(lato.coach)}</b></p>` : ''}
     </div>`;
 }
 

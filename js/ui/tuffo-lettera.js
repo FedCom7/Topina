@@ -29,6 +29,8 @@
  * Bowl, CLAUDE.md, per il perche' su WebKit).
  */
 
+import { finisciCorsa } from './corsa-scritta.js?v=3';
+
 const ridotto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const attesa = (ms) => new Promise(ok => setTimeout(ok, ms));
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -117,16 +119,18 @@ function cuoreLettera(parola, quale = '') {
  * @param {Object}  testi  { kicker, titolo, righe: [html], piede }
  */
 export async function tuffo(hero, testi = {}) {
+    hero.classList.remove('hr-attesa');          // si entra dalla scritta: serve
     const wm = hero.querySelector('.mc-wordmark');
     const parole = wm ? [...wm.querySelectorAll('.mc-word')] : [];
     const league = parole[parole.length - 1];
     if (!wm || !league) return { esci() { } };
 
     // 1. LEAGUE si riempie, come fa la home vera quando arriva
+    hero.classList.add('sk-riempi');
+    await finisciCorsa();
     league.classList.remove('mc-word--outline');
     league.classList.add('mc-word--fill');
-    hero.classList.add('sk-riempi');
-    await attesa(1150);
+    await attesa(420);
 
     // 2. la copia, sopra tutto, esattamente dov'e' l'originale
     const rW = wm.getBoundingClientRect();

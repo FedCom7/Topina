@@ -8,7 +8,7 @@
 import {
     fetchFantasyData, fetchDraftData, flattenDraft,
     getSeasonConfig, displayName, SEASONS
-} from '../data.js?v=599';
+} from '../data.js?v=600';
 import { TEAM_KEYS } from './team-config.js?v=539';
 import { FLEX_ELIGIBLE } from './league-rules.js?v=528';
 import { chiaveNome } from './depth-usage.js?v=2';

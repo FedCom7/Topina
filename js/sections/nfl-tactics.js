@@ -21,8 +21,9 @@
  */
 
 import { DIMS, GRUPPI, FONTI, METRICHE } from '../data/tactics-catalog.js?v=2';
-import { NFL_TEAMS, getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
+import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
+import { testa, testataHTML, fraseLato, schemiHTML, profiloHTML, fraseProfilo, fraseGruppo, driveHTML, fraseDrive } from '../ui/tactics-campo.js?v=2';
 
 const PRIMO_ANNO = 2016;
 const MIN_PLAYS = 30;
@@ -50,7 +51,7 @@ export async function initNflTactics() {
     const team = NFL_TEAMS[h.team] ? h.team : (stato.team || 'PHI');
     const anno = h.anno && h.anno >= PRIMO_ANNO && h.anno <= annoCorrente() ? h.anno : (stato.anno || annoCorrente());
     stato = { ...stato, team, anno, vista: h.vista, gid: h.gid };
-    sez.innerHTML = `<div class="tx-wrap">${testata(team, anno)}<div id="tx-body"><div class="loading-state"><div class="spinner"></div></div></div></div>`;
+    sez.innerHTML = `${testataHTML(team, anno)}<div class="tx-wrap">${viste(team, anno)}<div id="tx-body"><div class="loading-state"><div class="spinner"></div></div></div></div>`;
     lega(sez);
     await disegna(sez);
 }
@@ -72,28 +73,15 @@ function selettoreAnni(anno) {
     return pickDropdownHTML('year', voci, Math.max(0, voci.findIndex(v => +v.value === anno)));
 }
 
-function testata(team, anno) {
-    const id = getTeamIdentity(team);
+function viste(team, anno) {
     return `
-    <header class="tx-head" style="--tx-team:${id?.color || '#888'}">
-        <div class="tx-head-id">
-            <img src="${LOGO(team)}" alt="" class="tx-logo">
-            <div>
-                <span class="mc-kicker">NFL Hub · Tactics</span>
-                <h1 class="tx-title">${esc(id?.name || team)}</h1>
-            </div>
-        </div>
-        <div class="tx-controls">
-            ${selettoreSquadre(team)}
-            ${selettoreAnni(anno)}
-            <a class="tx-link" href="#nfl-team/${team}/${anno}">Team page ›</a>
-        </div>
-    </header>
-    <nav class="tx-views" aria-label="View">
+    <div class="tx-barra"><nav class="tx-views" aria-label="View">
         <a href="${indirizzo(team, anno, 'season')}" class="tx-view${stato.vista === 'season' ? ' is-active' : ''}">Season analysis</a>
         <a href="${indirizzo(team, anno, 'film')}" class="tx-view${stato.vista === 'film' ? ' is-active' : ''}">Film room <small>snap by snap · 2023+</small></a>
         <a href="${indirizzo(team, anno, 'study')}" class="tx-view${stato.vista === 'study' ? ' is-active' : ''}">Study of the Game <small>the lab</small></a>
-    </nav>`;
+    </nav>
+    <div class="tx-controls">${selettoreSquadre(team)}${selettoreAnni(anno)}<a class="tx-link" href="#nfl-team/${team}/${anno}">Team page ›</a></div></div>
+    ${stato.vista === 'film' ? testa('Film room', 'Every snap of the game, drawn on the field.') : stato.vista === 'study' ? testa('Study of the Game', 'Two depth charts face to face: who covers whom.') : ''}`;
 }
 
 function lega(sez) {
@@ -125,7 +113,7 @@ async function disegna(sez) {
     const { team, anno, lato } = stato;
     // Sala video: modulo a parte, caricato solo quando la si apre.
     if (stato.vista === 'film') {
-        const m = _film = await import('./nfl-film.js?v=50').catch(() => null);
+        const m = _film = await import('./nfl-film.js?v=51').catch(() => null);
         if (!m) { corpo.innerHTML = '<p class="pm-note">The film room could not be loaded.</p>'; return; }
         await m.renderFilm(corpo, { team, anno, gid: stato.gid });
         return;
@@ -133,7 +121,7 @@ async function disegna(sez) {
     _film?.lasciaFilm();
     // Study of the Game: anche lui a parte, caricato solo quando lo si apre.
     if (stato.vista === 'study') {
-        const m = await import('./nfl-study.js?v=13').catch(() => null);
+        const m = await import('./nfl-study.js?v=14').catch(() => null);
         if (!m) { corpo.innerHTML = '<p class="pm-note">The lab could not be loaded.</p>'; return; }
         await m.renderStudy(corpo, { team, anno, avv: stato.gid });
         return;
@@ -142,20 +130,22 @@ async function disegna(sez) {
     if (stato.team !== team || stato.anno !== anno) return;
     if (!d || !L) { corpo.innerHTML = `<p class="pm-note">No tactical data for ${esc(team)} in ${anno} yet.</p>`; return; }
     corpo.innerHTML = `
-        ${fontiHtml(d, anno)}
-        <div class="tx-sidebar" role="tablist">
+        <section class="nh-cap">${testa(`${anno} season, ${d.games} games`, fraseLato(d, lato), { comandi: `<div class="tx-sidebar" role="tablist">
             <button type="button" class="tx-side${lato === 'off' ? ' is-active' : ''}" data-tx-lato="off" role="tab">Offense</button>
             <button type="button" class="tx-side${lato === 'def' ? ' is-active' : ''}" data-tx-lato="def" role="tab">Defense</button>
-        </div>
-        <p class="tx-sidenote">${lato === 'off'
-            ? `What <b>${esc(team)}</b> does with the ball. EPA is what they produce: higher is better. "vs" columns compare with the league average.`
-            : `What <b>${esc(team)}</b> shows and allows on defense. EPA is what opponents produce against them: <b>lower is better</b>, and colors and ranks are read that way.`}
-            Regular season only, through week ${d.throughWeek} · ${d.games} games.</p>
+        </div>` })}
+            ${schemiHTML(d, L, lato)}
+            <p class="tx-sidenote">${lato === 'off'
+                ? 'EPA is the points a play adds: higher is better. "vs" compares with the league average.'
+                : 'EPA here is what opponents add: <b>lower is better</b>, and colors and ranks are read that way.'}
+                Regular season only, through week ${d.throughWeek}.</p>
+        </section>
         ${metricheHtml(d, L, lato)}
         ${GRUPPI.map(g => gruppoHtml(g, d, L, lato)).join('')}
         ${matriciHtml(d, L, lato)}
         ${driveEFalliHtml(d, L, lato)}
         ${giocatoriHtml(d)}
+        ${fontiHtml(d, anno)}
         <p class="pm-note tx-foot">Sources: nflverse play-by-play, participation (NGS/FTN), FTN charting, Next Gen Stats, Pro Football Reference advanced stats and snap counts. EPA = expected points added; success = a play that gains enough to keep the drive on schedule (nflfastR definition). Ranks are among the 32 teams for that season; "usage rank" 1 = uses it most.</p>`;
 }
 
@@ -201,24 +191,18 @@ function rankBuono(rank, meglio, lato, tot = 32) {
     const altoBuono = (meglio === 'alto') !== (lato === 'def');
     return altoBuono ? rank : tot + 1 - rank;
 }
-const classeRank = (r) => (r == null ? '' : r <= 8 ? 'is-good' : r >= 25 ? 'is-bad' : 'is-mid');
 
 // ─── metriche di squadra ─────────────────────────────────────────────────
 
 function metricheHtml(d, L, lato) {
     const M = d.side[lato].metrics;
-    const celle = METRICHE.map(m => {
+    const voci = METRICHE.map(m => {
         const [v, rank] = M[m.key] || [];
-        if (v == null) return '';
-        const rb = rankBuono(rank, m.meglio, lato);
-        const lg = L.metrics?.[m.key];
-        return `<div class="tx-metric">
-            <span class="tx-metric-label">${esc(m.label)}</span>
-            <b class="tx-metric-val">${fmt(v, m.fmt)}</b>
-            <span class="tx-metric-sub">League ${fmt(lg, m.fmt)}${rank ? ` · <i class="tx-rank ${classeRank(rb)}" title="${m.meglio ? 'Rank where 1 = best' : 'Rank where 1 = highest'}">#${m.meglio ? rb : rank}</i>` : ''}</span>
-        </div>`;
-    }).join('');
-    return `<section class="tx-block"><h2 class="tx-h2">Profile</h2><div class="tx-metrics">${celle}</div></section>`;
+        return v == null ? null : { key: m.key, label: m.label, val: fmt(v, m.fmt), lega: fmt(L.metrics?.[m.key], m.fmt), rank: rankBuono(rank, m.meglio, lato) ?? rank, buono: !!m.meglio };
+    }).filter(Boolean);
+    if (!voci.length) return '';
+    return `<section class="nh-cap">${testa('Profile', fraseProfilo(voci))}${profiloHTML(voci)}
+        <p class="pm-note">Each dot is the rank among the 32 teams: 1st on the right. Green and red mark the top and bottom eight; grey is a choice, not a merit.</p></section>`;
 }
 
 // ─── dimensioni ──────────────────────────────────────────────────────────
@@ -234,19 +218,18 @@ const etichettaValore = (dim, v) => (dim.key === 'personnel' ? `${v} personnel` 
 function gruppoHtml(g, d, L, lato) {
     const dims = DIMS.filter(x => x.gruppo === g.key);
     const carte = dims.map(dim => dimHtml(dim, d, L, lato)).filter(Boolean);
-    if (!carte.length) return '';
-    return `<section class="tx-block"><h2 class="tx-h2">${esc(g.label)}</h2><div class="tx-dims">${carte.join('')}</div></section>`;
+    // Le dimensioni la cui fonte per quell'anno manca: una riga sola che dice quali e perche'.
+    const senza = dims.filter(x => !Object.keys(d.side[lato].dims[x.key] || {}).length && !d.avail?.[x.fonte]);
+    if (!carte.length && !senza.length) return '';
+    const perche = { part: d.season >= 2026 ? `Participation data for ${d.season} is published after the season` : 'Participation data is not available for this season', ftn: 'FTN charting starts in 2022', pbp: 'Not available' };
+    const nota = [...new Set(senza.map(x => x.fonte))].map(f => `<p class="tx-miss"><b>${senza.filter(x => x.fonte === f).map(x => esc(x.label)).join(', ')}</b>: ${perche[f]}.</p>`).join('');
+    return `<section class="nh-cap">${testa(g.label, carte.length ? fraseGruppo(dims, d, L, lato) : 'Not published yet.')}${carte.length ? `<div class="tx-dims">${carte.join('')}</div>` : ''}${nota}</section>`;
 }
 
 function dimHtml(dim, d, L, lato) {
     const vals = d.side[lato].dims[dim.key];
     const fonte = FONTI[dim.fonte];
-    if (!vals || !Object.keys(vals).length) {
-        const ok = d.avail?.[dim.fonte];
-        if (ok) return '';
-        return `<article class="tx-dim tx-dim--off"><header><h3>${esc(dim.label)}</h3><span class="tx-tag">${esc(fonte.label)}</span></header>
-            <p class="tx-miss">${dim.fonte === 'part' ? `Participation data ${d.season >= 2026 ? `for ${d.season} is published after the season` : 'is not available for this season'}.` : dim.fonte === 'ftn' ? 'FTN charting starts in 2022.' : 'Not available.'}</p></article>`;
-    }
+    if (!vals || !Object.keys(vals).length) return ''; // la fonte che manca la dice il capitolo
     const lv = L.dims[dim.key] || {};
     const tot = Object.values(vals).reduce((s, a) => s + a[0], 0);
     const totL = Object.values(lv).reduce((s, a) => s + a[0], 0);
@@ -332,7 +315,7 @@ function matriciHtml(d, L, lato) {
     const b = matriceHtml(lato === 'off' ? 'Coverage faced by personnel (dropbacks)' : 'Coverage called by personnel (dropbacks)',
         'Row = offensive personnel, cell = share of dropbacks in that coverage, with EPA/play below.', mx.persCov, etCov, lato);
     if (!a && !b) return '';
-    return `<section class="tx-block"><h2 class="tx-h2">Personnel matchups</h2><div class="tx-dims">${a}${b}</div></section>`;
+    return `<section class="nh-cap">${testa('Personnel matchups', lato === 'off' ? 'How defenses answered each group on the field.' : 'How they answered each group on the field.')}<div class="tx-dims">${a}${b}</div></section>`;
 }
 
 // ─── drive e falli ───────────────────────────────────────────────────────
@@ -343,7 +326,7 @@ function driveEFalliHtml(d, L, lato) {
     const totL = Object.values(L.driveRes || {}).reduce((s, x) => s + x, 0);
     const drive = Object.entries(S.driveRes || {}).sort((a, b) => b[1] - a[1]).map(([k, n]) => `<tr><th scope="row">${esc(k)}</th><td class="tx-bar-cell"><span class="tx-bar"><span class="tx-bar-fill" style="width:${(100 * n / tot).toFixed(1)}%"></span>${L.driveRes?.[k] ? `<span class="tx-bar-lg" style="left:${(100 * L.driveRes[k] / totL).toFixed(1)}%"></span>` : ''}</span></td><td class="tx-num">${pct(n / tot)}</td><td class="tx-num">${n}</td></tr>`).join('');
     const pen = Object.entries(S.pen || {}).sort((a, b) => b[1][0] - a[1][0]).map(([k, a]) => `<tr><th scope="row">${esc(k)}</th><td class="tx-num">${a[0]}</td><td class="tx-num">${a[1]}</td><td class="tx-num">${(a[0] / (d.games || 1)).toFixed(2)}</td></tr>`).join('');
-    return `<section class="tx-block"><h2 class="tx-h2">Drives & penalties</h2><div class="tx-dims">
+    return `<section class="nh-cap">${testa('Drives and penalties', fraseDrive(S.driveRes, lato))}${driveHTML(S.driveRes)}<div class="tx-dims">
         <article class="tx-dim"><header><h3>How drives ended</h3><span class="tx-tag">Play-by-play</span></header>
             <div class="tx-table-wrap"><table class="tx-table"><thead><tr><th></th><th>Share</th><th class="tx-num">%</th><th class="tx-num">Drives</th></tr></thead><tbody>${drive}</tbody></table></div></article>
         <article class="tx-dim"><header><h3>Penalties ${lato === 'off' ? 'committed by the offense' : 'committed by the defense'}</h3><span class="tx-tag">Play-by-play</span></header>
@@ -354,14 +337,14 @@ function driveEFalliHtml(d, L, lato) {
 // ─── chi esegue ──────────────────────────────────────────────────────────
 
 const TABELLE = [
-    ['snaps', 'Snap counts', 'Snap counts'],
-    ['ngs_passing', 'Next Gen Stats · passing', 'Next Gen Stats'],
-    ['ngs_rushing', 'Next Gen Stats · rushing', 'Next Gen Stats'],
-    ['ngs_receiving', 'Next Gen Stats · receiving', 'Next Gen Stats'],
-    ['pfr_pass', 'PFR advanced · passing', 'PFR advanced'],
-    ['pfr_rush', 'PFR advanced · rushing', 'PFR advanced'],
-    ['pfr_rec', 'PFR advanced · receiving', 'PFR advanced'],
-    ['pfr_def', 'PFR advanced · defense', 'PFR advanced'],
+    ['snaps', 'Snap counts'],
+    ['ngs_passing', 'Next Gen Stats · passing'],
+    ['ngs_rushing', 'Next Gen Stats · rushing'],
+    ['ngs_receiving', 'Next Gen Stats · receiving'],
+    ['pfr_pass', 'PFR advanced · passing'],
+    ['pfr_rush', 'PFR advanced · rushing'],
+    ['pfr_rec', 'PFR advanced · receiving'],
+    ['pfr_def', 'PFR advanced · defense'],
 ];
 /** Intestazioni leggibili per le colonne grezze (tutte, nessuna tolta). */
 const COL = {
@@ -376,18 +359,18 @@ const colLabel = (c) => COL[c] || c.replace(/_/g, ' ').replace(/\bpct\b/, '%').r
 
 function giocatoriHtml(d) {
     const P = d.players || {};
-    const blocchi = TABELLE.map(([k, titolo, fonte]) => {
+    const blocchi = TABELLE.map(([k, titolo]) => {
         const t = P[k];
         if (!t?.rows?.length) return '';
         const righe = [...t.rows];
-        return `<details class="tx-players"${k === 'snaps' ? '' : ''}>
-            <summary><b>${esc(titolo)}</b> <small>${righe.length} players · ${esc(fonte)}</small></summary>
+        return `<details class="tx-players">
+            <summary>${esc(titolo)} <small>${righe.length} players</small></summary>
             <div class="tx-table-wrap"><table class="tx-table tx-raw"><thead><tr>${t.cols.map(c => `<th>${esc(colLabel(c))}</th>`).join('')}</tr></thead>
             <tbody>${righe.map(r => `<tr>${r.map((v, i) => `<td${i ? ' class="tx-num"' : ''}>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
         </details>`;
     }).join('');
     if (!blocchi) return '';
-    return `<section class="tx-block"><h2 class="tx-h2">Who executes it</h2>
-        <p class="tx-sidenote">Every column the sources publish for this team's players, season totals. Players traded during the season show their numbers for this team; when PFR only has one total across teams, that row appears under each team they played for, marked.</p>
-        ${blocchi}</section>`;
+    return `<section class="nh-cap">${testa('Who executes it', 'Every player, every column the sources publish.')}
+        <div class="nh-altro">${blocchi}</div>
+        <p class="pm-note">Season totals for this team. Players traded during the season show their numbers for this team; when PFR only has one total across teams, that row appears under each team they played for, marked.</p></section>`;
 }

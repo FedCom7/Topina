@@ -1,7 +1,7 @@
 /**
  * Pagina giocatore completa — route #player/{year}/{pos}/{nome URI-encoded}.
  *
- * Tutte le statistiche disponibili: anagrafica e ID esterni (Sleeper),
+ * Tutte le statistiche disponibili: anagrafica e Player IDs (Sleeper),
  * carriera NFL per categoria (tutte le stagioni dal 2015, senza selettore),
  * game log settimanali, metriche avanzate derivate, contesto della squadra
  * NFL (attacco + rank) e calendario con la difficoltà dei matchup (FPA per
@@ -12,24 +12,26 @@
  * re-parse dell'hash a ogni chiamata, guard anti-race dopo ogni await.
  */
 
-import { getFullPlayer, FIRST_STATS_YEAR } from '../data/player-full.js?v=677';
+import { getFullPlayer, FIRST_STATS_YEAR } from '../data/player-full.js?v=678';
 import { computeSeasonMetrics, computeEfficiency, snapSharePct, computeProvisionalAdv } from '../data/player-metrics.js?v=530';
-import { getTeamContext, getTeamStats } from '../data/nfl-team-stats.js?v=858';
-import { getCareer, getPlayerAwards, buildCareers } from '../data/careers.js?v=651';
-import { topinaBlock, awardsBlock } from '../components/player-modal.js?v=893';
-import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=638';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { canonAbbr } from '../data/nfl-schedule.js?v=559';
-import { CURRENT_SEASON } from '../data.js?v=599';
-import { getAdvancedSeasons, getTeamAdvanced, getCombineDraft, getTeamDraftHistory, getDraftPeers, getAdvancedPool } from '../data/context-score.js?v=687';
+import { getTeamContext, getTeamStats } from '../data/nfl-team-stats.js?v=859';
+import { getCareer, getPlayerAwards, buildCareers } from '../data/careers.js?v=653';
+import { topinaBlock, awardsBlock } from '../components/player-modal.js?v=896';
+import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=729';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { canonAbbr } from '../data/nfl-schedule.js?v=560';
+import { CURRENT_SEASON } from '../data.js?v=600';
+import { getAdvancedSeasons, getTeamAdvanced, getCombineDraft, getTeamDraftHistory, getDraftPeers, getAdvancedPool } from '../data/context-score.js?v=688';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { getTeamRoster, getTeamInjuries, getTeamStarters, getPlayerInjuries, currentNflSeason } from '../data/nfl-team-extras.js?v=1007';
-import { getTeamTrades, getTeamATS, getFranchiseHistory } from '../data/nfl-team-profile-extra.js?v=536';
+import { getTeamRoster, getTeamInjuries, getTeamStarters, getPlayerInjuries, currentNflSeason } from '../data/nfl-team-extras.js?v=1008';
+import { getTeamTrades, getTeamATS, getFranchiseHistory } from '../data/nfl-team-profile-extra.js?v=537';
 import { resolvePlayerIds } from '../data/nfl-player-ids.js?v=501';
-import { enrichBio, getPlayerAwardsEspn, getPlayerContractEspn, getPlayerOverview, getPlayerEspnExtra, getPlayerRecordsEspn, getPlayerSplits, getPlayerQBR } from '../data/player-bio-extra.js?v=506';
-import { decomposeSeason, seasonVerdict, getPerfCauses, describeCauses } from '../data/perf-explain.js?v=589';
+import { enrichBio, getPlayerAwardsEspn, getPlayerContractEspn, getPlayerOverview, getPlayerEspnExtra, getPlayerRecordsEspn, getPlayerSplits, getPlayerQBR } from '../data/player-bio-extra.js?v=507';
+import { decomposeSeason, seasonVerdict, getPerfCauses, describeCauses } from '../data/perf-explain.js?v=590';
+import { testa, grafico, nick, notizieHTML, vivo, heroGiocatore, fraseCarriera, fraseAnnata, fraseForma, fraseRanghi, frasePercentili, frasePick, fraseProiezione, frasePartitaMigliore } from '../ui/giocatore-nfl.js?v=2';
+import { testataHTML } from '../ui/squadra-nfl.js?v=2';
 import { bindTabSwipe, centerActiveTab, nextTab } from '../ui/tab-swipe.js?v=1';
-import { advFullBlock, bindAdvFull } from './player-advfull.js?v=3';
+import { advFullBlock, bindAdvFull } from './player-advfull.js?v=5';
 
 export const POS_LIST = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 // Da 2019 alla stagione NFL corrente (calcolata dalla data): così l'anno nuovo
@@ -40,8 +42,8 @@ export const TEAM_HISTORY_YEARS = Array.from(
     (_, i) => _FIRST_HISTORY_YEAR + i,
 );
 export const fmt0 = (n) => n == null ? '—' : Math.round(n).toLocaleString('en-US');
-export const fmt1 = (n) => n == null ? '—' : (+n).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-export const fmt2 = (n) => n == null ? '—' : (+n).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const fmt1 = (n) => n == null ? '—' : (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const fmt2 = (n) => n == null ? '—' : (+n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const teamLogo = (abbr) => `https://a.espncdn.com/i/teamlogos/nfl/500/${(abbr || '').toLowerCase()}.png`;
 // Ordinale all'inglese (3rd, 21st, 12th): lo usano solo la scheda giocatore e
@@ -249,9 +251,7 @@ function renderPlayerPage(section, ctx) {
     // Identità persistente (recapCard) + barra tab sticky: i blocchi restano gli
     // stessi, raggruppati in pannelli. Nessun cambio di dati/routing — solo UI.
     section.innerHTML = `
-    <div class="section-inner gb-page pp-page">
-        <a class="gb-back" href="#" data-pp-back><span aria-hidden="true">←</span> Back</a>
-
+    <div class="section-inner gb-page pp-page gi-pagina" style="${vivo(abbr).css}">
         ${recapCard(ctx)}
 
         <nav class="pp-tabsbar" role="tablist" aria-label="Player card sections">
@@ -281,7 +281,7 @@ function renderPlayerPage(section, ctx) {
             ${teamContextCompact(ctx)}
             ${outlookBlock(ctx)}
             ${leagueComparisonBlock(ctx)}
-            ${projVsActualBlock({ seasons, projByYear: ctx.projByYear })}
+            ${projVsActualBlock({ seasons, projByYear: ctx.projByYear, ctx: ctx.ctx })}
             ${projectionTablesBlock(ctx)}
             ${topinaBoxBlock(career, awards)}
             ${perfExplainBlock(ctx)}
@@ -455,7 +455,7 @@ function bindViolinHover(section) {
             const d = g.dataset;
             tip.innerHTML = d.proj
                 ? `<b>${d.year}</b> · projection<br>avg ${d.mean} pts/game`
-                : `<b>${d.year}</b> · ${d.n} games<br>avg <b>${d.media}</b> · median <b>${d.med}</b><br>25°–75°: ${d.q1}–${d.q3}<br>min ${d.min} · max ${d.max}`;
+                : `<b>${d.year}</b> · ${d.n} games<br>avg <b>${d.media}</b> · median <b>${d.med}</b><br>middle half ${d.q1}–${d.q3}<br>min ${d.min} · max ${d.max}`;
             tip.hidden = false;
             const r = chart.getBoundingClientRect();
             const x = e.clientX - r.left, y = e.clientY - r.top;
@@ -496,7 +496,7 @@ function noStatsBlock(full, projEntry, year) {
     const msg = !full.resolved
         ? 'Detailed NFL stats not available for this player (no match on Sleeper).'
         : 'No NFL games recorded: stats available from 2015 onward.';
-    return `<section class="pm-block pp-block"><p class="pm-empty">${msg}</p></section>`;
+    return `<section class="pm-block pp-block nh-cap">${testa('Stats', msg)}</section>`;
 }
 
 export function tile(value, label) {
@@ -528,86 +528,40 @@ function tallyAwards(awardsEspn) {
 }
 
 function recapCard(ctx) {
-    const { name, pos, abbr, full, career, year, combineDraft, awardsEspn, contract, nextSeasonProj, nextSeason, espnExtra } = ctx;
-    const info = full.info || {};
-    const identity = abbr ? getTeamIdentity(abbr) : null;
-    const d = combineDraft?.draft;
-    const combine = combineDraft?.combine;
-    // Fallback ESPN quando il draft build (PFR) non copre il giocatore.
-    const espnDraftChip = !d && espnExtra?.draft?.year
-        ? factChip(`${espnExtra.draft.year}`, `Draft NFL · Rd${espnExtra.draft.round ?? '?'} Pick${espnExtra.draft.pick ?? '?'}`, 'pp-fact-chip--accent')
-        : '';
-
-    const hIn = parseFloat(info.height);
-    const wLb = parseFloat(info.weight);
-    const height = hIn ? `${Math.floor(hIn / 12)}'${Math.round(hIn % 12)}"` : (espnExtra?.displayHeight || null);
-    // Vitali essenziali: età, altezza/peso, college, esperienza, status, numero.
-    // Nascita, high school, combine, contratto e ID sono nel tab Profilo (profiloDetailBlock).
-    const vitals = [
-        factChip(info.age ?? espnExtra?.age, 'anni'),
-        factChip(height, wLb ? `· ${Math.round(wLb)} lbs` : null),
-        factChip(info.college ? esc(info.college) : null, null),
-        info.years_exp != null ? factChip(`${info.years_exp}`, 'NFL seasons') : '',
-        info.status ? factChip(esc(info.status), null) : '',
-        info.number != null ? factChip(`#${info.number}`, null) : '',
-    ].filter(Boolean).join('');
-
-    // Draft NFL reale + accolades di carriera, in una riga
-    const draftChips = [
-        d ? factChip(`${d.season}`, `Draft NFL · Rd${d.round} Pick${d.pick} (${d.team})`, 'pp-fact-chip--accent') : espnDraftChip,
-        d?.hof ? factChip('HOF', 'Hall of Fame', 'pp-fact-chip--accent') : '',
-        d?.allproCareer ? factChip(`×${d.allproCareer}`, 'All-Pro') : '',
-        d?.probowlsCareer ? factChip(`×${d.probowlsCareer}`, 'Pro Bowl') : '',
-        d?.careerAV ? factChip(d.careerAV, 'Approximate Value') : '',
-        d?.posPercentile != null ? factChip(`${d.posPercentile}%`, `tra i ${pos} del draft ${d.season} (${ord(d.posRank)}/${d.posCount})`, 'pp-fact-chip--accent') : '',
-    ].filter(Boolean).join('');
-    const awardChips = tallyAwards(awardsEspn).map(([n, c]) => factChip(c > 1 ? `×${c}` : '🏆', n, 'pp-fact-chip--accent')).join('');
-
-    // Squadra e ruolo Topina/NFL
-    const depth = info.depth_chart_position ? `${esc(info.depth_chart_position)}${info.depth_chart_order ?? ''}` : null;
-    const roleChips = [
-        info.position ? factChip(esc(info.position), null) : '',
-        depth ? factChip(depth, 'depth chart') : '',
-        career?.seasons.size ? factChip(career.seasons.size, `stagion${career.seasons.size === 1 ? 'e' : 'i'} Topina`) : '',
-    ].filter(Boolean).join('');
-
-    // Prossima stagione (preseason) — sempre in evidenza se disponibile
-    const nextProjChips = nextSeasonProj && (nextSeasonProj.projPts != null || nextSeasonProj.ptsStd != null || nextSeasonProj.adp != null) ? [
-        factChip(fmt0(nextSeasonProj.projPts ?? nextSeasonProj.ptsStd), 'pt lega proiettati', 'pp-fact-chip--next'),
-        nextSeasonProj.adp != null ? factChip(fmt1(nextSeasonProj.adp), 'ADP', 'pp-fact-chip--next') : '',
-    ].filter(Boolean).join('') : '';
-
-    const injuryChip = info.injury_status
-        ? factChip(esc(info.injury_status), info.injury_body_part ? esc(info.injury_body_part) : null,
-            severityClass(info.injury_status) ? 'pp-fact-chip--out' : 'pp-fact-chip--warn')
-        : '';
-
-    return `
-    <header class="mosaic-card mc-wide pp-hero mc-in">
-        <div class="pp-recap">
-            <img class="pp-recap-photo" src="images/fallback-player.svg" alt="${esc(name)}">
-            <div class="pp-recap-body">
-                <div class="pp-recap-name">
-                    <span class="mc-kicker">Draft Topina ${year}</span>
-                    ${career?.sbWins ? `<span class="pm-rings" title="Anelli Super Bowl">🏆${career.sbWins > 1 ? `×${career.sbWins}` : ''}</span>` : ''}
-                </div>
-                <h1 class="mc-title">${esc(name)} ${pos ? `<span class="allpro-pos pos-${pos.toLowerCase()}">${pos}</span>` : ''}</h1>
-                ${abbr ? `
-                <a class="pp-recap-team pp-recap-team--link" href="#nfl-team/${abbr}" title="Go to team page">
-                    <img src="${teamLogo(abbr)}" alt="" onerror="this.style.display='none'">
-                    <b>${identity ? esc(identity.name) : abbr}</b>
-                    ${identity ? `<span class="pp-team-div" style="color:${identity.color}">${esc(identity.division)}</span>` : ''}
-                    <span class="pp-recap-team-arrow" aria-hidden="true">→</span>
-                </a>` : ''}
-
-                ${factGroup('Bio', vitals)}
-                ${factGroup('Position', roleChips)}
-                ${factGroup('Real NFL draft and career', draftChips + awardChips)}
-                ${nextProjChips ? factGroup(`Prospettive ${nextSeason} (preseason)`, nextProjChips) : ''}
-                ${injuryChip ? factGroup('Stato attuale (live, Sleeper)', injuryChip) : ''}
-            </div>
-        </div>
-    </header>`;
+    const { name, pos, abbr, full, career, combineDraft, awardsEspn, nextSeasonProj, nextSeason, espnExtra } = ctx;
+    const info = full.info || {}, d = combineDraft?.draft, e = espnExtra?.draft; // ESPN quando il draft PFR non lo copre
+    const hIn = parseFloat(info.height), wLb = parseFloat(info.weight);
+    const altezza = hIn ? `${Math.floor(hIn / 12)}'${Math.round(hIn % 12)}"` : (espnExtra?.displayHeight || null);
+    const s = (full.seasons || []).find(x => x.totals?.pts != null);
+    const partite = s ? (s.weekly || []).filter(g => g.pts != null).length || s.totals.stats?.gp : 0;
+    const prossima = nextSeasonProj?.projPts ?? nextSeasonProj?.ptsStd;
+    const albo = [
+        ...tallyAwards(awardsEspn).map(([n, c]) => [n, c > 1 ? `×${c}` : '']),
+        d?.hof ? ['Hall of Fame', ''] : null,
+        d?.allproCareer ? [`${d.allproCareer}`, 'All-Pro'] : null,
+        d?.probowlsCareer ? [`${d.probowlsCareer}`, `Pro Bowl${d.probowlsCareer > 1 ? 's' : ''}`] : null,
+        career?.sbWins ? [`${career.sbWins}`, `Topina Super Bowl${career.sbWins > 1 ? 's' : ''}`] : null,
+        d?.careerAV ? [`${d.careerAV}`, 'approximate value'] : null,
+        d?.posPercentile != null ? [`${ord(d.posRank)} of ${d.posCount}`, `${pos}s in the ${d.season} draft (${ord(d.posPercentile)} percentile)`] : null,
+    ].filter(Boolean);
+    return heroGiocatore({
+        name, pos, abbr, maglia: info.number,
+        stagione: s ? { year: s.year, pts: s.totals.pts, gp: partite, rank: s.totals.posRank } : null,
+        stato: info.injury_status ? `${info.injury_status}${info.injury_body_part ? `, ${info.injury_body_part.toLowerCase()}` : ''}` : '',
+        persona: [
+            ['Age', info.age ?? espnExtra?.age],
+            ['Size', altezza ? esc(`${altezza}${wLb ? `, ${Math.round(wLb)} lbs` : ''}`) : null],
+            ['College', info.college ? esc(info.college) : null],
+            ['NFL seasons', info.years_exp],
+            ['Draft', d ? `${d.season}, round ${d.round}, pick ${d.pick} (${esc(d.team)})` : e?.year ? `${e.year}, round ${e.round ?? '?'}, pick ${e.pick ?? '?'}` : null],
+            ['Depth chart', info.depth_chart_position ? `${esc(info.depth_chart_position)}${info.depth_chart_order ?? ''}` : null],
+            ['Status', info.status ? esc(info.status) : null],
+            ['Topina seasons', career?.seasons.size || null],
+            [`${nextSeason} projection`, prossima != null ? `${fmt0(prossima)} points` : null],
+            [`${nextSeason} ADP`, nextSeasonProj?.adp != null ? fmt1(nextSeasonProj.adp) : null],
+        ],
+        albo,
+    });
 }
 
 // ─── Storia squadre di carriera ──────────────────────────────────
@@ -640,7 +594,7 @@ function profiloDetailBlock(ctx) {
     const born = info.birth_date ? new Date(info.birth_date).toLocaleDateString('en-US') : null;
     const birthPlace = [info.birth_city, info.birth_state, info.birth_country].filter(Boolean).join(', ');
     const bioChips = [
-        born ? factChip(born, 'nascita') : '',
+        born ? factChip(born, 'born') : '',
         birthPlace ? factChip(esc(birthPlace), null) : '',
         info.high_school ? factChip(esc(info.high_school), 'high school') : '',
         info.practice_description ? factChip(esc(info.practice_description), 'practice') : '',
@@ -660,8 +614,8 @@ function profiloDetailBlock(ctx) {
     const contractArr = Array.isArray(contract) ? contract : null;
     const latestContractYear = contractArr ? (contractArr.find(c => c.active) || contractArr[contractArr.length - 1]) : null;
     const contractChip = isOtc
-        ? factChip(money(contract.apy), `APY · ${contract.years} anni · ${money(contract.guaranteed)} garantiti`)
-        : (latestContractYear ? factChip(money(latestContractYear.salary), `stipendio ${latestContractYear.season} · scad. ${latestContractYear.signedThrough}`) : '');
+        ? factChip(money(contract.apy), `per year · ${contract.years} years · ${money(contract.guaranteed)} guaranteed`)
+        : (latestContractYear ? factChip(money(latestContractYear.salary), `salary ${latestContractYear.season} · signed through ${latestContractYear.signedThrough}`) : '');
     const contractHistory = contractArr && contractArr.length > 1 ? `
         <details class="pp-recap-ids" style="margin-top:6px">
             <summary>Contract history (${contractArr.length} yrs, ESPN)</summary>
@@ -684,25 +638,25 @@ function profiloDetailBlock(ctx) {
     ].filter(Boolean).join('');
 
     const groups = [
-        factGroup('Full bio', bioChips),
+        factGroup('Born and raised', bioChips),
         factGroup('Combine NFL', combineChips),
         contractChip ? `
         <div class="pp-fact-group">
-            <span class="pp-fact-label">Contratto${isOtc ? ' · Over The Cap' : ' · ESPN'}</span>
+            <span class="pp-fact-label">Contract${isOtc ? ' · Over The Cap' : ' · ESPN'}</span>
             <div class="pp-fact-chips">${contractChip}</div>
             ${contractHistory}
         </div>` : '',
         idsSummary ? `
         <div class="pp-fact-group">
-            <span class="pp-fact-label">ID esterni</span>
+            <span class="pp-fact-label">Player IDs</span>
             <div class="pp-ids">${idsSummary}</div>
         </div>` : '',
     ].filter(Boolean).join('');
     if (!groups.trim()) return '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Bio and profile</span>
-        <div class="pp-recap-body" style="margin-top:10px">${groups}</div>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Bio', birthPlace ? `From ${birthPlace}.` : 'Where it all started.')}
+        <div class="gi-gruppi">${groups}</div>
     </section>`;
 }
 
@@ -754,8 +708,8 @@ function careerTeamsBlock(full, combineDraft) {
 
     const hasInferred = nodes.some(n => n.inferred && n.teams.length);
     return `
-    <section class="pm-block pp-block pp-cth">
-        <span class="mc-kicker">Career teams · ${draftYear ? `since the ${draftYear} draft · ` : ''}${distinct.length} ${distinct.length === 1 ? 'franchise' : 'franchises'}</span>
+    <section class="pm-block pp-block pp-cth nh-cap">
+        ${testa('Career teams', distinct.length === 1 ? `Only the ${nick(distinct[0])}${draftYear ? `, since the ${draftYear} draft` : ''}.` : `${distinct.length} teams${draftYear ? ` since the ${draftYear} draft` : ''}, now the ${nick(distinct[distinct.length - 1])}.`)}
         <div class="pp-tl pp-scroll">${html}</div>
         <p class="pm-note">Year-by-year timeline from the NFL draft season; per-season stats from ${FIRST_STATS_YEAR}.${hasInferred ? ' Dashed seasons (earlier or without data) show the estimated team.' : ''} Multiple logos in the same year = in-season trade.</p>
     </section>`;
@@ -764,8 +718,8 @@ function careerTeamsBlock(full, combineDraft) {
 /** Riquadro "In Topina": carriera nella lega + bacheca premi in un unico box, sotto le squadre di carriera. */
 function topinaBoxBlock(career, awards) {
     return `
-    <section class="pm-block pp-block pp-topina-box">
-        <span class="mc-kicker pp-topina-title">In Topina</span>
+    <section class="pm-block pp-block pp-topina-box nh-cap">
+        ${testa('In Topina', career ? `${fmt0(career.totPts)} points in ${career.seasons.size} season${career.seasons.size === 1 ? '' : 's'}, ${fmt0(career.gamesStarted)} start${career.gamesStarted === 1 ? '' : 's'}.` : 'Never fielded in Topina.')}
         ${topinaBlock(career)}
         ${awardsBlock(career, awards)}
     </section>`;
@@ -780,26 +734,17 @@ function outlookBlock({ overview }) {
     if (!overview) return '';
     const { rotowire, nextGame } = overview;
 
-    const nextHtml = nextGame?.date ? `
-        <div class="pp-nextgame">
-            <span class="mc-kicker">Next game</span>
-            <b>${esc(nextGame.name || '—')}</b>
-            <span class="pm-note" style="margin-top:2px">${[nextGame.week, new Date(nextGame.date).toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' })].filter(Boolean).join(' · ')}</span>
-        </div>` : '';
-
-    const rwHtml = rotowire?.story ? `
-        <div class="pp-outlook">
-            <span class="mc-kicker">Outlook · Rotowire</span>
-            ${rotowire.headline ? `<b>${esc(rotowire.headline)}</b>` : ''}
-            <p class="pp-outlook-story">${esc(rotowire.story)}</p>
-            ${rotowire.published ? `<span class="pm-note">Aggiornato ${new Date(rotowire.published).toLocaleDateString('en-US')}</span>` : ''}
-        </div>` : '';
+    const quando = nextGame?.date ? new Date(nextGame.date).toLocaleDateString('en-US', { day: 'numeric', month: 'long' }) : '';
+    const nextHtml = quando ? `<p class="gi-prossima">Next game: <b>${esc(nextGame.name || '—')}</b>, ${[nextGame.week, quando].filter(Boolean).join(', ')}</p>` : '';
+    const rwHtml = rotowire?.story ? `<p class="pp-outlook-story">${esc(rotowire.story)}</p>
+        <p class="pm-note">Rotowire${rotowire.published ? `, ${new Date(rotowire.published).toLocaleDateString('en-US')}` : ''}.</p>` : '';
 
     if (!nextHtml && !rwHtml) return '';
+    // a volte Rotowire mette un riassunto intero al posto del titolo
+    const titolo = rotowire?.headline || 'What comes next.', lungo = titolo.length > 90;
     return `
-    <section class="pm-block pp-block">
-        ${nextHtml}${rwHtml}
-        <p class="pm-note">Rotowire outlook and next game from live ESPN.</p>
+    <section class="pm-block pp-block nh-cap gi-outlook">
+        ${testa('Outlook', lungo ? 'What comes next.' : titolo)}${nextHtml}${lungo ? `<p class="pp-outlook-story"><b>${esc(titolo)}</b></p>` : ''}${rwHtml}
     </section>`;
 }
 
@@ -807,12 +752,7 @@ function outlookBlock({ overview }) {
 function playerNewsBlock({ overview }) {
     const news = overview?.news;
     if (!news?.length) return '';
-    return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Latest news · ESPN</span>
-        <ul class="pp-news-list">${news.map(n => `
-            <li>${n.link ? `<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.headline)}</a>` : esc(n.headline)}${n.published ? ` <span class="pm-note">· ${new Date(n.published).toLocaleDateString('en-US')}</span>` : ''}</li>`).join('')}</ul>
-    </section>`;
+    return `<section class="pm-block pp-block nh-cap">${testa('News', 'The latest, from ESPN.')}${notizieHTML(news)}</section>`;
 }
 
 /** Total QBR stagionale ESPN (solo QB): rating 0-100 + rank. */
@@ -820,12 +760,8 @@ function qbrBlock({ qbr, ctx }) {
     if (!qbr || qbr.qbr == null) return '';
     const season = ctx?.season || '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Total QBR · ESPN ${season}</span>
-        <div class="pm-tiles pp-tiles">
-            ${tile(fmt1(qbr.qbr), 'Total QBR (0-100)')}
-            ${qbr.rank != null ? tile(ord(qbr.rank), 'Rank tra i QB') : ''}
-        </div>
+    <section class="pm-block pp-block nh-cap">
+        ${testa(`Total QBR${season ? `, ${season}` : ''}`, `${fmt1(qbr.qbr)} out of 100${qbr.rank != null ? `, ${ord(qbr.rank)} among quarterbacks` : ''}.`)}
         <p class="pm-note">ESPN Total QBR: 0-100 summary of the QB's impact (passing, rushing, penalties), adjusted for play context.</p>
     </section>`;
 }
@@ -875,10 +811,10 @@ function splitsBlock({ splits }) {
     const primary = splits.groups.slice(0, 2);
     const rest = splits.groups.slice(2);
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Stat splits · ESPN</span>
-        ${primary.map(groupHtml).join('')}
-        ${rest.length ? `<details class="pp-recap-ids" style="margin-top:6px"><summary>Other splits (${rest.length})</summary>${rest.map(groupHtml).join('')}</details>` : ''}
+    <section class="pm-block pp-block nh-cap gi-splits">
+        ${testa('Splits', 'At home, away and everything in between.')}
+        <div class="gi-due">${primary.map(groupHtml).join('')}</div>
+        ${rest.length ? `<div class="nh-altro"><details class="pp-recap-ids"><summary>Other splits (${rest.length})</summary><div class="gi-due">${rest.map(groupHtml).join('')}</div></details></div>` : ''}
         <p class="pm-note">Stat breakdown by home/away, opponent and conditions (ESPN, current season). The mini-bars compare splits on the first numeric metric; the full detail is in "All columns".</p>
     </section>`;
 }
@@ -887,8 +823,8 @@ function splitsBlock({ splits }) {
 function recordsBlock({ recordsEspn }) {
     if (!recordsEspn?.length) return '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Career record · ESPN</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Records', 'Career marks, from ESPN.')}
         <ul class="pp-awards-list">${recordsEspn.map(r => `<li><b>${esc(r.value ?? '')}</b> ${esc(r.name)}</li>`).join('')}</ul>
     </section>`;
 }
@@ -904,17 +840,17 @@ export function startersBlock({ teamStarters, abbr }) {
             <div class="pp-starter-row">
                 <span class="pp-lb-pos">${esc(p.pos || '')}</span>
                 <span class="pp-starter-name">${esc(p.name || '—')}</span>
-                ${p.fpgLeague != null ? `<span class="pp-starter-val">${fmt1(p.fpgLeague)} pt/gara</span>` : ''}
+                ${p.fpgLeague != null ? `<span class="pp-starter-val">${fmt1(p.fpgLeague)} pts/game</span>` : ''}
             </div>`).join('');
         return `<div class="pp-starters-col"><h3 class="pp-cat-title">${label}</h3>${rows}</div>`;
     };
     const html = side(teamStarters.offense, 'Starting offense') + side(teamStarters.defense, 'Starting defense');
     if (!html) return '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Starting lineup · ${abbr}</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Starting lineup', 'Who starts on each side.')}
         <div class="pp-starters-grid">${html}</div>
-        <p class="pm-note">${teamStarters.source === 'espn-live' ? 'Live depth chart (ESPN) — the requested season is not covered yet by the periodic nflverse build.' : 'Latest available regular-season depth chart (nflverse).'} Pt lega/gara solo dove il dato fantasy esiste (ruoli offensivi).</p>
+        <p class="pm-note">${teamStarters.source === 'espn-live' ? 'Live depth chart (ESPN) — the requested season is not covered yet by the periodic nflverse build.' : 'Latest available regular-season depth chart (nflverse).'} League points per game only for offensive roles.</p>
     </section>`;
 }
 
@@ -922,6 +858,8 @@ export function startersBlock({ teamStarters, abbr }) {
  *  Compagni di squadra (pagina giocatore) e dal blocco depth chart della pagina
  *  squadra (dove il click allarga il blocco alla rosa intera). */
 export function rosterTableDetails(teamRoster, summaryLabel) {
+    // la lista si scrive solo se cambia da una riga all'altra: nel gruppo "Active roster" era sempre uguale
+    const conLista = new Set(teamRoster.players.map(p => p.list || p.status)).size > 1;
     const heightDisplay = (h) => {
         const hIn = parseFloat(h);
         return hIn ? `${Math.floor(hIn / 12)}'${Math.round(hIn % 12)}"` : '—';
@@ -938,7 +876,7 @@ export function rosterTableDetails(teamRoster, summaryLabel) {
         <tr>
             <td>${esc(p.name)}</td><td>${esc(p.pos || '—')}</td>
             <td>${p.jersey != null ? `#${p.jersey}` : '—'}</td>
-            <td>${esc(ROSTER_LIST_LABELS[p.list] || p.status || '—')}</td>
+            ${conLista ? `<td>${esc(ROSTER_LIST_LABELS[p.list] || p.status || '—')}</td>` : ''}
             <td>${expDisplay(p.yearsExp)}</td>
             <td>${salaryDisplay(p.salary)}</td>
             <td>${p.snapPct != null ? fmt1(p.snapPct) + '%' : '—'}</td>
@@ -952,7 +890,7 @@ export function rosterTableDetails(teamRoster, summaryLabel) {
             <summary>${summaryLabel || `Full roster (${teamRoster.players.length} players)`}</summary>
             <div class="pm-table-wrap pp-scroll" style="margin-top:10px">
                 <table class="pm-table pp-table">
-                    <thead><tr><th>Name</th><th>Pos</th><th>Jersey</th><th>Status</th><th>Exp</th><th>Salary</th><th>Snap%</th><th>League pts/game</th><th>College</th><th>Measurables</th><th>Draft</th></tr></thead>
+                    <thead><tr><th>Name</th><th>Pos</th><th>No.</th>${conLista ? '<th>Status</th>' : ''}<th>Exp</th><th>Salary</th><th>Snap%</th><th>Pts/game</th><th>College</th><th>Size</th><th>Draft</th></tr></thead>
                     <tbody>${allRows}</tbody>
                 </table>
             </div>
@@ -972,8 +910,8 @@ export function teammatesBlock({ teamRoster, abbr }) {
         </div>`).join('');
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Teammates · ${abbr}</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Teammates', 'Who shares the field.')}
         ${lbRows ? `<div class="dgt-sos-bars" style="grid-template-columns:1fr">${lbRows}</div>` : ''}
         ${rosterTableDetails(teamRoster)}
         <p class="pm-note">${teamRoster.source === 'espn-live' ? 'Live roster (ESPN) — the requested season is not covered yet by the periodic nflverse build.' : 'League pts/game and snap% available only for offensive positions (QB/RB/WR/TE/K); the rest of the roster is in the full table.'}</p>
@@ -1068,63 +1006,22 @@ export const ROSTER_LIST_LABELS = {
     RES: 'Reserve', EXE: 'Exempt', INA: 'Inactive', RET: 'Retired',
 };
 
-/** Liste di INDISPONIBILITÀ, in ordine di gravità: sono quelle della tab Injuries.
- *  Active, practice squad e tagliati stanno in Roster, che è dove si va a
- *  cercare "chi c'è", non "chi manca". */
-const UNAVAILABLE_LISTS = ['IR', 'PUP', 'NFI', 'SUSP', 'COV', 'DNR', 'RES', 'EXE', 'INA', 'RET'];
-
 const _rlNorm = (s) => (s || '').toLowerCase().replace(/[.,']/g, '').replace(/\s+/g, ' ').trim();
 
 /**
- * Liste di stato roster — chi c'è ADESSO su ciascuna. Una scatola per lista,
- * vuote comprese no: si mostrano solo quelle che hanno qualcuno, altrimenti
- * una squadra senza sospesi porterebbe in giro una scatola vuota.
- * Ogni giocatore viene arricchito, quando trovata, con la data dell'ultima
- * transaction che lo cita (per cognome), per mostrare quando si è mosso.
+ * nflverse aggiorna le liste una volta al giorno e segna RES ("Reserve", senza
+ * dire quale) anche chi e' appena passato alla practice squad: lo dice l'ultima
+ * mossa ESPN che lo nomina. Si corregge qui, una volta per Roster e Injuries.
  */
-export function rosterStatusListsBlock({ teamRoster, transactions }) {
-    const players = teamRoster?.players || [];
-    const byList = {};
-    for (const p of players) {
-        if (!UNAVAILABLE_LISTS.includes(p.list)) continue;
-        (byList[p.list] ??= []).push(p);
-    }
-    if (!Object.keys(byList).length) return '';
-
-    const dateFor = (name) => {
-        if (!transactions?.length) return null;
-        const last = _rlNorm(name).split(' ').pop();
-        if (!last || last.length < 3) return null;
-        const re = new RegExp(`\\b${last}\\b`, 'i');
-        const hit = transactions.find(t => re.test(t.description || ''));
-        if (!hit?.date) return null;
-        const d = new Date(hit.date);
-        return isNaN(d.getTime()) ? null : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    };
-
-    const groups = UNAVAILABLE_LISTS.filter(k => byList[k]).map(k => {
-        const ps = [...byList[k]].sort((a, b) => (a.pos || '').localeCompare(b.pos || '') || a.name.localeCompare(b.name));
-        const rows = ps.map(p => {
-            const d = dateFor(p.name);
-            return `<div class="pp-rl-row">
-                <span class="pp-lb-pos">${esc(p.pos || '')}</span>
-                <span class="pp-rl-name">${esc(p.name)}${p.jersey != null ? ` <small>#${p.jersey}</small>` : ''}</span>
-                ${d ? `<span class="pp-rl-date">${esc(d)}</span>` : ''}
-            </div>`;
-        }).join('');
-        return `<div class="pp-rl-group">
-            <h4 class="pp-cat-title">${esc(ROSTER_LIST_LABELS[k] || k)} <span class="pp-rl-count">${ps.length}</span></h4>
-            ${rows}
-        </div>`;
-    }).join('');
-
-    const totale = Object.values(byList).reduce((n, v) => n + v.length, 0);
-    return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Roster lists · unavailable <span class="pp-rl-count">${totale}</span></span>
-        <div class="pp-rl-grid">${groups}</div>
-        <p class="pm-note">Who is on each reserve list right now. Base list from the official nflverse roster, refined with Sleeper to tell Injured Reserve, PUP, NFI and suspensions apart — nflverse files them all as one "reserve" code. "Reserve" means exactly that: on a reserve list, with no finer designation available. Dates, when found, come from the most recent related transaction. Active roster, practice squad and released players are in the Roster tab.</p>
-    </section>`;
+export function sistemaListe(teamRoster, transactions) {
+    if (!teamRoster?.players?.some(p => p.list === 'RES') || !transactions?.length) return teamRoster;
+    const mosse = [...transactions].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+    return { ...teamRoster, players: teamRoster.players.map(p => {
+        if (p.list !== 'RES') return p;
+        const nome = _rlNorm(p.name), mossa = mosse.find(t => _rlNorm(t.description).includes(nome));
+        const frase = mossa && (mossa.description || '').split(/(?<=[a-z)])\.\s+/).find(f => _rlNorm(f).includes(nome));
+        return frase && /^\s*(re-?)?signed\b.*\bto (the |their )?practice squad/i.test(frase) ? { ...p, list: 'PS' } : p;
+    }) };
 }
 
 export function teamInjuriesBlock({ teamInjuries, abbr }) {
@@ -1186,8 +1083,8 @@ export function teamInjuriesBlock({ teamInjuries, abbr }) {
         ? `<details class="pp-recap-ids" style="margin-top:10px"><summary>Other ${rest.length} · full participation / returned</summary><div class="pp-injc-grid" style="margin-top:10px">${rest.map(cardOf).join('')}</div></details>`
         : '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Team injury report · ${abbr}</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Injury report', concerns.length ? `${concerns.length} player${concerns.length === 1 ? ' carries' : 's carry'} an injury designation.` : 'Nobody carries an injury designation.')}
         ${_availabilityTimeline(teamInjuries.players)}
         ${mainGrid}${restGrid}
         <p class="pm-note">${teamInjuries.source === 'espn-live'
@@ -1219,30 +1116,29 @@ function playerInjuriesBlock({ playerInjuries }) {
     if (seasons.every(s => s.clean)) {
         const yrs = seasons.map(s => s.year);
         return `
-        <section class="pm-block pp-block">
-            <span class="mc-kicker">Injury history</span>
-            <p class="pm-note">Nessun infortunio nei report ufficiali ${Math.min(...yrs)}–${Math.max(...yrs)}: profilo finora molto affidabile.</p>
+        <section class="pm-block pp-block nh-cap">
+            ${testa('Injury history', `Never on an injury report, ${Math.min(...yrs)}–${Math.max(...yrs)}.`)}
         </section>`;
     }
 
     const rows = seasons.map(s => {
         const summary = s.clean ? 'no injuries reported'
-            : s.injuries.join(', ') + (s.anyOut ? ' · ha saltato gare' : '');
+            : s.injuries.join(', ') + (s.anyOut ? ' · missed games' : '');
         const head = `<div class="pp-inj-yr-head"><b>${s.year}</b> <span class="pp-lb-pos">${esc(s.team)}</span> · ${esc(summary)}</div>`;
         const gRows = s.groups.map((g, i) => {
             const worst = [...new Set(g.weeks.map(w => w.status).filter(Boolean))].sort((a, b) => injSeverity(b) - injSeverity(a))[0] || null;
             const range = g.from === g.to ? `W${g.from}` : `W${g.from}–W${g.to}`;
-            const returned = i < s.groups.length - 1 ? ' <span class="pp-inj-back">· rientrato</span>' : '';
+            const returned = i < s.groups.length - 1 ? ' <span class="pp-inj-back">· returned</span>' : '';
             return `<div class="pp-inj-hist-row"><b>${range}</b> ${esc(g.injury)}${worst ? ` <span class="pp-inj-status${severityClass(worst)}">${esc(worst)}</span>` : ''}${returned}</div>`;
         }).join('');
         return `<div class="pp-inj-yr">${head}${gRows}</div>`;
     }).join('');
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Injury history · season by season</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Injury history', `On the injury report in ${seasons.filter(s => !s.clean).length} of ${seasons.length} seasons.`)}
         ${rows}
-        <p class="pm-note">From official weekly injury reports (nflverse, since 2019): when he appeared on the report and with what issue. Consecutive weeks with the same injury are merged. Note: long absences from <b>Injured Reserve</b> possono non comparire come "Out" nel report.</p>
+        <p class="pm-note">From official weekly injury reports (nflverse, since 2019): when he appeared on the report and with what issue. Consecutive weeks with the same injury are merged. Note: long absences from <b>Injured Reserve</b> may not appear as "Out" in the report.</p>
     </section>`;
 }
 
@@ -1269,7 +1165,7 @@ function niceTicks(min, max, count = 4) {
  * è tratteggiato — stesso linguaggio delle proiezioni già usato altrove nel
  * sito (dgt-alt-line, css/main.css, usata dalla curva di mercato in charts.js).
  */
-export function buildTrendChart(points, color, chartId, unit = 'pt/gara') {
+export function buildTrendChart(points, color, chartId, unit = 'pts/game') {
     const vals = points.map(p => p.y).filter(v => v != null);
     if (vals.length < 2) return '';
     const ticks = niceTicks(Math.min(...vals), Math.max(...vals));
@@ -1487,7 +1383,7 @@ function buildDraftScatterChart(peers, highlightName, chartId) {
     const x = pick => SC2.l + ((pick - 1) / Math.max(maxPick - 1, 1)) * plotW;
     const y = av => SC2.t + (1 - av / maxAV) * plotH;
 
-    const yTicks = niceTicks(0, maxAV);
+    const yTicks = niceTicks(0, maxAV).filter(v => v <= maxAV);
     const grid = yTicks.map(v => `
         <line x1="${SC2.l}" y1="${y(v)}" x2="${SC2.l + plotW}" y2="${y(v)}" class="an-gridline"/>
         <text x="${SC2.l - 8}" y="${y(v) + 3}" class="an-tick" text-anchor="end">${fmt0(v)}</text>`).join('');
@@ -1511,7 +1407,7 @@ function buildDraftScatterChart(peers, highlightName, chartId) {
         const isSelf = p.name === highlightName;
         const cx = x(p.pick).toFixed(1), cy = y(p.careerAV).toFixed(1);
         return `<circle cx="${cx}" cy="${cy}" r="${isSelf ? 7 : 4.5}" fill="${isSelf ? '#B8433A' : 'var(--text-muted)'}"
-            stroke="#000" stroke-width="2" class="an-dot${isSelf ? ' pp-scat-self' : ''}" data-label="${esc(p.name)}${isSelf ? ' (lui)' : ''}" data-pick="${p.pick}" data-av="${p.careerAV}"/>`;
+            stroke="#000" stroke-width="2" class="an-dot${isSelf ? ' pp-scat-self' : ''}" data-label="${esc(p.name)}${isSelf ? '' : ''}" data-pick="${p.pick}" data-av="${p.careerAV}"/>`;
     }).join('');
 
     return `
@@ -1572,8 +1468,8 @@ function trendWidget(trend, spark) {
     if (!trend) return '';
     const dir = trend.label === 'up' ? 'up' : trend.label === 'down' ? 'down' : 'flat';
     const icon = dir === 'up' ? '↗' : dir === 'down' ? '↘' : '→';
-    const word = dir === 'up' ? 'in crescita' : dir === 'down' ? 'in calo' : 'stabile';
-    const rate = `${trend.slope > 0 ? '+' : ''}${fmt1(trend.slope)} pt/sett.`;
+    const word = dir === 'up' ? 'Trending up' : dir === 'down' ? 'Trending down' : 'Steady';
+    const rate = `${trend.slope > 0 ? '+' : ''}${fmt1(trend.slope)} pts/week`;
     const sparkSvg = _miniSpark(spark, dir);
     return `
     <div class="summary-stat pp-trend pp-trend--${dir}">
@@ -1658,7 +1554,6 @@ function seasonRidgeline(seasons, nextSeasonProj, nextSeason) {
         return `<line x1="${xAt(v).toFixed(1)}" y1="${C.t}" x2="${xAt(v).toFixed(1)}" y2="${axisY.toFixed(1)}" class="an-gridline"/>
         <text x="${xAt(v).toFixed(1)}" y="${(axisY + 14).toFixed(1)}" class="an-tick" text-anchor="middle">${v}</text>`;
     }).join('');
-    const axLabel = `<text x="${(C.l + plotW).toFixed(1)}" y="${(axisY + 14).toFixed(1)}" class="an-tick" text-anchor="end">pt/gara</text>`;
 
     // creste stagionali (dalla più recente); disegnate prima, la proiezione sopra
     let seasonRows = '';
@@ -1706,14 +1601,14 @@ function seasonRidgeline(seasons, nextSeasonProj, nextSeason) {
         <span class="pp-cmp-leg"><i class="pp-bp-lg-bar"></i>how often (per season)</span>
         <span class="pp-cmp-leg"><i class="pp-bp-lg-bartop"></i>most frequent score</span>
         <span class="pp-cmp-leg"><i class="pp-bp-lg-med"></i>median</span>
-        <span class="pp-cmp-leg"><i class="pp-bp-lg-mean"></i>media</span>
-        ${hasProj ? `<span class="pp-cmp-leg"><i class="pp-bp-lg-proj"></i>proiez. ${nextSeason}</span>` : ''}
+        <span class="pp-cmp-leg"><i class="pp-bp-lg-mean"></i>mean</span>
+        ${hasProj ? `<span class="pp-cmp-leg"><i class="pp-bp-lg-proj"></i>projected ${nextSeason}</span>` : ''}
     </div>`;
 
     return `
     <div class="pp-cmp-chart pp-bp-chart pp-ridge-chart">
         <svg viewBox="0 0 ${C.w} ${H.toFixed(0)}" class="an-svg pp-ridge-svg" preserveAspectRatio="xMidYMid meet">
-            ${defs}${grid}${axLabel}${seasonRows}${projRow}
+            ${defs}${grid}${seasonRows}${projRow}
         </svg>
         <div class="pp-chart-tip" hidden></div>
     </div>
@@ -1804,7 +1699,7 @@ function seasonFormChart(seasons, projByYear) {
         return slice.reduce((a, b) => a + b, 0) / slice.length;
     });
 
-    // riferimento: media proiettata preseason di quella stagione (pt/gara)
+    // riferimento: media proiettata preseason di quella stagione (pts/game)
     const proj = projByYear?.[season.year];
     const projMean = (() => {
         const v = proj?.projPts ?? proj?.ptsStd;
@@ -1830,7 +1725,7 @@ function seasonFormChart(seasons, projByYear) {
 
     const projLine = projMean != null
         ? `<line x1="${C.l}" y1="${yAt(projMean).toFixed(1)}" x2="${C.l + plotW}" y2="${yAt(projMean).toFixed(1)}" class="pp-form-proj"/>
-           <text x="${(C.l + plotW).toFixed(1)}" y="${(yAt(projMean) - 5).toFixed(1)}" class="an-tick pp-form-projlbl" text-anchor="end">attesa ${fmt1(projMean)}</text>` : '';
+           <text x="${(C.l + plotW).toFixed(1)}" y="${(yAt(projMean) - 5).toFixed(1)}" class="an-tick pp-form-projlbl" text-anchor="end">expected ${fmt1(projMean)}</text>` : '';
 
     const dots = games.map((g, i) => {
         const snap = snapSharePct(g);
@@ -1860,7 +1755,7 @@ function seasonFormChart(seasons, projByYear) {
     // la card, e il fondo lo staccava una seconda volta.
     const legend = `
     <div class="pp-cmp-legend">
-        <span class="pp-cmp-leg"><i class="pp-form-lg-line"></i>pt/gara</span>
+        <span class="pp-cmp-leg"><i class="pp-form-lg-line"></i>pts/game</span>
         <span class="pp-cmp-leg"><i class="pp-form-lg-roll"></i>4-game moving avg</span>
         ${projMean != null ? `<span class="pp-cmp-leg"><i class="pp-form-lg-proj"></i>preseason expectation</span>` : ''}
     </div>`;
@@ -1888,7 +1783,7 @@ function bindFormHover(section) {
             const g = e.target.closest('[data-fg]');
             if (!g) { tip.hidden = true; return; }
             const [wk, opp, ha, pts, snap] = g.dataset.fg.split('|');
-            tip.innerHTML = `<b>Settimana ${esc(wk)}</b>${opp ? ` · ${ha === '@' ? '@' : 'vs'} ${esc(opp)}` : ''}<br><b>${esc(pts)}</b> pt lega${snap ? ` · snap ${esc(snap)}%` : ''}`;
+            tip.innerHTML = `<b>Week ${esc(wk)}</b>${opp ? ` · ${ha === '@' ? '@' : 'vs'} ${esc(opp)}` : ''}<br><b>${esc(pts)}</b> league pts${snap ? ` · snap ${esc(snap)}%` : ''}`;
             tip.hidden = false;
             const r = chart.getBoundingClientRect();
             const x = e.clientX - r.left, y = e.clientY - r.top;
@@ -1923,16 +1818,16 @@ function metricsBlock(seasons, pos, nextSeasonProj, nextSeason, projByYear) {
         kpi(fmt1(m.media), 'Avg pts/game', true),
         kpi(fmt1(m.ceiling), 'Ceiling'),
         kpi(fmt1(m.floor), 'Floor'),
-        kpi(m.consistency != null ? fmt0(m.consistency * 100) + '%' : null, 'Consistenza'),
+        kpi(m.consistency != null ? fmt0(m.consistency * 100) + '%' : null, 'Consistency'),
         kpi(m.boomPct != null ? m.boomPct + '%' : null, 'Boom'),
         trendWidget(m.trend, careerGames.slice(-10).map(g => g.pts).filter(v => v != null)),
     ].join('');
     const moreKpis = [
         kpi(fmt1(m.mediana), 'Median'),
         kpi(m.bustPct != null ? m.bustPct + '%' : null, 'Bust'),
-        kpi(fmt0(m.gp), 'Partite totali'),
-        kpi(fmt1(m.devStd), 'Dev. standard'),
-        kpi(m.cv != null ? fmt1(m.cv * 100) + '%' : null, 'Coeff. variazione'),
+        kpi(fmt0(m.gp), 'Games'),
+        kpi(fmt1(m.devStd), 'Std deviation'),
+        kpi(m.cv != null ? fmt1(m.cv * 100) + '%' : null, 'Variation'),
         kpi(fmt1(m.last5Avg), 'Last 5'),
         kpi(fmt1(m.homeAvg), 'Avg at home'), kpi(fmt1(m.awayAvg), 'Avg away'),
     ].join('');
@@ -1942,10 +1837,10 @@ function metricsBlock(seasons, pos, nextSeasonProj, nextSeason, projByYear) {
     // metriche di efficienza che lo descrivono davvero.
     const effRender = {
         ydsPerAtt: () => kpi(eff?.ydsPerAtt != null ? fmt1(eff.ydsPerAtt) : null, 'Yds/pass att'),
-        ydsPerTouch: () => kpi(eff?.ydsPerTouch != null ? fmt1(eff.ydsPerTouch) : null, 'Yard per tocco'),
-        tdPerTouch: () => kpi(eff?.tdPerTouch != null ? fmt1(eff.tdPerTouch * 100) + '%' : null, 'TD per tocco'),
-        fpPerTouch: () => kpi(eff?.fpPerTouch != null ? fmt1(eff.fpPerTouch) : null, 'FP per tocco'),
-        fpPerTarget: () => kpi(eff?.fpPerTarget != null ? fmt1(eff.fpPerTarget) : null, 'FP per target'),
+        ydsPerTouch: () => kpi(eff?.ydsPerTouch != null ? fmt1(eff.ydsPerTouch) : null, 'Yards per touch'),
+        tdPerTouch: () => kpi(eff?.tdPerTouch != null ? fmt1(eff.tdPerTouch * 100) + '%' : null, 'TD per touch'),
+        fpPerTouch: () => kpi(eff?.fpPerTouch != null ? fmt1(eff.fpPerTouch) : null, 'Points per touch'),
+        fpPerTarget: () => kpi(eff?.fpPerTarget != null ? fmt1(eff.fpPerTarget) : null, 'Points per target'),
         catchPct: () => kpi(eff?.catchPct != null ? eff.catchPct + '%' : null, 'Catch %'),
     };
     const EFF_BY_POS = {
@@ -1975,27 +1870,26 @@ function metricsBlock(seasons, pos, nextSeasonProj, nextSeason, projByYear) {
 
     const formChart = seasonFormChart(seasons, projByYear);
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Advanced metrics · career (${m.gp} games${nSeasons > 1 ? `, ${nSeasons} seasons` : ''})</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa(nSeasons > 1 ? `Career, ${nSeasons} seasons` : 'Career', fraseCarriera(m))}
         <div class="pp-kpi pp-kpi--primary">${heroKpis}</div>
-        <details class="pp-recap-ids pp-kpi-more" style="margin-top:12px">
+        <div class="nh-altro"><details class="pp-recap-ids pp-kpi-more">
             <summary>More metrics · form, context${effKpis ? ', efficiency' : ''}</summary>
             <div class="pp-kpi-group" style="margin-top:10px">
-                <span class="pp-kpi-grouplabel">Forma &amp; contesto</span>
+                <span class="pp-kpi-grouplabel">Form and context</span>
                 <div class="pp-kpi pp-kpi--sec">${moreKpis}</div>
             </div>
             ${effKpis ? `
             <div class="pp-kpi-group">
-                <span class="pp-kpi-grouplabel">Efficienza · ${esc(pos)}</span>
+                <span class="pp-kpi-grouplabel">Efficiency</span>
                 <div class="pp-kpi pp-kpi--sec">${effKpis}</div>
             </div>` : ''}
-        </details>
-        ${(() => { const tl = seasonTimeline(seasons); return tl ? `<h3 class="pp-cat-title" style="margin-top:20px">Career timeline · league points by season</h3>${tl}` : ''; })()}
-        ${formChart ? `<h3 class="pp-cat-title" style="margin-top:20px">Form · game by game (last season)</h3>${formChart}` : ''}
-        <h3 class="pp-cat-title" style="margin-top:20px">Points distribution by season</h3>
-        ${seasonRidgeline(seasons, nextSeasonProj, nextSeason)}
-        ${table}
-        <p class="pm-note">Widgets refer to the whole NFL career (since ${FIRST_STATS_YEAR}). Ridgeline: each ridge is the density of a season's scores (where they cluster), tick = median, dot = mean.${nextSeasonProj ? ` The dashed diamond is the projected average ${nextSeason} (Rotowire via Sleeper).` : ''} Hover a season for the values.</p>
+        </details></div>
+        ${(() => { const tl = seasonTimeline(seasons); return tl ? grafico(fraseAnnata(seasons), 'League points, season by season', tl) : ''; })()}
+        ${formChart ? grafico(fraseForma(seasons), 'Last season, game by game', formChart) : ''}
+        ${grafico('Where the weekly scores land', `Each row is a season: taller bars, more games at that score.${nextSeasonProj ? ` The diamond is the ${nextSeason} projection.` : ''}`, seasonRidgeline(seasons, nextSeasonProj, nextSeason))}
+        <div class="nh-altro">${table}</div>
+        <p class="pm-note">League scoring, seasons since ${FIRST_STATS_YEAR}.</p>
     </section>`;
 }
 
@@ -2003,11 +1897,11 @@ function metricsBlock(seasons, pos, nextSeasonProj, nextSeason, projByYear) {
 
 /** Metriche di confronto per ruolo (per-gara), dai campi di getSeasonStats. */
 const CMP_METRICS = {
-    QB: [['Pt lega/gara', 'ptsLeague'], ['Pass yds/game', 'passYd'], ['Pass TD/game', 'passTd'], ['Rush yds/game', 'rushYd']],
-    RB: [['Pt lega/gara', 'ptsLeague'], ['Rush yds/game', 'rushYd'], ['Receptions/game', 'rec'], ['Rec yds/game', 'recYd']],
-    WR: [['Pt lega/gara', 'ptsLeague'], ['Rec yds/game', 'recYd'], ['Receptions/game', 'rec'], ['Targets/game', 'tgt']],
-    TE: [['Pt lega/gara', 'ptsLeague'], ['Rec yds/game', 'recYd'], ['Receptions/game', 'rec'], ['Targets/game', 'tgt']],
-    K: [['Pt lega/gara', 'ptsLeague'], ['Field goals/game', 'fgm'], ['Extra points/game', 'xpm']],
+    QB: [['League pts/game', 'ptsLeague'], ['Pass yds/game', 'passYd'], ['Pass TD/game', 'passTd'], ['Rush yds/game', 'rushYd']],
+    RB: [['League pts/game', 'ptsLeague'], ['Rush yds/game', 'rushYd'], ['Receptions/game', 'rec'], ['Rec yds/game', 'recYd']],
+    WR: [['League pts/game', 'ptsLeague'], ['Rec yds/game', 'recYd'], ['Receptions/game', 'rec'], ['Targets/game', 'tgt']],
+    TE: [['League pts/game', 'ptsLeague'], ['Rec yds/game', 'recYd'], ['Receptions/game', 'rec'], ['Targets/game', 'tgt']],
+    K: [['League pts/game', 'ptsLeague'], ['Field goals/game', 'fgm'], ['Extra points/game', 'xpm']],
 };
 
 /**
@@ -2064,7 +1958,7 @@ function leagueComparisonBody(name, pos, year, seasonStats, careersAll) {
         <div class="pp-cmp-row">
             <span class="pp-cmp-label">${esc(m.label)}</span>
             <span class="pp-cmp-track"><span class="pp-cmp-fill${cls}" style="width:${m.p}%"></span></span>
-            <span class="pp-cmp-val"><b>${fmt1(m.mv)}</b> · ${m.p}°</span>
+            <span class="pp-cmp-val"><b>${fmt1(m.mv)}</b> · ${ord(m.p)}</span>
         </div>`;
     }).filter(Boolean).join('');
 
@@ -2076,21 +1970,21 @@ function leagueComparisonBody(name, pos, year, seasonStats, careersAll) {
         dist = `
         <div class="pp-cmp-dist">
             <span class="pp-cmp-dist-rail"></span>
-            <span class="pp-cmp-dist-median" style="left:${at(d.median).toFixed(1)}%" title="mediana lega ${fmt1(d.median)}"></span>
+            <span class="pp-cmp-dist-median" style="left:${at(d.median).toFixed(1)}%" title="league median ${fmt1(d.median)}"></span>
             <span class="pp-cmp-dist-me" style="left:${at(d.mv).toFixed(1)}%"><i></i><span class="pp-cmp-dist-me-val">${fmt1(d.mv)}</span></span>
         </div>
-        <div class="pp-cmp-dist-scale"><span>min ${fmt1(d.min)}</span><span>mediana ${fmt1(d.median)}</span><span>max ${fmt1(d.max)}</span></div>
-        <p class="pp-cmp-rank">League pts/game: <b>${d.rank}º su ${d.n}</b> ${pos} della lega · <b>${d.p}°</b> percentile</p>`;
+        <div class="pp-cmp-dist-scale"><span>min ${fmt1(d.min)}</span><span>median ${fmt1(d.median)}</span><span>max ${fmt1(d.max)}</span></div>
+        <p class="pp-cmp-rank">League pts/game: <b>${ord(d.rank)} of ${d.n}</b> ${pos}s, ${ord(d.p)} percentile</p>`;
     }
 
     if (!bars && !dist) return '';
     return `
     ${dist}
     ${bars ? `<div class="pp-cmp-bars">${bars}</div>` : ''}
-    <p class="pm-note">Confronto sui soli giocatori mai schierati nella lega Topina che hanno giocato nel ${year} (${c.poolSize} ${pos}). Valori per gara nello scoring della lega; percentile = quota di pari-ruolo Topina che il giocatore supera.</p>`;
+    <p class="pm-note">Only the ${c.poolSize} ${pos}s ever fielded in Topina who played in ${year}. Per-game values, league scoring; the percentile is the share of them this player beats.</p>`;
 }
 
-const comparisonEmpty = (year) => `<p class="pm-empty">Confronto non disponibile per la stagione ${year} (dati o pool insufficienti).</p>`;
+const comparisonEmpty = (year) => `<p class="pm-empty">No comparison for ${year}: too few players or games.</p>`;
 
 // r ampio: spazio per le etichette a fine linea (stile analysis).
 const CMP_CHART = { w: 760, h: 230, l: 30, r: 120, t: 14, b: 30 };
@@ -2120,7 +2014,7 @@ function comparisonTrendChart(name, pos, compare, selYear) {
 
     const grid = [0, 25, 50, 75, 100].map(v => `
         <line x1="${C.l}" y1="${yAt(v).toFixed(1)}" x2="${C.l + plotW}" y2="${yAt(v).toFixed(1)}" class="an-gridline"/>
-        <text x="${C.l - 6}" y="${(yAt(v) + 3).toFixed(1)}" class="an-tick" text-anchor="end">${v}°</text>`).join('');
+        <text x="${C.l - 6}" y="${(yAt(v) + 3).toFixed(1)}" class="an-tick" text-anchor="end">${v}</text>`).join('');
 
     // Linee pulite, senza pallini intermedi (stile analysis).
     const lines = series.map(s => {
@@ -2150,7 +2044,7 @@ function comparisonTrendChart(name, pos, compare, selYear) {
         const x = Math.max(C.l, cx - half), w = Math.min(C.l + plotW, cx + half) - x;
         return `<g class="pp-cmp-col${y === selYear ? ' is-sel' : ''}" data-year="${y}">
             <rect class="pp-cmp-colsel" x="${(cx - 1).toFixed(1)}" y="${C.t}" width="2" height="${plotH}"/>
-            <rect class="pp-cmp-colhit" x="${x.toFixed(1)}" y="${C.t}" width="${w.toFixed(1)}" height="${plotH}" fill="transparent"><title>Stagione ${y}</title></rect>
+            <rect class="pp-cmp-colhit" x="${x.toFixed(1)}" y="${C.t}" width="${w.toFixed(1)}" height="${plotH}" fill="transparent"><title>Season ${y}</title></rect>
         </g>`;
     }).join('');
 
@@ -2177,9 +2071,9 @@ function leagueComparisonBlock(ctx) {
     const body = leagueComparisonBody(ctx.name, pos, selYear, compare.statsByYear[selYear], compare.careersAll) || comparisonEmpty(selYear);
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Comparison with the league · ${pos} · percentiles by season</span>
-        ${chart}
+    <section class="pm-block pp-block nh-cap">
+        ${testa(`Against Topina's ${pos}s`, (c => c?.dist ? `${ord(c.dist.rank)} of ${c.dist.n} in points per game, ${selYear}.` : 'Percentiles, season by season.')(computeComparison(ctx.name, pos, compare.statsByYear[selYear], compare.careersAll)))}
+        ${chart ? `<div class="nh-grafico">${chart}</div>` : ''}
         <div class="pp-cmp-selhint">${chart ? 'Click a season on the chart. ' : ''}Detail: <b id="pp-cmp-selyear">${selYear}</b></div>
         <div id="pp-cmp-body">${body}</div>
     </section>`;
@@ -2219,11 +2113,11 @@ function advCols(pos) {
         ['Snap%', s => pct(s.snapPct)], ['Rush share', s => pct(s.rushShare)], ['Target%', s => pct(s.targetShare)],
         ['Yds/carry', s => n1(s.ydsPerCarry)], ['YBC/att', s => n2(s.ybcPerAtt)], ['YAC/att', s => n2(s.yacPerAtt)],
         ['RYOE/att', s => n2(s.ryoePerAtt)], ['Broken tk', s => fmt0(s.rushBrokenTk)], ['Catch%', s => pct(s.catchRate)],
-        ['Yd/target', s => n1(s.ydsPerTgt)], ['YAC/ric', s => n1(s.yacPerRec)],
+        ['Yd/target', s => n1(s.ydsPerTgt)], ['YAC/rec', s => n1(s.yacPerRec)],
         ['% box 8+', s => pp(s.pctAtt8Def)], ['Time to LOS', s => n2(s.timeToLos)], ['EPA/game', s => n2(s.epaPerGame)],
     ];
     if (pos === 'QB') return [
-        ['Snap%', s => pct(s.snapPct)], ['CPOE', s => n1(s.cpoe)], ['Compl. attesa%', s => pp(s.expComplPct)],
+        ['Snap%', s => pct(s.snapPct)], ['CPOE', s => n1(s.cpoe)], ['Exp. cmp%', s => pp(s.expComplPct)],
         ['EPA/game', s => n2(s.epaPerGame)], ['Time to throw', s => n2(s.timeToThrow)], ['Aggress.%', s => pp(s.aggressiveness)],
         ['Air→sticks', s => n2(s.airYdToSticks)], ['Bad throw%', s => pct(s.qbBadThrowPct)], ['Pressed%', s => pct(s.qbPressuredPct)],
         ['Sack subiti', s => fmt0(s.qbSacked)], ['Blitz', s => fmt0(s.qbBlitzed)], ['Hurried', s => fmt0(s.qbHurried)],
@@ -2231,12 +2125,12 @@ function advCols(pos) {
         ['Carries/game', s => n1(s.carriesPerGame)], ['Yds/carry', s => n1(s.ydsPerCarry)],
     ];
     if (pos === 'K') return [
-        ['FG fatti', s => fmt0(s.fgMade)], ['FG tentati', s => fmt0(s.fgAtt)], ['Pt lega/gara', s => n1(s.fpgLeague)],
+        ['FG made', s => fmt0(s.fgMade)], ['FG att', s => fmt0(s.fgAtt)], ['League pts/game', s => n1(s.fpgLeague)],
     ];
     return [ // WR / TE
         ['Snap%', s => pct(s.snapPct)], ['Target%', s => pct(s.targetShare)], ['Air yd%', s => pct(s.airYardsShare)],
         ['WOPR', s => n2(s.wopr)], ['RACR', s => n2(s.racr)], ['Catch%', s => pct(s.catchRate)],
-        ['Yd/target', s => n1(s.ydsPerTgt)], ['YAC/ric', s => n1(s.yacPerRec)], ['Separaz. (yd)', s => n1(s.sep)],
+        ['Yd/target', s => n1(s.ydsPerTgt)], ['YAC/rec', s => n1(s.yacPerRec)], ['Separation (yd)', s => n1(s.sep)],
         ['Cushion (yd)', s => n1(s.cushion)], ['YAC±att', s => n1(s.yacOE)], ['Air yd int.', s => n1(s.intendedAirYd)],
         ['Drop', s => fmt0(s.recDrops)], ['Drop%', s => pct(s.recDropPct)], ['Broken tk', s => fmt0(s.recBrokenTk)],
         ['EPA/game', s => n2(s.epaPerGame)],
@@ -2275,7 +2169,7 @@ const ADV_RADAR = {
         { key: 'racr', label: 'RACR', dir: 1, fmt: fmt2 },
         { key: 'catchRate', label: 'Catch%', dir: 1, fmt: _advP },
         { key: 'ydsPerTgt', label: 'Yd/tgt', dir: 1, fmt: fmt1 },
-        { key: 'sep', label: 'Separaz.', dir: 1, fmt: fmt1 },
+        { key: 'sep', label: 'Separation', dir: 1, fmt: fmt1 },
         { key: 'recDropPct', label: 'Drop%', dir: -1, fmt: _advP },
     ],
 };
@@ -2326,10 +2220,11 @@ function advancedRadarBlock({ advSeasons, pos, advPool, advYear }) {
     }).filter(Boolean);
     if (items.length < 4) return '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Advanced profile · ${esc(pos)} ${advYear} · NFL percentiles</span>
-        ${advancedRadarChart(items)}
-        <p class="pm-note">Each axis is the player's NFL percentile in that advanced metric (${advPool.length} ${esc(pos)} with ≥4 games, ${advYear}); farther from center = better. "Negative" metrics (bad throw%, pressures, drop%) are inverted, so outward = better. Exact values on hover and in the table below.</p>
+    <section class="pm-block pp-block nh-cap">
+        ${testa(`Profile, ${advYear}`, frasePercentili(items))}
+        <div class="nh-grafico gi-radar">${advancedRadarChart(items)}
+            <ul>${[...items].sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0)).map(it => `<li><span>${esc(it.label)}</span><b>${esc(it.val)}</b><small>${it.pct == null ? '' : `${ord(it.pct)} percentile`}</small></li>`).join('')}</ul></div>
+        <p class="pm-note">NFL percentile against ${advPool.length} ${esc(pos)}s with at least 4 games: farther out is better, also for bad throws, pressures and drops.</p>
     </section>`;
 }
 
@@ -2357,10 +2252,10 @@ function overlaidRadarChart(series, labels) {
         }).join('');
         return `<g class="pp-cmp-series" data-s="${si}"><polygon points="${poly}" fill="${s.color}" fill-opacity="0.10" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>${dots}</g>`;
     }).join('');
-    return `<div class="pp-radar"><svg viewBox="0 0 ${W} ${H}" class="an-svg pp-radar-svg" role="img" aria-label="Radar di confronto">${rings}${spokes}${polys}</svg></div>`;
+    return `<div class="pp-radar"><svg viewBox="0 0 ${W} ${H}" class="an-svg pp-radar-svg" role="img" aria-label="Comparison radar">${rings}${spokes}${polys}</svg></div>`;
 }
 
-/** Coordinate parallele: un asse verticale per metrica (percentile 0-100), una spezzata per giocatore. */
+/** Metric by metric: un asse verticale per metrica (percentile 0-100), una spezzata per giocatore. */
 function parallelCoordsChart(series, axes) {
     const N = axes.length;
     const W = 680, H = 300, m = { l: 24, r: 24, t: 42, b: 22 };
@@ -2381,7 +2276,7 @@ function parallelCoordsChart(series, axes) {
             `<circle cx="${xAt(i).toFixed(1)}" cy="${yAt(it.pct).toFixed(1)}" r="3" fill="${s.color}"><title>${esc(s.name)} · ${esc(it.label)}: ${esc(it.val)}${it.pct == null ? '' : ` · ${ord(it.pct)} pct`}</title></circle>`).join('');
         return `<g class="pp-cmp-series" data-s="${si}"><polyline points="${poly}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" opacity="0.9"/>${dots}</g>`;
     }).join('');
-    return `<div class="pp-cmp-chart"><svg viewBox="0 0 ${W} ${H}" class="an-svg pp-pc-svg" role="img" aria-label="Coordinate parallele di confronto">${grid}${axesSvg}${lines}</svg></div>`;
+    return `<div class="pp-cmp-chart"><svg viewBox="0 0 ${W} ${H}" class="an-svg pp-pc-svg" role="img" aria-label="Metric by metric di confronto">${grid}${axesSvg}${lines}</svg></div>`;
 }
 
 let _simState = null;
@@ -2404,18 +2299,18 @@ function _simRender(series, axes) {
         `<span class="pp-cmp-leg" data-series="${i}"><i style="background:${s.color};width:12px;height:12px;border-radius:3px"></i>${esc(s.name)}</span>`).join('')}</div>`;
     const tbl = `
         <details class="pp-recap-ids" style="margin-top:12px">
-            <summary>Valori a confronto (${axes.length} metriche)</summary>
+            <summary>Values side by side (${axes.length} metrics)</summary>
             <div class="pm-table-wrap pp-scroll" style="margin-top:10px">
                 <table class="pm-table pp-table">
-                    <thead><tr><th>Metrica</th>${series.map(s => `<th>${esc(s.name.split(' ').slice(-1)[0])}</th>`).join('')}</tr></thead>
+                    <thead><tr><th>Metric</th>${series.map(s => `<th>${esc(s.name.split(' ').slice(-1)[0])}</th>`).join('')}</tr></thead>
                     <tbody>${axes.map((ax, ai) => `<tr><td>${esc(ax.label)}</td>${series.map(s => `<td>${esc(s.items[ai].val)}${s.items[ai].pct == null ? '' : ` <small>${ord(s.items[ai].pct)}</small>`}</td>`).join('')}</tr>`).join('')}</tbody>
                 </table>
             </div>
         </details>`;
     return `${legend}
         <div class="ts-charts">
-            <div class="ts-card"><h4 class="ts-sub">Radar sovrapposto</h4>${overlaidRadarChart(series, axes.map(a => a.label))}</div>
-            <div class="ts-card"><h4 class="ts-sub">Coordinate parallele</h4>${parallelCoordsChart(series, axes)}</div>
+            <div class="ts-card"><h4 class="ts-sub">All on one radar</h4>${overlaidRadarChart(series, axes.map(a => a.label))}</div>
+            <div class="ts-card"><h4 class="ts-sub">Metric by metric</h4>${parallelCoordsChart(series, axes)}</div>
         </div>
         ${tbl}`;
 }
@@ -2449,14 +2344,14 @@ function similarPlayersBlock(ctx) {
     const optionsFor = (sel) => ['<option value="">— none —</option>'].concat(
         pool.map(p => `<option value="${esc(p.name)}"${p.name === sel ? ' selected' : ''}>${esc(p.name)} · ${fmt1(p.fpgLeague)} pt/g</option>`)).join('');
     const selectors = `<div class="pp-cmp-selectors">${[0, 1, 2].map(i =>
-        `<label class="lc-field"><span>Comparabile ${i + 1}</span><select class="pp-cmp-sel" data-slot="${i}">${optionsFor(defaults[i])}</select></label>`).join('')}</div>`;
+        `<label class="lc-field"><span>Player ${i + 1}</span><select class="pp-cmp-sel" data-slot="${i}">${optionsFor(defaults[i])}</select></label>`).join('')}</div>`;
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Comparison with peers · ${esc(pos)} ${advYear}</span>
-        <p class="pm-note">Pick up to 3 position peers (default: closest production, ${advYear}). Each axis is the position's NFL percentile: farther from center (radar) or higher (parallel) = better. "Negative" metrics already inverted. Hover a series (legend or line) to highlight it.</p>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Side by side', `Against the closest producers of ${advYear}.`)}
         ${selectors}
         <div id="pp-cmp-host"></div>
+        <p class="pm-note">NFL percentiles: farther from the center, or higher, is better. Hover a player to single him out.</p>
     </section>`;
 }
 
@@ -2490,23 +2385,27 @@ function bindCmpHover(host) {
 // ─── Slope chart · evoluzione avanzate anno→anno ─────────────────
 /** Slope: una linea per metrica in percentile NFL, dallo scorso anno a quest'anno. */
 function advancedSlopeChart(items, yearA, yearB) {
-    const W = 560, H = Math.max(170, 44 + items.length * 26), m = { l: 210, r: 30, t: 30, b: 14 };
+    const PASSO = 24, W = 760, H = Math.max(260, 56 + items.length * PASSO), m = { l: 330, r: 30, t: 36, b: 20 };
     const ph = H - m.t - m.b, xA = m.l, xB = W - m.r;
     const yAt = pct => m.t + (1 - pct / 100) * ph;
+    // le etichette stanno in colonna: ognuna alla sua altezza, spostata quel
+    // tanto che basta a non toccare la vicina, con un filo che la lega al punto
+    const righe = [...items].sort((a, b) => b.pA - a.pA).map(it => ({ it, y: yAt(it.pA) }));
+    righe.forEach((r, i) => { if (i) r.y = Math.max(r.y, righe[i - 1].y + PASSO); });
+    for (let i = righe.length - 1, max = H - m.b; i >= 0; i--, max -= PASSO) righe[i].y = Math.min(righe[i].y, max);
     const headers = `
-        <text x="${xA}" y="16" text-anchor="middle" class="pp-slope-yr">${yearA}</text>
-        <text x="${xB}" y="16" text-anchor="middle" class="pp-slope-yr">${yearB}</text>
-        <text x="6" y="${(m.t + 4).toFixed(0)}" class="pp-slope-ax">100th elite</text>
-        <text x="6" y="${(m.t + ph).toFixed(0)}" class="pp-slope-ax">0°</text>`;
-    const lines = items.map(it => {
+        <text x="${xA}" y="18" text-anchor="middle" class="pp-slope-yr">${yearA}</text>
+        <text x="${xB}" y="18" text-anchor="end" class="pp-slope-yr">${yearB}</text>`;
+    const lines = righe.map(({ it, y }) => {
         const yA = yAt(it.pA), yB = yAt(it.pB), cls = it.up ? 'up' : 'down';
         return `<g class="pp-slope-g pp-slope-${cls}">
+            <path d="M${xA - 34} ${y.toFixed(1)} L${xA - 8} ${yA.toFixed(1)}" class="pp-slope-filo"/>
             <line x1="${xA}" y1="${yA.toFixed(1)}" x2="${xB}" y2="${yB.toFixed(1)}" class="pp-slope-line"/>
-            <circle cx="${xA}" cy="${yA.toFixed(1)}" r="3.4" class="pp-slope-dot"/><circle cx="${xB}" cy="${yB.toFixed(1)}" r="3.4" class="pp-slope-dot"/>
-            <text x="${(xA - 9).toFixed(0)}" y="${(yA + 3.5).toFixed(1)}" text-anchor="end" class="pp-slope-lbl">${esc(it.label)} · <tspan class="pp-slope-v">${esc(it.vA)} → ${esc(it.vB)}</tspan></text>
+            <circle cx="${xA}" cy="${yA.toFixed(1)}" r="4" class="pp-slope-dot"/><circle cx="${xB}" cy="${yB.toFixed(1)}" r="4" class="pp-slope-dot"/>
+            <text x="${xA - 40}" y="${(y + 5).toFixed(1)}" text-anchor="end" class="pp-slope-lbl">${esc(it.label)}  <tspan class="pp-slope-v">${esc(it.vA)} → ${esc(it.vB)}</tspan></text>
         </g>`;
     }).join('');
-    return `<div class="pp-cmp-chart"><svg viewBox="0 0 ${W} ${H}" class="an-svg pp-slope-svg" role="img" aria-label="Evoluzione metriche avanzate ${yearA} vs ${yearB}">${headers}${lines}</svg></div>`;
+    return `<div class="pp-cmp-chart"><svg viewBox="0 0 ${W} ${H}" class="an-svg pp-slope-svg" role="img" aria-label="Advanced metrics, ${yearA} to ${yearB}">${headers}${lines}</svg></div>`;
 }
 
 /** Confronta le metriche avanzate di ruolo tra le due ultime stagioni (percentile NFL). */
@@ -2529,10 +2428,10 @@ function advancedSlopeBlock(ctx) {
     if (items.length < 3) return '';
     const improved = items.filter(i => i.up).length;
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Advanced evolution · ${advYear2} → ${advYear}</span>
-        ${advancedSlopeChart(items, advYear2, advYear)}
-        <p class="pm-note">Each line is an advanced position metric in <b>NFL percentile</b>: rises (<b style="color:#22c55e">green</b>) if improved vs the prior year, falls (<b style="color:var(--accent-red)">red</b>) if worsened. <b>${improved}/${items.length}</b> metrics improving between ${advYear2} and ${advYear}.</p>
+    <section class="pm-block pp-block nh-cap">
+        ${testa(`${advYear2} to ${advYear}`, `Ranked higher in ${improved} of ${items.length} advanced metrics.`)}
+        <div class="nh-grafico">${advancedSlopeChart(items, advYear2, advYear)}</div>
+        <p class="pm-note">NFL percentiles at his position: green lines climbed the ranking, red lines slipped, even when the number itself moved the other way.</p>
     </section>`;
 }
 
@@ -2540,18 +2439,18 @@ function advancedNflverseBlock(advSeasons, pos) {
     if (!advSeasons?.length) return '';
     const cols = advCols(pos);
     const rows = [...advSeasons].sort((a, b) => b.year - a.year).map(s => `
-        <tr${s.provisional ? ' class="pp-adv-prov"' : ''}><td>${s.year}${s.provisional ? '<span class="pp-adv-star" title="Provvisorio (Sleeper)">*</span>' : ''}</td><td>${fmt0(s.gp)}</td>${cols.map(([, f]) => `<td>${f(s)}</td>`).join('')}</tr>`).join('');
+        <tr${s.provisional ? ' class="pp-adv-prov"' : ''}><td>${s.year}${s.provisional ? '<span class="pp-adv-star" title="Provisional (Sleeper)">*</span>' : ''}</td><td>${fmt0(s.gp)}</td>${cols.map(([, f]) => `<td>${f(s)}</td>`).join('')}</tr>`).join('');
     const hasProv = advSeasons.some(s => s.provisional);
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Advanced metrics · nflverse (snap counts, Next Gen Stats, PFR advanced)</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Advanced numbers', 'Tracking and play-by-play, season by season.')}
         <div class="pm-table-wrap pp-scroll">
             <table class="pm-table pp-table">
                 <thead><tr><th>Year</th><th>GP</th>${cols.map(([h]) => `<th>${h}</th>`).join('')}</tr></thead>
                 <tbody>${rows}</tbody>
             </table>
         </div>
-        <p class="pm-note">Advanced NFL data missing on Sleeper — target/snap share, WOPR, EPA, separation and cushion (Next Gen Stats), YBC/YAC and broken tackles, drops, QB pressures (PFR). Some tracking/PFR fields start from 2016-2018 and may be missing for the most recent seasons if nflverse has not published them yet. Same data that powers the Player Context Score (SOS+) in Draft Grades.${hasProv ? ' <b>Seasons marked *</b> are provisional: computed from the Sleeper box score while awaiting nflverse data (only snap%, catch%, per-target/carry production); tracking/EPA/share metrics appear on their own once nflverse publishes.' : ''}</p>
+        <p class="pm-note">nflverse: snap counts, Next Gen Stats and PFR advanced. Some columns start in 2016 or 2018.${hasProv ? ' <b>Seasons marked *</b> are provisional: computed from the Sleeper box score while awaiting nflverse data (only snap%, catch%, per-target/carry production); tracking/EPA/share metrics appear on their own once nflverse publishes.' : ''}</p>
     </section>`;
 }
 
@@ -2564,58 +2463,58 @@ const g1 = (s, k) => (s?.[k] ? fmt1(s[k]) : '');
 
 const CATEGORIES = [
     {
-        title: 'Passaggio', has: s => (s.pass_att || 0) > 0,
-        head: ['Cmp/Att', '%', 'Yard', 'TD', 'INT', 'Rating', 'Sack', 'Air yd', '1st down', 'RZ att', '2pt'],
+        title: 'Passing', has: s => (s.pass_att || 0) > 0,
+        head: ['Cmp/Att', '%', 'Yds', 'TD', 'INT', 'Rating', 'Sack', 'Air yd', '1st down', 'RZ att', '2pt'],
         cells: s => [
             s.pass_att != null ? `${fmt0(s.pass_cmp)}/${fmt0(s.pass_att)}` : '—',
             g1(s, 'cmp_pct'), g0(s, 'pass_yd'), g0(s, 'pass_td'), g0(s, 'pass_int'),
             g1(s, 'pass_rtg'), g0(s, 'pass_sack'), g0(s, 'pass_air_yd'), g0(s, 'pass_fd'),
             g0(s, 'pass_rz_att'), g0(s, 'pass_2pt')],
-        chartLabel: 'Yard di passaggio', chartValue: s => s.pass_yd, chartUnit: 'yard',
+        chartLabel: 'Passing yards', chartValue: s => s.pass_yd, chartUnit: 'yds',
     },
     {
-        title: 'Corsa', has: s => (s.rush_att || 0) > 0,
+        title: 'Rushing', has: s => (s.rush_att || 0) > 0,
         head: ['Att', 'Yds', 'Avg', 'TD', 'Long', '1st down', 'RZ att', 'YAC'],
         cells: s => [
             g0(s, 'rush_att'), g0(s, 'rush_yd'), g1(s, 'rush_ypa'), g0(s, 'rush_td'),
             g0(s, 'rush_lng'), g0(s, 'rush_fd'), g0(s, 'rush_rz_att'), g0(s, 'rush_yac')],
-        chartLabel: 'Rushing yards', chartValue: s => s.rush_yd, chartUnit: 'yard',
+        chartLabel: 'Rushing yards', chartValue: s => s.rush_yd, chartUnit: 'yds',
     },
     {
-        title: 'Ricezione', has: s => (s.rec_tgt || 0) > 0 || (s.rec || 0) > 0,
+        title: 'Receiving', has: s => (s.rec_tgt || 0) > 0 || (s.rec || 0) > 0,
         head: ['Target', 'Rec', 'Yds', 'Avg', 'TD', 'Long', 'Air yd', 'YAC', '1st down', 'RZ tgt', 'Drop'],
         cells: s => [
             g0(s, 'rec_tgt'), g0(s, 'rec'), g0(s, 'rec_yd'), g1(s, 'rec_ypr'), g0(s, 'rec_td'),
             g0(s, 'rec_lng'), g0(s, 'rec_air_yd'), g0(s, 'rec_yar'), g0(s, 'rec_fd'),
             g0(s, 'rec_rz_tgt'), g0(s, 'rec_drop')],
-        chartLabel: 'Yard di ricezione', chartValue: s => s.rec_yd, chartUnit: 'yard',
+        chartLabel: 'Receiving yards', chartValue: s => s.rec_yd, chartUnit: 'yds',
     },
     {
         title: 'Kicking', has: s => (s.fga || 0) > 0 || (s.fgm || 0) > 0 || (s.xpa || 0) > 0,
-        head: ['FG', '%', '0-19', '20-29', '30-39', '40-49', '50+', 'Lungo', 'XP'],
+        head: ['FG', '%', '0-19', '20-29', '30-39', '40-49', '50+', 'Long', 'XP'],
         cells: s => [
             `${fmt0(s.fgm ?? 0)}/${fmt0(s.fga ?? 0)}`,
             s.fga ? fmt1((s.fgm || 0) / s.fga * 100) : '—',
             g0(s, 'fgm_0_19'), g0(s, 'fgm_20_29'), g0(s, 'fgm_30_39'), g0(s, 'fgm_40_49'),
             g0(s, 'fgm_50p'), g0(s, 'fgm_lng'),
             `${fmt0(s.xpm ?? 0)}/${fmt0(s.xpa ?? 0)}`],
-        chartLabel: 'Field goal realizzati', chartValue: s => s.fgm, chartUnit: 'FG',
+        chartLabel: 'Field goals made', chartValue: s => s.fgm, chartUnit: 'FG',
     },
     {
-        title: 'Individual defense (IDP)', has: s => (s.idp_tkl || 0) > 0 || (s.idp_sack || 0) > 0,
-        head: ['Tackle', 'Solo', 'Sack', 'INT', 'FF', 'Fum rec', 'Pass dif.', 'QB hit', 'TFL', 'TD', 'Safety'],
+        title: 'Defense', has: s => (s.idp_tkl || 0) > 0 || (s.idp_sack || 0) > 0,
+        head: ['Tackle', 'Solo', 'Sack', 'INT', 'FF', 'Fum rec', 'Pass def.', 'QB hit', 'TFL', 'TD', 'Safety'],
         cells: s => [
             g0(s, 'idp_tkl'), g0(s, 'idp_tkl_solo'), g1(s, 'idp_sack'), g0(s, 'idp_int'),
             g0(s, 'idp_ff'), g0(s, 'idp_fum_rec'), g0(s, 'idp_pass_def'), g0(s, 'idp_qb_hit'),
             g0(s, 'idp_tkl_loss'), g0(s, 'idp_def_td'), g0(s, 'idp_safe')],
-        chartLabel: 'Tackle', chartValue: s => s.idp_tkl, chartUnit: 'tackle',
+        chartLabel: 'Tackles', chartValue: s => s.idp_tkl, chartUnit: 'tackle',
     },
     {
-        title: 'Ritorni', has: s => (s.kr || 0) > 0 || (s.pr || 0) > 0,
-        head: ['Kick ret', 'Yard KR', 'Punt ret', 'Yard PR', 'TD ritorno'],
+        title: 'Returns', has: s => (s.kr || 0) > 0 || (s.pr || 0) > 0,
+        head: ['Kick ret', 'KR yds', 'Punt ret', 'PR yds', 'Return TD'],
         cells: s => [g0(s, 'kr'), g0(s, 'kr_yd'), g0(s, 'pr'), g0(s, 'pr_yd'),
             fmt0((s.kr_td || 0) + (s.pr_td || 0) || (s.st_td ?? null))],
-        chartLabel: 'Yard di ritorno (kick + punt)', chartValue: s => (s.kr_yd || 0) + (s.pr_yd || 0), chartUnit: 'yard',
+        chartLabel: 'Return yards (kick + punt)', chartValue: s => (s.kr_yd || 0) + (s.pr_yd || 0), chartUnit: 'yds',
     },
 ];
 
@@ -2638,10 +2537,7 @@ function categoryTables(seasons, pos) {
                     <tbody>${body}</tbody>
                 </table>
             </div>`;
-        const points = [...fRows].sort((a, b) => a.year - b.year)
-            .map(s => ({ x: s.year, y: s.totals.pts })).filter(p => p.y != null);
-        const chart = points.length >= 2 ? buildTrendChart(points, '#B8433A', 'pp-cat-chart-fantasy') : '';
-        panels.push({ key: 'fantasy', label: 'Fantasy', html: `${table}${chart ? `<h3 class="pp-cat-title" style="margin-top:18px">League pts per season</h3>${chart}` : ''}` });
+        panels.push({ key: 'fantasy', label: 'Fantasy', html: table });
     }
 
     for (const cat of CATEGORIES) {
@@ -2661,15 +2557,15 @@ function categoryTables(seasons, pos) {
         // stesso rosso del grafico Fantasy qui sopra: le categorie sono lo
         // stesso giocatore visto da un'altra statistica, non un'altra serie
         const chart = points.length >= 2 ? buildTrendChart(points, '#B8433A', `pp-cat-chart-${key}`, cat.chartUnit) : '';
-        panels.push({ key, label: cat.title, html: `${table}${chart ? `<h3 class="pp-cat-title" style="margin-top:18px">${esc(cat.chartLabel)} per stagione</h3>${chart}` : ''}` });
+        panels.push({ key, label: cat.title, html: `${table}${chart ? grafico(cat.chartLabel, 'Season by season', chart) : ''}` });
     }
 
     if (!panels.length) return '';
     const buttons = panels.map((p, i) => `<button class="an-ptbl-mode-pill pp-cat-btn${i === 0 ? ' active' : ''}" data-cat="${p.key}">${esc(p.label)}</button>`).join('');
     const bodies = panels.map((p, i) => `<div class="pp-cat" data-cat-panel="${p.key}"${i === 0 ? '' : ' hidden'}>${p.html}</div>`).join('');
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">NFL career by category</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Year by year', fraseRanghi(seasons, pos))}
         <div class="an-ptbl-mode-toggle pp-cat-toggle">${buttons}</div>
         ${bodies}
     </section>`;
@@ -2705,13 +2601,15 @@ function careerTotalsPfrBlock(combineDraft) {
     };
     const blocks = CATEGORIES.map(cat => {
         if (!cat.has(s)) return '';
+        // solo le colonne che la fonte ha davvero
+        const celle = cat.cells(s), tieni = celle.map(c => c != null && c !== '—' && c !== '');
         return `
         <div class="pp-cat">
             <h3 class="pp-cat-title">${cat.title}</h3>
             <div class="pm-table-wrap pp-scroll">
                 <table class="pm-table pp-table">
-                    <thead><tr><th></th>${cat.head.map(h => `<th>${h}</th>`).join('')}</tr></thead>
-                    <tbody><tr><td>Career total</td>${cat.cells(s).map(c => `<td>${c}</td>`).join('')}</tr></tbody>
+                    <thead><tr><th></th>${cat.head.filter((_, i) => tieni[i]).map(h => `<th>${h}</th>`).join('')}</tr></thead>
+                    <tbody><tr><td>Career total</td>${celle.filter((_, i) => tieni[i]).map(c => `<td>${c}</td>`).join('')}</tr></tbody>
                 </table>
             </div>
         </div>`;
@@ -2719,15 +2617,15 @@ function careerTotalsPfrBlock(combineDraft) {
     if (!blocks) return '';
     const av = [
         combineDraft.draft?.careerAV != null ? factChip(combineDraft.draft.careerAV, 'Career AV') : '',
-        combineDraft.draft?.weightedAV != null ? factChip(combineDraft.draft.weightedAV, 'AV pesato') : '',
+        combineDraft.draft?.weightedAV != null ? factChip(combineDraft.draft.weightedAV, 'weighted AV') : '',
         combineDraft.draft?.lastSeason != null ? factChip(combineDraft.draft.lastSeason, 'last season') : '',
     ].filter(Boolean).join('');
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Career total · Pro Football Reference</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Career totals', 'The whole career, from the first snap.')}
         ${blocks}
         ${av ? `<div class="pp-fact-chips" style="margin-top:10px">${av}</div>` : ''}
-        <p class="pm-note">Totali dell'intera carriera NFL (anche le stagioni precedenti al ${FIRST_STATS_YEAR}, non coperte da Sleeper qui sopra).</p>
+        <p class="pm-note">Pro Football Reference, seasons before ${FIRST_STATS_YEAR} included.</p>
     </section>`;
 }
 
@@ -2738,10 +2636,10 @@ function draftScatterBlock({ combineDraft, draftPeers, name }) {
     const chart = buildDraftScatterChart(draftPeers, name, 'pp-draft-scatter');
     if (!chart) return '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Draft ${d.season} · ${d.team}${d.round ? ` — all ${draftPeers.length} ${combineDraft.pos || ''} picked that year` : ''}</span>
-        ${chart}
-        <p class="pm-note">Overall pick (x axis) vs career Approximate Value — PFR (y axis). Larger red dot = this player.</p>
+    <section class="pm-block pp-block nh-cap">
+        ${testa(`Draft ${d.season}`, frasePick(d, combineDraft.pos || 'player', draftPeers.length))}
+        <div class="nh-grafico">${chart}</div>
+        <p class="pm-note">Across, the overall pick. Up, the career Approximate Value (PFR). The larger dot is this player.</p>
     </section>`;
 }
 
@@ -2758,10 +2656,10 @@ function projectionTablesBlock(ctx) {
     const s = projectedStatsBlock({ projByYear: ctx.projByYear, nextSeasonProj: ctx.nextSeasonProj, nextSeason: ctx.nextSeason });
     if (!t && !s) return '';
     return `
-    <details class="pp-recap-ids" style="margin-top:14px">
-        <summary>Projections · full tables (points and stats by year)</summary>
-        <div style="margin-top:8px">${t}${s}</div>
-    </details>`;
+    <div class="nh-altro"><details class="pp-recap-ids">
+        <summary>Every projection, points and stats by year</summary>
+        ${t}${s}
+    </details></div>`;
 }
 
 function projectionsTableBlock({ seasons, projByYear, nextSeasonProj, nextSeason }) {
@@ -2794,8 +2692,8 @@ function projectionsTableBlock({ seasons, projByYear, nextSeasonProj, nextSeason
     }).join('');
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Preseason projections · year by year</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Preseason projections', 'What was expected, and what came.')}
         <div class="pm-table-wrap pp-scroll">
             <table class="pm-table pp-table">
                 <thead><tr><th>Year</th><th>Proj league pts</th><th>Proj std pts</th><th>ADP</th><th>Proj GP</th><th>Actual pts</th><th>Δ</th></tr></thead>
@@ -2823,7 +2721,7 @@ function projActualPathChart(rows) {
     const pad = (hi - lo) * 0.1 || 10; lo = Math.max(0, lo - pad); hi += pad;
     const X = v => C.l + (v - lo) / (hi - lo) * pw;
     const Y = v => C.t + (1 - (v - lo) / (hi - lo)) * ph;
-    const ticks = niceTicks(lo, hi);
+    const ticks = niceTicks(lo, hi).filter(v => v >= lo && v <= hi);
     const grid = ticks.map(v => `
         <line x1="${C.l}" y1="${Y(v).toFixed(1)}" x2="${(C.l + pw).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="an-gridline"/>
         <text x="${C.l - 6}" y="${(Y(v) + 3).toFixed(1)}" class="an-tick" text-anchor="end">${v}</text>
@@ -2834,37 +2732,50 @@ function projActualPathChart(rows) {
     const dots = pts.map((p, i) => {
         const beat = p.actual >= p.projected, recent = i === pts.length - 1, r = recent ? 6 : 4.5;
         const d = p.actual - p.projected;
-        return `<g class="pp-pp-g"><circle cx="${X(p.projected).toFixed(1)}" cy="${Y(p.actual).toFixed(1)}" r="${r}" class="pp-pp-dot pp-pp-dot--${beat ? 'up' : 'down'}${recent ? ' pp-pp-dot--recent' : ''}"><title>${p.x}: reale ${fmt0(p.actual)} vs proiettato ${fmt0(p.projected)} (${d >= 0 ? '+' : ''}${fmt0(d)})</title></circle>
+        return `<g class="pp-pp-g"><circle cx="${X(p.projected).toFixed(1)}" cy="${Y(p.actual).toFixed(1)}" r="${r}" class="pp-pp-dot pp-pp-dot--${beat ? 'up' : 'down'}${recent ? ' pp-pp-dot--recent' : ''}"><title>${p.x}: actual ${fmt0(p.actual)} vs projected ${fmt0(p.projected)} (${d >= 0 ? '+' : ''}${fmt0(d)})</title></circle>
             <text x="${(X(p.projected) + r + 3).toFixed(1)}" y="${(Y(p.actual) + 3).toFixed(1)}" class="pp-pp-lbl">${p.x}</text></g>`;
     }).join('');
-    const axl = `<text x="${(C.l + pw).toFixed(1)}" y="${C.h - 6}" class="an-tick pp-pp-axl" text-anchor="end">proiettato →</text>
+    const axl = `<text x="${(C.l + pw).toFixed(1)}" y="${C.h - 6}" class="an-tick pp-pp-axl" text-anchor="end">projected →</text>
         <text x="${(C.l - 40).toFixed(1)}" y="${(C.t + 8).toFixed(1)}" class="an-tick pp-pp-axl" text-anchor="start">actual ↑</text>`;
     return `<div class="pp-cmp-chart"><svg viewBox="0 0 ${C.w} ${C.h}" class="an-svg pp-pp-svg" role="img" aria-label="Projected vs actual by season">${grid}${diag}${line}${dots}${axl}</svg></div>`;
 }
 
-function projVsActualBlock({ seasons, projByYear }) {
+function projVsActualBlock({ seasons, projByYear, ctx }) {
     if (!projByYear) return '';
     const rows = [...seasons].filter(s => s.weekly.length >= 2 || s.totals?.pts != null)
         .sort((a, b) => a.year - b.year)
         .map(s => {
-            const p = projByYear[s.year];
+            const p = proiezioneAOggi(projByYear[s.year], s.year, ctx);
             const projected = p ? (p.projPts ?? p.ptsStd) : null;
             const actual = s.totals?.pts ?? null;
-            return { x: s.year, projected, actual };
+            return { x: s.year, projected, actual, parziale: p?.parziale };
         })
         .filter(r => r.projected != null || r.actual != null);
     const withBoth = rows.filter(r => r.projected != null && r.actual != null);
     if (withBoth.length < 2) return '';
     const chart = projActualPathChart(rows);
     if (!chart) return '';
-    const avgDelta = withBoth.reduce((s, r) => s + (r.actual - r.projected), 0) / withBoth.length;
-    const beats = withBoth.filter(r => r.actual >= r.projected).length;
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Projected vs actual · trajectory by season</span>
-        ${chart}
-        <p class="pm-note">Each dot is a season: X = preseason projected points (Rotowire via Sleeper), Y = actual league points; the line connects seasons chronologically. Above the diagonal = overperformed expectations (green), below = underperformed (red). Beat the projection in <b>${beats}/${withBoth.length}</b> seasons${avgDelta != null ? `, on average ${avgDelta >= 0 ? '+' : ''}${fmt1(avgDelta)} pts/season` : ''}. Exact numbers in the projections table below.</p>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Projection and reality', fraseProiezione(withBoth))}
+        <div class="nh-grafico">${chart}</div>
+        <p class="pm-note">Each dot is a season; above the diagonal the points beat the Rotowire preseason projection.${rows.some(r => r.parziale) ? ' For the season in progress the projection counts only the weeks already played.' : ''}</p>
     </section>`;
+}
+
+/**
+ * A stagione in corso la proiezione copre 17 partite e i punti veri solo quelle
+ * giocate: senza riportarla a oggi, ogni giocatore risultava con 3 partite saltate
+ * alla giornata 15 e sotto le attese. Ritorna la proiezione in quota alle partite
+ * che la sua squadra ha gia' giocato (`parziale`), o quella intera a stagione chiusa.
+ */
+function proiezioneAOggi(p, anno, ctx) {
+    const fatte = +anno === currentNflSeason() && +ctx?.season === +anno ? ctx.team?.games : null;
+    if (!p || !fatte || fatte >= 17) return p;
+    const gp = Math.min(+p.raw?.gp || 17, 17), k = Math.min(1, fatte / gp);
+    const raw = p.raw && Object.fromEntries(Object.entries(p.raw).map(([c, v]) => [c, typeof v === 'number' ? v * k : v]));
+    if (raw) raw.gp = Math.min(gp, fatte);
+    return { ...p, raw, projPts: p.projPts != null ? p.projPts * k : p.projPts, ptsStd: p.ptsStd != null ? p.ptsStd * k : p.ptsStd, parziale: fatte };
 }
 
 /** Etichetta infortunio dominante di una stagione (dal record playerInjuries). */
@@ -2884,7 +2795,8 @@ export function injuryLabelForSeason(pi) {
  * contarle due volte nelle stat di volume). Vedi js/data/perf-explain.js.
  */
 function perfExplainBlock(ctx) {
-    const { pos, full, projByYear, playerInjuries, causesByYear } = ctx;
+    const { pos, full, playerInjuries, causesByYear } = ctx;
+    const projByYear = Object.fromEntries(Object.entries(ctx.projByYear || {}).map(([y, p]) => [y, proiezioneAOggi(p, y, ctx.ctx)]));
     const injByYear = {};
     for (const pi of (playerInjuries || [])) injByYear[pi.year] = pi;
 
@@ -2903,7 +2815,8 @@ function perfExplainBlock(ctx) {
         return d ? colonne(d) : 0;
     }), 0);
 
-    const seasons = eligible.sort((a, b) => b.year - a.year).map(s => {
+    const seasons = eligible.sort((a, b) => b.year - a.year);
+    const html = seasons.map(s => {
         const dec = decomposeSeason({ pos, proj: projByYear[s.year].raw, actual: s.totals.stats });
         if (!dec) return '';
         const injLabel = injuryLabelForSeason(injByYear[s.year]);
@@ -2920,21 +2833,21 @@ function perfExplainBlock(ctx) {
 
         const missed = dec.gpP - dec.gpA;
         return `
-        <div class="pp-pe-season">
-            <div class="pp-pe-head">${s.year}: reale <b>${fmt0(dec.actPts)}</b> − proiettato ${fmt0(dec.projPts)} = <span class="pp-res pp-res--${dec.error >= 0 ? 'w' : 'l'}">${dec.error >= 0 ? '+' : ''}${fmt0(dec.error)}</span> · ${dec.gpA}/${dec.gpP} gare${missed >= 2 ? ` <span class="pp-pe-miss">(${missed} saltate)</span>` : ''}</div>
+        <details class="pp-pe-season"${s === seasons[0] ? ' open' : ''}>
+            <summary><b>${s.year}</b> ${fmt0(dec.actPts)} points, ${fmt0(dec.projPts)} projected${projByYear[s.year].parziale ? ' to date' : ''} <span class="pp-res pp-res--${dec.error >= 0 ? 'w' : 'l'}">${dec.error >= 0 ? '+' : ''}${fmt0(dec.error)}</span> <small>${dec.gpA} of ${dec.gpP} games${missed >= 2 ? `, ${missed} missed` : ''}</small></summary>
             ${verdict?.headline ? `<div class="pp-perr-verdict pp-perr-verdict--${dec.error >= 0 ? 'w' : 'l'}">${verdict.headline}</div>` : ''}
             ${perfWaterfall(dec, shown, { cols: maxColonne })}
             ${readoutHtml}
             ${causesHtml}
-        </div>`;
+        </details>`;
     }).join('');
-    if (!seasons.trim()) return '';
+    if (!html.trim()) return '';
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Why he performed this way · from projected to actual, stat by stat</span>
-        ${seasons}
-        <p class="pm-note">The waterfall goes from the <b>projected</b> total to the <b>actual</b> one: each step is a stat's league-points impact (difference × scoring value), <b class="pp-wf-lg-up">green</b> if it added, <b class="pp-wf-lg-down">red</b> if it took away. The steps add up EXACTLY to the error (actual − projected); hover a step for the projected → actual detail. Missed games are not a step — they reduce volume totals — but are flagged separately. The <b>Why</b> section ties the changes to the real context: teammates' injuries, roster moves, offensive performance and schedule difficulty.</p>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Stat by stat', 'Where the points came from, and where they went missing.')}
+        <div class="nh-altro">${html}</div>
+        <p class="pm-note">Each step is what one stat added or took away, in league points, from the projected total to the actual one. Missed games lower the volume stats and are flagged apart.</p>
     </section>`;
 }
 
@@ -2957,8 +2870,8 @@ export function perfWaterfall(dec, shown, opts = {}) {
     // gradini restano — senza, a metà cascata non si sa più di che stat si parli.
     const nW = Math.max(n, opts.cols || 0);
     const W = Math.max(compact ? 260 : 340, (compact ? 34 : 52) + nW * (compact ? 44 : 60));
-    const H = compact ? 200 : 214;
-    const M = compact ? { l: 30, r: 8, t: 20, b: 52 } : { l: 40, r: 14, t: 24, b: 52 };
+    const H = compact ? 200 : 226;
+    const M = compact ? { l: 30, r: 8, t: 20, b: 52 } : { l: 40, r: 14, t: 24, b: 64 };
     const plotW = W - M.l - M.r, plotH = H - M.t - M.b;
     let cum = dec.projPts; const cums = [dec.projPts];
     steps.forEach(s => { cum += s.d; cums.push(cum); });
@@ -3038,10 +2951,10 @@ function projectedStatsBlock({ projByYear, nextSeasonProj, nextSeason }) {
     }).filter(Boolean).join('');
     if (!blocks) return '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Projected stats · year by year</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Projected stats', 'Yards and touchdowns, as projected.')}
         ${blocks}
-        <p class="pm-note">Proiezioni preseason Rotowire (via Sleeper) — yard, TD, ricezioni ecc. proiettati per stagione; ultima riga (evidenziata) = stagione in arrivo ${nextSeason}, non ancora giocata.</p>
+        <p class="pm-note">Rotowire preseason projections via Sleeper; the last row is ${nextSeason}, still to be played.</p>
     </section>`;
 }
 
@@ -3049,7 +2962,7 @@ function projectedStatsBlock({ projByYear, nextSeasonProj, nextSeason }) {
 
 function logCols(pos) {
     if (pos === 'QB') return {
-        head: ['Cmp/Att', 'Yard', 'TD', 'INT', 'Rating'],
+        head: ['Cmp/Att', 'Yds', 'TD', 'INT', 'Rating'],
         cells: s => [s.pass_att != null ? `${fmt0(s.pass_cmp)}/${fmt0(s.pass_att)}` : '—',
             g0(s, 'pass_yd'), g0(s, 'pass_td'), g0(s, 'pass_int'), g1(s, 'pass_rtg')],
     };
@@ -3059,15 +2972,15 @@ function logCols(pos) {
             fmt0((s.rush_td || 0) + (s.rec_td || 0)), g0(s, 'rec'), g0(s, 'rec_yd')],
     };
     if (pos === 'K') return {
-        head: ['FG', 'Lungo', 'XP'],
+        head: ['FG', 'Long', 'XP'],
         cells: s => [`${fmt0(s.fgm ?? 0)}/${fmt0(s.fga ?? 0)}`, g0(s, 'fgm_lng'), `${fmt0(s.xpm ?? 0)}/${fmt0(s.xpa ?? 0)}`],
     };
     if (pos === 'DEF') return {
-        head: ['Sack', 'INT', 'Fum rec', 'TD', 'Pt subiti', 'Yd concesse'],
-        cells: s => [g0(s, 'sack'), g0(s, 'int'), g0(s, 'fum_rec'), g0(s, 'def_td'), g0(s, 'pts_allow'), g0(s, 'yds_allow')],
+        head: ['Sack', 'INT', 'Fum rec', 'TD', 'Pts allowed', 'Yds allowed'],
+        cells: s => [g0(s, 'sack'), g0(s, 'int'), g0(s, 'fum_rec'), g0(s, 'def_td'), fmt0(s?.pts_allow ?? 0), g0(s, 'yds_allow')],
     };
     return { // WR / TE
-        head: ['Target', 'Rec', 'Yard', 'TD'],
+        head: ['Target', 'Rec', 'Yds', 'TD'],
         cells: s => [g0(s, 'rec_tgt'), g0(s, 'rec'), g0(s, 'rec_yd'), g0(s, 'rec_td')],
     };
 }
@@ -3098,7 +3011,7 @@ function gamelogBlock(seasons, pos) {
             <summary>Season ${s.year} <span class="pp-gamelog-meta">${s.weekly.length} games${s.totals?.pts != null ? ` · ${fmt1(s.totals.pts)} league pts` : ''}</span></summary>
             <div class="pm-table-wrap pp-scroll">
                 <table class="pm-table pp-table pp-table--compact">
-                    <thead><tr><th>Sett.</th><th>Avv.</th>${cols.head.map(h => `<th>${h}</th>`).join('')}<th>Snap</th><th>League pts</th><th>Half</th></tr></thead>
+                    <thead><tr><th>Week</th><th>Opp</th>${cols.head.map(h => `<th>${h}</th>`).join('')}<th>Snap</th><th>League pts</th><th>Half</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>
@@ -3106,9 +3019,9 @@ function gamelogBlock(seasons, pos) {
     }).join('');
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Game log · all seasons</span>
-        ${details}
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Game log', frasePartitaMigliore(seasons))}
+        <div class="nh-altro">${details}</div>
     </section>`;
 }
 
@@ -3148,9 +3061,9 @@ export function teamHistoryBlock({ teamHistory, abbr }) {
     const chart = buildTrendChart(points, '#4f8cff', 'pp-team-history-chart');
     if (!chart) return '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Team history · points/game by season · ${abbr}</span>
-        ${chart}
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Points per game over the years', (b => `Best in ${b.year}: ${fmt1(b.ppg)} a game.`)([...teamHistory].filter(t => t.ppg != null).sort((a, b) => b.ppg - a.ppg)[0]))}
+        <div class="nh-grafico">${chart}</div>
         <p class="pm-note">Team points/game from each season's real schedule; the tooltip also shows record, PPG rank and that year's starting QB (depth chart).</p>
     </section>`;
 }
@@ -3280,7 +3193,7 @@ export function teamContextBlock({ ctx, abbr, pos, advTeam }) {
 
     const factChips = [
         factChip(`${rec.w}-${rec.l}${rec.t ? '-' + rec.t : ''}`, 'record'),
-        a.offEpaPerPlay != null ? factChip(fmt2(a.offEpaPerPlay), 'EPA/gioco') : '',
+        a.offEpaPerPlay != null ? factChip(fmt2(a.offEpaPerPlay), 'EPA/play') : '',
         a.successRate != null ? factChip(fmt0(a.successRate * 100) + '%', 'success rate') : '',
         a.proe != null ? factChip((a.proe >= 0 ? '+' : '') + fmt1(a.proe) + '%', 'PROE') : '',
         o.passRate != null ? factChip(fmt0(o.passRate * 100) + '%', 'pass plays') : '',
@@ -3291,11 +3204,11 @@ export function teamContextBlock({ ctx, abbr, pos, advTeam }) {
         meterBar('Total yards/game', fmt1(o.totYdsPg), r.totYdsPg),
         meterBar('Pass yds/game', fmt1(o.passYdsPg), r.passYdsPg),
         meterBar('Rush yds/game', fmt1(o.rushYdsPg), r.rushYdsPg),
-        meterBar('Yard/gioco', fmt1(o.ydsPerPlay), r.ydsPerPlay),
+        meterBar('Yards/play', fmt1(o.ydsPerPlay), r.ydsPerPlay),
         meterBar('Plays/game (pace)', fmt1(o.playsPg), r.playsPg),
         meterBar('Red zone plays/game', fmt1(o.rzPlaysPg), r.rzPlaysPg),
-        meterBar('Palloni persi', fmt0(o.turnovers), r.turnovers),
-        meterBar('Sack concessi', fmt0(o.sacksAllowed), r.sacksAllowed),
+        meterBar('Turnovers', fmt0(o.turnovers), r.turnovers),
+        meterBar('Sacks allowed', fmt0(o.sacksAllowed), r.sacksAllowed),
         meterBar('Passing TD', fmt0(o.passTd), r.passTd),
         meterBar('Rushing TD', fmt0(o.rushTd), r.rushTd),
     ].join('');
@@ -3307,28 +3220,26 @@ export function teamContextBlock({ ctx, abbr, pos, advTeam }) {
         meterBar('Yards allowed/game', fmt1(d.totYdsAllowedPg), rd.totYdsAllowedPg),
         meterBar('Passing yds allowed', fmt1(d.passYdsAllowedPg), rd.passYdsAllowedPg),
         meterBar('Rushing yds allowed', fmt1(d.rushYdsAllowedPg), rd.rushYdsAllowedPg),
-        meterBar('Sack', fmt0(d.sacks), rd.sacks),
-        meterBar('Intercetti', fmt0(d.interceptions), rd.interceptions),
-        meterBar('Palloni recuperati', fmt0(d.takeaways), rd.takeaways),
-        meterBar('TD difensivi', fmt0(d.defTds), rd.defTds),
+        meterBar('Sacks', fmt0(d.sacks), rd.sacks),
+        meterBar('Interceptions', fmt0(d.interceptions), rd.interceptions),
+        meterBar('Takeaways', fmt0(d.takeaways), rd.takeaways),
+        meterBar('Defensive TDs', fmt0(d.defTds), rd.defTds),
     ].join('') : '';
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Team strength · offense ${abbr} ${ctx.season}${sampleTag(ctx.team)}${ctx.fallback ? ' (most recent available season)' : ''}</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa(`Team strength, ${ctx.season}`, r.totYdsPg && r.rzPlaysPg ? `${ord(r.totYdsPg)} in yards per game, ${ord(r.rzPlaysPg)} in red zone plays.` : 'Offense and defense against the other 31.')}
         ${factChips ? `<div class="pp-fact-chips" style="margin:8px 0 12px">${factChips}</div>` : ''}
-        <div class="dgt-sos-bars">${offMeters}</div>
-        ${defMeters ? `
-        <span class="mc-kicker" style="margin-top:18px">Defense ${abbr}</span>
-        <div class="dgt-sos-bars">${defMeters}</div>` : ''}
-        <p class="pm-note">Meter = percentile among the 32 teams (full = 1st, empty = 32nd); green = top 10, red = bottom 10.${advTeam ? ' EPA/success/PROE from nflverse play-by-play.' : ''}${smallSampleNote(ctx.team)}</p>
+        <div class="gi-due"><div><h3 class="sn-sotto">Offense</h3><div class="dgt-sos-bars">${offMeters}</div></div>
+        ${defMeters ? `<div><h3 class="sn-sotto">Defense</h3><div class="dgt-sos-bars">${defMeters}</div></div>` : ''}</div>
+        <p class="pm-note">A full bar is 1st in the league, an empty one 32nd; green is top 10, red bottom 10.${advTeam ? ' EPA/success/PROE from nflverse play-by-play.' : ''}${smallSampleNote(ctx.team)}</p>
     </section>`;
 }
 
 export function matchupChip(rank) {
     if (rank == null) return '—';
     const cls = rank <= 10 ? 'pp-mu--easy' : rank >= 23 ? 'pp-mu--hard' : 'pp-mu--mid';
-    const label = rank <= 10 ? 'morbida' : rank >= 23 ? 'dura' : 'media';
+    const label = rank <= 10 ? 'soft' : rank >= 23 ? 'hard' : 'average';
     return `<span class="pp-mu ${cls}">${ord(rank)} · ${label}</span>`;
 }
 
@@ -3339,7 +3250,7 @@ export function matchupBlock({ ctx, pos, abbr }) {
 
     const rows = ctx.opponents.map(g => {
         const fpaP = g.fpa?.[P];
-        const res = g.result ? `<span class="pp-res pp-res--${g.result.toLowerCase()}">${g.pf}-${g.pa} ${g.result === 'W' ? 'V' : g.result === 'L' ? 'S' : 'P'}</span>` : '—';
+        const res = g.result ? `<span class="pp-res pp-res--${g.result.toLowerCase()}">${g.pf}-${g.pa} ${g.result}</span>` : '—';
         const main = vsOffense
             ? `<td>${g.off ? fmt1(g.off.ppg) + rankBadge(g.ranks?.offense?.ppg) : '—'}</td>
                <td>${g.off ? fmt1(g.off.totYdsPg) + rankBadge(g.ranks?.offense?.totYdsPg) : '—'}</td>
@@ -3357,7 +3268,7 @@ export function matchupBlock({ ctx, pos, abbr }) {
 
     const head = vsOffense
         ? '<th>Off PPG</th><th>Yards/game</th><th>Turnovers</th>'
-        : `<th>FPA ${P}/gara</th><th>Matchup</th><th>Pts allowed/game</th>`;
+        : `<th>FPA ${P}/game</th><th>Matchup</th><th>Pts allowed/game</th>`;
 
     const sosVal = ctx.sos?.[P];
     const sosLine = sosVal != null
@@ -3365,12 +3276,12 @@ export function matchupBlock({ ctx, pos, abbr }) {
         : '';
 
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Schedule and matchups · ${ctx.season}${ctx.fallback ? ' (most recent available season)' : ''}</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa(`Schedule and matchups, ${ctx.season}`, sosVal != null ? `${sosVal <= 13 ? 'A favorable' : sosVal >= 20 ? 'A hard' : 'An average'} schedule for ${P}s.` : 'Every game, and how tough it was.')}
         ${sosLine}
         <div class="pm-table-wrap pp-scroll">
             <table class="pm-table pp-table">
-                <thead><tr><th>Sett.</th><th>Avversario</th><th>Result</th>${head}</tr></thead>
+                <thead><tr><th>Week</th><th>Opponent</th><th>Result</th>${head}</tr></thead>
                 <tbody>${rows}</tbody>
             </table>
         </div>
@@ -3392,30 +3303,19 @@ export function matchupBlock({ ctx, pos, abbr }) {
 function teamContextCompact(data) {
     const { ctx, abbr, pos, advTeam } = data;
     if (!abbr || !ctx?.team?.offense) return '';
-    const identity = getTeamIdentity(abbr);
     const P = POS_LIST.includes(pos) && pos !== 'DEF' ? pos : 'WR';
     const o = ctx.team.offense, r = ctx.team.ranks?.offense || {};
     const rec = ctx.team.record;
     const a = advTeam || {};
 
-    const header = `
-        <a class="pp-tcc-head" href="#nfl-team/${abbr}" title="Go to full team page">
-            <img class="pp-tcc-logo" src="${teamLogo(abbr)}" alt="" onerror="this.style.display='none'">
-            <span class="pp-tcc-id">
-                <b>${identity ? esc(identity.name) : abbr}</b>
-                <span class="pp-tcc-sub">${rec ? `${rec.w}-${rec.l}${rec.t ? '-' + rec.t : ''} · ` : ''}${ctx.season}${ctx.fallback ? ' (latest avail.)' : ''}</span>
-            </span>
-            <span class="pp-tcc-cta">Full team page →</span>
-        </a>`;
-
-    // Prossimo impegno: primo game ancora da giocare (senza risultato); fallback al primo del calendario.
-    const next = ctx.opponents?.find(g => !g.result) || ctx.opponents?.[0];
+    // Il calendario nflverse ha solo le partite giocate: se non ce n'e' una da giocare si dice l'ultima.
+    const daGiocare = ctx.opponents?.find(g => !g.result), next = daGiocare || ctx.opponents?.[ctx.opponents.length - 1];
     const fpaP = next?.fpa?.[P];
     const nextHtml = next ? `
         <div class="pp-tcc-item">
-            <span class="pp-tcc-lbl">Prossimo impegno</span>
-            <span class="pp-tcc-opp">W${next.week} ${next.home ? '' : '@ '}<img class="pp-opp-logo" src="${teamLogo(next.opp)}" alt="" onerror="this.style.display='none'">${next.opp}${next.record ? ` <span class="pp-opp-rec">(${next.record.w}-${next.record.l})</span>` : ''}</span>
-            ${fpaP && fpaP.rank != null ? `<span class="pp-tcc-mu">FPA ${P} ${fmt1(fpaP.pgLeague ?? fpaP.pgHalf)} ${matchupChip(fpaP.rank)}</span>` : ''}
+            <span class="pp-tcc-lbl">${daGiocare ? 'Next game' : 'Last game'}</span>
+            <span class="pp-tcc-opp">Week ${next.week}, ${next.home ? 'vs' : 'at'} <img class="pp-opp-logo" src="${teamLogo(next.opp)}" alt="" onerror="this.style.display='none'">${next.opp}${next.record ? ` <span class="pp-opp-rec">(${next.record.w}-${next.record.l})</span>` : ''}${!daGiocare ? ` ${next.result} ${next.pf}–${next.pa}` : ''}</span>
+            ${fpaP && fpaP.rank != null ? `<span class="pp-tcc-mu">${fmt1(fpaP.pgLeague ?? fpaP.pgHalf)} points allowed to ${P}s ${matchupChip(fpaP.rank)}</span>` : ''}
         </div>` : '';
 
     // Forza calendario (SOS) del ruolo
@@ -3462,10 +3362,9 @@ function teamContextCompact(data) {
 
     if (!nextHtml && !sosHtml && !strengthHtml) return '';
     return `
-    <section class="pm-block pp-block pp-tcc">
-        ${header}
+    <section class="pm-block pp-block pp-tcc nh-cap">
+        ${testa('The team', `The ${nick(abbr)} are ${rec.w}–${rec.l}${rec.t ? `–${rec.t}` : ''}${r.ppg ? ` and rank ${ord(r.ppg)} in scoring` : ''}${ctx.fallback ? `, ${ctx.season}` : ''}.`, { comandi: `<a class="nh-vai" href="#nfl-team/${abbr}">Team page ›</a>` })}
         <div class="pp-tcc-body">${nextHtml}${sosHtml}${strengthHtml}</div>
-        <p class="pm-note">Sintesi del contesto squadra per un ${P}. Rosa completa, difesa, calendario e storia nella <a href="#nfl-team/${abbr}">team page</a>.</p>
     </section>`;
 }
 
@@ -3476,37 +3375,16 @@ function renderDefPage(section, ctx) {
     const identity = abbr ? getTeamIdentity(abbr) : null;
 
     section.innerHTML = `
-    <div class="section-inner gb-page pp-page">
-        <a class="gb-back" href="#" data-pp-back><span aria-hidden="true">←</span> Back</a>
-
-        <h2 class="pp-section-title"><small>01</small> Team recap</h2>
-        <header class="mosaic-card mc-wide pp-hero mc-in">
-            <div class="pp-recap">
-                <img class="pp-recap-photo" style="border-radius:var(--radius-lg);object-fit:contain;background:transparent;border:none"
-                    src="${abbr ? teamLogo(abbr) : 'images/fallback-player.svg'}" alt="${esc(name)}">
-                <div class="pp-recap-body">
-                    <div class="pp-recap-name"><span class="mc-kicker">Defense · Draft Topina ${year}</span></div>
-                    <h1 class="mc-title">${esc(name)} <span class="allpro-pos pos-def">DEF</span></h1>
-                    ${identity ? `<div class="pp-recap-team"><span class="pp-team-div" style="color:${identity.color}">${esc(identity.conf)} · ${esc(identity.division)}</span></div>` : ''}
-                    ${factGroup('Topina', [
-                        career?.seasons.size ? factChip(career.seasons.size, `stagion${career.seasons.size === 1 ? 'e' : 'i'} draftata`) : '',
-                        career?.sbWins ? factChip(`🏆×${career.sbWins}`, 'Super Bowl (Topina)', 'pp-fact-chip--accent') : '',
-                    ].filter(Boolean).join(''))}
-                </div>
-            </div>
-        </header>
-
-        <h2 class="pp-section-title"><small>02</small> Metriche</h2>
+    <div class="section-inner gb-page pp-page gi-pagina" style="--team-color:${identity?.color || '#444'};${vivo(abbr).css}">
+        ${identity ? testataHTML(abbr, identity, `<p class="sn-record"><b>DEF</b><span>${career?.seasons.size ? `Fielded in ${career.seasons.size} Topina season${career.seasons.size === 1 ? '' : 's'}${career.sbWins ? `, ${career.sbWins} Super Bowl${career.sbWins > 1 ? 's' : ''}` : ''}` : 'Never fielded in Topina'}</span></p>`) : `<a class="gb-back" href="#" data-pp-back><span aria-hidden="true">←</span> Back</a><h1>${esc(name)}</h1>`}
         ${teamHistoryBlock(ctx)}
         ${gamelogBlock(full.seasons, 'DEF')}
 
-        <h2 class="pp-section-title"><small>03</small> Team context</h2>
         ${abbr ? teamYearPicker(ctx.ctx?.season || +year) : ''}
         <div id="pp-team-season-blocks">${teamSeasonBlocksHtml(abbr, 'DEF', ctx)}</div>
         ${teamExtrasBlock(ctx)}
 
-        ${topinaBlock(career)}
-        ${awardsBlock(career, awards)}
+        ${topinaBoxBlock(career, awards)}
         ${footnote()}
     </div>`;
 
@@ -3522,26 +3400,26 @@ export function defStatsBlock({ ctx, abbr }) {
         meterBar('Yards allowed/game', fmt1(d.totYdsAllowedPg), r.totYdsAllowedPg),
         meterBar('Passing yds allowed', fmt1(d.passYdsAllowedPg), r.passYdsAllowedPg),
         meterBar('Rushing yds allowed', fmt1(d.rushYdsAllowedPg), r.rushYdsAllowedPg),
-        meterBar('Sack', fmt0(d.sacks), r.sacks),
-        meterBar('Intercetti', fmt0(d.interceptions), r.interceptions),
+        meterBar('Sacks', fmt0(d.sacks), r.sacks),
+        meterBar('Interceptions', fmt0(d.interceptions), r.interceptions),
         meterBar('Forced fumbles', fmt0(d.fumblesForced), r.fumblesForced),
         meterBar('Forced turnovers', fmt0(d.takeaways), r.takeaways),
-        meterBar('TD difensivi', fmt0(d.defTds), r.defTds),
-        meterBar('Passaggi difesi', fmt0(d.passDefended), r.passDefended),
+        meterBar('Defensive TDs', fmt0(d.defTds), r.defTds),
+        meterBar('Passes defended', fmt0(d.passDefended), r.passDefended),
         meterBar('Tackle for loss', fmt0(d.tacklesForLoss), r.tacklesForLoss),
         meterBar('QB hit', fmt0(d.qbHits), r.qbHits),
     ].join('');
     const extraChips = [
-        factChip(fmt0(d.fumbleRecoveries), 'fumble recuperati'),
+        factChip(fmt0(d.fumbleRecoveries), 'fumbles recovered'),
         factChip(fmt0(d.safeties), 'safety'),
-        factChip(fmt0(d.blockedKicks), 'kick bloccati'),
+        factChip(fmt0(d.blockedKicks), 'blocked kicks'),
     ].join('');
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">The defense · ${abbr} ${ctx.season}${sampleTag(ctx.team)}${ctx.fallback ? ' (most recent available season)' : ''}</span>
-        <div class="dgt-sos-bars">${meters}</div>
+    <section class="pm-block pp-block nh-cap">
+        ${testa(`The defense, ${ctx.season}`, `${fmt0(d.sacks)} sacks and ${fmt0(d.takeaways)} takeaways.`)}
+        <div class="dgt-sos-bars gi-barre2">${meters}</div>
         <div class="pp-fact-chips" style="margin-top:12px">${extraChips}</div>
-        <p class="pm-note">Meter = percentile out of 32 teams; green = top 10, red = bottom 10.${smallSampleNote(ctx.team)}</p>
+        <p class="pm-note">A full bar is 1st in the league, an empty one 32nd.${smallSampleNote(ctx.team)}</p>
     </section>`;
 }
 
@@ -3569,8 +3447,8 @@ export function fpaBlock({ ctx }) {
     const table = fpaTableHtml(ctx);
     if (!table) return '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Fantasy points allowed per position</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Fantasy points allowed', 'What each position scores against them.')}
         ${table}
     </section>`;
 }
@@ -3581,18 +3459,18 @@ export function teamExtrasBlock({ teamExtras, abbr }) {
     const { trades, ats, history, draftHistory } = teamExtras;
 
     // Anteprima visibile + il resto in un dettaglio espandibile (mai troncato senza modo di vedere tutto)
-    const tradeRow = t => `<tr><td>${t.date ? new Date(t.date).toLocaleDateString('en-US') : '—'}</td><td>${t.received ? esc(t.received) : '—'}</td><td>${t.player ? esc(t.player) : (t.pick ? esc(t.pick) : '—')}${t.conditional ? ' <small style="color:var(--text-muted)">(condizionale)</small>' : ''}</td></tr>`;
+    const tradeRow = t => `<tr><td>${t.date ? new Date(t.date).toLocaleDateString('en-US') : '—'}</td><td>${t.received ? esc(t.received) : '—'}</td><td>${t.player ? esc(t.player) : (t.pick ? esc(t.pick) : '—')}${t.conditional ? ' <small style="color:var(--text-muted)">(conditional)</small>' : ''}</td></tr>`;
     const tradesHtml = trades?.length ? `
-        <span class="mc-kicker">Trade recenti</span>
+        <h3 class="sn-sotto">Recent trades</h3>
         <div class="pm-table-wrap pp-scroll">
             <table class="pm-table pp-table">
-                <thead><tr><th>Data</th><th>Controparte</th><th>Oggetto</th></tr></thead>
+                <thead><tr><th>Date</th><th>With</th><th>What</th></tr></thead>
                 <tbody>${trades.slice(0, 5).map(tradeRow).join('')}</tbody>
             </table>
         </div>
         ${trades.length > 5 ? `
         <details class="pp-recap-ids">
-            <summary>Altre ${trades.length - 5} trade</summary>
+            <summary>${trades.length - 5} more trades</summary>
             <div class="pm-table-wrap pp-scroll" style="margin-top:8px">
                 <table class="pm-table pp-table"><tbody>${trades.slice(5).map(tradeRow).join('')}</tbody></table>
             </div>
@@ -3602,14 +3480,14 @@ export function teamExtrasBlock({ teamExtras, abbr }) {
         tile(`${ats.wins}-${ats.losses}${ats.pushes ? `-${ats.pushes}` : ''}`, 'Overall ATS record'),
         ats.home ? tile(`${ats.home.wins}-${ats.home.losses}`, 'ATS at home') : '',
         ats.away ? tile(`${ats.away.wins}-${ats.away.losses}`, 'ATS away') : '',
-        ats.favorite ? tile(`${ats.favorite.wins}-${ats.favorite.losses}`, 'ATS da favorita') : '',
-        ats.underdog ? tile(`${ats.underdog.wins}-${ats.underdog.losses}`, 'ATS da underdog') : '',
+        ats.favorite ? tile(`${ats.favorite.wins}-${ats.favorite.losses}`, 'ATS as favorite') : '',
+        ats.underdog ? tile(`${ats.underdog.wins}-${ats.underdog.losses}`, 'ATS as underdog') : '',
     ].filter(Boolean).join('') : '';
-    const atsHtml = atsTiles ? `<span class="mc-kicker" style="margin-top:16px">Record against the spread (ESPN)</span><div class="pm-tiles pp-tiles">${atsTiles}</div>` : '';
+    const atsHtml = atsTiles ? `<h3 class="sn-sotto">Against the spread</h3><div class="pm-tiles pp-tiles">${atsTiles}</div>` : '';
 
     const draftRow = p => `<tr><td>${p.season ?? '—'}</td><td>${p.round ?? '—'}</td><td>${p.pick ?? '—'}</td><td>${esc(p.name)}</td><td>${esc(p.pos || '—')}</td><td>${p.college ? esc(p.college) : '—'}</td><td>${p.careerAV ?? '—'}</td></tr>`;
     const draftHtml = draftHistory?.length ? `
-        <span class="mc-kicker" style="margin-top:16px">Team historical NFL draft</span>
+        <h3 class="sn-sotto">Every draft pick</h3>
         <div class="pm-table-wrap pp-scroll">
             <table class="pm-table pp-table">
                 <thead><tr><th>Year</th><th>Round</th><th>Pick</th><th>Name</th><th>Pos</th><th>College</th><th>Career AV</th></tr></thead>
@@ -3618,7 +3496,7 @@ export function teamExtrasBlock({ teamExtras, abbr }) {
         </div>
         ${draftHistory.length > 8 ? `
         <details class="pp-recap-ids">
-            <summary>Altri ${draftHistory.length - 8} pick storici</summary>
+            <summary>${draftHistory.length - 8} more picks</summary>
             <div class="pm-table-wrap pp-scroll" style="margin-top:8px">
                 <table class="pm-table pp-table"><tbody>${draftHistory.slice(8).map(draftRow).join('')}</tbody></table>
             </div>
@@ -3631,13 +3509,13 @@ export function teamExtrasBlock({ teamExtras, abbr }) {
         return `<div class="pp-tline-node"><span class="pp-tline-dot"></span>${yr != null ? `<span class="pp-tline-yr">${esc(String(yr))}</span>` : ''}<span class="pp-tline-txt">${esc(String(label))}</span></div>`;
     };
     const historyHtml = history?.length ? `
-        <span class="mc-kicker" style="margin-top:16px">Franchise history (ESPN)</span>
+        <h3 class="sn-sotto">Franchise history</h3>
         <div class="pp-tline">${history.slice(0, 12).map(histNode).filter(Boolean).join('')}</div>` : '';
 
     if (!tradesHtml && !atsHtml && !draftHtml && !historyHtml) return '';
     return `
-    <section class="pm-block pp-block">
-        <span class="mc-kicker">Franchigia · ${abbr}</span>
+    <section class="pm-block pp-block nh-cap">
+        ${testa('Franchise', 'Trades, draft classes and the point spread.')}
         ${tradesHtml}${atsHtml}${draftHtml}${historyHtml}
         <p class="pm-note">Trades and historical draft from nflverse (Pro Football Reference); ATS and franchise history from live ESPN.</p>
     </section>`;
@@ -3646,7 +3524,7 @@ export function teamExtrasBlock({ teamExtras, abbr }) {
 // ─── Comuni ──────────────────────────────────────────────────────
 
 function footnote() {
-    return `<p class="dg-footnote">Fonti: Sleeper (statistiche giocatore dal ${FIRST_STATS_YEAR}, anagrafica, proiezioni Rotowire) e nfldata.org (calendari e punteggi). Statistiche di squadra derivate dai dati settimanali della sola regular season; punti fantasy nello scoring della Topina League dove indicato.</p>`;
+    return `<p class="dg-footnote">Sources: Sleeper (player stats since ${FIRST_STATS_YEAR}, bio, Rotowire projections), nflverse and nfldata.org (schedules and scores), ESPN. Team stats cover the regular season only; fantasy points use Topina League scoring.</p>`;
 }
 
 function bindBack(section) {

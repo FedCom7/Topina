@@ -283,6 +283,22 @@ html.tema-playoffs .navbar {
     background: var(--nav-bg);
     box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.6), 0 1px 0 rgba(0, 0, 0, 0.35);
 }
+/* di notte lo stesso metallo ma brunito, scritte chiare: chiaro abbagliava */
+html.tema-playoffs:not([data-theme="light"]) .navbar {
+    --nav-bg: linear-gradient(180deg, #56616e 0%, #363e48 55%, #282e36 100%);
+    --nav-overlay-bg: #2b323a;
+    --surface-card: #333b45;
+    --bg-primary: #2f363f;
+    --bg-tertiary: #414a55;
+    --bg-glass: rgba(255, 255, 255, 0.1);
+    --border-subtle: rgba(226, 233, 241, 0.16);
+    --border-card: rgba(226, 233, 241, 0.26);
+    --text-primary: #f3f6f9;
+    --text-secondary: #e3e9ef;
+    --text-muted: rgba(227, 233, 239, 0.7);
+    --accent-red: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(201, 210, 221, 0.38), 0 1px 0 rgba(0, 0, 0, 0.5);
+}
 html.tema-playoffs .mc-hero {
     --outline-stroke: rgba(226, 233, 241, 0.9);
     --accent-gradient: linear-gradient(180deg, #ffffff 0%, #d6dee7 45%, #8794a3 100%);

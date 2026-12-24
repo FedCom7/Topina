@@ -416,11 +416,32 @@ HEAD = '''
     stroke-linejoin: round;
 }
 
-/* Qui nessuno avanza: la linea e' ferma, il movimento lo fa la palla. */
-.tl-pass-line {
-    stroke: var(--border-card);
-    stroke-width: 1.5;
-    stroke-dasharray: 6 8;
+/* La terra di ognuno: un filo sotto i piedi che si accende e si allarga al
+   passo del lancio (18%) e all'atterraggio dalla presa (88%), e quasi sparisce
+   mentre e' in aria (83%). A destra lo stesso mezzo giro dopo, specchiato. */
+.tl-pass-terra {
+    --verso: 1;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    transform-box: view-box;
+    transform-origin: 21px 40.3px;
+    opacity: 0.3;
+    animation: tl-pass-terra 3.2s ease-out infinite;
+}
+
+.tl-pass-terra-r {
+    --verso: -1;
+    transform-origin: 133px 40.3px;
+    animation-delay: -1.6s;
+}
+
+@keyframes tl-pass-terra {
+    0%, 14%, 100% { transform: scaleX(0.7); opacity: 0.25; }
+    18%  { transform: translateX(calc(var(--verso) * 5px)) scaleX(1.15); opacity: 0.95; }
+    34%  { transform: translateX(calc(var(--verso) * 2px)) scaleX(0.7); opacity: 0.25; }
+    76%  { transform: scaleX(0.7); opacity: 0.25; }
+    83%  { transform: scaleX(0.3); opacity: 0.05; }
+    88%  { transform: scaleX(1.15); opacity: 0.95; }
 }
 
 .tl-pass-torso,
@@ -596,7 +617,7 @@ REDUCED = '''
     .tl-pass-l-arm, .tl-pass-l-forearm,
     .tl-pass-r, .tl-pass-r-upper, .tl-pass-r-leg, .tl-pass-r-shin,
     .tl-pass-r-arm, .tl-pass-r-forearm,
-    .tl-pass-ball, .tl-pass-laces {
+    .tl-pass-ball, .tl-pass-laces, .tl-pass-terra {
         animation: none;
     }
 }'''

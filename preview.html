@@ -159,7 +159,7 @@
             {
                 id: 'home', nome: 'Home cards', file: 'preview-home-lab.html', titolo: 'Home cards', sub: 'The home in every phase, the gallery of all its cards, the special themes and the loading skeleton.', w: 1280,
                 varianti: [['New home', ''], ['All cards', 'view=cards'], ['Playoffs', 'phase=PLAYOFFS'], ['Super Bowl week', 'phase=SB_WEEK'],
-                    ['Super Bowl pregame', 'phase=SB_WEEK&pregame=1'], ['Stadium screen', 'phase=SB_WEEK&jumbo=1'],
+                    ['Super Bowl pregame (live)', 'phase=SB_WEEK&pregame=1'], ['Super Bowl pregame, photo card', 'phase=SB_WEEK&pregame=1&campo=foto'], ['Super Bowl 3D · Petals (Atlanta)', 'phase=SB_WEEK&pregame=1&tetto=petali'], ['Super Bowl 3D · New San Siro (Patriots)', 'phase=SB_WEEK&pregame=1&tetto=siro'], ['Super Bowl 3D · Gillette Stadium (real photo)', 'phase=SB_WEEK&pregame=1&tetto=gillette'], ['Super Bowl 3D · AT&T Stadium (Cowboys)', 'phase=SB_WEEK&pregame=1&tetto=cupola'], ['Stadium screen', 'phase=SB_WEEK&jumbo=1'],
                     ['Skeleton', 'loading=hold'], ['Replay intro', 'phase=REGULAR_SEASON&loading=tuffo']],
             },
             { id: 'drive', nome: 'New home', file: 'preview-home-drive.html', titolo: 'New home: The Drive', sub: 'A home rebuilt from scratch: fly down into the stadium, then drive the whole field, one answer per zone. Real data, not on the site yet.', w: 1280 },
@@ -187,6 +187,10 @@
                 id: 'uniforms', nome: 'Uniforms', file: 'preview-uniforms.html', titolo: 'Uniforms', sub: 'The uniform lab: mix helmet, jersey and pants from the four sets of each team, with every color of its palette.',
                 varianti: [['Capi', 'team=capi'], ['Lasers', 'team=lasers'], ['Oscurus', 'team=oscurus'], ['Sommo', 'team=sommo']],
             },
+            {
+                id: 'nfllogos', nome: 'NFL logos', file: 'preview-nfl-logos.html', titolo: 'NFL logos', sub: 'All 32 NFL logos in color, as line drawings and as they appear on the player card. Pick light or dark logos and the background behind them.', w: 1280,
+                varianti: [['Color', 'v=color'], ['Line', 'v=line'], ['Card', 'v=card']],
+            },
             // locali: nel .gitignore, compaiono solo dove il file c'è
             { id: 'whistle', nome: 'Final Whistle', file: 'preview-week-result.html', titolo: 'Final Whistle', sub: 'The weekly win or loss screen, on real closed weeks.', locale: true },
             { id: 'playoffrecap', nome: 'Playoff recap', file: 'preview-playoff-recap.html', titolo: 'Playoff recap', sub: 'The semifinal and Super Bowl recaps that replace Final Whistle.', locale: true },
@@ -206,7 +210,7 @@
             ['Draft', [['Draft Recap', 'draft'], ['Draft Grades', 'draftgrades'], ['Grade, one team', 'draftgrades/2024/capi'], ['Draft Review', 'draftreview'], ['Draft Analysis', 'draftanalysis'], ['Projections', 'projections'], ['Manager DNA', 'managerdna']]],
             ['Players', [['Players', 'leaders'], ['Trends', 'trends'], ['NFL Teams', 'depth'], ['Waivers', 'waivers'], ['Search', 'players']]],
             ['History', [['Seasons', 'history'], ['All-Time Stats', 'stats'], ['Honors', 'honors'], ['All-Pro', 'allpro'], ['Hall of Fame', 'halloffame']]],
-            ['NFL', [['Game Day', 'nfl-games'], ['NFL team', 'nfl-team/KC'], ['Tactics', 'nfl-tactics'], ['NFL Honors', 'nfl-honors']]],
+            ['NFL', [['Game Day', 'nfl-games'], ['NFL team', 'nfl-team/KC'], ['Tactics', 'nfl-tactics'], ['Analysis', 'nfl-analysis'], ['NFL Honors', 'nfl-honors']]],
         ];
         const FASI = [['Today', ''], ['Preseason', 'PRESEASON'], ['Regular season', 'REGULAR_SEASON'], ['Playoffs', 'PLAYOFFS'], ['Super Bowl week', 'SB_WEEK'], ['Offseason', 'OFFSEASON']];
         // I temi speciali vivono nel banco della home: scegliendone uno la

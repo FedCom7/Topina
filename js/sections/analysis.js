@@ -7,18 +7,18 @@
  */
 
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
-import { calendarioSleeper, giornateDopo, etichettaGiornata, dataBreve } from '../data/giornate-future.js?v=1';
-import { TEAMS } from './team.js?v=957';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { fetchFantasyData, fetchDraftData, displayName, getSeasonConfig, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=600';
+import { calendarioSleeper, giornateDopo, etichettaGiornata, dataBreve } from '../data/giornate-future.js?v=2';
+import { TEAMS } from './team.js?v=960';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { montaGhiera } from '../ui/ghiera.js?v=1';
 import { dotPlot, dumbbell, donutSeg, waterfall, scatter, legend, inkFor } from '../ui/charts.js?v=15';
-import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1007';
-import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=638';
-import { getPlayerWeekly, resolveSleeperId, resolveDefAbbrSync, statsSleeperALega } from '../data/player-full.js?v=677';
+import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1008';
+import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=729';
+import { getPlayerWeekly, resolveSleeperId, resolveDefAbbrSync, statsSleeperALega } from '../data/player-full.js?v=678';
 import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=3';
-import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=182';
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
 import { datiMercato, rispostaMercato, lineaMercatoHTML, legaMercato } from '../ui/market-timeline.js?v=1';
@@ -27,7 +27,7 @@ import {
     repartiHTML, favoritiHTML,
 } from '../ui/squadra-schede.js?v=1';
 import { montaDraftValue, getDraftExpected, contiDraft, motivo } from '../ui/draft-value.js?v=22';
-import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=79';
+import { montaStoria, montaStoriaSquadra } from '../ui/analysis-story.js?v=81';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;

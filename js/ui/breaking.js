@@ -4,9 +4,9 @@
  * striscia del Live — e il sottopancia che entra nel Live nel momento in cui
  * succede. I conti stanno in data/record-battuti.js.
  */
-import { titoloRecord, valoreRecord, chiRecord, squadreRecord } from '../data/record-battuti.js?v=2';
+import { titoloRecord, valoreRecord, chiRecord, squadreRecord } from '../data/record-battuti.js?v=3';
 import { TEAM_LOGOS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { playerImageService } from '../services/player-image-service.js?v=537';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const FALLBACK = 'images/fallback-player.svg';

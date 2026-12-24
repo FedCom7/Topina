@@ -2,14 +2,14 @@
  * Draft Section
  * Year selector + Round filter → draft pick cards
  */
-import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=599';
+import { fetchDraftData, flattenDraft, displayName, SEASONS, SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=600';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=957';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { initPlayerModal, paniniCard, hydratePaniniBadges } from '../components/player-modal.js?v=893';
-import { db } from '../firebase-config.js?v=17';
-import { fetchDraftStatus } from '../data/espn-fantasy.js?v=181';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { TEAMS } from './team.js?v=960';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { initPlayerModal, paniniCard, hydratePaniniBadges } from '../components/player-modal.js?v=896';
+import { db } from '../firebase-config.js?v=18';
+import { fetchDraftStatus } from '../data/espn-fantasy.js?v=182';
+import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 
 let loaded = false;
 let currentPicks = [];

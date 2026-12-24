@@ -27,26 +27,29 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1216';
-import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=2';
-import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=2';
-import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=6';
-import { rilasciato } from '../ui/sipario.js?v=1';
-import { montaPregame } from '../ui/sb-pregame.js?v=25';
+import { initHome } from './home.js?v=1218';
+import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=3';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=3';
+import { scheletroHome, salvaFormaHome, deriva } from '../ui/skeleton.js?v=10';
+import { preparaMetamorfosi } from '../ui/metamorfosi.js?v=1';
+import { finisciCorsa } from '../ui/corsa-scritta.js?v=3';
+import { rilasciato } from '../ui/sipario.js?v=4';
+import { montaPregame } from '../ui/sb-pregame.js?v=27';
 import { montaJumbotron } from '../ui/sb-jumbotron.js?v=3';
-import { vestiHero } from '../ui/hero-reveal.js?v=2';
-import { montaBusta } from '../ui/honors-envelope.js?v=3';
-import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
-import { CURRENT_SEASON } from '../data.js?v=599';
+import { vestiHero } from '../ui/hero-reveal.js?v=6';
+import { montaBusta } from '../ui/honors-envelope.js?v=4';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=182';
+import { getWinProbCalib } from '../data/win-prob.js?v=1';
+import { CURRENT_SEASON } from '../data.js?v=600';
 import { revealOnScroll } from '../utils/motion.js?v=3';
-import { accorpa } from '../data/waiver-moves.js?v=117';
-import { TEAM_KEY_LIST } from '../data/league-data.js?v=590';
+import { accorpa } from '../data/waiver-moves.js?v=119';
+import { TEAM_KEY_LIST } from '../data/league-data.js?v=591';
 import {
     loadAll, tabelloneNfl, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=66';
+} from './home-cards.js?v=68';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -347,10 +350,13 @@ function gcKicker(D, week) {
  * l'ultimo giro è vecchio si riparte subito.
  */
 function liveGC(D, mosaic) {
-    if (!D.live || !mosaic.querySelector('.hv2-gc')) return;
-    let timer = null, last = Date.now(), busy = false;
+    // Se all'apertura ESPN non ha risposto si riprova: prima la card restava
+    // sulla giornata d'archivio, o senza giocatori, fino al caricamento dopo.
+    if ((!D.live && D.season.complete) || !mosaic.querySelector('.hv2-gc')) return;
+    let timer = null, last = Date.now(), busy = false, prove = 0;
     const starters = () => D.live.matchups.flatMap(m => [...startersOf(m.team1), ...startersOf(m.team2)]);
     const nextDelay = () => {
+        if (!D.live) return prove++ < 5 ? 15e3 : 5 * 60e3;
         const st = starters();
         if (st.some(p => p.state === 'in')) return 30e3;
         const now = Date.now();
@@ -368,8 +374,11 @@ function liveGC(D, mosaic) {
         if (!visible()) return;   // riparte da visibilitychange / hashchange
         busy = true;
         try {
-            const r = await fetchLeagueWeek(CURRENT_SEASON, D.live.week, tabelloneNfl);
-            if (r?.matchups?.length) { D.live = r; aggiornaGC(D, mosaic); }
+            const r = await fetchLeagueWeek(CURRENT_SEASON, D.live?.week ?? null, tabelloneNfl);
+            // una risposta senza rose non cancella i giocatori gia' a schermo
+            if (r?.drafted && r.matchups?.some(m => m.team1.starters.length)) {
+                if (!D.live) D.calib = await getWinProbCalib().catch(() => null);
+                D.live = r; aggiornaGC(D, mosaic); }
         } catch (e) { console.warn('[home] giro live fallito:', e.message); }
         last = Date.now(); busy = false;
         plan();
@@ -395,7 +404,9 @@ function aggiornaGC(D, mosaic) {
         const t = document.createElement('template');
         t.innerHTML = html.trim();
         const nu = t.content.firstElementChild;
-        if (!old || !nu || old.dataset.a !== nu.dataset.a || old.dataset.b !== nu.dataset.b) return;
+        if (!old || !nu) return;
+        // dall'archivio al vivo le sfide possono cambiare: palco e corpo si rifanno comunque
+        ['a', 'b'].forEach(k => { old.dataset[k] = nu.dataset[k]; });
         const foto = new Map([...old.querySelectorAll('img[data-n]')].map(i => [i.dataset.n, i.src]));
         nu.querySelectorAll('img[data-hs]').forEach(i => {
             const src = foto.get(i.dataset.n);
@@ -404,7 +415,7 @@ function aggiornaGC(D, mosaic) {
         const prima = [...old.querySelectorAll('.hv2-gc-num')].map(n => parseFloat(n.textContent) || 0);
         ['.hv2-gc-stage', '.hv2-gc-body'].forEach(sel => old.querySelector(sel)?.replaceWith(nu.querySelector(sel)));
         old.dataset.state = nu.dataset.state;
-        ['--p', '--card-glow'].forEach(v => old.style.setProperty(v, nu.style.getPropertyValue(v)));
+        ['--p', '--card-glow', ...[...nu.style].filter(v => v.startsWith('--') && !['--sp', '--in'].includes(v))].forEach(v => old.style.setProperty(v, nu.style.getPropertyValue(v)));
         const nums = [...old.querySelectorAll('.hv2-gc-num')];
         if (!reduced() && nums.some((n, i) => Math.abs(+n.dataset.to - prima[i]) > 0.005)) {
             const t0 = performance.now(), dur = 900;
@@ -812,7 +823,9 @@ async function costruito(wrap) {
         return !r || r.top < innerHeight;
     };
     const finite = (el) => el ? el.getAnimations({ subtree: true })
-        .filter(a => Number.isFinite(a.effect?.getComputedTiming?.().endTime) && aSchermo(a)) : [];
+        
+        // (solo quelle del CSS: il pieno di LEAGUE lo chiude `finisciCorsa`)
+        .filter(a => a instanceof CSSAnimation && Number.isFinite(a.effect?.getComputedTiming?.().endTime) && aSchermo(a)) : [];
     const tutte = [...finite(wrap), ...finite(document.querySelector('.navbar'))];
     if (!tutte.length) return;
     await Promise.race([
@@ -821,21 +834,78 @@ async function costruito(wrap) {
     ]);
 }
 
-/** Scopre la home vera al posto dello scheletro e mette a fuoco le card a schermo. */
+/** Gli ornamenti posati sulla scritta (cappello, neve, spille), che il tema mette da se' poco dopo. */
+const ORNAMENTI = '.nt-hat, .nt-caps, .th-orn';
+
+/**
+ * La home vera al posto dello scheletro, nello stesso fotogramma. L'hero e'
+ * gia' identico (LEAGUE ha appena finito di riempirsi) e si scambia
+ * senza che si veda; delle altre card a schermo ogni sagoma diventa il suo
+ * pezzo (js/ui/metamorfosi.js).
+ */
 async function scopri(section, sk, { tieni = false } = {}) {
     await Promise.all([rilasciato('nr'), rilasciato('wr'), rilasciato('hn')]);
     await costruito(sk.wrap);
-    section.classList.remove('hv2-wait');
     // (il replay e' entrato dalla lettera: lo scheletro non c'e' piu' da mostrare)
     const tuffata = !!sk.wrap.querySelector('.sk-hero-card.sk-riempi');
-    sk.wrap.remove();
     const mosaic = section.querySelector('#home-showcase .mosaic');
-    salvaFormaHome(mosaic, sk.fase);
-    if (tieni) { section.classList.add('hv2-wait'); section.prepend(sk.wrap); return; }
-    if (!mosaic || tuffata || performance.now() - sk.t0 < 160) return;
-    const aSchermo = [...mosaic.children].filter(c => c.classList.contains('mosaic-card') && c.getBoundingClientRect().top < innerHeight);
-    aSchermo.forEach(c => c.classList.add('mc-in'));
-    mettiAFuoco(aSchermo);
+    const scritte = (c) => c && !c.classList.contains('hr-attesa');
+    const veroHero = mosaic?.querySelector(':scope > .mc-hero'), heroSk = sk.wrap.querySelector('.sk-hero-card');
+    if (!tieni && !tuffata) {
+        // stanno per cadere le lame e lo scheletro non lo sapeva (la prima
+        // volta in una fase): le scritte se ne vanno prima, non sotto le lame
+        const testo = heroSk?.querySelector('.mc-hero-content');
+        if (testo && scritte(heroSk) && veroHero && !scritte(veroHero)) {
+            await testo.animate([{}, { opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => { });
+        } else await finisciCorsa();
+    }
+    const finte = tieni || tuffata || !mosaic ? [] : [...sk.wrap.querySelectorAll('.mosaic-card')].filter(c => c.getBoundingClientRect().top < innerHeight);
+    const pronte = finte.map(c => c.classList.contains('mc-hero') ? null : preparaMetamorfosi(c));
+    const heroFinto = finte.find(c => c.classList.contains('mc-hero'));
+
+    section.classList.remove('hv2-wait');
+    sk.wrap.remove();
+    if (tieni) {
+        salvaFormaHome(mosaic, sk.fase);
+        section.classList.add('hv2-wait'); section.prepend(sk.wrap); return;
+    }
+    if (!mosaic) return;
+    const hero = mosaic.querySelector(':scope > .mc-hero');
+    if (hero && heroFinto) {
+        hero.classList.add('mc-in', 'mf-ferma');
+        // lo scheletro aspettava un reveal che non c'e': le scritte entrano con dolcezza
+        if (!scritte(heroFinto) && scritte(hero)) hero.querySelector('.mc-hero-content')?.animate([{ opacity: 0 }, {}], { duration: 420, easing: 'ease-out' });
+        // il logo di playoff e Super Bowl non sta nel caricamento: entra adesso
+        else if (scritte(hero) && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            hero.querySelector('.mc-hero-content > .hr-logo')?.animate([{ opacity: 0, transform: 'translateY(8px) scale(.9)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.8,.3,1)' });
+        }
+        deriva(hero);
+        // gli ornamenti passano di qua finche' il tema non rimette i suoi
+        const casa = hero.querySelector('.mc-hero-content'), pezzi = casa ? [...heroFinto.querySelectorAll(ORNAMENTI)] : [];
+        if (!casa?.querySelector(ORNAMENTI)) {
+            pezzi.forEach(p => { p.classList.add('sk-orn'); casa?.append(p); });
+            const via = () => { pezzi.forEach(p => p.remove()); mo.disconnect(); };
+            const mo = new MutationObserver((m) => { if (m.some(x => [...x.addedNodes].some(n => n.matches?.(ORNAMENTI)))) via(); });
+            if (pezzi.length) { mo.observe(casa, { childList: true }); setTimeout(via, 5000); }
+        }
+        setTimeout(() => hero.classList.remove('mf-ferma'), 900);
+    }
+    const aSchermo = [...mosaic.children].filter(c => c.classList.contains('mosaic-card') && c.getBoundingClientRect().top - 40 < innerHeight);   // 40: la salita d'entrata
+    if (!tuffata) {
+        // prima tutte al loro posto, poi le misure: una card in salita darebbe pezzi spostati
+        aSchermo.forEach(c => c.classList.add('mc-in', 'mf-ferma'));
+        aSchermo.forEach((c, i) => {
+            if (c === hero) return;
+            const mia = finte.findIndex((f, j) => pronte[j] && Math.abs(j - i) < 2 && f.classList.contains('mc-wide') === c.classList.contains('mc-wide'));
+            const via = mia >= 0 ? pronte[mia] : preparaMetamorfosi(null);
+            if (mia >= 0) pronte[mia] = null;
+            via(c, i * 90);
+        });
+    }
+    // il calco per la prossima volta: a cose ferme, e senza rubare tempo adesso
+    setTimeout(() => {
+        if (mosaic.isConnected && section.classList.contains('active') && scrollY < 40) salvaFormaHome(mosaic, sk.fase);
+    }, 1800);
 }
 
 /**
@@ -1030,10 +1100,15 @@ async function monta(root, status) {
     // la finale si apre col pregame: inno, flyover, zoom sul campo
     const sb = keep.superBowl;
     if (sb?.isConnected && T[sb.dataset.sbA] && T[sb.dataset.sbB]) {
-        montaPregame(sb, {
+        const o = {
             teams: { a: { key: sb.dataset.sbA, ...T[sb.dataset.sbA] }, b: { key: sb.dataset.sbB, ...T[sb.dataset.sbB] } },
             year: sb.dataset.sbYear || D.year,
-        });
+        };
+        // dall'elicottero sopra lo stadio (sb-pregame-3d.js); sul telefono, o se
+        // qualcosa non si carica, la card con la foto (`?campo=foto` la forza)
+        if (!/[?&]campo=foto\b/.test(location.search) && !matchMedia('(max-width: 768px)').matches) {
+            import('../ui/sb-pregame-3d.js?v=18').then(m => m.montaPregame3d(sb, o)).catch(e => { console.error('Pregame 3D:', e); montaPregame(sb, o); });
+        } else montaPregame(sb, o);
     }
     jumbotron(hero, sb, D);
     montaBusta(keep.sealed);
@@ -1061,7 +1136,7 @@ function logoDiFase(hero, sb, phase, D, banco) {
         tema,
         year: (phase === 'SB_WEEK' && sb?.dataset.sbYear) || D.year,
         squadre: chiavi.map(key => ({
-            key, name: T[key].name, logo: T[key].logo, color: T[key].color,
+            key, name: T[key].name, color: T[key].color,
             top: migliori.find(p => p.key === key) || null,
         })),
         forza: banco,
@@ -1087,7 +1162,7 @@ function temaDiFase(phase, year) {
     }
     if (!tema) return;
     // se il Natale era già partito si smonta: neve, cappello e cumuli
-    Promise.all([import('../lab/home-themes.js?v=46'), import('../ui/natale.js?v=19'), import('../ui/tema-pagina.js?v=6')])
+    Promise.all([import('../lab/home-themes.js?v=48'), import('../ui/natale.js?v=20'), import('../ui/tema-pagina.js?v=8')])
         .then(async ([temi, natale, pagina]) => {
             if (html.classList.contains('natale') && !html.dataset.temaTolto) natale.spegniNatale();
             await temi.avviaTema(tema, { year });

@@ -17,10 +17,10 @@
  * esiste data/model/draft_model_v1.json (pesi appresi) il chiamante li usa.
  */
 
-import { normName } from './projections.js?v=638';
-import { getTeamStats } from './nfl-team-stats.js?v=858';
-import { canonAbbr } from './nfl-schedule.js?v=559';
-import { getSeasonConfig } from '../data.js?v=599';
+import { normName } from './projections.js?v=729';
+import { getTeamStats } from './nfl-team-stats.js?v=859';
+import { canonAbbr } from './nfl-schedule.js?v=560';
+import { getSeasonConfig } from '../data.js?v=600';
 
 const _players = {};   // year → adv_players json (o null)
 const _team = {};      // year → adv_team json (o null)

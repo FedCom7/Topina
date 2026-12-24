@@ -35,39 +35,39 @@
  * agganciare handler uno per uno.
  */
 
-import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, flattenDraft, getPlayoffMatchups, getSuperBowlMatchup, CURRENT_SEASON } from '../data.js?v=599';
-import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=590';
-import { getHonorsBundle } from '../data/honors.js?v=729';
-import { bustaHTML } from '../ui/honors-envelope.js?v=3';
+import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, flattenDraft, getPlayoffMatchups, getSuperBowlMatchup, CURRENT_SEASON } from '../data.js?v=600';
+import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=591';
+import { getHonorsBundle } from '../data/honors.js?v=730';
+import { bustaHTML } from '../ui/honors-envelope.js?v=4';
 import { salaHTML, montaSala } from '../ui/sala-campioni.js?v=4';
 import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
-import { electHallOfFame } from '../data/hall-of-fame.js?v=640';
-import { TEAMS } from './team.js?v=957';
+import { electHallOfFame } from '../data/hall-of-fame.js?v=642';
+import { TEAMS } from './team.js?v=960';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=893';
-import { teamsCardsHTML } from './teams.js?v=850';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=48';
+import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=896';
+import { teamsCardsHTML } from './teams.js?v=852';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=49';
 import { revealOnScroll, countUpWithin, recountWithin, parallax, spotlight } from '../utils/motion.js?v=3';
 import { coriandoliAttorno, razziDaiLati, FESTA_PIENA } from '../ui/live-fx.js?v=38';
 import { fieldMarker, fieldClipDefs, hydrateFieldPhotos, hydrateFieldJerseys } from '../ui/field-formation.js?v=3';
-import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=22';
-import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=181';
-import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
-import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=117';
-import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=559';
+import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=24';
+import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=182';
+import { applyDraftLineups } from '../data/draft-lineups.js?v=51';
+import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=119';
+import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=560';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
-import { getSeasonProjections } from '../data/projections.js?v=638';
-import { getHistoryIndex } from '../data/player-history.js?v=597';
-import { predictSeason } from '../data/draft-predictions.js?v=698';
-import { evaluateLeague } from '../data/team-eval.js?v=598';
-import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=71';
+import { getSeasonProjections } from '../data/projections.js?v=729';
+import { getHistoryIndex } from '../data/player-history.js?v=598';
+import { predictSeason } from '../data/draft-predictions.js?v=699';
+import { evaluateLeague } from '../data/team-eval.js?v=599';
+import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=72';
 // Il motore di voto (computeGrades/makeEvaluator) vive in draftgrades.js, non
 // in un modulo dati: si importa da lì invece di riscriverlo, per non avere
 // due pipeline di voto che possono scollarsi. Unico caso nel file in cui una
 // sezione ne legge un'altra — vedi loadPostDraftGrades().
-import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=941';
+import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=943';
 
 let initialized = false;
 

@@ -9,9 +9,9 @@
  * niente rete: chi chiama passa squadre, stato e giocate.
  */
 
-import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=194';
-import { headshotUrl } from './nfl-plays.js?v=577';
-import { teamNameFromAbbr } from './espn-fantasy.js?v=181';
+import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=195';
+import { headshotUrl } from './nfl-plays.js?v=578';
+import { teamNameFromAbbr } from './espn-fantasy.js?v=182';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
 
 /** Sigla NFL da id ESPN: la mappa esiste solo nel verso opposto. */
@@ -294,7 +294,7 @@ export const SIGLE_REFERTO = { ARZ: 'ARI', BLT: 'BAL', CLV: 'CLE', HST: 'HOU', L
  * atterraggio il disegno ripiegava sulla `end`, che su un punt e' misurata
  * da chi RICEVE: un touchback volava verso la porta di chi calciava.
  */
-function volo(p, homeAbbr, poss) {
+export function volo(p, homeAbbr, poss) {
     const testo = String(p.text || '').replace(/\b(ARZ|BLT|CLV|HST|LA)(?= -?\d)/g, s => SIGLE_REFERTO[s]);
     const v = volodelCalcio(testo, homeAbbr);
     const azione = testo.match(/\b(punts|kicks) \d+ yards?(?: from [A-Z]+ \d+)?(?: to landing zone)? to (end zone|50\b|[A-Z]{2,3} -\d+)/);
@@ -349,9 +349,11 @@ export function giocataDisegnabile(p, home, away) {
         // DOVE E' FINITA la palla, non quanto ha percorso: e' il dato che
         // ESPN registra, e sulle giocate dove le due cose non coincidono —
         // i calci prima di tutto — sommare le yard sbagliava di netto.
-        // Sulla palla persa pero' ESPN la misura da chi l'ha RECUPERATA: un
-        // pick-six finiva nella end zone sbagliata.
-        toEZFine: p.turnover && p.toEZEnd != null && /interception|fumble/i.test(p.type || '')
+        // Quando la palla cambia squadra pero' ESPN la misura da chi l'ha PRESA:
+        // pick-six, fumble, e anche il quarto down fallito, che non e' segnato
+        // come palla persa e disegnava una freccia lunga tutto il campo.
+        // I calci no: il volo e il ritorno li legge `volo` dal referto.
+        toEZFine: p.cambiaPalla && p.toEZEnd != null && tipo !== 'kick'
             ? 100 - p.toEZEnd : p.toEZEnd,
         // Il volo del calcio, letto dal testo: da dove parte e dove atterra.
         // Il tabellino da' solo la raccolta e la fine del ritorno.

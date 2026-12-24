@@ -103,18 +103,22 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Cinzel:wght@700;800&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1683">
-    <link rel="stylesheet" href="css/home-themes.css?v=13">
-    <link rel="stylesheet" href="css/home-themes-reds.css?v=5">
+    <link rel="stylesheet" href="css/main.css?v=1697">
+    <link rel="stylesheet" href="css/home-themes.css?v=16">
+    <link rel="stylesheet" href="css/home-themes-reds.css?v=7">
     <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
          scaricano SUBITO, non quando il parser arriva in fondo al body:
          senza, a cache vuota il sipario restava nero per un secondo. -->
     <link rel="modulepreload" href="js/ui/loading-practice.js?v=4">
-    <link rel="modulepreload" href="js/ui/skeleton.js?v=6">
-    <link rel="modulepreload" href="js/utils/storage.js?v=20">
-    <link rel="modulepreload" href="js/ui/spinner.js?v=13">
+    <link rel="modulepreload" href="js/ui/skeleton.js?v=10">
+    <link rel="modulepreload" href="js/utils/storage.js?v=21">
+    <link rel="modulepreload" href="js/ui/spinner.js?v=16">
+    <link rel="modulepreload" href="js/ui/metamorfosi.js?v=1">
+    <link rel="modulepreload" href="js/ui/corsa-scritta.js?v=3">
+    <link rel="modulepreload" href="js/ui/hero-attesa.js?v=1">
+    <link rel="modulepreload" href="js/ui/inchiostro.js?v=2">
     <link rel="modulepreload" href="js/utils/route.js?v=4">
-    <link rel="modulepreload" href="js/ui/carica-pagina.js?v=7">
+    <link rel="modulepreload" href="js/ui/carica-pagina.js?v=12">
 </head>
 
 <body>
@@ -514,6 +518,11 @@
         <!-- Contenuto iniettato da js/sections/nfl-honors.js -->
     </section>
 
+    <!-- ====== ANALYSIS: la situazione delle 32 squadre NFL (#nfl-analysis/{anno?}) ====== -->
+    <section class="page-section" id="nfl-analysis" data-route="nfl-analysis">
+        <!-- Contenuto iniettato da js/sections/nfl-analysis.js -->
+    </section>
+
     <section class="page-section" id="nfl-games" data-route="nfl-games">
         <!-- Contenuto iniettato da js/sections/nfl-games.js -->
     </section>
@@ -757,10 +766,10 @@
         })();
     </script>
     <script type="module">
-        import { startLoadingArt } from './js/ui/spinner.js?v=13';
+        import { startLoadingArt } from './js/ui/spinner.js?v=16';
         import { startPracticeLoaders } from './js/ui/loading-practice.js?v=4';
-        import { scheletroHome } from './js/ui/skeleton.js?v=6';
-        import { mettiAzione, marcaCaricamenti, caricaPagina } from './js/ui/carica-pagina.js?v=7';
+        import { scheletroHome } from './js/ui/skeleton.js?v=10';
+        import { mettiAzione, marcaCaricamenti, caricaPagina } from './js/ui/carica-pagina.js?v=12';
         import { sectionIdFor, activateSection } from './js/utils/route.js?v=4';
         // Si accende SUBITO la sezione giusta. Senza, resta acceso #home —
         // che qui nasce `active` — e per mezzo secondo si vede il "Loading..."
@@ -786,7 +795,7 @@
             caricaPagina(document.getElementById(sez));
         }
     </script>
-    <script type="module" src="js/app.js?v=1791"></script>
+    <script type="module" src="js/app.js?v=1815"></script>
 
 </body>
 

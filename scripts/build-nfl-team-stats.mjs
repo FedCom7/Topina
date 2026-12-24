@@ -85,12 +85,35 @@ function blankTeam() {
     };
 }
 
-/** Calendario ufficiale (punteggi e casa/trasferta esatti) da nfldata.org. */
+/** Calendario ufficiale (punteggi e casa/trasferta esatti) da nfldata.org, o da ESPN se non risponde. */
 async function fetchOfficialGames(season, lastWeek) {
     try {
         const res = await getJson(`https://api.nfldata.org/v1/games?season=${season}&limit=400`);
         const games = (res?.data || []).filter(x => x.game_type === 'REG' && x.week <= lastWeek);
-        return games.length ? games : null;
+        if (games.length) return games;
+    } catch { /* si passa a ESPN */ }
+    return fetchEspnGames(season, lastWeek);
+}
+
+/**
+ * Gli stessi risultati dal tabellone ESPN. Serve perche' nfldata.org dal 2025 non
+ * risponde, e il ripiego sui `pts_allow` di Sleeper NON e' il punteggio: sono i punti
+ * del fantasy, senza i touchdown segnati dalla difesa o dai ritorni avversari. Nel 2025
+ * sbagliava 51 partite su 272, e in 10 anche il vincitore.
+ * Tutte le settimane o niente: un calendario a meta' farebbe sparire delle partite.
+ */
+async function fetchEspnGames(season, lastWeek) {
+    try {
+        const settimane = await Promise.all(Array.from({ length: lastWeek }, (_, i) =>
+            getJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?seasontype=2&week=${i + 1}&dates=${season}`)));
+        if (settimane.some(w => !w?.events?.length)) return null;
+        return settimane.flatMap((w, i) => w.events.map(e => {
+            const c = e.competitions?.[0], lato = (k) => c.competitors.find(x => x.homeAway === k), finita = !!c.status?.type?.completed;
+            return {
+                game_type: 'REG', week: i + 1, home_team: lato('home').team.abbreviation, away_team: lato('away').team.abbreviation,
+                home_score: finita ? +lato('home').score : null, away_score: finita ? +lato('away').score : null,
+            };
+        }));
     } catch { return null; }
 }
 
@@ -109,6 +132,20 @@ function finalWeeksByTeam(games) {
         (out[canon(x.away_team)] ??= new Set()).add(x.week);
     }
     return out;
+}
+
+/**
+ * Calendario di Sleeper: solo casa/trasferta e stato, niente punteggi. Serve da
+ * ultimo ripiego, se non rispondono ne' nfldata.org ne' ESPN: le righe
+ * DEF non dicono chi giocava in casa, e senza questo tutte le partite del 2025
+ * e del 2026 risultavano in trasferta.
+ */
+async function fetchSleeperGames(season, lastWeek) {
+    try {
+        const list = await getJson(`https://api.sleeper.app/schedule/nfl/regular/${season}`);
+        const games = (Array.isArray(list) ? list : []).filter(x => x.week <= lastWeek && x.home && x.away);
+        return games.length ? games : null;
+    } catch { return null; }
 }
 
 function scheduleFromGames(games) {
@@ -133,7 +170,13 @@ async function buildSeason(season) {
     // Il calendario ufficiale si legge PRIMA delle stats, non dopo: dice quali
     // partite sono finite davvero, e solo quelle si aggregano (vedi testata).
     const official = await fetchOfficialGames(season, lastWeek);
-    const chiuse = finalWeeksByTeam(official);
+    const sleeper = official ? null : await fetchSleeperGames(season, lastWeek);
+    const inCasa = new Set((sleeper || []).map(x => `${x.week}|${canon(x.home)}`));
+    const chiuse = finalWeeksByTeam(official)
+        || (sleeper && finalWeeksByTeam(sleeper.map(x => ({
+            week: x.week, home_team: x.home, away_team: x.away,
+            home_score: x.status === 'complete' ? 0 : null, away_score: x.status === 'complete' ? 0 : null,
+        }))));
     const giocata = (abbr, w) => !chiuse || chiuse[abbr]?.has(w);
 
     for (let w = 1; w <= lastWeek; w++) {
@@ -155,8 +198,11 @@ async function buildSeason(season) {
             if (pos === 'DEF') {
                 // una entry DEF per team-week: calendario, punti e difesa
                 const t = team(T);
+                // Sleeper omette le voci a zero: una partita giocata senza
+                // `pts_allow` e' un cappotto, non un dato mancante
+                if (s.pts_allow == null && s.gp) s.pts_allow = 0;
                 const pa = s.pts_allow ?? null;
-                t.schedule.push({ week: w, opp: O || null, home: e.is_away_team === false, pa, pf: null, result: null });
+                t.schedule.push({ week: w, opp: O || null, home: sleeper ? inCasa.has(`${w}|${T}`) : null, pa, pf: null, result: null });
                 const d = t._def;
                 d.sack += s.sack || 0; d.int += s.int || 0; d.ff += s.ff || 0;
                 d.fumRec += s.fum_rec || 0; d.defTd += s.def_td || 0; d.safety += s.safe || 0;
@@ -191,7 +237,7 @@ async function buildSeason(season) {
     if (!anyData) return buildScheduleOnly(season, lastWeek);
 
     // calendario ufficiale (punteggi reali, casa/trasferta); fallback: quello
-    // derivato dalle DEF (pts_allow ≈ punteggio, casa/trasferta inaffidabile)
+    // derivato dalle DEF (pts_allow ≈ punteggio, casa/trasferta dal calendario Sleeper)
     const officialSched = official ? scheduleFromGames(official) : null;
     for (const [abbr, t] of Object.entries(teams)) {
         if (officialSched?.[abbr]) {

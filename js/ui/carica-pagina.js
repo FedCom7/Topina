@@ -23,9 +23,15 @@
  * sopra di lui ci sono al massimo titolo e selettori (320 px); quelli dentro
  * una card, una scheda o sotto un contenuto gia' pronto restano spinner. Un
  * MutationObserver lo trasforma prima che il browser lo disegni.
+ *
+ * Quando la sezione mette il contenuto al suo posto, l'omino diventa
+ * l'inchiostro che scrive la pagina (js/ui/inchiostro.js). Tolto dal DOM non
+ * ha piu' ne' posto ne' posa: il posto si tiene a mente mentre carica, la posa
+ * si ritrova rimettendo l'orologio delle sue animazioni dov'era.
  */
 import { practiceStation, practiceStations, startPracticeLoaders } from './loading-practice.js?v=4';
-import { startLoadingArt } from './spinner.js?v=13';
+import { startLoadingArt } from './spinner.js?v=16';
+import { inchiostro } from './inchiostro.js?v=2';
 
 const STORICHE = ['run', 'pass'];
 // le postazioni dell'allenamento nel sorteggio: spente, vedi in testa
@@ -90,6 +96,56 @@ function trasforma(ls) {
     const sip = document.querySelector('.sipario-su #sipario .ls-azione');
     mettiAzione(ls, sip ? (sip.dataset.art || sip.dataset.only) : undefined);
     misura(ls);
+    segui(ls);
+}
+
+const BREVE = 250;          // ms: un caricamento che non si e' visto non si scioglie
+const seguiti = new Map();  // .ls-pagina -> { sez, nato, r }
+
+/** Tiene a mente dov'e' la figura: quando la sezione la toglie e' tardi per misurarla. */
+function segui(ls) {
+    const s = { sez: ls.closest('.page-section'), nato: performance.now(), r: null };
+    seguiti.set(ls, s);
+    const guardaPosto = () => {
+        if (!ls.isConnected) return;
+        const r = ls.querySelector('.ls-azione > svg')?.getBoundingClientRect();
+        if (r?.width) s.r = { x: r.left, y: r.top, w: r.width, h: r.height, alto: ls.getBoundingClientRect().top };
+        setTimeout(guardaPosto, 100);
+    };
+    requestAnimationFrame(guardaPosto);
+}
+
+const scenaSopra = () => document.querySelector('.nr-overlay, .wr-overlay, .hc-overlay');
+
+/** La sezione ha tolto `ls`: se al suo posto c'e' la pagina, l'omino la scrive. */
+function sciogli(ls, s, blocchi) {
+    if (!s.r || performance.now() - s.nato < BREVE || !s.sez.classList.contains('active')) return;
+    // sotto il sipario non si vede: lo fa lui quando si abbassa (`sipario-giu`)
+    if (document.documentElement.classList.contains('sipario-su') || scenaSopra()) return;
+    if (s.sez.querySelector('.loading-state.ls-pagina')) return;
+    const svg = ls.querySelector('.ls-azione > svg');
+    if (!svg) return;
+    const posto = document.createElement('div');
+    posto.className = 'inchiostro-posa';
+    posto.style.cssText = `left:${s.r.x}px;top:${s.r.y}px;width:${s.r.w}px;height:${s.r.h}px`;
+    const spin = document.createElement('div');
+    spin.className = 'spinner';
+    spin.dataset.tlArt = '1';
+    spin.style.cssText = 'width:100%;height:100%';
+    spin.append(svg);
+    posto.append(spin);
+    document.body.append(posto);
+    const eta = performance.now() - s.nato;
+    svg.getAnimations({ subtree: true }).forEach(a => { a.pause(); a.currentTime = eta; });
+    try { inchiostro(svg, { radice: s.sez, sotto: s.r.alto - 4, blocchi }); } catch (e) { console.warn('[inchiostro]', e.message); }
+    posto.remove();
+}
+
+/** Il sipario d'apertura si abbassa su una pagina pronta: scioglie il suo omino. */
+function dalSipario(ev) {
+    const sez = document.querySelector('.page-section.active'), svg = ev.detail.querySelector('.ls-azione > svg');
+    if (!sez || sez.id === 'home' || !svg || scenaSopra() || sez.querySelector('.loading-state.ls-pagina')) return;
+    try { if (inchiostro(svg, { radice: sez, blocchi: [...sez.children] })) ev.preventDefault(); } catch (e) { console.warn('[inchiostro]', e.message); }
 }
 
 function guarda(radice) {
@@ -105,7 +161,15 @@ export function marcaCaricamenti() {
     avviato = true;
     new MutationObserver((muts) => {
         for (const m of muts) for (const n of m.addedNodes) if (n.nodeType === 1) guarda(n);
+        for (const [ls, s] of seguiti) {
+            if (ls.isConnected) continue;
+            seguiti.delete(ls);
+            // quello che e' arrivato insieme: solo i blocchi di primo livello
+            const nuovi = muts.flatMap(m => [...m.addedNodes]).filter(n => n.nodeType === 1 && n.isConnected && s.sez.contains(n) && n.getBoundingClientRect().bottom > (s.r?.alto ?? 0));
+            sciogli(ls, s, nuovi.filter(n => !nuovi.some(p => p !== n && p.contains(n))));
+        }
     }).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('sipario-giu', dalSipario);
     addEventListener('resize', () => document.querySelectorAll('.loading-state.ls-pagina').forEach(misura));
 }
 

@@ -1123,19 +1123,6 @@ export function campoHTML(s, contenuto = '') {
 }
 
 /**
- * Le tracce di un drive INTERO, una per giocata, con `data-pi` addosso: e' la
- * chiave con cui il Game Center accende quella del momento e spegne le altre.
- * La striscia del Live invece disegna fino alla giocata scelta e ci appende i
- * ritratti, quindi resta su `tracciaGiocate`.
- */
-export function tracceDrive(giocate, possesso) {
-    return (giocate || []).map((g, k) => {
-        if (g?.toEZ == null) return '';
-        return tratto(g, g.possesso || possesso, null, null, `data-pi="${k}"`).svg;
-    }).join('');
-}
-
-/**
  * Lo scorebug da solo: loghi, punteggi coi timeout, down & distance e
  * orologio. Esportato perché la Film Room di Tactics mostra lo stesso
  * tabellone sopra il suo campo; va dentro un contenitore `.fst` (le classi

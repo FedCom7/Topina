@@ -23,8 +23,8 @@ import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manage
 import { stripPlot } from '../ui/strip-plot.js?v=8';
 import { seasonRead, seasonRowsHTML, seasonStatusHTML, SEASON_LEGEND, VERDICT_LABEL } from '../ui/dna-season.js?v=2';
 import { dumbbell, scatter, multiLine, inkFor } from '../ui/charts.js?v=15';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
-import { TEAMS } from './team.js?v=957';
+import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
+import { TEAMS } from './team.js?v=960';
 import { TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
 
 const KEYS = ['capi', 'lasers', 'oscurus', 'sommo'];

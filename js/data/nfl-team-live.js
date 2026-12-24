@@ -12,7 +12,7 @@
  * "NFL Hub".
  */
 
-import { canonAbbr } from './nfl-schedule.js?v=559';
+import { canonAbbr } from './nfl-schedule.js?v=560';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
 
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
@@ -31,7 +31,8 @@ async function fetchJson(url, timeoutMs = 10000) {
     // la richiesta viene annullata e cade su null (gestito dai .catch dei chiamanti).
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeoutMs);
-    try { const r = await fetch(url, { signal: ctrl.signal }); return r.ok ? await r.json() : null; }
+    // i `$ref` di ESPN arrivano in http: sul sito, che e' in https, il browser li blocca
+    try { const r = await fetch(url.replace(/^http:/, 'https:'), { signal: ctrl.signal }); return r.ok ? await r.json() : null; }
     catch { return null; }
     finally { clearTimeout(t); }
 }
@@ -44,7 +45,7 @@ function cached(key, loader) {
 // ─── Profilo squadra: identità, stadio, record, prossima partita, coach ──
 
 /**
- * Anagrafica live della squadra dall'endpoint dettaglio (teams/{id}) unito al
+ * Anagrafica live della squadra dall'endpoint di stagione (core, teams/{id}) unito al
  * capo-allenatore dal roster. Ritorna null se la sigla non è mappata.
  */
 const _college = {}; // $ref → nome college (cache)
@@ -123,19 +124,17 @@ export async function getTeamProfile(abbr, season) {
     const teamId = ESPN_TEAM_IDS[A];
     if (!teamId) return null;
     return cached(`profile-${teamId}-${season}`, async () => {
-        const [detail, roster, recordData, coach] = await Promise.all([
-            fetchJson(`${SITE}/teams/${teamId}?season=${season}`),
+        const [t, roster, recordData, coach] = await Promise.all([
+            // NON `${SITE}/teams/{id}`: dal 12/2026 ESPN lo serve senza CORS e nel browser fallisce
+            fetchJson(`${CORE}/seasons/${season}/teams/${teamId}`),
             fetchJson(`${SITE}/teams/${teamId}/roster`),
             fetchJson(`${CORE}/seasons/${season}/types/2/teams/${teamId}/record`), // canonico: con split
             teamHeadCoach(teamId, season),                                        // canonico: con college/headshot
         ]);
-        const t = detail?.team;
         if (!t) return null;
-        const rec = t.record?.items?.find(i => i.type === 'total') || t.record?.items?.[0] || null;
+        const rec = recordData?.items?.find(i => i.type === 'total') || null;
         const recStats = Object.fromEntries((rec?.stats || []).map(s => [s.name, s.value]));
-        const venue = t.franchise?.venue || null;
-        const next = t.nextEvent?.[0] || null;
-        const nextComp = next?.competitions?.[0] || null;
+        const venue = t.venue || null;
 
         // Record con split (casa/trasferta/divisione/conference) dall'endpoint dedicato.
         const recByType = Object.fromEntries((recordData?.items || []).map(r => [r.type, r.summary]));
@@ -171,13 +170,6 @@ export async function getTeamProfile(abbr, season) {
                 indoor: venue.indoor ?? null,
                 image: venue.images?.[0]?.href || null,
             } : null,
-            nextEvent: next && nextComp ? {
-                name: next.name || null,
-                shortName: next.shortName || null,
-                date: next.date || null,
-                week: next.week?.text || null,
-                venue: nextComp.venue?.fullName || null,
-            } : null,
         };
     });
 }
@@ -192,18 +184,24 @@ async function powerIndexAll(season) {
         for (const it of data?.items || []) {
             const A = abbrFromRef(it.team?.$ref);
             if (!A) continue;
-            const p = Object.fromEntries((it.predictives || []).map(s => [s.name, s.value]));
+            const p = Object.fromEntries([...(it.predictives || []), ...(it.efficiencies || [])].map(s => [s.name, s.value]));
             out[A] = {
                 fpi: p.fpi ?? null, rank: p.fpirank ?? null,
                 projW: p.projectedw ?? null, projL: p.projectedl ?? null, projT: p.projectedt ?? null,
                 // Probabilità (0-100) dalle 10.000 simulazioni FPI del calendario
                 // RIMANENTE, con i tiebreaker ufficiali: le usa il quadro playoff.
                 probPlayoffs: p.probmakeplayoffs ?? null, probDivision: p.probwindiv ?? null,
+                probDivisional: p.probmakedivplayoffs ?? null, probConference: p.probmakeconfchamp ?? null, probSuperBowl: p.probmaketitlegame ?? null, probTitle: p.probwintitle ?? null, probWinOut: p.probwinout ?? null,
+                sosRank: p.avgsosrank ?? null, sosLeft: p.sosremainingrank ?? null, winProb: p.avgingamewp ?? null,
+                effOff: p.offefficiency ?? null, effDef: p.defefficiency ?? null, effSt: p.stefficiency ?? null, effTot: p.totefficiency ?? null,
             };
         }
         return out;
     });
 }
+
+/** Tutte e 32, per i righelli della linguetta Stats. */
+export const getLeaguePowerIndex = powerIndexAll;
 
 /** FPI di una singola squadra in una stagione, o null. */
 export async function getTeamPowerIndex(abbr, season) {
@@ -288,6 +286,8 @@ export async function getTeamScheduleFull(abbr, season) {
                     state: comp.status?.type?.state || null,       // pre · in · post
                     timeValid: ev.timeValid !== false,             // false = orario TBD (flex)
                     tv: comp.broadcasts?.[0]?.media?.shortName || null,
+                    ot: (comp.status?.period || 0) > 4,
+                    citta: comp.venue?.address?.city || null, neutro: !!comp.neutralSite,
                     winner: me?.winner ?? null,
                     score: scoreOf(me), oppScore: scoreOf(opp),
                 });
@@ -360,7 +360,7 @@ export async function getTeamSeasonStats(abbr, season) {
             key: c.name,
             label: STAT_CAT_LABELS[c.name] || c.displayName || c.name,
             stats: (c.stats || [])
-                .filter(s => s.displayValue != null && s.rankDisplayValue)
+                .filter(s => s.displayValue != null)
                 .map(s => ({
                     label: s.displayName || s.name,
                     value: s.displayValue,
@@ -469,8 +469,13 @@ export async function getGameSummary(eventId) {
             playCount: dr.plays?.length ?? dr.offensivePlays ?? null,
             start: dr.start?.text || null, end: dr.end?.text || null,
             plays: (dr.plays || []).map((p, pi) => {
+                // Se la palla cambia squadra ESPN misura l'arrivo da chi l'ha presa:
+                // si riporta a chi attaccava, o la freccia attraversa il campo.
+                const da = p.start?.team?.id, a = p.end?.team?.id, fine = p.end?.yardsToEndzone ?? null;
+                const e2e = fine != null && da && a && da !== a ? 100 - fine : fine;
                 if (p.id) playLoc[p.id] = { di, pi };
                 return {
+                    id: p.id ? String(p.id) : null,
                     q: p.period?.number ?? null,
                     clock: p.clock?.displayValue || null,
                     dd: p.start?.downDistanceText || null,
@@ -479,7 +484,7 @@ export async function getGameSummary(eventId) {
                     penalty: !!p.isPenalty,
                     turnover: !!p.isTurnover,
                     away: p.awayScore ?? null, home: p.homeScore ?? null,
-                    s2e: p.start?.yardsToEndzone ?? null, e2e: p.end?.yardsToEndzone ?? null, // posizione sul campo
+                    s2e: p.start?.yardsToEndzone ?? null, e2e, // posizione sul campo
                     gain: p.statYardage ?? null, type: p.type?.text || null,             // yard guadagnate + tipo giocata
                 };
             }),
@@ -562,6 +567,7 @@ export async function getGameSummary(eventId) {
 
         return {
             status: comp.status?.type?.description || null,
+            eventId: String(eventId),
             week: d.header?.week ?? null,
             season: d.header?.season?.year ?? null,
             date: comp.date || null,
@@ -578,9 +584,8 @@ export async function getGameSummary(eventId) {
 const _athleteName = {}; // $ref → nome (cache: i leader condividono gli stessi atleti)
 async function athleteNameFromRef(ref) {
     if (!ref) return null;
-    if (ref in _athleteName) return _athleteName[ref];
-    const d = await fetchJson(ref);
-    return (_athleteName[ref] = d?.displayName || d?.fullName || null);
+    // in cache la promessa: chi e' primo in piu' categorie si chiede una volta sola
+    return (_athleteName[ref] ??= fetchJson(ref).then(d => d?.displayName || d?.fullName || null));
 }
 
 // Etichette in inglese come tutto ciò che il sito mostra (le vede sia il
@@ -630,7 +635,7 @@ const LEAGUE_LEADER_CATS = [
  * dai $ref. Per la sezione "NFL Hub". Ritorna [{key, label, rows:[{rank,name,team,value}]}].
  */
 export async function getLeagueLeaders(season, topN = 5) {
-    return cached(`leagueleaders-${season}-${topN}`, async () => {
+    return cached(`leagueleaders2-${season}-${topN}`, async () => {
         const data = await fetchJson(`${CORE}/seasons/${season}/types/2/leaders`);
         const byName = Object.fromEntries((data?.categories || []).map(c => [c.name, c]));
         const out = await Promise.all(LEAGUE_LEADER_CATS.map(async ([key, label]) => {
@@ -640,6 +645,7 @@ export async function getLeagueLeaders(season, topN = 5) {
             const rows = await Promise.all(top.map(async (l, i) => ({
                 rank: i + 1,
                 name: await athleteNameFromRef(l.athlete?.$ref),
+                id: /\/athletes\/(\d+)/.exec(l.athlete?.$ref || '')?.[1] || null,   // per la foto
                 team: abbrFromRef(l.team?.$ref),
                 value: l.displayValue ?? l.value ?? null,
             })));
@@ -652,27 +658,41 @@ export async function getLeagueLeaders(season, topN = 5) {
 // ─── Feed notizie (now.core.api) ─────────────────────────────────────────
 
 /**
- * Ultime notizie NFL (now.core.api). `team` opzionale (sigla ESPN minuscola)
- * per filtrare sulla squadra. Ritorna [{headline, published, link, type}].
+ * Ultime notizie. Con la sigla di una squadra usa site.api: il feed di now.core
+ * ignora `team` e ridava le notizie di tutta la lega. Senza sigla (NFL Hub)
+ * resta now.core. Ritorna [{headline, testo, published, link, type, foto}].
  */
 export async function getNews(team, limit = 10) {
-    const q = team ? `&team=${team.toLowerCase()}` : '';
+    const teamId = team ? ESPN_TEAM_IDS[canonAbbr(team)] : null;
+    if (team && !teamId) return [];
     return cached(`news-${team || 'league'}-${limit}`, async () => {
+        const voce = h => ({
+            headline: h.headline || h.description || null,
+            testo: h.description || null,
+            published: h.published || null,
+            link: h.links?.web?.href || h.links?.[0]?.href || null,
+            type: h.type || null,
+            foto: h.images?.find(i => i.url && i.width > i.height)?.url || h.images?.[0]?.url || null,
+            // una foto vera (non il riquadro coi due loghi che ESPN monta per le partite), la piu' grande
+            scatto: h.images?.filter(i => i.url && i.type !== 'stitcher' && i.width > i.height).sort((a, b) => (a.type === 'Media') - (b.type === 'Media') || b.width - a.width)[0]?.url || null,
+            autore: h.byline || null,
+            // quante squadre riguarda: un pezzo su 32 squadre non e' una notizia di questa
+            squadre: new Set((h.categories || []).filter(c => c.type === 'team').map(c => c.teamId || c.description)).size,
+        });
+        if (teamId) {
+            const d = await fetchJson(`${SITE}/news?team=${teamId}&limit=${limit}`);
+            return (d?.articles || []).map(voce).filter(n => n.headline);
+        }
         // `leagues=nfl` non basta: il feed mescola il college football (meta'
         // dei titoli, dicembre 2026). Ogni notizia porta le sue leghe fra le
         // categorie: si tengono quelle NFL, chiedendone il triplo per restare
         // a `limit`. Se ESPN smettesse di mandare le categorie, niente filtro.
-        const d = await fetchJson(`https://now.core.api.espn.com/v1/sports/news?sport=football&leagues=nfl${q}&limit=${limit * 3}`);
+        const d = await fetchJson(`https://now.core.api.espn.com/v1/sports/news?sport=football&leagues=nfl&limit=${limit * 3}`);
         const tutte = d?.headlines || [];
         const leghe = h => (h.categories || []).filter(c => c.type === 'league').map(c => c.description);
         const nfl = tutte.filter(h => leghe(h).includes('NFL'));
         const scelte = tutte.some(h => leghe(h).length) ? nfl : tutte;
-        return scelte.slice(0, limit).map(h => ({
-            headline: h.headline || h.description || null,
-            published: h.published || null,
-            link: h.links?.web?.href || h.links?.[0]?.href || null,
-            type: h.type || null,
-        })).filter(n => n.headline);
+        return scelte.slice(0, limit).map(voce).filter(n => n.headline);
     });
 }
 

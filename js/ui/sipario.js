@@ -114,5 +114,8 @@ function abbassa() {
         document.documentElement.classList.remove('sipario-su');
     };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return via();
+    // fuori dalla home l'omino diventa l'inchiostro della pagina
+    // (js/ui/carica-pagina.js): se ci pensa lui, qui niente dissolvenza
+    if (!document.dispatchEvent(new CustomEvent('sipario-giu', { detail: el, cancelable: true }))) return via();
     el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }).onfinish = via;
 }

@@ -15,17 +15,17 @@
 import {
     loadAll, heroDuels, duelProb, topPerformers, seasonLeaders, startersOf, allGames,
     hydrateHeadshots, T, esc, P, f1, f0, logoImg, keyOf,
-} from '../sections/home-cards.js?v=66';
+} from '../sections/home-cards.js?v=68';
 import { matchupWinProb } from '../data/win-prob.js?v=1';
-import { accorpa } from '../data/waiver-moves.js?v=117';
-import { TEAM_KEY_LIST } from '../data/league-data.js?v=590';
+import { accorpa } from '../data/waiver-moves.js?v=119';
+import { TEAM_KEY_LIST } from '../data/league-data.js?v=591';
 import { TEAM_PALETTE, teamPaletteVars } from '../data/team-config.js?v=539';
 import { cascoSVG } from '../ui/casco-svg.js?v=19';
 import { logoSB } from '../ui/teca.js?v=5';
 import { FESTA_HTML, festaSu } from '../ui/corsa-campo.js?v=19';
 import { lastName } from '../ui/field-formation.js?v=3';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=893';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=896';
+import { playerImageService } from '../services/player-image-service.js?v=537';
 
 const FERMO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SITO = 'index.html';            // nel banco i link portano al sito vero

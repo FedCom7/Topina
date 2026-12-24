@@ -1,12 +1,12 @@
-import { fetchFantasyData, displayName, SEASONS, getSuperBowlMatchup, getSeasonConfig } from '../data.js?v=599';
+import { fetchFantasyData, displayName, SEASONS, getSuperBowlMatchup, getSeasonConfig } from '../data.js?v=600';
 import { TEAM_LOGOS, TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=957';
+import { TEAMS } from './team.js?v=960';
 import { buildSeasonModel, pointsComparison, marketView,
-    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona, hydrateImages } from './analysis.js?v=1007';
-import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=729';
+    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona, hydrateImages } from './analysis.js?v=1009';
+import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=730';
 import { recordGiocatori, fieldGoal, tdDifesa, haGiocato, STAT_CATS } from '../data/record-giocatori.js?v=6';
-import { componiRegistro, recordPrima, valoreRecord, chiRecord } from '../data/record-battuti.js?v=2';
-import { milestonesHTML } from '../ui/milestones.js?v=2';
+import { componiRegistro, recordPrima, valoreRecord, chiRecord } from '../data/record-battuti.js?v=3';
+import { milestonesHTML } from '../ui/milestones.js?v=3';
 import { chiaveNome } from '../data/depth-usage.js?v=2';
 
 let loaded = false;

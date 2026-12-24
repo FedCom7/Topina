@@ -12,6 +12,8 @@
         "build-perf-causes": "node scripts/build-perf-causes.mjs",
         "build-nfl-roster": "node scripts/build-nfl-roster.mjs",
         "build-nfl-injuries": "node scripts/build-nfl-injuries.mjs",
+        "build-nfl-availability": "node scripts/build-nfl-availability.mjs",
+        "build-nfl-origins": "node scripts/build-nfl-origins.mjs",
         "build-nfl-combine-draft": "node scripts/build-nfl-combine-draft.mjs",
         "build-nfl-trades": "node scripts/build-nfl-trades.mjs",
         "build-nfl-player-scores": "node scripts/build-nfl-player-scores.mjs",

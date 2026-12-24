@@ -24,7 +24,7 @@
 
 import { DIMS } from '../data/tactics-catalog.js?v=2';
 import { getTeamIdentity, NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
+import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 
 const LOGO = (abbr) => `https://a.espncdn.com/i/teamlogos/nfl/500/${String(abbr || '').toLowerCase()}.png`;
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -356,7 +356,7 @@ function assegna(dif, att, cop, schema, pacchetto, blitz, prot, S) {
 let S = null;
 export async function renderStudy(corpo, { team, anno, avv }) {
     corpo.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
-    const fc = await import('../data/nfl-flip-card.js?v=15').catch(() => null);
+    const fc = await import('../data/nfl-flip-card.js?v=17').catch(() => null);
     if (!fc?.getStudyDepth) { corpo.innerHTML = '<p class="pm-note">The lab could not be loaded.</p>'; return; }
     // Avversario: quello dell'indirizzo, o l'ultima partita giocata.
     let opp = avv && NFL_TEAMS[avv] ? avv : null;

@@ -4,7 +4,7 @@
  *
  * Fondo pieno nel colore della squadra NFL con lo stemma in filigrana, foto
  * scontornata, cognome grande in basso. Senza squadra NFL prende `--team-color`
- * di chi la contiene. Oro solo per chi è eletto nella Hall of Fame.
+ * di chi la contiene e, con `stemma`, il logo della squadra di lega. Oro solo per chi è eletto nella Hall of Fame.
  *
  * Niente import che tocchino Firebase: la usa anche preview-player-card.html.
  */
@@ -44,16 +44,19 @@ export function paniniBadgesHTML(career) {
         + targa(career.firstTeam, 'AP1', 'is-ap1') + targa(career.secondTeam, 'AP2', 'is-ap2');
 }
 
-/** `info`, `career` e `hofYear` sono facoltativi: mancano mentre la scheda si carica. */
-export function paniniCard({ name, pos, nfl, info, career, hofYear, compact = false }) {
+/** `info`, `career` e `hofYear` sono facoltativi: mancano mentre la scheda si carica.
+ *  `stemma`: il logo di una squadra di lega (URL) al posto di quello NFL, con la sua
+ *  correzione ottica in `scalaStemma` (TEAM_LOGO_SCALE). */
+export function paniniCard({ name, pos, nfl, info, career, hofYear, stemma, scalaStemma = 1, compact = false }) {
     const [nome, cognome] = dividiNome(name);
     const tinta = nfl ? TINTA_CARTA[nfl] || getTeamIdentity(nfl)?.color : null;
+    const logo = stemma || (nfl ? `https://a.espncdn.com/i/teamlogos/nfl/500/${esc(nfl.toLowerCase())}.png` : '');
     const n = career?.seasons.size;
     const sotto = compact ? [] : [bioLine(info), n && `${n} Topina season${n === 1 ? '' : 's'}`].filter(Boolean);
     return `
     <div class="pm-panini${hofYear ? ' pm-panini--gold' : ''}" style="--len:${Math.max(cognome.length, 6)}${tinta ? `;--nfl:${tinta}` : ''}">
         <div class="pm-panini-inner">
-            ${nfl ? `<img class="pm-panini-stemma" src="https://a.espncdn.com/i/teamlogos/nfl/500/${esc(nfl.toLowerCase())}.png" alt="" onerror="this.remove()">` : ''}
+            ${logo ? `<img class="pm-panini-stemma" src="${logo}"${scalaStemma !== 1 ? ` style="scale:${scalaStemma}"` : ''} alt="" onerror="this.remove()">` : ''}
             <img class="pm-headshot pm-panini-photo" src="images/fallback-player.svg" alt=""
                  data-player-name="${esc(name)}" data-team="${esc(nfl || '')}" data-pos="${esc(pos || '')}">
             ${pos ? `<span class="pm-panini-pos">${esc(pos)}<span class="pm-panini-num" data-jersey hidden></span></span>` : ''}

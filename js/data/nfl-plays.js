@@ -16,7 +16,7 @@
  * (il Live con `fetchPlays`, Game Day con `fetchPlaysTail`).
  */
 
-import { cacheGet, cacheSet } from '../utils/storage.js?v=20';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
 
 const CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl';
 
@@ -67,7 +67,7 @@ function playYards(p, text) {
  *     actors: { passer: '11252', receiver: '3123076', ... },
  *     fumble: { fumbler, forcedBy, recoverer } | null,
  *     offenseTeamId, defenseTeamId,
- *     down, distance, toEZ, toEZEnd, turnover, scoreValue, awayScore, homeScore }
+ *     down, distance, toEZ, toEZEnd, cambiaPalla, turnover, scoreValue, awayScore, homeScore }
  *
  * La posizione sul campo si legge da `yardsToEndzone`, non da `yardLine`:
  * il secondo a volte e' relativo alla squadra e a volte no, il primo e'
@@ -111,6 +111,9 @@ function normalizePlay(p) {
         distance: p.start?.distance ?? null,
         toEZ: p.start?.yardsToEndzone ?? null,
         toEZEnd: p.end?.yardsToEndzone ?? null,
+        // La palla ha cambiato squadra: allora `toEZEnd` e' misurata da chi l'ha presa.
+        cambiaPalla: !!(teamId(p.start?.team?.$ref) && teamId(p.end?.team?.$ref)
+            && teamId(p.start.team.$ref) !== teamId(p.end.team.$ref)),
         // L'id del drive sta solo dentro l'URL di riferimento: serve a
         // raggruppare le giocate in azioni, come fa la striscia di NFL Hub.
         driveId: String(p.drive?.$ref || '').match(/\/drives\/(\d+)/)?.[1] || null,

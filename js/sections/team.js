@@ -2,8 +2,8 @@
  * Team Page Section — Franchise page
  * Attivata via hash #team-capi | #team-lasers | #team-oscurus | #team-sommo
  *
- * Sopra l'hero (badge, nome, Topina Bowl, quickstats). Sotto, sette capitoli
- * con una barra che li segue scorrendo: la stagione in corso, la bacheca, anno
+ * Sopra l'hero (badge, nome, Topina Bowl, quickstats). Sotto, otto capitoli
+ * con una barra che li segue scorrendo: la stagione in corso, le notizie, la bacheca, anno
  * per anno, la rosa, draft e allenatore, le rivalità, l'identità (colori e
  * divise). L'ordine è quello delle domande di chi apre la pagina: come va
  * adesso, cosa ha vinto, com'è andata negli anni, chi c'è in campo.
@@ -13,31 +13,34 @@
  * scorrono.
  */
 
-import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=590';
-import { computeTeamBadges } from '../data/badges.js?v=564';
+import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=591';
+import { computeTeamBadges } from '../data/badges.js?v=565';
 import { sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 import { tecaHTML, marchioHTML } from '../ui/teca.js?v=5';
 import { cascoSVG } from '../ui/casco-svg.js?v=19';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=893';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { sbLineup } from '../ui/field-allpro.js?v=22';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=896';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { sbLineup } from '../ui/field-allpro.js?v=24';
 import { lastName } from '../ui/field-formation.js?v=3';
-import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=599';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=117';
-import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=539';
+import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig, weeksWithPending } from '../data.js?v=600';
+import { notizieDi, infortunio } from '../data/notizie-giocatori.js?v=1';
+import { ruoloVero } from '../data/scheda-giocatore.js?v=3';
+import { notizieRosa } from '../ui/notizie-giocatore.js?v=1';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=119';
+import { TEAM_PALETTE, TEAM_KEYS, TEAM_LOGO_SCALE, teamPaletteVars } from '../data/team-config.js?v=539';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
-import { montaFascia } from './locker-room.js?v=6';
+import { montaFascia } from './locker-room.js?v=7';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
-import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
+import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=182';
 
 // Il motore del Draft Grade si carica solo quando il capitolo Draft entra a
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=941');
+const loadDraftGrades = () => import('./draftgrades.js?v=943');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -90,6 +93,7 @@ let _badgesByTile = null; // badge correnti indicizzati per il popover
 
 const CHAPTERS = [
     ['season', 'This Season'],
+    ['news', 'News'],
     ['trophies', 'Trophy Room'],
     ['years', 'Year by Year'],
     ['roster', 'Roster'],
@@ -137,6 +141,11 @@ function pageHTML(team, spinner) {
             <div class="tp-grid">
                 <div class="cell-season"><div id="team-season">${spinner}</div></div>
             </div>
+        </section>
+
+        <section class="tp-chapter" id="tp-news" data-ch="news">
+            ${chapterHead('news', 'Team News', 'Rotowire')}
+            <div class="tp-grid tn-griglia" id="team-news">${spinner}</div>
         </section>
 
         <section class="tp-chapter" id="tp-trophies" data-ch="trophies">
@@ -269,6 +278,7 @@ export function initTeam() {
         renderStickers(team.key, computeTeamBadges(league, team.key), isReigningChamp, lastComplete?.year);
         bindChapterNav(section);
         renderSeason(league, team);
+        renderNews(team);
         renderShelf(at, team.key);
         renderRecords(league, team.key);
         renderYears(league, team);
@@ -277,7 +287,7 @@ export function initTeam() {
         renderWaivers(team);
         renderDNA(team);
         renderDrafts(league, team);
-        renderFlags(league.franchisePlayers[team.key] || []);
+        renderFlags(league.franchisePlayers[team.key] || [], team);
         renderRivals(league, team.key);
         renderFranchise(team);
         bindTips(section);
@@ -1357,6 +1367,43 @@ function sideInWeek(week, teamKey) {
     return null;
 }
 
+/* ─── Le notizie della rosa ───────────────────────────────────────
+   L'ultima di ognuno: prima chi non gioca, poi chi e' in dubbio. La rosa e' quella
+   della giornata in corso, non dell'ultima chiusa: un acquisto di oggi c'e'
+   gia'. Senza notizie fresche (d'estate) il capitolo sparisce. */
+const NEWS_GIORNI = 8, NEWS_MAX = 7;
+
+async function renderNews(team) {
+    const box = document.getElementById('team-news');
+    if (!box) return;
+    let voci = [];
+    try {
+        const settimane = weeksWithPending(await fetchFantasyData(CURRENT_SEASON));
+        const w = Object.keys(settimane).map(Number).sort((a, b) => b - a).find(x => sideInWeek(settimane[x], team.key));
+        const side = w != null ? sideInWeek(settimane[w], team.key) : null;
+        // `position` e' lo slot, `position_in_team` il ruolo: vedi renderRoster
+        const rosa = [...(side?.starters || []), ...(side?.bench || [])].filter(p => p?.name)
+            .map(p => ({ name: p.name, nfl: p.nfl_team || '', pos: ruoloVero(p.position_in_team) || ruoloVero(p.position) }));
+        const m = await notizieDi(rosa);
+        voci = rosa.map(g => ({ g, n: m.get(g.name)?.[0] })).filter(({ n }) => n && Date.now() - n.t < NEWS_GIORNI * 864e5)
+            .map(v => ({ ...v, male: infortunio(v.n) }))
+            .sort((a, b) => b.male - a.male || b.n.t - a.n.t);
+    } catch (e) { console.error('Team news error:', e); }
+    if (!box.isConnected) return;
+    if (!voci.length) {
+        box.closest('.tp-chapter').hidden = true;
+        const b = document.querySelector('#tp-nav [data-ch="news"]');
+        if (b) b.hidden = true;
+        return;
+    }
+    const fermi = voci.filter(v => v.male).map(v => lastName(v.g.name));
+    rispondi('news', !fermi.length ? 'No fresh injuries on the roster.'
+        : fermi.length <= 3 ? `Injury watch: ${elenco(fermi)}.` : `${aParole(fermi.length)} players on injury watch.`);
+    box.innerHTML = notizieRosa(voci.slice(0, NEWS_MAX), marchioHTML(team.key));
+    hydrateFlagImages(box);
+    initPlayerModal();
+}
+
 async function renderRoster(team, league) {
     const box = document.getElementById('team-roster');
     const sub = document.getElementById('team-roster-sub');
@@ -1516,7 +1563,7 @@ async function renderWaivers(team) {
     }
 }
 
-function renderFlags(players) {
+function renderFlags(players, team) {
     const container = document.getElementById('team-flags');
     if (!container) return;
     if (!players.length) {
@@ -1524,7 +1571,7 @@ function renderFlags(players) {
         return;
     }
 
-    const figs = players.map(p => franchiseFig(p)).join('');
+    const figs = players.map(p => franchiseFig(p, team)).join('');
     container.innerHTML = `
         <div class="allpro-car-nav tf-nav">
             <button class="allpro-car-btn" data-dir="-1" aria-label="Previous">‹</button>
@@ -1544,10 +1591,12 @@ function renderFlags(players) {
     });
 }
 
-function franchiseFig(p) {
+/* 1.5: i nostri loghi hanno margine attorno al disegno, quelli NFL no. Così in
+   filigrana sono grandi uguale. */
+function franchiseFig(p, team) {
     return `
     <div class="allpro-fig" data-player-modal data-player-name="${p.name}" data-pos="${p.pos || ''}" data-nfl="">
-        ${paniniCard({ name: p.name, pos: p.pos, nfl: '', compact: true })}
+        ${paniniCard({ name: p.name, pos: p.pos, nfl: '', stemma: team.logo, scalaStemma: TEAM_LOGO_SCALE[team.key] * 1.5, compact: true })}
         <div class="allpro-fig-cap tf-cap">
             <span class="allpro-fig-pts">${p.seasons.length}<small>× draft</small></span>
             <span class="tf-seasons">${p.seasons.join(' · ')}</span>

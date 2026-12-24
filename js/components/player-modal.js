@@ -9,20 +9,25 @@
  * fissa. Finche' resta aperta dal Live segue la partita: rilegge il `data-game`
  * dell'elemento cliccato, che il Live riscrive a ogni giro.
  *
+ * News (il trafiletto Rotowire) compare solo se ce n'e' uno; con `data-scheda="News"`
+ * la finestra si apre li'.
+ *
  * Conti in js/data/scheda-giocatore.js, disegno in js/ui/scheda-giocatore.js.
  */
 
-import { getCareer, getPlayerAwards } from '../data/careers.js?v=651';
-import { CURRENT_SEASON } from '../data.js?v=599';
-import { TEAMS } from '../sections/team.js?v=957';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { getHallOfFameYear } from '../data/hall-of-fame.js?v=640';
-import { paniniCard, paniniBadgesHTML } from '../ui/player-card.js?v=4';
-import { roseDi, daQuando, stagione, squadraDiOggi, postoNelRuolo, ruoloVero } from '../data/scheda-giocatore.js?v=2';
-import { resolveDefAbbrSync } from '../data/player-full.js?v=677';
+import { getCareer, getPlayerAwards } from '../data/careers.js?v=653';
+import { CURRENT_SEASON } from '../data.js?v=600';
+import { TEAMS } from '../sections/team.js?v=960';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { getHallOfFameYear } from '../data/hall-of-fame.js?v=642';
+import { paniniCard, paniniBadgesHTML } from '../ui/player-card.js?v=6';
+import { roseDi, daQuando, stagione, squadraDiOggi, postoNelRuolo, ruoloVero } from '../data/scheda-giocatore.js?v=3';
+import { resolveDefAbbrSync } from '../data/player-full.js?v=678';
 import {
     schedaHTML, vestiLega, paginaGame, paginaSeason, paginaCareer, dettaglioGiornata, dettaglioAnno, premiHTML, sigla,
-} from '../ui/scheda-giocatore.js?v=3';
+} from '../ui/scheda-giocatore.js?v=5';
+import { notizieDi } from '../data/notizie-giocatori.js?v=1';
+import { paginaNews } from '../ui/notizie-giocatore.js?v=1';
 import { bindTabSwipe, nextTab } from '../ui/tab-swipe.js?v=1';
 
 export { paniniCard, paniniBadgesHTML };
@@ -51,8 +56,8 @@ export function initPlayerModal() {
     document.addEventListener('click', (e) => {
         const el = e.target.closest('[data-player-modal]');
         if (!el?.dataset.playerName) return;
-        const { playerName, pos, nfl, year, game } = el.dataset;
-        openPlayerModal({ name: playerName, pos: pos || '', nfl: nfl || '', year: year || '', game: game ? leggiGame(game) : null, da: el });
+        const { playerName, pos, nfl, year, game, scheda } = el.dataset;
+        openPlayerModal({ name: playerName, pos: pos || '', nfl: nfl || '', year: year || '', game: game ? leggiGame(game) : null, da: el, scheda });
     });
     document.addEventListener('keydown', (e) => {
         if (!_overlay) return;
@@ -76,7 +81,7 @@ export function closePlayerModal() {
     if (_tornaA?.isConnected) _tornaA.focus?.({ preventScroll: true });
 }
 
-export async function openPlayerModal({ name, pos, nfl, year, game = null, da = null }) {
+export async function openPlayerModal({ name, pos, nfl, year, game = null, da = null, scheda = '' }) {
     document.querySelectorAll('.schg-velo').forEach(x => x.remove());
     clearInterval(_segue);
     const token = ++_openToken, vivo = () => token === _openToken;
@@ -84,13 +89,13 @@ export async function openPlayerModal({ name, pos, nfl, year, game = null, da = 
     // le difese non hanno `nfl_team` nei dati: la squadra sta nel nome
     const sqNfl = sigla(nfl) || resolveDefAbbrSync(name) || '';
     if (game) game.year ||= anno;
-    const schede = game ? ['Game', 'Season', 'Career'] : ['Career', 'Season'];
+    const schede = game ? ['Game', 'Season', 'Career', 'News'] : ['Career', 'Season', 'News'];
 
     const velo = document.createElement('div');
     velo.className = 'schg-velo';
     velo.innerHTML = schedaHTML({
         name, pos: ruolo, nfl: sqNfl, schede,
-        pagine: { Game: game ? paginaGame(game) : '', Season: paginaSeason(null, anno, game?.week), Career: paginaCareer(null, true) },
+        pagine: { Game: game ? paginaGame(game) : '', Season: paginaSeason(null, anno, game?.week), Career: paginaCareer(null, true), News: '' },
         // un ruolo con la barra ("W/R") spezzerebbe la rotta #player/anno/ruolo/nome
         link: `#player/${anno}/${encodeURIComponent(ruolo)}/${encodeURIComponent(name)}`,
     });
@@ -100,7 +105,7 @@ export async function openPlayerModal({ name, pos, nfl, year, game = null, da = 
     document.body.append(velo);
     document.body.classList.add('pm-open');
 
-    let st = null, car = null, scelta = false;
+    let st = null, car = null, news = [], scelta = false;
     const mostra = (t, tocco = true) => {
         scelta ||= tocco;
         el.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
@@ -128,6 +133,7 @@ export async function openPlayerModal({ name, pos, nfl, year, game = null, da = 
         if (b?.dataset.t) mostra(b.dataset.t);
         else if (b?.dataset.w) { giornata(+b.dataset.w); if (b.closest('.schg-mini')) mostra('Season'); }
         else if (b?.dataset.y) annata(+b.dataset.y);
+        else if (b?.dataset.n) { pag('News').innerHTML = paginaNews(news, +b.dataset.n); pag('News').scrollTop = 0; }
     });
     bindTabSwipe($('.schg-dx'), (verso) => {
         const b = nextTab([...el.querySelectorAll('[data-t]')], $('[data-t][aria-selected="true"]'), verso);
@@ -160,6 +166,15 @@ export async function openPlayerModal({ name, pos, nfl, year, game = null, da = 
             pag('Game').innerHTML = paginaGame(game, st);
         }, 3000);
     }
+
+    // la linguetta News sta in fondo e si accende solo se c'e' qualcosa: le altre non si spostano
+    notizieDi([{ name, pos: ruolo }]).then((m) => {
+        news = m.get(name) || [];
+        if (!vivo() || !news.length) return;
+        pag('News').innerHTML = paginaNews(news);
+        $('[data-t="News"]').hidden = false;
+        if (scheda === 'News' && !scelta) mostra('News');
+    }).catch(e => console.warn('[player-modal] news', e));
 
     // stagione e squadra della lega
     const roseP = roseDi(name, anno);

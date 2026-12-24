@@ -7,12 +7,12 @@
  * 7.115 partite giocate in archivio (2019-2026), con dieci differenze. Quelle
  * finiscono in una riga "other", cosi' il conto torna sempre.
  */
-import { CURRENT_SEASON, displayName, fetchFantasyData, weeksWithPending } from '../data.js?v=599';
+import { CURRENT_SEASON, displayName, fetchFantasyData, weeksWithPending } from '../data.js?v=600';
 import { TEAM_KEYS } from './team-config.js?v=539';
 import { LEAGUE_SCORING as S } from './scoring.js?v=594';
-import { getSeasonStats, normName } from './projections.js?v=638';
-import { getPlayerWeekly, resolveDefAbbrSync } from './player-full.js?v=677';
-import { calendarioSleeper, etichettaGiornata, fineLega, giornateDopo, sigla } from './giornate-future.js?v=1';
+import { getSeasonStats, normName } from './projections.js?v=729';
+import { getPlayerWeekly, resolveDefAbbrSync } from './player-full.js?v=678';
+import { calendarioSleeper, etichettaGiornata, fineLega, giornateDopo, sigla } from './giornate-future.js?v=2';
 import { chiaveNome } from './depth-usage.js?v=2';
 
 const n = (s, k) => Number(s?.[k]) || 0;
@@ -175,7 +175,12 @@ export async function stagione({ name, pos, nfl, year, game = null, rose }) {
         if (ora && (game.projected || game.gameState === 'in' || Number(game.pts) || !vuoto(game.stats))) {
             out.push({ ...riga(game.projected ? 'prevista' : 'giocata', game.pts, game.stats, game.opponent), live: game.gameState === 'in' });
         } else if (daLega) out.push(riga('giocata', r.p.fantasy_points, r.p.stats, r.p.opponent));
-        else if (g) out.push(riga('giocata', g.pts, statsLega(g.stats), `${g.isAway ? '@' : ''}${g.opponent || ''}`));
+        else if (g) {
+            const st = statsLega(g.stats);
+            // Sleeper non manda le voci a zero: una difesa senza punti subiti e' un cappotto
+            if (ruolo === 'DEF') st.pts_allowed ??= 0;
+            out.push(riga('giocata', g.pts, st, `${g.isAway ? '@' : ''}${g.opponent || ''}`));
+        }
         else {
             // chi e' stato scambiato ha due calendari: vale la squadra della partita piu' vicina
             const vicina = partite.filter(x => x.week < w).at(-1) || partite.find(x => x.week > w);

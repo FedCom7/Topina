@@ -28,18 +28,18 @@
  * Non tocca il voto: il Draft Grade resta quello di `draft-grade.js`.
  */
 
-import { buildSeasonModel } from '../sections/analysis.js?v=1007';
-import { flattenDraft, getSeasonConfig, displayName } from '../data.js?v=599';
+import { buildSeasonModel } from '../sections/analysis.js?v=1009';
+import { flattenDraft, getSeasonConfig, displayName } from '../data.js?v=600';
 import { TEAM_KEYS } from './team-config.js?v=539';
-import { getSeasonProjections, matchProjection } from './projections.js?v=638';
-import { getHistoryIndex } from './player-history.js?v=597';
+import { getSeasonProjections, matchProjection } from './projections.js?v=729';
+import { getHistoryIndex } from './player-history.js?v=598';
 import {
     getPlayerInjuries, getPlayerInactive, getPlayerStatus, getUnrosteredScores, getBestAvailable,
-} from './nfl-team-extras.js?v=1007';
-import { getByeWeeks, replacementLevels, pickStarters } from './team-eval.js?v=598';
-import { canonAbbr } from './nfl-schedule.js?v=559';
-import { getLeagueSeason } from './league-data.js?v=590';
-import { makeEvaluator, seasonDraftGrade } from '../sections/draftgrades.js?v=941';
+} from './nfl-team-extras.js?v=1008';
+import { getByeWeeks, replacementLevels, pickStarters } from './team-eval.js?v=599';
+import { canonAbbr } from './nfl-schedule.js?v=560';
+import { getLeagueSeason } from './league-data.js?v=591';
+import { makeEvaluator, seasonDraftGrade } from '../sections/draftgrades.js?v=943';
 
 export const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 export const ORIGINS = ['draft', 'waiver', 'trade'];

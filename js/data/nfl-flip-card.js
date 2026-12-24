@@ -21,7 +21,7 @@
  * vuoto sulle gare future, pieno su quella in corso).
  */
 
-import { canonAbbr } from './nfl-schedule.js?v=559';
+import { canonAbbr } from './nfl-schedule.js?v=560';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
 
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';
@@ -131,6 +131,7 @@ function teamRoster(abbr) {
                     ht: ftIn(a.height),
                     wt: a.weight != null ? Math.round(a.weight) : null,
                     age: a.age ?? null,
+                    birth: a.dateOfBirth || null,
                     exp: a.experience?.years ?? null,
                     college: a.college?.name || null,
                     rookie: a.experience?.years === 0,
@@ -223,28 +224,46 @@ function teamDepth(abbr) {
  * college, altezza e peso; si aggancia per NUMERO DI MAGLIA, che dentro una
  * squadra e una stagione è univoco, con il cognome a fare da controprova
  * (senza, un cambio di maglia a stagione in corso darebbe il giocatore
- * sbagliato). L'età non c'è in nflverse e resta vuota.
+ * sbagliato). L'età non c'è in nflverse: si calcola
+ * dalla data di nascita della rosa ESPN, per chi c'è ancora.
  */
 const _nflv = {};
-function nflverseRoster(year) {
+export function nflverseRoster(year) {
     if (!Number.isFinite(+year)) return Promise.resolve(null);
     return (_nflv[year] ??= fetchJson(`data/nfl/roster_${year}.json`));
 }
 
-const cognome = (nome) => String(nome || '').trim().split(/\s+/).pop().replace(/[^a-z]/gi, '').toLowerCase();
+// Il suffisso non e' il cognome: "Willie Gay Jr." sul roster di gara e' "Gay".
+const cognome = (nome) => { const v = String(nome || '').trim().split(/\s+/); if (v.length > 1 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(v.at(-1))) v.pop(); return (v.pop() || '').replace(/[^a-z]/gi, '').toLowerCase(); };
+const pulito = (t) => (t ? String(t).replace(/&amp;/g, '&') : null);
 
 async function nflverseByJersey(abbr, year) {
     const d = await nflverseRoster(year).catch(() => null);
-    const list = d?.teams?.[abbr];
-    if (!list?.length) return null;
-    const out = {};
-    for (const p of list) {
-        if (p.jersey == null) continue;
-        // A parità di maglia vince chi è in rosa attiva: i tagliati di agosto
-        // condividono il numero con chi lo ha preso dopo.
-        if (!out[p.jersey] || (p.list === 'ACT' && out[p.jersey].list !== 'ACT')) out[p.jersey] = p;
-    }
-    return out;
+    if (!d?.teams?.[abbr]?.length) return null;
+    return { rosa: d.teams[abbr] };
+}
+
+const reparto = (pos) => { const p = String(pos || '').toUpperCase(); return /^(CB|NB|DB|S|SS|FS|LCB|RCB)$/.test(p) ? 'DB' : /LB$|DE$|DT$|^N[TG]$|^DL$|^EDGE$/.test(p) ? 'F7' : /^(L|R|O)?(T|G|L)$|^C$/.test(p) ? 'OL' : /^(P?K)$/.test(p) ? 'K' : /^(RB|HB|FB|TB)$/.test(p) ? 'RB' : p; };
+
+/** Lo stesso numero passa di mano in stagione (il 19 dei Chiefs 2023 e' stato di due):
+ *  si guardano TUTTI quelli col cognome giusto, prima per maglia, poi l'unico in squadra (ha cambiato numero).
+ *  Mai nelle altre squadre: il 12 dei Chiefs (Montrell Washington) diventava James Washington. */
+function cercaNflverse(nv, e) {
+    if (!nv) return null;
+    const c = cognome(e.short), suoi = nv.rosa.filter(p => cognome(p.name) === c), conMaglia = suoi.filter(p => p.jersey === e.jersey);
+    if (conMaglia.length) return conMaglia.find(p => p.status === 'ACT') || conMaglia[0];
+    // Senza la maglia serve almeno lo stesso reparto: Kareem Jackson (S, Broncos 2023)
+    // e' stato tagliato, e l'unico Jackson rimasto in rosa e' un uomo di linea.
+    const stesso = (p) => reparto(p.depthPosition || p.pos) === reparto(e.pos);
+    return suoi.length === 1 && stesso(suoi[0]) ? suoi[0] : null;
+}
+
+/** Eta' compiuta il giorno della partita, non oggi. */
+function etaIl(nascita, giorno) {
+    const n = new Date(nascita), g = new Date(giorno);
+    if (!nascita || !giorno || isNaN(n) || isNaN(g)) return null;
+    const a = g.getUTCFullYear() - n.getUTCFullYear();
+    return g.getUTCMonth() < n.getUTCMonth() || (g.getUTCMonth() === n.getUTCMonth() && g.getUTCDate() < n.getUTCDate()) ? a - 1 : a;
 }
 
 /**
@@ -253,32 +272,19 @@ async function nflverseByJersey(abbr, year) {
  * maglia + cognome). Chi non si trova in nessuna delle due tiene il cognome
  * che il roster di gara porta con sé, e le colonne restano vuote.
  */
-function completaVoce(e, roster, nv, season) {
-    const n = e.jersey != null ? nv?.[e.jersey] : null;
-    const combacia = !!n && cognome(n.name) === cognome(e.short);
-    // Il rookie si decide sulla STAGIONE DELLA PARTITA (nflverse: `rookieYear`),
-    // non su com'è messo oggi: su una card di due anni fa `experience.years`
-    // di ESPN sottolineerebbe i rookie di quest'anno e non quelli di allora.
-    // `practice` resta sempre falso: in questo modo chi è sceso in campo quel
-    // giorno non si vede in corsivo solo perché oggi è in practice squad.
-    const rookie = combacia && n.rookieYear != null ? n.rookieYear === Number(season) : null;
-    const r = roster?.byId?.[e.id];
-    if (r) {
-        return {
-            ...e, ...r, jersey: e.jersey ?? r.jersey, pos: e.pos || r.pos,
-            rookie: rookie ?? !!r.rookie, practice: false,
-            starter: e.starter, inactive: e.inactive,
-        };
-    }
-    if (combacia) {
-        return {
-            ...e, name: n.name, pos: e.pos || n.depthPosition || n.pos || null,
-            ht: ftIn(n.height != null ? +n.height : null), wt: n.weight ?? null, age: null,
-            exp: n.yearsExp ?? null, college: n.college || null,
-            rookie: !!rookie, practice: false,
-        };
-    }
-    return { ...e, name: e.short, practice: false };
+function completaVoce(e, roster, nv, season, giorno) {
+    const n = cercaNflverse(nv, e), r = roster?.byId?.[e.id];
+    // Rookie e anni in lega si contano sulla STAGIONE DELLA PARTITA (nflverse:
+    // `rookieYear`), con la numerazione ESPN: 0 il rookie, poi 2, 3, 4…
+    // Senza nflverse, `experience.years` di oggi vale solo nella stagione in corso.
+    const passati = n?.rookieYear != null ? Number(season) - n.rookieYear : null, corrente = Number(season) === stagioneInCorso();
+    const exp = passati == null ? (corrente ? r?.exp ?? null : null) : passati > 0 ? passati + 1 : 0;
+    // `practice` resta sempre falso: chi è sceso in campo quel giorno non si
+    // vede in corsivo solo perché oggi è in practice squad.
+    const base = { ...e, exp, rookie: exp === 0, practice: false, age: etaIl(r?.birth, giorno) };
+    if (r) return { ...r, ...base, name: r.name, jersey: e.jersey ?? r.jersey, pos: e.pos || r.pos, college: pulito(r.college || n?.college) };
+    if (n) return { ...base, name: n.name, pos: e.pos || n.depthPosition || n.pos || null, ht: ftIn(n.height != null ? +n.height : null), wt: n.weight ?? null, college: pulito(n.college) };
+    return { ...base, name: e.short };
 }
 
 /** Roster di GARA: 53 attivi + inattivi, col flag `starter` di quella partita. */
@@ -449,13 +455,15 @@ function playedDepthUnits(dg, entries) {
         else out[e.side].push({ pos: e.pos, players: [voce(e.id, e.pos, e.side)] });
     }
     const tutte = (side) => out[side].flatMap(r => r.players);
+    // Prima UN titolare per riga (se no una guardia che parte da centro resta in grassetto
+    // sotto LG, con tre titolari, e la riga C senza nessuno), poi chi avanza.
     for (const side of ['offense', 'defense']) {
-        for (const p of tutte(side)) {
-            if (p.titolareGara && !evidenziati.has(p.id) && p.famigliaRiga === p.famigliaGara) { p.starter = true; evidenziati.add(p.id); }
+        const accendi = (p) => { p.starter = true; evidenziati.add(p.id); };
+        const libero = (p) => p.titolareGara && !evidenziati.has(p.id);
+        for (const vale of [p => p.famigliaRiga === p.famigliaGara, () => true]) {
+            for (const r of out[side]) if (!r.players.some(p => p.starter)) { const p = r.players.find(x => libero(x) && vale(x)); if (p) accendi(p); }
         }
-        for (const p of tutte(side)) {
-            if (p.titolareGara && !evidenziati.has(p.id)) { p.starter = true; evidenziati.add(p.id); }
-        }
+        for (const p of tutte(side)) if (libero(p)) accendi(p);
     }
     for (const side of Object.keys(out)) {
         for (const p of tutte(side)) { delete p.id; delete p.titolareGara; delete p.famigliaGara; delete p.famigliaRiga; }
@@ -528,8 +536,8 @@ export async function getFlipCard(game) {
                 depthDelGiorno(home, season, eventId).catch(() => null),
                 depthDelGiorno(away, season, eventId).catch(() => null),
             ]);
-            gameHome = gameHome.map(e => completaVoce(e, rHome, nvHome, season));
-            gameAway = gameAway.map(e => completaVoce(e, rAway, nvAway, season));
+            gameHome = gameHome.map(e => completaVoce(e, rHome, nvHome, season, game.date));
+            gameAway = gameAway.map(e => completaVoce(e, rAway, nvAway, season, game.date));
             mode = 'played';
             // Depth chart del giorno solo se c'è per TUTTE E DUE: una card con
             // un lato per slot e l'altro per ruolo non si confronterebbe.
@@ -563,7 +571,8 @@ export async function getFlipCard(game) {
         const daGara = (lista) => [...lista].sort((a, b) => (a.jersey ?? 999) - (b.jersey ?? 999));
         return {
             abbr,
-            coach: roster?.coach || null,
+            // La rosa ESPN sa solo l'allenatore di OGGI: sulle stagioni passate tace.
+            coach: !game.season || Number(game.season) === stagioneInCorso() ? roster?.coach || null : null,
             score: scored?.score ?? null,
             record: scored?.record || null,
             units,

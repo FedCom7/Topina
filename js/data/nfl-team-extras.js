@@ -9,9 +9,9 @@
  * live sul roster ESPN (stesso pattern di player-image-service.js).
  */
 
-import { canonAbbr } from './nfl-schedule.js?v=559';
+import { canonAbbr } from './nfl-schedule.js?v=560';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
-import { getTeamUsage } from './context-score.js?v=687';
+import { getTeamUsage } from './context-score.js?v=688';
 
 const _roster = {};   // year → roster json | null
 const _injuries = {}; // year → injuries json | null
@@ -43,7 +43,8 @@ async function fetchJson(url, timeoutMs = 10000) {
  */
 function rosterJson(year) {
     if (year in _roster) return _roster[year];
-    return (_roster[year] = fetchJson(`data/nfl/roster_${year}.json`));
+    // le rose partono dal 2019: chi apre il 2019 chiede anche l'anno prima
+    return (_roster[year] = +year < 2019 ? Promise.resolve(null) : fetchJson(`data/nfl/roster_${year}.json`));
 }
 function injuriesJson(year) {
     if (year in _injuries) return _injuries[year];
@@ -86,10 +87,23 @@ function espnRoster(abbr) {
     return (_espnRoster[teamId] = p);
 }
 
+const senzaSuffisso = (n) => (n || '').toLowerCase().replace(/[.,'’]/g, '').replace(/\s+(jr|sr|ii|iii|iv|v)$/, '').trim();
+
+/** Con chi giocava quell'anno: (nome, squadra di ESPN) → sigla, o null se l'omonimia non si scioglie. */
+export async function squadreDellAnno(year) {
+    const d = await rosterJson(year), per = new Map();
+    for (const [abbr, lista] of Object.entries(d?.teams || {})) for (const p of lista) {
+        const k = senzaSuffisso(p.name);
+        per.set(k, (per.get(k) || new Set()).add(canonAbbr(abbr)));
+    }
+    return (nome, oggi) => { const v = per.get(senzaSuffisso(nome)); return !v ? null : v.has(oggi) ? oggi : v.size === 1 ? [...v][0] : null; };
+}
+
 /**
  * Rosa completa di una squadra/stagione, unita con uso fantasy per gli skill
  * player. Ritorna { source: 'build'|'espn-live', players: [...] }.
  */
+const _anagrafica = (a) => ({ espnId: a.id ?? null, birth: a.dateOfBirth ?? null, luogo: [a.birthPlace?.city, a.birthPlace?.state || a.birthPlace?.country].filter(Boolean).join(', ') || null });
 export async function getTeamRoster(abbr, year) {
     const A = canonAbbr(abbr);
     const [roster, usage] = await Promise.all([rosterJson(year), getTeamUsage(A, year)]);
@@ -109,19 +123,32 @@ export async function getTeamRoster(abbr, year) {
                 jersey: a.jersey ? +a.jersey : null,
                 yearsExp: a.experience?.years ?? null,                // anni di esperienza (0 = rookie)
                 salary: a.contract?.salary ?? null,                   // stipendio base stagione corrente
+                ..._anagrafica(a),
+                inIR: a.injuries?.[0]?.status === 'Injured Reserve',
             };
+        }
+        // Stesso giocatore scritto in due modi ("Mario Edwards" / "Mario Edwards Jr.",
+        // "Jacob Hummel" / "Jake Hummel"): suffisso, poi maglia + cognome (solo quest'anno).
+        const corrente = Number(year) >= currentNflSeason(), cognome = (n) => senzaSuffisso(n).split(' ').pop(), simili = {};
+        for (const a of espn || []) {
+            const n = a.displayName || a.fullName || '', e = espnByName[_normName(n)];
+            simili[senzaSuffisso(n)] = e;
+            if (a.jersey) simili[`${+a.jersey} ${cognome(n)}`] = e;
         }
         const players = list.map(p => {
             const u = usageByGsis[p.gsis];
-            const e = espnByName[_normName(p.name)] || {};
+            const e = espnByName[_normName(p.name)] || (corrente && (simili[senzaSuffisso(p.name)] || simili[`${p.jersey} ${cognome(p.name)}`])) || {};
             return {
                 ...p,
+                // ESPN e' in tempo reale e distingue l'IR; nflverse scrive RES generico
+                list: corrente && e.inIR && (p.list === 'RES' || p.list === 'ACT') ? 'IR' : p.list,
                 headshot: p.headshot || e.headshot || null,          // nuovo da ESPN
                 age: p.age ?? e.age ?? null,                          // nuovo da ESPN
                 status: p.status || e.status || null,                 // build → ESPN fallback
                 jersey: p.jersey ?? e.jersey ?? null,
                 yearsExp: e.yearsExp ?? p.yearsExp ?? null,           // esperienza da ESPN
                 salary: e.salary ?? null,                             // stipendio da ESPN
+                espnId: e.espnId ?? null, birth: e.birth ?? null, luogo: e.luogo ?? null,
                 fpgLeague: u?.fpgLeague ?? null,
                 targetShare: u?.targetShare ?? null,
                 rushShare: u?.rushShare ?? null,
@@ -140,52 +167,68 @@ export async function getTeamRoster(abbr, year) {
         height: a.height ? String(a.height) : null, weight: a.weight || null,
         headshot: a.headshot?.href || null,
         draftClub: null, draftNumber: null, rookieYear: null,
-        fpgLeague: null, targetShare: null, rushShare: null,
+        fpgLeague: null, targetShare: null, rushShare: null, age: a.age ?? null, ..._anagrafica(a),
     }));
     return { source: 'espn-live', players };
 }
 
 /**
- * Depth chart live ESPN (stessa fonte scrapeta da nflverse per il suo nuovo
- * schema 2025+): un'unità per name ("Base 3-4 D"/"Base 4-3 D" = difesa,
- * "Special Teams" scartata, il resto = attacco), un atleta di testa (indice 0)
- * per slot = titolare.
+ * Depth chart live ESPN: un'unità per name ("Base 3-4 D"/"Base 4-3 D" = difesa,
+ * "Special Teams", il resto = attacco), per slot in ordine di profondità.
+ *
+ * Dall'API CORE, non da `site.api…/teams/{id}/depthcharts`: quella risponde
+ * senza `Access-Control-Allow-Origin` e il browser butta la risposta (come già
+ * trovato per la Flip Card). Il core dà solo gli id: nome e infortunio si
+ * prendono dal roster ESPN; chi non è nel roster costa una richiesta a testa.
+ * I tre WR stanno sotto una chiave sola e si ridividono col campo `slot`.
  */
-const _depth = {}; // teamId → { offense, defense, full } | null (cache in memoria)
-async function espnDepthChart(abbr) {
+const _depth = {}; // teamId → promessa di { offense, defense, special, full } | null
+const DEPTH_CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/seasons';
+const SIGLA_INFORTUNIO = { Questionable: 'Q', Doubtful: 'D', Out: 'O', 'Injured Reserve': 'IR', 'Physically Unable to Perform': 'PUP', 'Non-Football Injury': 'NFI', Suspension: 'SUSP', 'Day-To-Day': 'DTD' };
+function espnDepthChart(abbr) {
     const teamId = ESPN_TEAM_IDS[abbr];
-    if (!teamId) return null;
-    if (teamId in _depth) return _depth[teamId];
-    const data = await fetchJson(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${teamId}/depthcharts`);
-    const units = data?.depthchart;
-    if (!units?.length) return (_depth[teamId] = null);
-    // starters = athlete di testa per slot; full = intera profondità ordinata
-    // (titolare, 2ª, 3ª scelta…) per un blocco "depth chart completo".
+    if (!teamId) return Promise.resolve(null);
+    return (_depth[teamId] ??= caricaDepth(abbr, teamId).catch(() => null).then(d => { if (!d) delete _depth[teamId]; return d; }));
+}
+async function caricaDepth(abbr, teamId) {
+    const anno = currentNflSeason();
+    const [data, rosa] = await Promise.all([fetchJson(`${DEPTH_CORE}/${anno}/teams/${teamId}/depthcharts`), espnRoster(abbr)]);
+    if (!data?.items?.length) return null;
+    const idDi = (a) => String(a.athlete?.$ref || '').match(/athletes\/(\d+)/)?.[1] || '';
+    const perId = new Map((rosa || []).map(a => [String(a.id), a]));
+    const tutti = data.items.flatMap(u => Object.values(u.positions || {}).flatMap(s => (s.athletes || []).map(idDi)));
+    const mancanti = [...new Set(tutti)].filter(id => id && !perId.has(id)).slice(0, 12);
+    await Promise.all(mancanti.map(async id => {
+        const a = await fetchJson(`${DEPTH_CORE}/${anno}/athletes/${id}`).catch(() => null);
+        if (a?.displayName) perId.set(id, { displayName: a.displayName, injuries: [] });
+    }));
+    const giocatore = (a) => {
+        const r = perId.get(idDi(a)), st = r?.injuries?.[0]?.status;
+        return r && { name: r.displayName || r.fullName || null, jersey: null, injury: st && st !== 'Active' ? { status: st, abbr: SIGLA_INFORTUNIO[st] || null } : null };
+    };
+    // starters = primo di ogni slot; full = intera profondità ordinata.
     const out = { scheme: null, offense: [], defense: [], special: [], full: { offense: [], defense: [], special: [] } };
-    for (const unit of units) {
-        // "Special Teams" → special; "Base N-N D" → difesa; il resto → attacco.
+    for (const unit of data.items) {
         const base = /^Base (\d-\d) D$/.exec(unit.name || '');
         const side = unit.name === 'Special Teams' ? 'special' : base ? 'defense' : 'offense';
-        // Fronte base dichiarato da ESPN (3-4 su 20 squadre, 4-3 sulle altre 12):
-        // serve a schierare il campo nel modulo giusto, perché le etichette dei
-        // ruoli cambiano di conseguenza (NT/LILB/RILB vs LDT/RDT/MLB).
+        // Fronte base dichiarato da ESPN: serve a schierare il campo nel modulo
+        // giusto, le etichette dei ruoli cambiano (NT/LILB/RILB vs LDT/RDT/MLB).
         if (base) out.scheme = base[1];
-        for (const slot of Object.values(unit.positions || {})) {
-            const list = slot.athletes || [];
-            if (!list.length) continue;
-            const pos = slot.position?.abbreviation || null;
-            const head = list[0];
-            const injOf = (a) => { const i = (a.injuries || [])[0]; return i ? { status: i.status || null, abbr: i.type?.abbreviation || null } : null; };
-            out[side].push({ gsis: null, name: head.displayName || null, pos, jersey: null, injury: injOf(head) });
-            out.full[side].push({
-                pos,
-                // ESPN depthcharts NON espone la maglia (a.jersey assente): resta null,
-                // sarà riempita dal merge con nflverse. Espone invece gli infortuni.
-                players: list.map(a => ({ name: a.displayName || null, jersey: null, injury: injOf(a) })),
-            });
+        for (const posto of Object.values(unit.positions || {})) {
+            const pos = posto.position?.abbreviation || null, perSlot = new Map();
+            for (const a of [...(posto.athletes || [])].sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99))) {
+                const g = giocatore(a); if (!g) continue;
+                const k = a.slot ?? 0;
+                if (!perSlot.has(k)) perSlot.set(k, []);
+                perSlot.get(k).push(g);
+            }
+            for (const players of perSlot.values()) {
+                out[side].push({ gsis: null, name: players[0].name, pos, jersey: null, injury: players[0].injury });
+                out.full[side].push({ pos, players });
+            }
         }
     }
-    return (_depth[teamId] = (out.offense.length || out.defense.length || out.special.length) ? out : null);
+    return (out.offense.length || out.defense.length || out.special.length) ? out : null;
 }
 
 /**
@@ -391,6 +434,32 @@ function espnInjuryRows(athletes) {
             };
         });
 }
+
+/** Chi c'era e chi no, settimana per settimana (build-nfl-availability.mjs), dal 2019. */
+const _disponibilita = {};
+export const getDisponibilita = (abbr, year) => { const k = `${year}_${canonAbbr(abbr)}`; return (_disponibilita[k] ??= fetchJson(`data/nfl/availability/${k}.json`).catch(() => null)); };
+
+/**
+ * Dettaglio ESPN degli infortuni: Map(espnId → { stato, tipo, dettaglio, lato, rientro, data, nota }).
+ * API core (ha CORS): un elenco per squadra, poi una richiesta per ognuno dei giocatori chiesti.
+ */
+const _dettagli = {};
+export async function getDettaglioInfortuni(abbr, ids) {
+    const teamId = ESPN_TEAM_IDS[canonAbbr(abbr)], voluti = new Set(ids.map(String));
+    if (!teamId) return new Map();
+    const elenco = await (_dettagli[teamId] ??= fetchJson(`https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/teams/${teamId}/injuries?limit=200`).catch(() => null));
+    if (!elenco) delete _dettagli[teamId];
+    const refs = new Map();
+    for (const i of elenco?.items || []) { const m = String(i.$ref).match(/athletes\/(\d+)\/injuries\//); if (m && voluti.has(m[1]) && !refs.has(m[1])) refs.set(m[1], i.$ref.replace(/^http:/, 'https:')); }
+    const righe = await Promise.all([...refs].map(async ([id, u]) => {
+        const d = await (_dettagli[u] ??= fetchJson(u).catch(() => null));
+        return d && [id, { stato: d.status || '', tipo: d.details?.type || null, dettaglio: d.details?.detail || null, lato: d.details?.side || null, rientro: d.details?.returnDate || null, data: d.date || null, nota: d.shortComment || '' }];
+    }));
+    return new Map(righe.filter(Boolean));
+}
+
+/** Chi e' in infermeria ADESSO secondo la rosa ESPN, senza la storia della stagione. */
+export const infortunatiOra = async (abbr) => espnInjuryRows(await espnRoster(canonAbbr(abbr)));
 
 export async function getTeamInjuries(abbr, year) {
     const A = canonAbbr(abbr);
