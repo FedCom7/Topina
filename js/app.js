@@ -3,7 +3,7 @@
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
 import { initHomeV2 } from './sections/home-v2.js?v=106';
-import { initGameCenter } from './sections/game-center.js?v=983';
+import { initGameCenter } from './sections/game-center.js?v=984';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=888';
 import { initDraft } from './sections/draft.js?v=922';
@@ -35,7 +35,7 @@ import { initWaivers } from './sections/waivers.js?v=239';
 import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=57';
 
 import { initMagazine } from './sections/magazine.js?v=904';
-import { initLive } from './sections/live.js?v=1299';
+import { initLive } from './sections/live.js?v=1300';
 import { initSettings } from './sections/settings.js?v=2';
 import { avviaNightRecap } from './sections/night-recap.js?v=110';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=53';

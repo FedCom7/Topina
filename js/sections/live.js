@@ -41,9 +41,9 @@ import { playerImageService } from '../services/player-image-service.js?v=537';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
 import { squadraPreferita, vistaLive } from '../utils/preferenze.js?v=2';
-import { creaFx } from '../ui/live-feste.js?v=1';
-import { aggiornaPartita } from '../ui/live-partita.js?v=2';
-import { duoHTML, aggiornaDuo, confrontoHTML, aggiornaConfronto, aggiornaUltima, pancaHTML, aggiornaPanca, aggiornaFeed, raceSVG, menuHTML, legaMenu, segnaMenu, colori, filigrana, logoNfl, stretto, inPiedi, fermo } from '../ui/live-scena.js?v=1';
+import { creaFx } from '../ui/live-feste.js?v=2';
+import { aggiornaPartita } from '../ui/live-partita.js?v=3';
+import { duoHTML, aggiornaDuo, confrontoHTML, aggiornaConfronto, aggiornaUltima, pancaHTML, aggiornaPanca, aggiornaFeed, raceSVG, menuHTML, legaMenu, segnaMenu, colori, filigrana, logoNfl, stretto, inPiedi, fermo } from '../ui/live-scena.js?v=2';
 import { costruisciRace, asseVivo } from '../data/live-race.js?v=4';
 import { prossimiDi } from '../data/next-up.js?v=3';
 import { aggiornaPannello } from '../ui/next-up-panel.js?v=3';
@@ -1825,7 +1825,8 @@ function statoLive(meno) {
         const wp = matchupWinProb(m.team1, m.team2, winCalib);
         if (wp.ready && !wp.settled) prob = { p1: wp.p1, exp1: wp.exp1, exp2: wp.exp2 };
     }
-    return { lati, prob, via, finita, sel: m && entry.team === m.team2 ? 1 : 0, round: etichettaRound };
+    const primo = Math.min(...tutti.filter(x => x.f === 'pre' && x.p).map(x => +(partitaDi(x.p)?.start || Infinity)));
+    return { lati, prob, via, finita, quando: Number.isFinite(primo) ? quandoNU(primo) : '', sel: m && entry.team === m.team2 ? 1 : 0, round: etichettaRound };
 }
 
 /* ============================================================
@@ -1833,7 +1834,7 @@ function statoLive(meno) {
    ============================================================ */
 
 /** Le visioni che stanno in un file loro: si scarica solo quella scelta. */
-const VISIONI = { lame: () => import('../ui/live-lame.js?v=3'), zone: () => import('../ui/live-sezioni.js?v=1') };
+const VISIONI = { lame: () => import('../ui/live-lame.js?v=4'), zone: () => import('../ui/live-sezioni.js?v=2') };
 const CLASSE = { campo: 'lv--campo', lame: 'lv--lame', zone: 'lv--sez' };
 let visione = { nome: 'campo', monta: vistaCampo }, visionePronta = Promise.resolve();
 function preparaVista() {
@@ -1893,7 +1894,7 @@ function render() {
     // chi cambia squadra dalla visione stessa (swipe, freccia) l'ha gia' fatta entrare
     const vai = (lato) => { const i = teamIdx - teamIdx % 2 + lato; if (i !== teamIdx) cambiaSquadra(i, null); };
     scena = { el, nome: v.nome, vuota, firma: firmaDi(s), confronta: false, tutte: false, vista: v.monta({ box, s, vai, idrata: hydrateHeadshots }) };
-    scena.fx = creaFx({ bersaglio, testa: () => q('.duo'), palco: () => (scena.confronta ? { el: q('.fac'), raggio: '22px' } : scena.vista.palco()) });
+    scena.fx = creaFx({ bersaglio, testa: () => q('.tbl'), palco: () => (scena.confronta ? { el: q('.fac'), raggio: '22px' } : scena.vista.palco()) });
     ing.id = ing.scelta ? ing.id : null;
 
     const menu = el.querySelector('.sq');
@@ -1905,7 +1906,7 @@ function render() {
     el.addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
-        if (b.matches('.duo-t') && matchups.length) cambiaSquadra(teamIdx - teamIdx % 2 + +b.dataset.lato);
+        if (b.matches('.tbl-t') && matchups.length) cambiaSquadra(teamIdx - teamIdx % 2 + +b.dataset.lato);
         else if (b.matches('.live-compare-btn')) confronto(!scena.confronta);
         else if (b.dataset.feed != null) { scena.tutte = !scena.tutte; dipingiGiocate(statoPrima); }
         else if (b.dataset.ir) { const g = liveSchedule?.get(b.dataset.ir); Object.assign(ing, { id: String(g?.eventId || ''), scelta: true, attacco: null }); giocataScelta = null; dipingiPartita(statoPrima); }
@@ -1935,7 +1936,7 @@ function dipingi(s, da = null) {
     const { el } = scena;
     el.classList.toggle('is-giornata', giornataCominciata);
     el.dataset.vede = s.sel;
-    aggiornaDuo(q('.duo'), s, !!da);
+    aggiornaDuo(q('.tbl'), s, !!da);
     scena.vista.aggiorna(s, scena.confronta ? null : da);
     if (q('.fac')) aggiornaConfronto(q('.conf'), s, scena.confronta ? da : null);
     if (q('.pan')) aggiornaPanca(q('.conf'), s);
@@ -1992,6 +1993,7 @@ function confronto(si, anima = true) {
     vista.hidden = si;
     box.hidden = !si && scena.nome === 'campo';
     if (q('.fac')) q('.fac').hidden = !si;
+    scena.el.classList.toggle('lv--conf', si);
     scena.el.classList.toggle(CLASSE.zone, scena.nome === 'zone' && !si);
     b.textContent = si ? 'Back' : 'Compare';
     b.setAttribute('aria-label', si ? `Back to ${s.lati[s.sel].nome}` : 'Compare the two teams');
@@ -2664,8 +2666,8 @@ const quadro = (r) => [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [
 function bersaglio({ l, k }) {
     const riga = scena.confronta && q(`[data-f="${l}${k}"]`), b = riga ? { el: riga, poli: quadro(riga.getBoundingClientRect()) } : scena.vista.bersaglio(l, k);
     if (b) return b;
-    const r = q('.duo').getBoundingClientRect(), x = (n) => r.left + r.width * n;
-    return { el: q(`.duo-t.l${l + 1}`), poli: l ? [[x(.55), r.top], [r.right, r.top], [r.right, r.bottom], [x(.45), r.bottom]] : [[r.left, r.top], [x(.55), r.top], [x(.45), r.bottom], [r.left, r.bottom]] };
+    const r = q('.tbl').getBoundingClientRect(), x = (n) => r.left + r.width * n;
+    return { el: q(`.tbl-t.l${l + 1}`), poli: l ? [[x(.55), r.top], [r.right, r.top], [r.right, r.bottom], [x(.45), r.bottom]] : [[r.left, r.top], [x(.55), r.top], [x(.45), r.bottom], [r.left, r.bottom]] };
 }
 
 /** Quello che le animazioni sanno del protagonista (vedi ui/live-feste.js). */

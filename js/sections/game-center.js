@@ -6,6 +6,7 @@ import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=3';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=3';
 import { TEAMS } from './team.js?v=958';
+import { tabelloneHTML, confine, quota } from '../ui/tabellone.js?v=2';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
 import { prenotaEsitoPartita } from './week-result.js?v=53';
 import { initPlayerModal } from '../components/player-modal.js?v=894';
@@ -128,8 +129,10 @@ function mIsFinal(m) {
 function teamEffScore(t) {
     return parseFloat(t?.score) || 0;
 }
-function teamScoreHTML(t) {
-    return t.score;
+/** Una squadra come la vuole il tabellone. */
+function lato(t, perde = false) {
+    const nome = displayName(t.name);
+    return { key: TEAM_KEYS[nome], nome, punti: t.score, perde };
 }
 
 /* #game-center/{anno}/{week}: ci arriva "See the game" di League History. Tornando poi al Game Center dal menu si riparte
@@ -153,7 +156,7 @@ export async function initGameCenter() {
         return;
     }
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=15')
+    stadio = import('../ui/gc-stadio.js?v=16')
         .then(m => m.montaStadio())
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
@@ -162,7 +165,7 @@ export async function initGameCenter() {
     // Whistle) di quella sfida. Qui si prenota; la pagina della partita lo
     // manda in onda appena ha i dati (vedi mostraEsitoPartita).
     document.getElementById('gc-matchup-grid')?.addEventListener('click', (e) => {
-        const a = e.target.closest('a.gc-banner[href^="#game/"]');
+        const a = e.target.closest('a.tbl[href^="#game/"]');
         if (!a) return;
         const [, anno, week, idx] = a.getAttribute('href').slice(1).split('/');
         prenotaEsitoPartita(anno, Number(week), Number(idx));
@@ -570,8 +573,6 @@ function renderMatchups(grid) {
         const w1 = mIsFinal(m) && s1 >= s2;
         const w2 = mIsFinal(m) && s2 > s1;
 
-        const logo1 = TEAM_LOGOS[displayName(m.team1.name)] || 'images/nfl_logo.png';
-        const logo2 = TEAM_LOGOS[displayName(m.team2.name)] || 'images/nfl_logo.png';
         const c1 = TEAMS[TEAM_KEYS[displayName(m.team1.name)]]?.color || 'var(--accent-red)';
         const c2 = TEAMS[TEAM_KEYS[displayName(m.team2.name)]]?.color || 'var(--accent-blue)';
         const campo = campoSVG(m, faseDi(m));
@@ -582,27 +583,10 @@ function renderMatchups(grid) {
         const apribile = !settimanePendenti.has(String(currentWeek));
         return `
         <div class="matchup-card" style="animation-delay:${i * 80}ms" data-idx="${idx}">
-            ${apribile
-            ? `<a class="gc-banner" href="#game/${currentYear}/${currentWeek}/${idx}"
-               style="--tc1:${c1};--tc2:${c2}" title="Open the game analysis">`
-            : `<div class="gc-banner gc-banner--muto" style="--tc1:${c1};--tc2:${c2}">`}
-                <img class="gc-banner-wm gc-banner-wm-l" src="${logo1}" alt="" aria-hidden="true">
-                <img class="gc-banner-wm gc-banner-wm-r" src="${logo2}" alt="" aria-hidden="true">
-                <div class="gc-banner-inner">
-                    <div class="gc-banner-side">
-                        <span class="gc-banner-name">${teamNameHTML(m.team1.name)}</span>
-                    </div>
-                    <span class="gc-banner-score${w1 ? ' winner' : ''}">${teamScoreHTML(m.team1)}</span>
-                    <div class="gc-banner-mid">
-                        <span class="gc-banner-vs">vs</span>
-                        ${apribile ? '<span class="gc-banner-cta">Analysis <span aria-hidden="true">→</span></span>' : ''}
-                    </div>
-                    <span class="gc-banner-score${w2 ? ' winner' : ''}">${teamScoreHTML(m.team2)}</span>
-                    <div class="gc-banner-side gc-banner-side-r">
-                        <span class="gc-banner-name">${teamNameHTML(m.team2.name)}</span>
-                    </div>
-                </div>
-            ${apribile ? '</a>' : '</div>'}
+            ${tabelloneHTML({
+                lati: [lato(m.team1, w2), lato(m.team2, w1 && s1 !== s2)], x: confine(quota(s1, s2), mIsFinal(m)),
+                centro: apribile ? 'Analysis' : 'vs', href: apribile ? `#game/${currentYear}/${currentWeek}/${idx}` : '', titolo: 'Open the game analysis',
+            })}
             ${recordHTML(m, c1, c2)}
             <div class="matchup-field-horizontal">
                 <span class="field-team-label field-team-label-top">${teamNameHTML(m.team1.name)}</span>
@@ -651,32 +635,11 @@ function renderFutura(grid, sfide) {
     const diMia = (m) => TEAM_KEYS[displayName(m.team1?.name)] === mia || TEAM_KEYS[displayName(m.team2?.name)] === mia;
     const lista = mia ? [...sfide].sort((a, b) => (diMia(b) ? 1 : 0) - (diMia(a) ? 1 : 0)) : sfide;
     grid.innerHTML = lista.map((m, i) => {
-        const logo1 = TEAM_LOGOS[displayName(m.team1.name)] || 'images/nfl_logo.png';
-        const logo2 = TEAM_LOGOS[displayName(m.team2.name)] || 'images/nfl_logo.png';
-        const c1 = TEAMS[TEAM_KEYS[displayName(m.team1.name)]]?.color || 'var(--accent-red)';
-        const c2 = TEAMS[TEAM_KEYS[displayName(m.team2.name)]]?.color || 'var(--accent-blue)';
         const nota = m.proiezione ? (m.fase === 'sb' ? 'Final, if the season ended today'
             : m.fase === 'playoff' ? 'If the season ended today' : 'Third place, if the season ended today') : 'Upcoming';
         return `
         <div class="matchup-card gc-futura" style="animation-delay:${i * 80}ms">
-            <div class="gc-banner gc-banner--muto" style="--tc1:${c1};--tc2:${c2}">
-                <img class="gc-banner-wm gc-banner-wm-l" src="${logo1}" alt="" aria-hidden="true">
-                <img class="gc-banner-wm gc-banner-wm-r" src="${logo2}" alt="" aria-hidden="true">
-                <div class="gc-banner-inner">
-                    <div class="gc-banner-side">
-                        <span class="gc-banner-name">${teamNameHTML(m.team1.name)}</span>
-                    </div>
-                    <span class="gc-banner-score">–</span>
-                    <div class="gc-banner-mid">
-                        <span class="gc-banner-vs">vs</span>
-                        <span class="gc-banner-futura">${nota}</span>
-                    </div>
-                    <span class="gc-banner-score">–</span>
-                    <div class="gc-banner-side gc-banner-side-r">
-                        <span class="gc-banner-name">${teamNameHTML(m.team2.name)}</span>
-                    </div>
-                </div>
-            </div>
+            ${tabelloneHTML({ lati: [lato({ ...m.team1, score: '–' }), lato({ ...m.team2, score: '–' })], centro: `<small>${nota}</small>` })}
             <div class="matchup-field-horizontal">
                 <span class="field-team-label field-team-label-top">${teamNameHTML(m.team1.name)}</span>
                 ${campoSVG(m, m.fase || '')}

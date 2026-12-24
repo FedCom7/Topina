@@ -3,12 +3,13 @@
  * ultime giocate, Score race. Solo HTML e numeri: niente rete e niente dati della lega, quelli li prepara
  * sections/live.js (`statoLive`) in uno stato `s` fatto cosi':
  *   s.lati[0|1]  { key, nome, tit: [nove x], pan: [x], tot, proj, mancano, ora }   0 = a sinistra nel tabellone
- *   s.prob       { p1, exp1, exp2 } o null       s.via  la giornata e' cominciata       s.finita, s.sel, s.round
+ *   s.prob       { p1, exp1, exp2 } o null       s.via  la giornata e' cominciata       s.finita, s.sel, s.round, s.quando (il primo kickoff)
  *   x            { nome, corto, pos, nfl, f: pre|in|post|bye|vuoto, pts, proj, testo (le statistiche), dove (l'ora, "Q3 5:20",
  *                  "Final", "Bye"), avv ("vs BUF"), sfida (la sigla), palla, rz, inj, foto, attr, dati, logo (vero per le difese) }
  * Un numero col solo contorno e' una previsione, in tutte le visioni.
  */
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
+import { tabelloneHTML, confine, quota } from './tabellone.js?v=2';
 
 /** I nove posti, nell'ordine in cui li mostrano tutte le visioni. */
 export const POSTI = ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'DEF', 'K'];
@@ -62,37 +63,35 @@ export function salto(e, x, era, dove = null) {
     e.classList.remove('lampo'); void e.offsetWidth; e.classList.add('lampo');
 }
 
-/* ── Il tabellone: il confine fra le due meta' segue la probabilita' ── */
-export const duoHTML = (s) => `<div class="duo">${s.lati.map((l, i) => `<div class="duo-l l${i + 1}">${l.key ? `<div class="fil" style="--m:url('${filigrana(l.key)}')"></div>` : ''}</div>`).join('')}<div class="duo-filo"></div>
-    ${s.lati.map((l, i) => `<button type="button" class="duo-t l${i + 1}" data-lato="${i}" aria-label="Show ${esc(l.nome)}"><strong>${esc(l.nome)}</strong><span class="big"></span><small></small></button>`).join('')}</div>`;
+/* ── Il tabellone (ui/tabellone.js): il confine fra le due meta' segue la probabilita' ── */
+export const duoHTML = (s) => tabelloneHTML({ lati: s.lati, scegli: true });
 
 const conti = new WeakMap();
 /** Il numero sale (o scende) invece di cambiare di scatto. */
-function conta(el, a) {
+function conta(el, a, f) {
     const da = parseFloat(el.textContent), giro = {};
     conti.set(el, giro);
-    if (!Number.isFinite(da) || Math.abs(da - a) < .05 || fermo()) { el.textContent = f1(a); return; }
+    if (!Number.isFinite(da) || Math.abs(da - a) < .05 || fermo()) { el.textContent = f(a); return; }
     const t0 = performance.now(), passo = (t) => {
         if (conti.get(el) !== giro) return;
         const q = Math.min(1, Math.max(0, (t - t0) / 900));
-        el.textContent = f1(da + (a - da) * (1 - (1 - q) ** 3));
+        el.textContent = f(da + (a - da) * (1 - (1 - q) ** 3));
         if (q < 1) requestAnimationFrame(passo);
     };
     requestAnimationFrame(passo);
 }
 
 export function aggiornaDuo(d, s, anima = false) {
-    const [a, b] = s.lati, p1 = s.prob ? s.prob.p1 : s.via && a.tot + b.tot > 0 ? a.tot / (a.tot + b.tot) : .5;
-    d.style.setProperty('--x', `${stretto.matches ? 45 + p1 * 10 : 32 + p1 * 36}%`);
+    const [a, b] = s.lati, f = s.finita ? (n) => (+n || 0).toFixed(2) : f1;
+    d.style.setProperty('--x', confine(s.prob ? s.prob.p1 : s.via ? quota(a.tot, b.tot) : .5, s.finita));
+    d.classList.toggle('is-fin', !!s.finita);
     s.lati.forEach((l, i) => {
-        const e = d.querySelector(`.duo-t.l${i + 1}`), n = e.querySelector('.big'), v = s.via ? l.tot : l.proj;
+        const e = d.querySelector(`.tbl-t.l${i + 1}`), n = e.querySelector('.tbl-sc'), v = s.via ? l.tot : l.proj;
         n.classList.toggle('pre', !s.via && v != null);
-        if (v == null) n.textContent = '–'; else if (anima && s.via) conta(n, v); else { conti.delete(n); n.textContent = f1(v); }
-        const pr = s.prob && Math.min(99, Math.max(1, Math.round((i ? 1 - s.prob.p1 : s.prob.p1) * 100)));   // finche' si gioca niente e' certo
-        e.querySelector('small').innerHTML = s.finita ? (l.tot >= s.lati[1 - i].tot ? (a.tot === b.tot ? '<b>Tied</b>' : '<b>Winner</b>') : `by ${f1(Math.abs(a.tot - b.tot))}`)
-            : s.prob ? `<b>${pr}%</b> to win${s.via && !stretto.matches ? `, ${f1(i ? s.prob.exp2 : s.prob.exp1)} projected` : ''}`
-                : s.via && l.proj != null ? `${f1(l.proj)} projected` : '';
+        e.classList.toggle('perde', !!s.finita && l.tot < s.lati[1 - i].tot);
+        if (v == null) n.textContent = '–'; else if (anima && s.via) conta(n, v, f); else { conti.delete(n); n.textContent = f(v); }
     });
+    d.querySelector('.tbl-ctr').textContent = s.finita ? 'Final' : s.lati.some(l => l.ora) ? 'Live' : (!s.via && s.quando) || 'vs';
 }
 
 /* ── Il confronto: i nove posti faccia a faccia, la barra e' quanto ha fatto, la tacca quanto ci si aspettava ── */

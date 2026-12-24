@@ -2917,8 +2917,8 @@ async function nastro(f) {
     const card = f.closest('.matchup-card'), tr = f.querySelector('.g3-tribune');
     if (!card || (!tr && !f._gl)) return;
     const pal = await PAL;
-    const nomi = [...card.querySelectorAll('.gc-banner-name')].map(n => n.textContent.trim().toUpperCase());
-    const punti = [...card.querySelectorAll('.gc-banner-score')].map(n => n.textContent.trim());
+    const nomi = [...card.querySelectorAll('.tbl-t')].map(n => n.dataset.nome.toUpperCase());
+    const punti = [...card.querySelectorAll('.tbl-sc')].map(n => n.textContent.trim());
     const col = nomi.map(n => { const k = pal && Object.keys(pal).find(k => n.toLowerCase().includes(k)); return k ? pal[k].bright : '#ffffff'; });
     const firma = nomi.join('|') + punti.join('|');
     if (f._nastro === firma) return;
@@ -3494,7 +3494,7 @@ function abbassaGL(f) {
 // ha prima la squadra di sopra, poi quella di casa)
 function punteggio(f) {
     const card = f.closest('.matchup-card');
-    const testi = [...card?.querySelectorAll('.gc-banner-score') || []].map(e => e.textContent.trim());
+    const testi = [...card?.querySelectorAll('.tbl-sc') || []].map(e => e.textContent.trim());
     const casa = f._sq?.[1] ? 1 : 0, fuori = 1 - casa, n = testi.map(parseFloat);
     const giocata = n.some(v => v > 0);
     return { punti: [testi[casa] || '0', testi[fuori] || '0'], avanti: giocata && n[casa] > n[fuori], dietro: giocata && n[casa] < n[fuori] };
@@ -3646,7 +3646,7 @@ const lontano = new IntersectionObserver((voci) => voci.forEach(v => {
    si disegnano a fogli da 40 e nella pagina entra solo la bitmap. */
 async function popola(f) {
     const pal = await PAL;
-    const nomi = [...f.closest('.matchup-card')?.querySelectorAll('.gc-banner-name') || []].map(n => n.textContent.toLowerCase());
+    const nomi = [...f.closest('.matchup-card')?.querySelectorAll('.tbl-t') || []].map(n => n.dataset.nome.toLowerCase());
     const sq = nomi.map(n => {
         const k = pal && Object.keys(pal).find(k => n.includes(k));
         return k ? { maglia: pal[k].identity, seconda: pal[k].secondary, terza: pal[k].tertiary, key: k } : null;
@@ -3670,7 +3670,7 @@ async function popola(f) {
     // la striscia LED segue il tabellone (punti dal vivo)
     nastro(f);
     const card = f.closest('.matchup-card');
-    if (card) new MutationObserver(() => nastro(f)).observe(card.querySelector('.gc-banner') || card, { subtree: true, characterData: true, childList: true });
+    if (card) new MutationObserver(() => nastro(f)).observe(card.querySelector('.tbl') || card, { subtree: true, characterData: true, childList: true });
     // lo stadio c'e' solo sulle card che si vedono davvero: ognuno sono
     // centinaia di piani, e con due stadi a schermo la memoria video
     // finiva e il browser lasciava dei pezzi vuoti
@@ -4029,7 +4029,7 @@ function barraPartite() {
     // giornata nuova: si riparte dalla prima card, quella della squadra del
     // cuore (game-center.js la mette in cima). Lo stesso ridisegno della
     // stessa giornata (punti dal vivo, prossimoCambio) tiene la scelta
-    const chiave = [sceltoIn('year'), sceltoIn('week'), ...carte.map(c => [...c.querySelectorAll('.gc-banner-name')].map(e => e.textContent.trim()).join('-'))].join('|');
+    const chiave = [sceltoIn('year'), sceltoIn('week'), ...carte.map(c => [...c.querySelectorAll('.tbl-t')].map(e => e.dataset.nome).join('-'))].join('|');
     if (chiave !== chiaveGiornata) { chiaveGiornata = chiave; sceltaIdx = 0; delete grid.dataset.verso; }
     if (sceltaIdx >= carte.length) sceltaIdx = 0;
     if (!grid._swipe) {
@@ -4042,12 +4042,12 @@ function barraPartite() {
         }));
     }
     const html = carte.map((c, i) => {
-        const ban = c.querySelector('.gc-banner');
+        const ban = c.querySelector('.tbl');
         // nome corto = la prima parola ("Capi dei Pianeti" -> "Capi")
-        const n = [...c.querySelectorAll('.gc-banner-name')].map(e => esc(e.textContent.trim().split(/\s+/)[0]));
-        const nl = [...c.querySelectorAll('.gc-banner-name')].map(e => esc(e.textContent.trim()));
-        const lg = [...c.querySelectorAll('.gc-banner-wm')].map(e => esc(e.getAttribute('src') || ''));
-        return `<button type="button" class="g3-partita" data-i="${i}" aria-pressed="${i === sceltaIdx}" aria-label="${nl[0] || ''} vs ${nl[1] || ''}" title="${nl[0] || ''} vs ${nl[1] || ''}" style="--tc1:${ban?.style.getPropertyValue('--tc1') || '#888'};--tc2:${ban?.style.getPropertyValue('--tc2') || '#888'}">
+        const n = [...c.querySelectorAll('.tbl-t')].map(e => esc(e.dataset.nome.split(/\s+/)[0]));
+        const nl = [...c.querySelectorAll('.tbl-t')].map(e => esc(e.dataset.nome));
+        const lg = [...c.querySelectorAll('.tbl-lg')].map(e => esc(e.getAttribute('src') || ''));
+        return `<button type="button" class="g3-partita" data-i="${i}" aria-pressed="${i === sceltaIdx}" aria-label="${nl[0] || ''} vs ${nl[1] || ''}" title="${nl[0] || ''} vs ${nl[1] || ''}" style="--tc1:${ban?.style.getPropertyValue('--i1') || '#888'};--tc2:${ban?.style.getPropertyValue('--i2') || '#888'}">
             <img src="${lg[0] || ''}" alt=""><span class="g3-pn">${n[0] || ''}</span><small>vs</small><span class="g3-pn">${n[1] || ''}</span><img src="${lg[1] || ''}" alt=""></button>`;
     }).join('');
     if (bar.innerHTML !== html) bar.innerHTML = html;

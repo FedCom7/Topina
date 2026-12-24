@@ -1259,6 +1259,20 @@ ultime giocate (`live-scena.js`), "Inside the game" (`live-partita.js`), feste
    `misuraViso` (hall-testa.js) una volta per foto (`topina_visi_v1`).
 6. Prova: `TOPINA_SIM(400)`, `TOPINA_FX('rec_td')`, `?fxdemo=`, `?pbpdemo=`.
 
+### Il tabellone di Game Center e Live — uno solo
+
+Scelto dall'utente (2026-12-24) nel banco `preview-tabellone.html` (locale, nel
+.gitignore). `js/ui/tabellone.js`, CSS `.tbl`: nero, il colore di ogni squadra
+dietro al suo logo che va a nero verso il centro, linea bianca obliqua che si
+sposta verso chi e' dietro (probabilita' nel Live, quota di punti a referto).
+
+1. **Solo nome e punteggio**: percentuali, "Winner" e scarto sono stati tolti
+   dall'utente. Sul telefono niente nomi. Il nome intero sta in `data-nome`.
+2. **Nel Live il logo della squadra che non si guarda e' spento**
+   (`data-vede`), tranne nel confronto (`lv--conf`).
+3. Lo stadio 3D legge da qui nomi, loghi, colori (`--i1`, `--i2`) e punti. Il
+   vecchio `.gc-banner` resta solo per la home e lo scheletro.
+
 ### Settings (#settings)
 
 L'ingranaggio in alto apre una pagina (`sections/settings.js`), non piu' un

@@ -8,7 +8,7 @@
  * botta, breve }. `breve` accorcia il touchdown: e' la replica di "While you were away".
  */
 import { montaLivello, festaAttorno, razziDaiLati } from './live-fx.js?v=38';
-import { esc } from './live-scena.js?v=1';
+import { esc } from './live-scena.js?v=2';
 
 /* I fuochi sono quelli del Live di oggi, coi loro colori vivaci. */
 const FUOCHI = ['#f5c518', '#ff7a45', '#4cc2ff', '#7ee787', '#ff5c8a', '#ffffff'];

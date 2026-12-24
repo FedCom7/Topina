@@ -5,11 +5,10 @@
  *
  * Si scarica solo se e' la visione scelta nelle impostazioni (vedi sections/live.js), e porta con se' il suo CSS.
  */
-import { POSTI, esc, img, inPiedi, prima, segni, salto, logoSquadra } from './live-scena.js?v=1';
+import { POSTI, esc, img, inPiedi, prima, segni, salto, logoSquadra } from './live-scena.js?v=2';
 
 const CSS = `
-.lv.lv--sez > .duo, .lv .sz { width: min(var(--vw) - 48px, 1480px); margin-inline: calc(50% - min(var(--vw) - 48px, 1480px) / 2); } .lv.lv--sez > .duo { cursor: pointer; }
-.lv.lv--sez .duo-l, .lv.lv--sez .duo-t { transition: clip-path 1s cubic-bezier(.3,.8,.2,1), filter .4s, opacity .4s; } .lv.lv--sez[data-vede="0"] .duo-l.l2, .lv.lv--sez[data-vede="1"] .duo-l.l1 { filter: brightness(.42) saturate(.7); } .lv.lv--sez[data-vede="0"] .duo-t.l2, .lv.lv--sez[data-vede="1"] .duo-t.l1 { opacity: .6; }
+.lv.lv--sez > .tbl, .lv .sz { width: min(var(--vw) - 48px, 1480px); margin-inline: calc(50% - min(var(--vw) - 48px, 1480px) / 2); }
 .lv .sz { position: relative; aspect-ratio: 1720 / 780; border-radius: 22px; overflow: hidden; isolation: isolate; touch-action: pan-y; background: #17351f url(images/playoff/campo-h.webp) 0 0 / 100% 100%; color: #fff; }
 .lv .sz-f { position: absolute; inset: 0; } .lv .sz-f i { position: absolute; inset: 0; }
 .lv .sz-f .tinta { background: url(images/playoff/luce-h.webp) 0 0 / 100% 100%; background-color: color-mix(in srgb, var(--i) 90%, #fff 3%); background-blend-mode: hard-light; clip-path: circle(42% at var(--x) var(--y)); transition: clip-path 1s cubic-bezier(.5,0,.15,1), filter .5s; }
@@ -33,7 +32,7 @@ const CSS = `
 .lv .sz.entra .tinta { animation: szTinta 1s calc(var(--k) * 70ms) cubic-bezier(.5,0,.15,1) backwards; } .lv .sz.entra .sz-c > img { animation: szSu .5s calc(var(--k) * 70ms + .25s) cubic-bezier(.15,.9,.25,1) backwards; } .lv .sz.entra .sz-t { animation: szSu .4s calc(var(--k) * 70ms + .4s) ease-out backwards; }
 @keyframes szTinta { from { clip-path: circle(0% at var(--x) var(--y)); } } @keyframes szSu { from { opacity: 0; transform: translateY(24px); } }
 @media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
-  .lv.lv--sez > .duo, .lv .sz { width: var(--vw); margin-inline: calc(50% - var(--vw) / 2); } .lv .sz { aspect-ratio: 390 / 850; border-radius: 0; background-image: url(images/playoff/campo-v.webp); } .lv .sz-f .tinta { background-image: url(images/playoff/luce-v.webp); clip-path: circle(60% at var(--x) var(--y)); }
+  .lv.lv--sez > .tbl, .lv .sz { width: var(--vw); margin-inline: calc(50% - var(--vw) / 2); } .lv .sz { aspect-ratio: 390 / 850; border-radius: 0; background-image: url(images/playoff/campo-v.webp); } .lv .sz-f .tinta { background-image: url(images/playoff/luce-v.webp); clip-path: circle(60% at var(--x) var(--y)); }
   .lv .sz-ez { left: 2.5% !important; right: 2.5% !important; width: auto; height: 7.9%; } .lv .sz-ez.a { top: 1.4%; bottom: auto; } .lv .sz-ez.b { top: auto; bottom: 1.4%; } .lv .sz-ez span, .lv .sz-ez.a span { writing-mode: horizontal-tb; transform: none; font-size: 1.8rem; }
   @media (max-width: 760px) { .lv .sz-ez.a { justify-items: start; padding-left: 14px; } .lv .sz-ez.a span { font-size: min(1.8rem, calc((100vw - 160px) / var(--n) * 1.24)); white-space: nowrap; } }
   .lv .sz-c > img { right: -6px; width: 66cqw; height: 66cqh; bottom: 30cqh; object-position: 100% 100%; } .lv .sz-c > img.is-logo { right: 10px; width: 40cqw; height: 48cqh; bottom: 40cqh; }
@@ -41,7 +40,7 @@ const CSS = `
   .lv .sz-c.qb > img { right: 0; left: 0; margin: auto; width: 60cqw; height: 92cqh; bottom: 0; } .lv .sz-c.qb .sz-r { left: 11px; right: auto; top: 10px; font-size: 1.7rem; } .lv .sz-c.qb .sz-t { left: 11px; right: 14px; bottom: 10px; grid-template-columns: 1fr auto; justify-items: start; text-align: left; gap: 3px; } .lv .sz-c.qb .sz-t b { grid-column: 1; font-size: 1.3rem; } .lv .sz-c.qb .sz-t .p { grid-area: 1 / 2 / 3 / 3; align-self: end; font-size: 3rem; } .lv .sz-c.qb .sz-t .p.pre { font-size: 2.6rem; } .lv .sz-c.qb .sz-t div { justify-items: start; min-height: 0; } .lv .sz-c.qb .sz-t :is(small, em) { font-size: .8rem; }
   .lv .sz-fr { right: 3%; bottom: 1.4%; width: 76px; height: 7.9%; } .lv .sz-fr img { width: 38px; height: 38px; } .lv.lv--sez .live-compare-btn { right: 46px; top: 24px; width: auto; height: 44px; } .lv .sz .pop { bottom: 78px; font-size: 1.3rem; }
 }
-@media (min-width: 761px) and (max-width: 1000px) and (orientation: portrait) { .lv .sz { aspect-ratio: 820 / 1120; } .lv .sz-r { font-size: 1.5rem; left: 18px; } .lv .sz-t, .lv .sz-c.qb .sz-t { left: 18px; } .lv .sz-t .p { font-size: 2.8rem; } .lv .sz-t .p.pre { font-size: 2.4rem; } .lv .sz-t b { font-size: 1.4rem; } .lv .sz-t :is(small, em) { font-size: .9rem; } .lv .sz-c > img { width: 58cqw; height: 80cqh; bottom: 14cqh; right: 0; } .lv .sz-ez span { font-size: 2.6rem !important; } .lv.lv--sez .live-compare-btn { top: 40px; } .lv .sz-c.qb .sz-r { left: 18px; } .lv.lv--sez > .duo { border-radius: 0; } }
+@media (min-width: 761px) and (max-width: 1000px) and (orientation: portrait) { .lv .sz { aspect-ratio: 820 / 1120; } .lv .sz-r { font-size: 1.5rem; left: 18px; } .lv .sz-t, .lv .sz-c.qb .sz-t { left: 18px; } .lv .sz-t .p { font-size: 2.8rem; } .lv .sz-t .p.pre { font-size: 2.4rem; } .lv .sz-t b { font-size: 1.4rem; } .lv .sz-t :is(small, em) { font-size: .9rem; } .lv .sz-c > img { width: 58cqw; height: 80cqh; bottom: 14cqh; right: 0; } .lv .sz-ez span { font-size: 2.6rem !important; } .lv.lv--sez .live-compare-btn { top: 40px; } .lv .sz-c.qb .sz-r { left: 18px; } .lv.lv--sez > .tbl { border-radius: 0; } }
 .lv .sz-c[data-player-modal] { cursor: pointer; } .lv .sz .inj { position: absolute; z-index: 2; right: 10px; top: 12px; }
 `;
 
