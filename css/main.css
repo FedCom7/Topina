@@ -40672,6 +40672,8 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
     scrollbar-width: none;
 }
 .gc3d #gc-matchup-grid.g3-sola > .matchup-card:not(.g3-scelta) { display: none; }
+/* sul telefono il campo e' ruotato di 90 gradi: il logo di meta' campo si raddrizza */
+@media (max-width: 768px) { #gc-matchup-grid .gc-mid { transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); } }
 .gc3d #gc-matchup-grid.g3-sola > .matchup-card.g3-scelta { animation: g3Appare .35s ease both; }
 .gc3d #gc-matchup-grid.g3-sola[data-verso="avanti"] > .matchup-card.g3-scelta { animation-name: g3DaDestra; }
 .gc3d #gc-matchup-grid.g3-sola[data-verso="indietro"] > .matchup-card.g3-scelta { animation-name: g3DaSinistra; }

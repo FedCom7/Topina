@@ -40,7 +40,7 @@ export function stagioneChiusa(data, year, honors) {
         year: String(year), mvp, prova, sbMvp,
         righe: fine.map((t, i) => { const r = di(t.name); return { name: t.name, nome: displayName(t.name), posto: i + 1, seme: seme.indexOf(t.name) + 1, reg: { w: r.w, l: r.l, pf: r.pf, pa: r.pa }, post: { w: t.w, l: t.l, pf: t.pf, pa: t.pa } }; }),
         punti: [num(v.score), num(p.score)],
-        link: idx >= 0 ? `#game/${year}/${cfg.superBowlWeek}/${idx}` : null,
+        link: idx >= 0 ? `#game-center/${year}/${cfg.superBowlWeek}` : null,
     };
     s.campione = s.righe[0]; s.finalista = s.righe[1];
     return s;

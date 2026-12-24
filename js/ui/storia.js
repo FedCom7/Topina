@@ -2,7 +2,7 @@
  * League History (CSS `.sl-*`): il muro degli stendardi in cima, poi una scena per
  * stagione nel colore del campione. I conti in js/data/storia-lega.js.
  */
-import { arrivo, filo, racconto, stagioneChiusa } from '../data/storia-lega.js?v=3';
+import { arrivo, filo, racconto, stagioneChiusa } from '../data/storia-lega.js?v=4';
 import { fetchFantasyData, SEASONS, teamAbbr } from '../data.js?v=600';
 import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=539';
 import { playerImageService } from '../services/player-image-service.js?v=537';
@@ -61,7 +61,7 @@ function scena(s, prima) {
             <div class="sl-chi">${contorno(s.year)}
                 <h2><small>Super Bowl ${ed} champion</small><a href="#team-${k(c.nome)}">${c.nome}</a></h2>
                 <p>${racconto(s)}</p></div>
-            <${tag} class="sl-finale"${s.link ? ` href="${s.link}" aria-label="Open the Super Bowl ${ed} game page"` : ''}>
+            <${tag} class="sl-finale"${s.link ? ` href="${s.link}" aria-label="Open Super Bowl ${ed} in the Game Center"` : ''}>
                 <div class="sl-sb">${logoSB(s.year, 'scena')}</div>${lato(c, 0)}${lato(f, 1)}
                 ${s.link ? '<span class="sl-apri">See the game ›</span>' : ''}</${tag}>
         </div>

@@ -3,7 +3,7 @@
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
 import { initHomeV2 } from './sections/home-v2.js?v=106';
-import { initGameCenter } from './sections/game-center.js?v=981';
+import { initGameCenter } from './sections/game-center.js?v=983';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=888';
 import { initDraft } from './sections/draft.js?v=922';
@@ -21,7 +21,7 @@ import { initNflTactics } from './sections/nfl-tactics.js?v=62';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
 import { initPlayersSearch } from './sections/players-search.js?v=1028';
 import { initStats } from './sections/stats.js?v=1050';
-import { initHistory } from './sections/history.js?v=871';
+import { initHistory } from './sections/history.js?v=872';
 import { initHonors } from './sections/honors.js?v=860';
 import { initAllPro } from './sections/allpro.js?v=866';
 import { initLockerRoom } from './sections/locker-room.js?v=7';
@@ -105,7 +105,7 @@ const NAV_PARENT = {
 
 // Le pagine con piu' viste: #depth/offenses e' la pagina `depth`, e la vista la
 // legge lei dall'indirizzo.
-const CON_VISTE = new Set(['leaders', 'trends', 'depth', 'locker-room']);
+const CON_VISTE = new Set(['leaders', 'trends', 'depth', 'locker-room', 'game-center']);
 
 const TEAM_KEYS_NAV = new Set(['team-capi', 'team-lasers', 'team-oscurus', 'team-sommo']);
 
@@ -121,7 +121,7 @@ function getSection() {
     if (hash === 'nfl-tactics' || hash.startsWith('nfl-tactics/')) return hash; // #nfl-tactics/{sigla}/{anno}
     if (hash === 'nfl-honors' || hash.startsWith('nfl-honors/')) return hash; // #nfl-honors/{sigla?}
     const radice = hash.split('/')[0];
-    if (CON_VISTE.has(radice)) return radice; // #leaders/stats, #trends/signals, #depth/offenses, #locker-room/sommo
+    if (CON_VISTE.has(radice)) return radice; // #leaders/stats, #trends/signals, #depth/offenses, #locker-room/sommo, #game-center/2023/17
     return SECTIONS[hash] ? hash : 'home';
 }
 

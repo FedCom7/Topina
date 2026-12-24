@@ -3766,7 +3766,18 @@ function cerimonia(porte) {
     telo(porte.querySelector('.g3-telo'), { rapporto: BAND.h / BAND.w });
 }
 const inIntro = new WeakSet();
-let introFatta = false;
+let introDi = '';      // la giornata (chiaveGiornata) per cui l'intro e' gia' partita
+/* Chi lascia una partita a meta' intro la ritrova ferma e completa: poi, tornandoci, riparte da capo. */
+function fermaIntro(f) {
+    if (!inIntro.has(f)) return;
+    f.getAnimations().forEach(a => a.cancel());
+    (f._g3t || []).forEach(clearTimeout);
+    f._g3cam = null;
+    if (f._gl) f._gl.fisso = null;
+    f.querySelector('.g3-cerimonia')?.remove();
+    f.classList.remove('gc3d-intro', 'gc3d-intro-via', 'gc3d-entrano', 'g3-inno');
+    inIntro.delete(f);
+}
 function intro(f) {
     if (!root.classList.contains('gc3d') || f._cant) return;
     const porte = f.querySelector('.gc3d-porte');
@@ -4050,11 +4061,17 @@ function mostraPartita(i) {
     if (i === sceltaIdx) return;
     // la card entra dal lato verso cui si va, come sfogliando
     document.getElementById('gc-matchup-grid').dataset.verso = i > sceltaIdx ? 'avanti' : 'indietro';
+    const campo = (n) => document.querySelectorAll('#gc-matchup-grid > .matchup-card')[n]?.querySelector('.matchup-field-horizontal.gc3d-on');
+    const via = campo(sceltaIdx);
+    if (via) fermaIntro(via);
     sceltaIdx = i;
     barraPartite();
-    const f = document.querySelectorAll('#gc-matchup-grid > .matchup-card')[i]?.querySelector('.matchup-field-horizontal.gc3d-on');
+    const f = campo(i);
     // era nascosta: misure a zero. Si rimisura appena e' in pagina
-    if (f) requestAnimationFrame(() => { adatta(f); trasparenze(f); });
+    if (f) requestAnimationFrame(() => {
+        if (sceltaIdx !== i) return;
+        adatta(f); trasparenze(f); intro(f);
+    });
 }
 function preparaAltre() {
     if (telefono.matches || !GL_OK) return;
@@ -4117,15 +4134,16 @@ function avvolgi() {
     adattaTutti();
     if (nuovi.length) prossimoCambio();
     // la partita nascosta si prepara dopo l'intro, a pagina ferma
-    if (nuovi.length) setTimeout(preparaAltre, introFatta ? 1500 : 12000);
-    // l'intro va alla prima apertura; poi si rivede col tasto
+    if (nuovi.length) setTimeout(preparaAltre, introDi === chiaveGiornata ? 1500 : 12000);
+    // l'intro va a ogni partita che si apre: qui per la giornata nuova, in mostraPartita
+    // passando all'altra (chiesto dall'utente). Il ridisegno della stessa giornata no.
     // (non sulle settimane da giocare: lo stadio e' chiuso), e solo sulla
     // partita a schermo: su quella nascosta l'intro restava a meta' e,
     // finche' e' in corso, adatta() non la misura — mostrandola dopo, il
     // campo era senza misure e finiva sopra l'intestazione
     const pieni = nuovi.filter(f => !f._cant && f.getClientRects().length);
-    if (pieni.length && !introFatta) {
-        introFatta = true;
+    if (pieni.length && introDi !== chiaveGiornata) {
+        introDi = chiaveGiornata;
         pieni.forEach(intro);
     }
 }

@@ -1378,6 +1378,14 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    seconda pressione e poi una su tre; mai in protesta. Ogni avversario ha il
    suo sfotto' e la sua sfida (`contro`).
 
+8. **A meta' campo c'e' il logo della squadra di casa** (`team2`, quella del pubblico e
+   del LED), lo scudetto NFL solo al Super Bowl (chiesto dall'utente, 2026-12-24). Sul
+   telefono si raddrizza (`.gc-mid`).
+9. **L'intro riparte a ogni partita che si apre**, anche tornando sulla stessa (`fermaIntro`
+   ferma quella lasciata a meta'); il ridisegno della stessa giornata non la fa ripartire.
+10. **`#game-center/{anno}/{week}`** apre quella giornata: ci porta "See the game" di League
+   History. Tornando dal menu si riparte dalla stagione in corso.
+
 ### Game Day ha un'icona sua sulla schermata Home
 
 Aggiungendo Game Day alla Home dell'iPhone l'icona e' lo Scoreboard
