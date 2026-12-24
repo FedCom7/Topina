@@ -1,6 +1,6 @@
 {
  "season": 2026,
- "generatedAt": "2026-12-22T16:30:15.970Z",
+ "generatedAt": "2026-12-24T16:00:17.966Z",
  "weeks": 18,
  "scheduleOnly": false,
  "teams": {
@@ -3079,7 +3079,7 @@
     "takeaways": 15,
     "passDefended": 84,
     "tacklesForLoss": 63,
-    "qbHits": 108,
+    "qbHits": 109,
     "blockedKicks": 1
    },
    "fpa": {
