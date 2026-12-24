@@ -1235,6 +1235,37 @@ Il banco di prova e' `preview-week-result.html`, **locale e nel .gitignore**:
 importa i moduli veri e manda in onda le giornate chiuse vere, per squadra,
 dispositivo e tema.
 
+### Live (#live) — tre visioni, una sola caricata
+
+Rifatto il 2026-12-24. `sections/live.js` legge i dati e costruisce UNO stato
+(`statoLive`, forma descritta in testa a `js/ui/live-scena.js`); a disegnarlo e'
+la visione scelta in Settings (`vistaLive()`): `campo` sta in live.js, `lame`
+(`live-lame.js`) e `zone` (`live-sezioni.js`) si importano solo se scelte e
+portano il loro CSS. Il resto e' comune: tabellone, Compare, panchine, race,
+ultime giocate (`live-scena.js`), "Inside the game" (`live-partita.js`), feste
+(`live-feste.js`). CSS comune in fondo a main.css, tutto sotto `.lv`.
+
+1. **Ogni visione risponde agli stessi comandi**: `aggiorna(s, prima)`,
+   `mostra(lato, liscio)`, `misura()`, `bersaglio(lato, posto)`, `palco()`,
+   `smonta()`. `bersaglio` da' il poligono da cui parte la festa: null se il
+   giocatore non e' a schermo, e allora parte dalla sua meta' del tabellone.
+2. **Un giro passa sempre da `avanza()`**, coi dati veri, col simulatore e con
+   `?pbpdemo=`. La pagina si ricostruisce solo se cambiano le rose
+   (`firmaDi`), se no si ritocca. Una festa sola per giro, la piu' importante.
+3. **Numero col solo contorno = previsione**, in tutte le visioni.
+4. `--tx` e `--sf` sono testo e fondo: seguono il tema, ma nei pannelli coi
+   colori delle squadre restano scuri. Dentro `.lv` non si scrive `#fff`.
+5. Nelle lame le facce hanno tutte la stessa misura: il viso si trova con
+   `misuraViso` (hall-testa.js) una volta per foto (`topina_visi_v1`).
+6. Prova: `TOPINA_SIM(400)`, `TOPINA_FX('rec_td')`, `?fxdemo=`, `?pbpdemo=`.
+
+### Settings (#settings)
+
+L'ingranaggio in alto apre una pagina (`sections/settings.js`), non piu' un
+riquadro: squadra, visione del Live (schizzi SVG in stile blueprint), tema.
+Tutto si salva sul dispositivo con `js/utils/preferenze.js`, che avvisa chi e'
+gia' a schermo con `topina:squadra`, `topina:vista`, `topina:theme`.
+
 ### Game Center 3D — lo stadio sopra le card
 
 `js/ui/gc-stadio.js` (CSS in fondo a main.css, "Game Center 3D") prende le card

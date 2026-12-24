@@ -21,7 +21,7 @@
  * vuoto sulle gare future, pieno su quella in corso).
  */
 
-import { canonAbbr } from './nfl-schedule.js?v=559';
+import { canonAbbr } from './nfl-schedule.js?v=560';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
 
 const SITE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl';

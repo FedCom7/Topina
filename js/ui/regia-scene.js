@@ -12,8 +12,8 @@
  */
 
 import { TEAM_PALETTE, TEAM_LOGOS } from '../data/team-config.js?v=539';
-import { TEAMS } from '../sections/team.js?v=957';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { TEAMS } from '../sections/team.js?v=958';
+import { playerImageService } from '../services/player-image-service.js?v=537';
 
 export const ORO = '#f5c518';
 export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

@@ -12,19 +12,19 @@
  * dichiarate come tali. Il CSS sta in main.css col prefisso `hl-`.
  */
 
-import { displayName, teamNameHTML, fetchFantasyData, getSeasonConfig, CURRENT_SEASON } from '../data.js?v=599';
+import { displayName, teamNameHTML, fetchFantasyData, getSeasonConfig, CURRENT_SEASON } from '../data.js?v=600';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { refitTeamNames } from '../utils/team-abbr.js?v=502';
-import { getHonorsBundle } from '../data/honors.js?v=729';
+import { getHonorsBundle } from '../data/honors.js?v=730';
 import { getManagerDNA, archetypeFor } from '../data/manager-dna.js?v=3';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=117';
-import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=590';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=118';
+import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=591';
 import { TEAM_KEYS, TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
-import { seasonStarted, weeklyStandings } from '../data/season-story.js?v=48';
-import { fetchLeagueWeek, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
-import { getWeekSchedule } from '../data/nfl-schedule.js?v=559';
+import { seasonStarted, weeklyStandings } from '../data/season-story.js?v=49';
+import { fetchLeagueWeek, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=182';
+import { getWeekSchedule } from '../data/nfl-schedule.js?v=560';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { playerImageService } from '../services/player-image-service.js?v=537';
 import { revealOnScroll } from '../utils/motion.js?v=3';
 
 // ─── Squadre ─────────────────────────────────────────────────────

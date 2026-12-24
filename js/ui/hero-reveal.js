@@ -14,7 +14,7 @@
  * `sipariAperti` di sb-pregame.js guarda `.hr-scena.is-vista`.
  */
 import { modernLogoSVG } from './sb-logo-moderno.js?v=5';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { playerImageService } from '../services/player-image-service.js?v=537';
 
 const STORE = 'topina-hero-reveal-v1';   // pochi byte, non è una cache
 const PASSO = 260;          // fra una lama e la successiva

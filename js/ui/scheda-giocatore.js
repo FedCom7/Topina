@@ -9,8 +9,8 @@
  */
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { TEAM_KEYS, TEAM_LOGOS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { vociPunti, statisticheMute, rigaStats, tondo } from '../data/scheda-giocatore.js?v=2';
-import { dataBreve, fineLega, etichettaGiornata, sigla } from '../data/giornate-future.js?v=1';
+import { vociPunti, statisticheMute, rigaStats, tondo } from '../data/scheda-giocatore.js?v=3';
+import { dataBreve, fineLega, etichettaGiornata, sigla } from '../data/giornate-future.js?v=2';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { dividiNome } from './player-card.js?v=4';
 

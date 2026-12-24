@@ -14,17 +14,17 @@
  * tornava all'inizio, lontano dalla partita scelta (successo nel Live).
  */
 
-import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=559';
-import { fetchPlays, fetchPlaysTail, headshotUrl } from '../data/nfl-plays.js?v=577';
-import { getStarters } from '../data/nfl-flip-card.js?v=15';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=581';
+import { getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=560';
+import { fetchPlays, fetchPlaysTail, headshotUrl } from '../data/nfl-plays.js?v=578';
+import { getStarters } from '../data/nfl-flip-card.js?v=16';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=582';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=194';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=54';
-import { heroHTML, avviaHero, aggiornaHero, coloriPartita, protagonistiHTML, undiciHTML, settimanaHTML, numeriTitolari, aggiornaUndici } from '../ui/gameday-scena.js?v=40';
+import { fieldStripHTML, bindFieldStrip, sostituisciStriscia } from '../ui/field-strip.js?v=195';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=55';
+import { heroHTML, avviaHero, aggiornaHero, coloriPartita, protagonistiHTML, undiciHTML, settimanaHTML, numeriTitolari, aggiornaUndici } from '../ui/gameday-scena.js?v=41';
 import { bindTabSwipe } from '../ui/tab-swipe.js?v=1';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { CURRENT_SEASON } from '../data.js?v=599';
+import { CURRENT_SEASON } from '../data.js?v=600';
 
 const POLL_MS = 30000;
 const LOGO = (abbr) => `https://a.espncdn.com/i/teamlogos/nfl/500/${String(abbr || '').toLowerCase()}.png`;

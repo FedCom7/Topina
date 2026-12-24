@@ -10,15 +10,15 @@
  * la strada, la teca dei trofei e in fondo il piazzamento di chi guarda.
  */
 
-import { raccontoSemifinale, raccontoFinale, titoliDi, turnoPlayoff } from '../data/playoff-recap.js?v=11';
+import { raccontoSemifinale, raccontoFinale, titoliDi, turnoPlayoff } from '../data/playoff-recap.js?v=12';
 import { logoSB, marchioHTML, tecaHTML } from '../ui/teca.js?v=5';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { SEASONS } from '../data.js?v=599';
-import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.js?v=2';
-import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=2';
+import { SEASONS } from '../data.js?v=600';
+import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.js?v=3';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=3';
 import { montaLivello, razziDaiLati, coriandoliAttorno } from '../ui/live-fx.js?v=38';
-import { _sbRoman } from './team.js?v=957';
-import { ORO, esc, ridotto, colore, squadra, logo, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=26';
+import { _sbRoman } from './team.js?v=958';
+import { ORO, esc, ridotto, colore, squadra, logo, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=27';
 
 const f1 = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ORDINALI = ['', '1st', '2nd', '3rd', '4th'];

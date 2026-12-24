@@ -28,7 +28,7 @@
  *     dice ogni guida e come la lega fa davvero.
  */
 
-import { opponentPickProbs } from './draft-grade.js?v=71';
+import { opponentPickProbs } from './draft-grade.js?v=72';
 
 export const OFF = ['QB', 'RB', 'WR', 'TE'];
 export const NUM_TEAMS = 4;

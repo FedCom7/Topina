@@ -7,15 +7,15 @@
  * confronto squadre della NFL reale (vedi loadLeaguePanel).
  */
 
-import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=650';
-import { CURRENT_SEASON } from '../data.js?v=599';
-import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=631';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
-import { getLeagueTeamsAdvanced } from '../data/context-score.js?v=687';
-import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=559';
+import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=651';
+import { CURRENT_SEASON } from '../data.js?v=600';
+import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=632';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=859';
+import { getLeagueTeamsAdvanced } from '../data/context-score.js?v=688';
+import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=560';
 import { getTeamIdentity, NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { getSeasonStats, getSeasonProjections } from '../data/projections.js?v=638';
-import { currentNflSeason } from '../data/nfl-team-extras.js?v=1007';
+import { getSeasonStats, getSeasonProjections } from '../data/projections.js?v=639';
+import { currentNflSeason } from '../data/nfl-team-extras.js?v=1008';
 
 /*
  * Game Day si apre come DOCUMENTO a se', non come cambio di hash: la query

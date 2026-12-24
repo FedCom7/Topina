@@ -25,7 +25,7 @@
  * a fuoco: un'animazione su una pagina che e' gia' pronta e' solo un ritardo.
  */
 
-import { cacheGet, cacheSet } from '../utils/storage.js?v=20';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
 
 const MIN_VISTO_MS = 160;   // sotto, lo scheletro non e' quasi arrivato a schermo
 const PASSO_MS = 70;        // fra una card e la successiva, mettendosi a fuoco

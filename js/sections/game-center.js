@@ -1,15 +1,15 @@
-import { fetchFantasyData, fetchDraftData, getWeekCount, weeksWithPending, displayName, teamNameHTML, SEASONS, SEASONS_DESC, CURRENT_SEASON, getSeasonConfig, getSuperBowlMatchup, processStandings } from '../data.js?v=599';
-import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
-import { applyDraftLineups } from '../data/draft-lineups.js?v=50';
-import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=559';
+import { fetchFantasyData, fetchDraftData, getWeekCount, weeksWithPending, displayName, teamNameHTML, SEASONS, SEASONS_DESC, CURRENT_SEASON, getSeasonConfig, getSuperBowlMatchup, processStandings } from '../data.js?v=600';
+import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=182';
+import { applyDraftLineups } from '../data/draft-lineups.js?v=51';
+import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=560';
 import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=539';
-import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=2';
-import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=2';
-import { TEAMS } from './team.js?v=957';
-import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { prenotaEsitoPartita } from './week-result.js?v=52';
-import { initPlayerModal } from '../components/player-modal.js?v=893';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=3';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=3';
+import { TEAMS } from './team.js?v=958';
+import { squadraPreferita } from '../utils/preferenze.js?v=2';
+import { prenotaEsitoPartita } from './week-result.js?v=53';
+import { initPlayerModal } from '../components/player-modal.js?v=894';
+import { playerImageService } from '../services/player-image-service.js?v=537';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
 import { markSVG, leagueShieldSVG, LEAGUE_MARK, PLAYOFF_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
@@ -132,7 +132,7 @@ function teamScoreHTML(t) {
 export async function initGameCenter() {
     if (loaded) return;
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=13')
+    stadio = import('../ui/gc-stadio.js?v=14')
         .then(m => m.montaStadio())
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();

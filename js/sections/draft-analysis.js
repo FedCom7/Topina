@@ -32,8 +32,8 @@
  *     cambiano le soglie in un posto solo, il builder.
  */
 
-import { getForecast, getForecastMeta, whatIf, simulateDraft, marketOrder, STRATEGIES, OFF, myPicks } from '../data/draft-forecast.js?v=1';
-import { POSITION_COLORS } from '../data/draft-strategy.js?v=52';
+import { getForecast, getForecastMeta, whatIf, simulateDraft, marketOrder, STRATEGIES, OFF, myPicks } from '../data/draft-forecast.js?v=2';
+import { POSITION_COLORS } from '../data/draft-strategy.js?v=53';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';

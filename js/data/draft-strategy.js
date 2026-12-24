@@ -58,8 +58,8 @@
  * pesano di più anche a parità di forma della curva.
  */
 
-import { replacementLevels, demandByPos, NUM_TEAMS } from './team-eval.js?v=598';
-import { NEED_TARGET, opponentPickProbs } from './draft-grade.js?v=71';
+import { replacementLevels, demandByPos, NUM_TEAMS } from './team-eval.js?v=599';
+import { NEED_TARGET, opponentPickProbs } from './draft-grade.js?v=72';
 
 export const STRATEGY_POSITIONS = ['QB', 'RB', 'WR', 'TE'];
 

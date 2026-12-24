@@ -22,7 +22,7 @@
  */
 
 import { scorePlay } from './scoring.js?v=594';
-import { canonAbbr } from './nfl-schedule.js?v=559';
+import { canonAbbr } from './nfl-schedule.js?v=560';
 
 const NEWS = 'https://site.api.espn.com/apis/fantasy/v2/games/ffl/news/players';
 

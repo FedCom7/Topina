@@ -80,20 +80,32 @@ function taglio(v) {
     const q = Math.min(1, (v - 1.22) / (BASE_V - 1.22)); return .36 + .52 * Math.sqrt(1 - q ** 2.4);
 }
 
-/** Il busto in pixel, col viso misurato: centro `x`, bordo `y`, larghezza `f`. */
-export async function figura(url) {
+/** La foto in pixel: opacita' e luce di ogni punto. */
+async function leggi(url, piccola = false) {
     const im = new Image();
     im.crossOrigin = 'anonymous';
     // onload e non decode(): decode() puo' restare appeso
     await new Promise((ok, no) => {
         im.onload = ok; im.onerror = () => no(new Error('foto non caricata')); setTimeout(() => no(new Error('foto troppo lenta')), 10000);
-        im.src = url.replace(/w=\d+&h=\d+/, `w=${L}&h=${A}`);
+        im.src = piccola ? url : url.replace(/w=\d+&h=\d+/, `w=${L}&h=${A}`);
     });
     const x = Object.assign(document.createElement('canvas'), { width: L, height: A }).getContext('2d', { willReadFrequently: true });
     x.drawImage(im, 0, 0, L, A);
     const foto = x.getImageData(0, 0, L, A).data, n = L * A, alfa = new Float32Array(n), luce = new Float32Array(n);
     for (let i = 0; i < n; i++) { alfa[i] = foto[i * 4 + 3] / 255; luce[i] = (foto[i * 4] * .3 + foto[i * 4 + 1] * .59 + foto[i * 4 + 2] * .11) / 255; }
-    const viso = trovaViso(luce, alfa), { f } = viso;
+    return { x, luce, alfa };
+}
+
+/** Solo dove sta il viso (centro `x`, bordo di sopra `y`, larghezza `f`), per chi mostra la foto vera. Basta la misura
+    che la pagina ha gia' scaricato: la ricerca lavora comunque a meta' risoluzione. */
+export async function misuraViso(url) {
+    const { luce, alfa } = await leggi(url, true), { x, y, f } = trovaViso(luce, alfa);
+    return { x, y, f };
+}
+
+/** Il busto in pixel, col viso misurato: centro `x`, bordo `y`, larghezza `f`. */
+export async function figura(url) {
+    const { x, luce, alfa } = await leggi(url), viso = trovaViso(luce, alfa), { f } = viso;
     // Una statua e' di un metallo solo: capelli, barba e pelle hanno lo stesso colore e si leggono dal rilievo. Quindi si
     // toglie il tono di ogni zona (la media intorno) e resta il dettaglio, a contrasto pareggiato.
     const largo = sfoca(alfa, 13), medio = sfoca(luce.map((c, i) => c * alfa[i]), 13).map((c, i) => c / Math.max(largo[i], 1e-3));

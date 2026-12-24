@@ -3,9 +3,9 @@
  *
  * NON sono una cache e non passano da `utils/storage.js`: quella tiene dati
  * che si possono sempre riscaricare e che lo sfratto puo' buttare via. Qui
- * dentro c'e' una scelta dell'utente — la squadra del cuore — che se sparisse
- * andrebbe rifatta a mano. Stessa eccezione del tema, per lo stesso motivo, e
- * sono in tutto una manciata di byte.
+ * dentro ci sono le scelte dell'utente — squadra del cuore, visione del Live,
+ * tema — che se sparissero andrebbero rifatte a mano. In tutto una manciata di
+ * byte. Si cambiano tutte dalla pagina Settings (sections/settings.js).
  *
  * Chi cambia una preferenza emette un evento sulla finestra, cosi' una pagina
  * gia' aperta si adegua senza ricaricare.
@@ -30,4 +30,31 @@ export function impostaSquadraPreferita(chiave) {
         else localStorage.removeItem(CHIAVE_SQUADRA);
     } catch { /* storage bloccato: vale per questa visita */ }
     window.dispatchEvent(new CustomEvent('topina:squadra', { detail: { chiave: chiave || null } }));
+}
+
+const CHIAVE_VISTA = 'topina-live-vista';
+
+/** Le tre visioni del Live. La prima e' quella di partenza. */
+export const VISTE_LIVE = ['campo', 'lame', 'zone'];
+
+/** Come si vede il Live: 'campo', 'lame' (la formazione a tutto schermo) o 'zone' (il campo dipinto). */
+export function vistaLive() {
+    let v = null;
+    try { v = localStorage.getItem(CHIAVE_VISTA); } catch { /* storage bloccato */ }
+    return VISTE_LIVE.includes(v) ? v : VISTE_LIVE[0];
+}
+
+/** La imposta: il Live gia' aperto si ridisegna con quella. */
+export function impostaVistaLive(vista) {
+    if (!VISTE_LIVE.includes(vista)) return;
+    try { localStorage.setItem(CHIAVE_VISTA, vista); } catch { /* storage bloccato: vale per questa visita */ }
+    window.dispatchEvent(new CustomEvent('topina:vista', { detail: { vista } }));
+}
+
+/** Tema chiaro o scuro: la radice, il salvataggio e l'avviso a chi disegna colori da JS. */
+export function impostaTema(chiaro) {
+    const root = document.documentElement;
+    if (chiaro) root.dataset.theme = 'light'; else delete root.dataset.theme;
+    try { localStorage.setItem('topina-theme', chiaro ? 'light' : 'dark'); } catch { /* storage bloccato: vale per la visita */ }
+    window.dispatchEvent(new CustomEvent('topina:theme', { detail: { theme: chiaro ? 'light' : 'dark' } }));
 }

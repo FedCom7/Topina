@@ -5,10 +5,10 @@
  * CSS `.gd-*` in main.css.
  */
 import { cascoSVG } from './casco-svg.js?v=19';
-import { vicini, tinteDue } from './field-strip.js?v=194';
+import { vicini, tinteDue } from './field-strip.js?v=195';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { headshotUrl } from '../data/nfl-plays.js?v=577';
-import { normName } from '../data/espn-boxscore.js?v=581';
+import { headshotUrl } from '../data/nfl-plays.js?v=578';
+import { normName } from '../data/espn-boxscore.js?v=582';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

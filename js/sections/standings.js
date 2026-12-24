@@ -4,10 +4,10 @@
  *   #playoffs  → Playoff Picture (js/ui/strada-sb.js: semifinali e Super Bowl)
  * Qui ci sono solo dati, selettore dell'anno e quando disegnare.
  */
-import { fetchFantasyData, CURRENT_SEASON, SEASONS_DESC } from '../data.js?v=599';
+import { fetchFantasyData, CURRENT_SEASON, SEASONS_DESC } from '../data.js?v=600';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
-import { montaClassifica } from '../ui/classifica.js?v=20';
-import { montaStrada } from '../ui/strada-sb.js?v=26';
+import { montaClassifica } from '../ui/classifica.js?v=21';
+import { montaStrada } from '../ui/strada-sb.js?v=27';
 
 /* L'anno scelto vale per TUTTE E DUE le pagine: classifica e playoff sono lo
    stesso anno guardato da due lati. */

@@ -16,23 +16,23 @@
  * dicono le rose ESPN LIVE; per le stagioni chiuse il modello di Firebase.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON, displayName } from '../data.js?v=599';
+import { SEASONS_DESC, CURRENT_SEASON, displayName } from '../data.js?v=600';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
-import { TEAMS } from './team.js?v=957';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=182';
+import { TEAMS } from './team.js?v=958';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
-import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=48';
-import { getSeasonStats, getWeekStats, sommaGiornate, normName } from '../data/projections.js?v=638';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=49';
+import { getSeasonStats, getWeekStats, sommaGiornate, normName } from '../data/projections.js?v=639';
 import { conPuntiDifese } from '../data/punti-difesa.js?v=1';
 import {
     buildSeasonModel, fmt, headshotImg, posBadge,
     hydrateImages, limitedRows, toggleExtraRows, playerSeasonDrill,
-} from './analysis.js?v=1007';
-import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=677';
-import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { getAdvancedPlayers } from '../data/context-score.js?v=687';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=858';
+} from './analysis.js?v=1008';
+import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=678';
+import { squadraPreferita } from '../utils/preferenze.js?v=2';
+import { getAdvancedPlayers } from '../data/context-score.js?v=688';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=859';
 import { niceTicks } from '../ui/charts.js?v=15';
 
 let initialized = false;

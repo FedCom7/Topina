@@ -13,31 +13,31 @@
  * scorrono.
  */
 
-import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=590';
-import { computeTeamBadges } from '../data/badges.js?v=564';
+import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=591';
+import { computeTeamBadges } from '../data/badges.js?v=565';
 import { sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 import { tecaHTML, marchioHTML } from '../ui/teca.js?v=5';
 import { cascoSVG } from '../ui/casco-svg.js?v=19';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=893';
-import { playerImageService } from '../services/player-image-service.js?v=536';
-import { sbLineup } from '../ui/field-allpro.js?v=22';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=894';
+import { playerImageService } from '../services/player-image-service.js?v=537';
+import { sbLineup } from '../ui/field-allpro.js?v=23';
 import { lastName } from '../ui/field-formation.js?v=3';
-import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=599';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=117';
+import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=600';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=118';
 import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=539';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
-import { montaFascia } from './locker-room.js?v=6';
+import { montaFascia } from './locker-room.js?v=7';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
-import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
+import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=182';
 
 // Il motore del Draft Grade si carica solo quando il capitolo Draft entra a
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=941');
+const loadDraftGrades = () => import('./draftgrades.js?v=942');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {

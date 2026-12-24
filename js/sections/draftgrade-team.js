@@ -13,23 +13,23 @@
  * Come game.js: nessun guard `initialized`, si ri-parsa l'hash a ogni chiamata.
  */
 
-import { fetchDraftData, flattenDraft, fetchFantasyData, getSeasonConfig, displayName } from '../data.js?v=599';
+import { fetchDraftData, flattenDraft, fetchFantasyData, getSeasonConfig, displayName } from '../data.js?v=600';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=957';
+import { TEAMS } from './team.js?v=958';
 import { decorateTerms } from '../ui/glossary.js?v=4';
-import { getHonorsBundle } from '../data/honors.js?v=729';
-import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=638';
-import { getHistoryIndex, trendBadge, historyLine, peakNote } from '../data/player-history.js?v=597';
-import { initPlayerModal } from '../components/player-modal.js?v=893';
-import { playerImageService } from '../services/player-image-service.js?v=536';
+import { getHonorsBundle } from '../data/honors.js?v=730';
+import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=639';
+import { getHistoryIndex, trendBadge, historyLine, peakNote } from '../data/player-history.js?v=598';
+import { initPlayerModal } from '../components/player-modal.js?v=894';
+import { playerImageService } from '../services/player-image-service.js?v=537';
 import { pickSeeded } from '../data/magazine-voices.js?v=519';
 import {
     computeGrades, makeEvaluator, gradeBand, strategyLine,
     outcomeBadge, computeSeasonDelivery,
-} from './draftgrades.js?v=941';
-import { getContextScore, getDraftModel, FIXED_WEIGHTS } from '../data/context-score.js?v=687';
-import { evaluateLeague, TSI_WEIGHTS, TSI_LABELS, pickStarters, replacementLevels } from '../data/team-eval.js?v=598';
-import { computeDraftGrade, getAdpDispersion, getDraftGradeCalib, pickWhy } from '../data/draft-grade.js?v=71';
+} from './draftgrades.js?v=942';
+import { getContextScore, getDraftModel, FIXED_WEIGHTS } from '../data/context-score.js?v=688';
+import { evaluateLeague, TSI_WEIGHTS, TSI_LABELS, pickStarters, replacementLevels } from '../data/team-eval.js?v=599';
+import { computeDraftGrade, getAdpDispersion, getDraftGradeCalib, pickWhy } from '../data/draft-grade.js?v=72';
 
 const fmt0 = (n) => Math.round(n).toLocaleString('it-IT');
 const fmt1 = (n) => (+n).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

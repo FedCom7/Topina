@@ -3,8 +3,8 @@
  * Bowl, premi, posto a fine regular season e dopo i playoff) e il filo che la lega
  * a quella prima. Niente DOM e niente rete.
  */
-import { processStandings, processPlayoffStandings, getSuperBowlMatchup, getSeasonConfig, displayName } from '../data.js?v=599';
-import { giocatore } from './playoff-recap.js?v=11';
+import { processStandings, processPlayoffStandings, getSuperBowlMatchup, getSeasonConfig, displayName } from '../data.js?v=600';
+import { giocatore } from './playoff-recap.js?v=12';
 
 const num = (v) => parseFloat(v) || 0;
 const ORD = ['', '1st', '2nd', '3rd', '4th'];

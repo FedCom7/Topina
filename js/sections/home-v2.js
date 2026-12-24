@@ -27,26 +27,26 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1216';
-import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=2';
-import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=2';
-import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=6';
+import { initHome } from './home.js?v=1217';
+import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=3';
+import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=3';
+import { scheletroHome, salvaFormaHome, mettiAFuoco } from '../ui/skeleton.js?v=7';
 import { rilasciato } from '../ui/sipario.js?v=1';
 import { montaPregame } from '../ui/sb-pregame.js?v=25';
 import { montaJumbotron } from '../ui/sb-jumbotron.js?v=3';
-import { vestiHero } from '../ui/hero-reveal.js?v=2';
-import { montaBusta } from '../ui/honors-envelope.js?v=3';
-import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=181';
-import { CURRENT_SEASON } from '../data.js?v=599';
+import { vestiHero } from '../ui/hero-reveal.js?v=3';
+import { montaBusta } from '../ui/honors-envelope.js?v=4';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=182';
+import { CURRENT_SEASON } from '../data.js?v=600';
 import { revealOnScroll } from '../utils/motion.js?v=3';
-import { accorpa } from '../data/waiver-moves.js?v=117';
-import { TEAM_KEY_LIST } from '../data/league-data.js?v=590';
+import { accorpa } from '../data/waiver-moves.js?v=118';
+import { TEAM_KEY_LIST } from '../data/league-data.js?v=591';
 import {
     loadAll, tabelloneNfl, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=66';
+} from './home-cards.js?v=67';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -1087,7 +1087,7 @@ function temaDiFase(phase, year) {
     }
     if (!tema) return;
     // se il Natale era già partito si smonta: neve, cappello e cumuli
-    Promise.all([import('../lab/home-themes.js?v=46'), import('../ui/natale.js?v=19'), import('../ui/tema-pagina.js?v=6')])
+    Promise.all([import('../lab/home-themes.js?v=47'), import('../ui/natale.js?v=19'), import('../ui/tema-pagina.js?v=6')])
         .then(async ([temi, natale, pagina]) => {
             if (html.classList.contains('natale') && !html.dataset.temaTolto) natale.spegniNatale();
             await temi.avviaTema(tema, { year });

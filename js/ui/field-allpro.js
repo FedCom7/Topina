@@ -14,7 +14,7 @@
  */
 import { fieldMarker, fieldClipDefs, lastName } from './field-formation.js?v=3';
 import { inchiostro } from './field-gc-svg.js?v=16';
-import { esc } from '../data/player-search-core.js?v=631';
+import { esc } from '../data/player-search-core.js?v=632';
 
 // Geometria del campo orizzontale: stesse unità (yard) e stessa larghezza
 // campo (53.3 yd) del campo formazione della pagina squadra NFL, solo
