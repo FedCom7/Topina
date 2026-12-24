@@ -1221,8 +1221,7 @@ img {
    fianco al numero vero, piccola e in corsivo, per dire "ci si aspettava
    questo". Vale per i punti dei giocatori, per il totale di squadra nel banner
    e per ogni statistica nella scheda. */
-.pts-proj,
-.pm-proj {
+.pts-proj {
     margin-left: 0.35em;
     font-size: 0.66em;
     font-style: italic;
@@ -1232,9 +1231,6 @@ img {
     letter-spacing: 0;
 }
 
-.pm-game-cell-val .pm-proj {
-    font-size: 0.55em;
-}
 
 /* Nel banner il punteggio è enorme: alla proiezione basta una frazione, o
    ruberebbe la scena al numero vero. */
@@ -1707,7 +1703,6 @@ img {
 .formation-slot.bench-slot .slot-pts {
     font-size: 0.75rem;
 }
-
 
 
 .formation-slot.bench-slot .slot-pos {
@@ -6074,7 +6069,6 @@ body.nav-dd-open::after {
         grid-column: span 12;
     }
 }
-
 
 
 @media (max-width: 767px) {
@@ -15498,14 +15492,6 @@ body.pm-open { overflow: hidden; }
 
 .pm-close:hover { color: var(--text-primary); border-color: var(--text-muted); }
 
-.pm-content { position: relative; z-index: 1; }
-
-/* Card orizzontale: mini-card Hall of Fame a sinistra, statistiche a destra */
-.pm-layout {
-    display: flex;
-    align-items: flex-start;
-    gap: 22px;
-}
 
 .pm-left {
     flex: 0 0 232px;
@@ -15602,40 +15588,6 @@ body.pm-open { overflow: hidden; }
     white-space: nowrap;
 }
 
-.pm-right {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-}
-
-/* Statistiche grandi in cima alla colonna destra */
-.pm-big-stats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 22px;
-    padding: 2px 0 16px;
-}
-
-.pm-big-stat-value {
-    font-family: var(--font-display);
-    font-weight: 900;
-    font-size: 1.7rem;
-    letter-spacing: -0.01em;
-    line-height: 1;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-}
-
-.pm-big-stat-label {
-    display: block;
-    margin-top: 5px;
-    font-size: 0.62rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-}
 
 .pm-block {
     display: flex;
@@ -15645,8 +15597,7 @@ body.pm-open { overflow: hidden; }
 }
 
 .pm-block + .pm-block { border-top: 1px solid var(--border-subtle); }
-.pm-right > .pm-block:first-child { padding-top: 0; }
-.pm-layout + .pm-block { border-top: 1px solid var(--border-subtle); }
+
 
 .pm-table-wrap { overflow-x: auto; }
 
@@ -15676,13 +15627,11 @@ body.pm-open { overflow: hidden; }
 .pm-td-strong { font-weight: 700; color: var(--text-primary); }
 
 .pm-note,
-.pm-empty,
-.pm-error {
+.pm-empty {
     font-size: 0.7rem;
     color: var(--text-muted);
 }
 
-.pm-error { color: var(--accent-red); }
 
 /* Tile base (riquadro con bordo): usata dalla pagina giocatore intera
    (js/sections/player-page.js, classi .pp-tiles/.pp-tile) — nel modal la
@@ -15830,149 +15779,13 @@ body.pm-open { overflow: hidden; }
         padding: 20px 16px;
     }
 
-    .pm-layout { flex-direction: column; align-items: center; gap: 14px; }
 
-    .pm-left { flex: none; width: 200px; } /* nel modal la figurina resta compatta */
+    .pm-left { flex: none; width: 200px; }
 
-    .pm-big-stats { gap: 16px; }
 
     .pm-season-row { grid-template-columns: 34px 60px 50px 1fr; gap: 6px; }
 }
 
-/* ============================================================
-   PAGINA GIOCATORE COMPLETA (#player/{year}/{pos}/{nome})
-   ============================================================ */
-
-/* Blocco "Questa partita" — scheda aperta dal Game Center */
-.pm-game-head {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.pm-game-pts {
-    font-family: var(--font-display);
-    font-size: 1.9rem;
-    font-weight: 800;
-    line-height: 1;
-    color: var(--team-color, var(--accent-red));
-    font-variant-numeric: tabular-nums;
-}
-
-.pm-game-pts small {
-    font-size: 0.9rem;
-    font-weight: 700;
-    margin-left: 2px;
-}
-
-.pm-game-meta {
-    font-size: 0.76rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-muted);
-}
-
-.pm-game-status {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-}
-
-/* Statistiche di gara senza riquadri: valori affiancati separati da una linea
-   sottile, come i riepiloghi del confronto. Il numero sopra, l'etichetta sotto.
-   Colonne in numero fisso (non auto-fit) perché serve sapere quale cella apre
-   la riga, per non disegnarle la linea a sinistra. */
-.pm-game-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px 4px;
-    margin-top: 12px;
-}
-
-.pm-game-cell {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-    padding: 0 6px;
-    border-left: 1px solid var(--border-subtle);
-}
-
-/* niente linea a inizio riga */
-.pm-game-cell:nth-child(4n + 1) {
-    border-left: none;
-}
-
-.pm-game-cell-val {
-    font-family: var(--font-display);
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-}
-
-.pm-game-cell-lbl {
-    font-size: 0.62rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-muted);
-    text-align: center;
-}
-
-/* Voce rimasta a zero: spenta, così risalta quello che ha davvero prodotto
-   qualcosa. La colonna resta al suo posto — toglierla farebbe ballare la
-   griglia da un giocatore all'altro, e uno zero è comunque un'informazione.
-   La proiezione accanto NON si spegne: è lì proprio per dire quanto ci si
-   aspettava da quel numero rimasto fermo. */
-.pm-game-cell--zero .pm-game-cell-val,
-.pm-game-cell--zero .pm-game-cell-lbl {
-    /* Spento ma leggibile in tutti e due i temi: era bianco al 24%, che sulla
-       scheda chiara spariva del tutto. Il grigio del testo secondario a meta'
-       intensita' da' lo stesso tono di prima sullo scuro e un grigio chiaro
-       sul bianco. */
-    color: color-mix(in srgb, var(--text-muted) 45%, transparent);
-}
-
-/* Risultato della partita accanto all'avversario; in rosso con il pallino
-   mentre si gioca. */
-.pm-game-score {
-    margin-left: 4px;
-    font-weight: 800;
-    color: var(--text-primary);
-    font-variant-numeric: tabular-nums;
-}
-
-.pm-game-score--live {
-    color: var(--accent-red);
-}
-
-.pm-game-score--live::before {
-    content: '●';
-    margin-right: 4px;
-    font-size: 0.7em;
-    vertical-align: 0.1em;
-}
-
-.pm-game-cell--zero .pm-game-cell-val {
-    font-weight: 600;
-}
-
-/* `.pm-proj` non ha un colore proprio, lo eredita dal numero: senza questa
-   riga spegnendo lo zero si spegneva anche la proiezione. Ma uno zero con
-   "previsti 45" accanto è esattamente il caso che si vuole leggere. */
-.pm-game-cell--zero .pm-proj {
-    color: var(--text-secondary);
-    opacity: 0.7;
-}
-
-.pm-game-empty {
-    margin: 0;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-}
 
 /* Slot cliccabili nel campo del Game Center */
 .formation-slot[data-player-modal] {
@@ -15985,27 +15798,6 @@ body.pm-open { overflow: hidden; }
     filter: brightness(1.15);
 }
 
-/* Link nel modal verso la pagina completa: nota a piè di scheda, non un
-   bottone a tutta larghezza. `margin-left: auto` su un blocco largo quanto il
-   testo lo spinge a destra senza toccare il flusso del resto. */
-.pm-fullstats {
-    display: block;
-    width: max-content;
-    margin: 12px 0 0 auto;
-    padding: 5px 10px;
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.01em;
-    color: var(--text-muted);
-    border: 1px solid transparent;
-    border-radius: var(--radius-sm);
-    transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
-}
-
-.pm-fullstats:hover {
-    color: var(--text-primary);
-    border-color: color-mix(in srgb, var(--team-color, var(--accent-red)) 45%, transparent);
-}
 
 /* Blocchi della pagina: card autonome (fuori dal modal) */
 .pp-block {
@@ -20697,12 +20489,6 @@ body.gsheet-lock { overflow: hidden; }
     display: none;
 }
 
-/* Lo stato fisico nella scheda del giocatore: sta in fondo alla riga del
-   ruolo, e si fa notare quel tanto che basta. */
-.pm-game-inj {
-    color: var(--accent-amber, #f0b429);
-    font-weight: 700;
-}
 
 /* «Mentre non c'eri»: il cartello sopra al Live mentre si rivedono le giocate
    perse. Sta nel flusso, non sopra al contenuto: non c'e' niente da chiudere
@@ -21745,16 +21531,6 @@ body.gsheet-lock { overflow: hidden; }
     .live-cmp-row > :nth-child(6) {
         align-self: end;
     }
-}
-
-/* Stats di gara nella scheda giocatore: su schermi stretti 4 colonne sono
-   troppe (le etichette vanno a capo su tre righe), quindi si scende a 3. Sta
-   in fondo al file perché i @media più in alto perderebbero contro le regole
-   base a pari specificità. */
-@media (max-width: 640px) {
-    .pm-game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .pm-game-cell:nth-child(4n + 1) { border-left: 1px solid var(--border-subtle); }
-    .pm-game-cell:nth-child(3n + 1) { border-left: none; }
 }
 
 /* ── Live · widget play-by-play ──────────────────────────────────
@@ -26804,13 +26580,6 @@ a.sb:hover {
     from { opacity: 0; }
     to { opacity: 1; }
 }
-
-
-
-
-
-
-
 
 
 .fst-last--timeout .fst-last-head b {
@@ -33670,171 +33439,6 @@ body.wr-open { overflow: hidden; }
     .wr-overlay * { transition: none !important; animation: none !important; }
 }
 
-/* ── Scheda giocatore dal Live / Game Center: due pagine nello stesso blocco ──
-   "This game" e "Season" stanno affiancate in una fila che scorre di lato
-   (scroll-snap): col dito si passa dall'una all'altra e cambia solo il
-   contenuto sotto le linguette, la scheda resta ferma. */
-.pm-pager-tabs {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    margin-bottom: 12px;
-    border-bottom: 1px solid var(--border-subtle);
-}
-.pm-pager-tab {
-    padding: 0 0 8px;
-    border: 0;
-    background: none;
-    color: var(--text-muted);
-    font: 700 0.7rem/1 var(--font-body);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    cursor: pointer;
-    transition: color 0.2s ease;
-}
-.pm-pager-tab.is-on { color: var(--text-primary); }
-.pm-pager-tab:focus-visible { outline: 2px solid var(--team-color, var(--accent-red)); outline-offset: 2px; }
-/* la lineetta sotto la linguetta accesa scivola insieme alla pagina */
-.pm-pager-bar {
-    position: absolute;
-    left: 0;
-    bottom: -1px;
-    width: 50%;
-    height: 2px;
-    background: var(--team-color, var(--accent-red));
-    transform: translateX(calc(var(--pm-pg, 0) * 100%));
-    transition: transform 0.25s ease;
-}
-.pm-pager {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 100%;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    /* alta almeno quanto la figurina accanto, anche con due numeri soli */
-    min-height: 282px;
-}
-.pm-pager::-webkit-scrollbar { display: none; }
-.pm-page { scroll-snap-align: start; scroll-snap-stop: always; min-width: 0; }
-/* L'altezza la decide "This game": la stagione non conta (contain: size) e la
-   sua lista scorre li' dentro, cosi' la finestra non cambia mai misura. */
-.pm-season { contain: size; display: flex; flex-direction: column; }
-.pm-season .pm-ssn-head { flex: none; }
-.pm-season .pm-ssn-list {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    padding-right: 6px;
-}
-.pm-season .pm-ssn-row { flex: none; }
-.pm-season .pm-ssn-note { flex: none; }
-
-.pm-ssn-head {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
-    margin-bottom: 14px;
-}
-.pm-ssn-head div { display: flex; flex-direction: column; gap: 2px; }
-.pm-ssn-head b {
-    font: 800 1.35rem/1 var(--font-display);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-primary);
-}
-/* il colore di squadra schiarito: un petrolio o un bordeaux pieni sul nero
-   non si leggono (stessa ragione del ruolo `bright` della palette) */
-.pm-ssn-head div:first-child b { color: color-mix(in srgb, var(--team-color, var(--accent-red)) 55%, #fff); }
-:root[data-theme="light"] .pm-ssn-head div:first-child b { color: var(--team-color, var(--accent-red)); }
-.pm-ssn-head span {
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-}
-/* Le partite della stagione: una riga ciascuna, niente barre. */
-.pm-ssn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.pm-ssn-row {
-    display: grid;
-    grid-template-columns: 2.1rem 3.6rem minmax(0, 1fr) 2.8rem;
-    align-items: center;
-    gap: 8px;
-    padding: 7px 6px;
-    border-bottom: 1px solid var(--border-subtle);
-    font-size: 0.78rem;
-}
-.pm-ssn-row:last-child { border-bottom: 0; }
-.pm-ssn-w { font: 800 0.7rem/1 var(--font-display); color: var(--text-muted); }
-.pm-ssn-opp { font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
-.pm-ssn-st {
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-.pm-ssn-pts {
-    text-align: right;
-    font: 800 0.95rem/1 var(--font-display);
-    font-variant-numeric: tabular-nums;
-    color: var(--text-primary);
-}
-.pm-ssn-row.is-best .pm-ssn-pts { color: color-mix(in srgb, var(--team-color, var(--accent-red)) 55%, #fff); }
-:root[data-theme="light"] .pm-ssn-row.is-best .pm-ssn-pts { color: var(--team-color, var(--accent-red)); }
-/* la partita che si sta guardando */
-.pm-ssn-row.is-now {
-    background: color-mix(in srgb, var(--team-color, var(--accent-red)) 12%, transparent);
-    border-radius: 6px;
-}
-.pm-ssn-row.is-now .pm-ssn-w { color: var(--text-primary); }
-.pm-ssn-row.is-live .pm-ssn-w::after {
-    content: '';
-    display: inline-block;
-    width: 6px;
-    height: 6px;
-    margin-left: 4px;
-    border-radius: 50%;
-    background: var(--accent-green);
-    vertical-align: 1px;
-}
-.pm-ssn-row.is-bye { opacity: 0.5; }
-/* le giornate ancora da giocare, dopo quella in corso: spente, senza punti */
-.pm-ssn-row.is-future { opacity: 0.38; }
-.pm-ssn-row.is-future.is-bye { opacity: 0.3; }
-/* la giornata non ancora giocata: punti e statistiche sono la proiezione,
-   in blu e corsivo come `.proj-pts` nel resto del sito */
-.pm-ssn-row.is-proj .pm-ssn-pts,
-.pm-ssn-row.is-proj .pm-ssn-st {
-    color: var(--accent-blue);
-    font-style: italic;
-}
-/* giornata in cui la squadra ha giocato e lui no (infortunio, inattivo):
-   l'avversario c'e', i punti no, e la targhetta lo dice — prima era "Bye" */
-.pm-ssn-row.is-dnp { opacity: 0.6; }
-.pm-ssn-dnp {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 4px;
-    background: rgba(239, 68, 68, 0.14);
-    color: var(--accent-red);
-    font-size: 0.66rem;
-    font-weight: 800;
-    font-style: normal;
-    letter-spacing: 0.06em;
-}
-@media (max-width: 560px) {
-    .pm-pager { min-height: 360px; }
-    /* stretti: le statistiche vanno sotto, a tutta riga */
-    .pm-ssn-row { grid-template-columns: 2.1rem 1fr 2.8rem; row-gap: 3px; }
-    .pm-ssn-st { grid-column: 2 / 4; grid-row: 2; white-space: normal; }
-    .pm-ssn-pts { grid-column: 3; grid-row: 1; }
-}
-.pm-ssn-note { margin: 10px 0 0; font-size: 0.68rem; color: var(--text-muted); }
 
 /* ============================================================
    PLAYERS → Compare: due giocatori a specchio
@@ -43194,9 +42798,7 @@ html.apertura-nero:not(.apertura-luce).natale body::before { visibility: hidden;
 }
 :root:root :is(.pm-dialog, .live-ritorno-box) { border-radius: 24px; }
 :root:root :is(.pick-dd-menu, .nfl-year-menu, .live-teampick-menu, .an-info-box, .gl-pop, .tt-card) { border-radius: 16px; }
-/* Il colore di squadra sul vetro scuro: bordeaux e petrolio non si leggono, la
-   luminosita' ha un minimo e la tinta resta la sua. */
-:root:not([data-theme="light"]) .pm-game-pts { color: oklch(from var(--team-color, var(--accent-red)) max(l, .68) c h); }
+
 @media (prefers-reduced-transparency: reduce) {
     :root:root :is(.pm-dialog, .pick-dd-menu, .nfl-year-menu, .live-teampick-menu, .an-info-box, .gl-pop, .tt-card, .live-ritorno-box, .pp-chart-tip, .tp-tip, .nu-panel, .ng-side) { background: var(--bg-primary); }
 }
@@ -44676,3 +44278,216 @@ html.pg-gameday, html.pg-gameday body { overscroll-behavior-x: none; } /* se no 
 @keyframes hf-su { from { transform: translateY(14px); opacity: 0; } }
 @keyframes hf-appare { from { opacity: 0; } }
 @keyframes hf-cresce { from { transform: scaleX(0); } }
+
+/* ============================================================
+   LOCKER ROOM — lo spogliatoio (js/sections/locker-room.js, js/ui/spogliatoio.js)
+   ============================================================ */
+#locker-room { background: #000; min-height: 0; }
+#locker-room.active { display: flex; flex-direction: column; height: 100vh; height: 100dvh; min-height: 520px; box-sizing: border-box; }
+.lk-testa { display: flex; align-items: center; gap: 28px; padding: 0 28px; height: 64px; flex: none; }
+.lk-testa h1 { margin: 0; font: 900 1.35rem/1 var(--font-display); color: #fff; letter-spacing: -.01em; white-space: nowrap; }
+.lk-squadre { display: flex; gap: 4px; margin-left: auto; height: 100%; }
+.lk-squadre button { position: relative; display: flex; align-items: center; gap: 9px; padding: 0 14px; border: 0; background: none; color: #8d9198; font: 700 .92rem/1 var(--font-display); cursor: pointer; transition: color .25s; }
+.lk-squadre img { width: 34px; height: 34px; opacity: .55; transition: opacity .25s; }
+.lk-squadre button::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; background: var(--c); box-shadow: 0 0 14px var(--c); transform: scaleX(0); transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.lk-squadre button:hover, .lk-squadre [aria-pressed=true] { color: #fff; } .lk-squadre button:hover img, .lk-squadre [aria-pressed=true] img { opacity: 1; } .lk-squadre [aria-pressed=true]::after { transform: none; }
+.lk-stanza { position: relative; flex: 1; min-height: 0; } .lk-sala { height: 100%; }
+.lk-tela { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; outline: none; user-select: none; -webkit-user-select: none; }
+.lk-divise { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; }
+.lk-divise button { position: relative; height: 44px; padding: 0 16px; border: 0; background: none; color: #a3a7ae; font: 800 1rem/1 var(--font-display); cursor: pointer; text-shadow: 0 0 8px #000; transition: color .25s; }
+.lk-divise button::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 7px; height: 2px; background: currentColor; transform: scaleX(0); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.lk-divise button:hover, .lk-divise [aria-pressed=true] { color: #fff; } .lk-divise [aria-pressed=true]::after { transform: none; }
+.lk-va { position: absolute; top: 50%; width: 52px; height: 92px; margin-top: -46px; border: 0; background: none; color: #fff; opacity: .55; cursor: pointer; filter: drop-shadow(0 0 6px #000); transition: opacity .2s; }
+.lk-va:hover { opacity: 1; } .lk-va svg { width: 26px; height: 52px; } .lk-va.sx { left: 6px; } .lk-va.dx { right: 6px; }
+#locker-room button:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+/* la fascia nel capitolo Roster della pagina squadra: i primi armadietti, si tocca e si entra */
+.lk-fascia { position: relative; display: block; height: 440px; margin-bottom: 16px; border-radius: 20px; overflow: hidden; background: #0b0c0e; } .lk-fascia[hidden] { display: none; }
+.lk-fascia-scena { position: absolute; inset: 0; } .lk-fascia .lk-tela { cursor: pointer; pointer-events: none; transition: transform .6s cubic-bezier(.2, .8, .2, 1); } .lk-fascia:hover .lk-tela { transform: scale(1.025); }
+.lk-fascia-voce { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 20px 14px; text-align: center; color: #fff; font: 800 1.05rem/1 var(--font-display); background: linear-gradient(transparent, rgba(0, 0, 0, .8)); }
+.lk-fascia:focus-visible { outline: 2px solid var(--team-bright); outline-offset: 3px; }
+@media (max-width: 760px) {
+    .lk-testa { height: 56px; padding: 0 12px; gap: 12px; } .lk-testa h1 { font-size: 1.05rem; } .lk-squadre button { padding: 0 8px; } .lk-squadre span { display: none; } .lk-squadre button::after { left: 8px; right: 8px; } .lk-va { display: none; }
+    .lk-fascia { height: 400px; }
+}
+@media (prefers-reduced-motion: reduce) { .lk-fascia:hover .lk-tela { transform: none; } }
+
+/* ============================================================
+   SCHEDA GIOCATORE (components/player-modal.js, ui/scheda-giocatore.js)
+   Due meta' divise da un taglio obliquo: la squadra NFL (--c) e quella della
+   lega che ha il giocatore (--f acceso, --fi cupo). Misura FISSA: le pagine
+   stanno una sull'altra e niente si allarga mentre i dati arrivano. Sempre su
+   fondo scuro, anche nel tema chiaro: i due colori sono il fondo.
+   ============================================================ */
+.schg-velo { position: fixed; inset: 0; z-index: 1200; background: rgba(0, 0, 0, .66); animation: schg-velo .3s both; }
+@keyframes schg-velo { from { background: transparent; } }
+.schg {
+    --c: #33363e; --f: #9aa0aa; --fi: #2a2d33; --largo: min(1060px, 94vw);
+    --chiaro: color-mix(in srgb, var(--c) 82%, #fff); --cupo: color-mix(in srgb, var(--c) 34%, #07080a);
+    position: fixed; left: 50%; top: 50%; translate: -50% -50%; isolation: isolate; box-sizing: border-box;
+    display: grid; grid-template: 100% / 45% 1fr; width: var(--largo); height: min(620px, 92vh);
+    border-radius: 26px; overflow: clip; color: #fff;
+    background: radial-gradient(ellipse 60% 85% at 24% 42%, var(--chiaro), transparent 72%), linear-gradient(100deg, var(--c), var(--cupo) 62%);
+    font-family: var(--font-body); font-variant-numeric: tabular-nums; box-shadow: 0 40px 110px rgba(0, 0, 0, .65);
+    animation: schg-entra .5s cubic-bezier(.2, .9, .2, 1) both;
+}
+@keyframes schg-entra { from { opacity: 0; transform: translateY(26px) scale(.97); } }
+/* l'ombra sotto il nome, e il filo di luce sul bordo */
+.schg::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 56%, var(--cupo) 96%); opacity: .92; }
+.schg::after { content: ""; position: absolute; inset: 0; z-index: 9; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .22); pointer-events: none; }
+.schg button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.schg :is(button, a):focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 4px; }
+
+.schg-x { position: absolute; z-index: 10; right: 12px; top: 12px; width: 44px; height: 44px; }
+.schg .schg-x { border-radius: 50%; }
+.schg-x::before, .schg-x::after { content: ""; position: absolute; left: 13px; top: 21px; width: 18px; height: 2px; background: #fff; transform: rotate(45deg); }
+.schg-x::after { transform: rotate(-45deg); }
+.schg .schg-x:hover { background: rgba(255, 255, 255, .14); }
+
+/* la meta' NFL */
+.schg-logo { position: absolute; z-index: -1; left: -12%; top: -14%; width: 74%; height: 118%; background: #fff; opacity: .16; -webkit-mask: var(--m) center/contain no-repeat; mask: var(--m) center/contain no-repeat; }
+.schg-foto { position: absolute; z-index: 0; left: -3%; bottom: 0; width: 52%; height: 88%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 18px 30px rgba(0, 0, 0, .45)); }
+.schg-foto:not([src]) { visibility: hidden; }
+.schg-foto.is-sagoma { opacity: .28; }
+.schg--def .schg-foto { left: 9%; bottom: 34%; width: 27%; height: 46%; object-position: 50% 50%; }
+.schg-sx { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; padding: 0 0 30px 32px; }
+.schg-maglia { position: absolute; left: 32px; top: 28px; font: 900 3.4rem/.85 var(--font-display); letter-spacing: -.04em; }
+.schg-nome { display: grid; font-size: min(5.9rem, calc(var(--largo) * .513 / var(--len))); }
+.schg-nome span { font-weight: 600; font-size: 1.3rem; line-height: 1.3; margin-bottom: 4px; }
+.schg-nome strong { font: 900 1em/.9 var(--font-display); letter-spacing: -.035em; white-space: nowrap; }
+.schg--hof .schg-nome strong { color: #ffe08a; }
+.schg-chi { margin-top: 12px; font-size: .82rem; font-weight: 600; color: rgba(255, 255, 255, .8); }
+
+/* la meta' della lega */
+.schg-lega { position: absolute; z-index: 1; inset: 0; --x1: 47%; --x2: 38%; pointer-events: none; }
+.schg-lega::before { content: ""; position: absolute; inset: 0; background: var(--f); clip-path: polygon(calc(var(--x1) - 5px) 0, calc(var(--x1) + 1px) 0, calc(var(--x2) + 1px) 100%, calc(var(--x2) - 5px) 100%); }
+.schg-lega::after { content: ""; position: absolute; inset: 0; clip-path: polygon(var(--x1) 0, 100% 0, 100% 100%, var(--x2) 100%); background: radial-gradient(ellipse 60% 80% at 92% 100%, color-mix(in srgb, var(--fi) 74%, #08090b), transparent 75%), linear-gradient(120deg, color-mix(in srgb, var(--fi) 34%, #08090b), color-mix(in srgb, var(--fi) 56%, #08090b)); }
+.schg-lega i { display: none; position: absolute; z-index: 1; right: -5%; bottom: -14%; width: 46%; height: 84%; background: var(--f); opacity: .13; -webkit-mask: var(--mf) center/contain no-repeat; mask: var(--mf) center/contain no-repeat; }
+.schg.ha-lega .schg-lega i { display: block; }
+.schg-dx { position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 18px 36px 24px 44px; }
+
+.schg-tabs { display: flex; gap: 24px; margin-bottom: 22px; padding-right: 40px; }
+.schg-tabs button { position: relative; padding: 10px 0; font-weight: 700; font-size: .92rem; color: rgba(255, 255, 255, .6); }
+.schg-tabs button[aria-selected=true] { color: #fff; }
+.schg-tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 4px; height: 2px; background: #fff; transform: scaleX(0); transform-origin: 0 0; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.schg-tabs button[aria-selected=true]::after { transform: none; }
+.schg-pagine { flex: 1; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; }
+.schg-pag { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden auto; scrollbar-width: none; visibility: hidden; opacity: 0; transition: opacity .22s; }
+.schg-pag.is-on { visibility: visible; opacity: 1; }
+.schg-spinta { flex: 1; min-height: 14px; }
+
+.schg-num { display: flex; align-items: flex-end; gap: 16px; flex: none; min-height: calc(var(--n) * .82); --n: 6.6rem; }
+.schg-num > b { font: 900 var(--n)/.8 var(--font-display); letter-spacing: -.05em; padding-right: .04em; }
+.schg-num > div { display: grid; gap: 3px; min-width: 0; font-size: .84rem; line-height: 1.3; color: rgba(255, 255, 255, .8); }
+.schg-num strong { font-size: .98rem; color: #fff; }
+.schg-num em { font-style: normal; }
+/* una previsione non e' ancora un punteggio: solo il contorno */
+.schg-num.is-prevista > b { color: transparent; -webkit-text-stroke: 2px #fff; }
+.schg-fisico { font-weight: 700; color: #ffb4a8; }
+.schg-live { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; color: #fff; }
+.schg-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; animation: schg-vivo 1.6s infinite; }
+@keyframes schg-vivo { 50% { opacity: .3; } }
+
+/* da dove vengono i punti */
+.schg-voci { flex: none; display: grid; margin: 24px 0 0; padding: 0; list-style: none; }
+.schg-voci:where(:has(> :nth-child(7))) { --riga: 34px; }
+.schg-fantasma { display: flex; align-items: flex-end; gap: 10px; height: 130px; margin-bottom: 40px; }
+.schg-fantasma i { flex: 1; height: calc(var(--v) * 100%); border-radius: 3px 3px 0 0; background: rgba(255, 255, 255, .09); animation: schg-attende 1.4s calc(var(--k) * 90ms) ease-in-out infinite alternate; }
+@keyframes schg-attende { from { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .schg-fantasma i { animation: none; } }
+.schg [role="dialog"]:focus, [role="dialog"]:has(> .schg):focus, .schg:focus { outline: none; }
+.schg-voce { display: grid; grid-template-columns: 8.6em 1fr 3.4em; align-items: center; gap: 12px; height: var(--riga, 43px); font-size: .92rem; }
+.schg-voce span { white-space: nowrap; }
+.schg-voce span b { font: 800 1.12em/1 var(--font-display); }
+.schg-voce > i { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .13); }
+.schg-voce > i::before { content: ""; position: absolute; inset: 0; width: var(--w); border-radius: 3px; background: var(--f); transform-origin: 0 50%; }
+.schg-voce.is-meno > i::before { background: repeating-linear-gradient(115deg, var(--f) 0 2px, transparent 2px 5px); }
+.schg-voce em { font: 800 1em/1 var(--font-display); text-align: right; }
+.schg-voce.is-meno em { color: #ffb4a8; }
+.schg-voce u, .schg-tacca i { position: absolute; top: -4px; width: 2px; height: 14px; background: #fff; border-radius: 1px; }
+.schg-tacca { display: inline-flex; align-items: center; gap: 6px; }
+.schg-tacca i { position: static; height: 12px; }
+.schg-altro { display: flex; flex-wrap: wrap; gap: 4px 18px; flex: none; margin: 10px 0 0; font-size: .84rem; color: rgba(255, 255, 255, .75); }
+.schg-vuoto { margin: 24px 0 0; color: rgba(255, 255, 255, .75); }
+.schg.is-via .schg-voce > i::before { animation: schg-barra .7s calc(.25s + var(--k) * 60ms) cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes schg-barra { from { transform: scaleX(0); } }
+
+/* le colonne: una giornata o un anno, nel colore di chi lo aveva */
+.schg-col { flex: 0 1 var(--hc); min-height: 60px; display: grid; grid-template: minmax(0, 1fr) / repeat(var(--nc), minmax(0, 1fr)); gap: var(--gap, 5px); --hc: min(170px, 21vh); }
+.schg-col button { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 6px; min-width: 0; }
+.schg-col button:disabled { cursor: default; }
+.schg-col .q { position: relative; display: block; min-height: 0; }
+.schg-col .q::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: max(3px, calc(var(--v) * 100%)); border-radius: 4px 4px 1px 1px; background: var(--b); opacity: .5; transition: opacity .2s; }
+.schg-col button:hover .q::before { opacity: .8; }
+.schg-col button.is-qui .q::before { opacity: 1; }
+.schg-col .is-panca .q::before { background: none; box-shadow: inset 0 0 0 1.5px var(--b); }
+.schg-col .is-prevista .q::before { background: repeating-linear-gradient(115deg, var(--b) 0 2px, transparent 2px 6px); }
+.schg-col .is-vuota .q::before { height: 3px; background: #fff; opacity: .16; }
+.schg-col .is-vuota.is-qui .q::before { opacity: .8; }
+.schg-col small { font-size: .72rem; font-weight: 600; line-height: 1; text-align: center; color: rgba(255, 255, 255, .68); }
+.schg-col button.is-qui small { color: #fff; font-weight: 800; }
+.schg.is-via .schg-col .q::before { animation: schg-sale .6s calc(.2s + var(--k) * 28ms) cubic-bezier(.2, .8, .2, 1) backwards; transform-origin: 50% 100%; }
+@keyframes schg-sale { from { transform: scaleY(0); } }
+.schg-mini { --hc: clamp(50px, 9vh, 78px); --gap: 4px; min-height: 40px; }
+.schg-mini button { grid-template-rows: minmax(0, 1fr); }
+.schg-col--anni { --gap: 14px; --hc: min(200px, 25vh); min-height: 130px; }
+.schg-col--anni button { grid-template-rows: minmax(0, 1fr) auto auto; }
+.schg-col--anni .q { margin-top: 24px; }
+.schg-col--anni .q > em { position: absolute; left: -8px; right: -8px; bottom: calc(var(--v) * 100% + 6px); text-align: center; font: 800 1rem/1 var(--font-display); }
+.schg-col--anni .loghi { display: flex; justify-content: center; height: 24px; }
+.schg-col--anni .loghi img { width: 28px; height: 28px; margin: -2px; object-fit: contain; }
+/* la riga sotto: la giornata o l'anno scelto */
+.schg-riga { flex: none; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; height: 54px; padding-top: 14px; overflow: hidden; font-size: .88rem; line-height: 1.35; color: #fff; }
+.schg-riga b { font: 800 1.02rem/1.2 var(--font-display); white-space: nowrap; }
+.schg-riga em { font: 900 1.35rem/1 var(--font-display); }
+.schg-riga small { display: block; font-size: .78rem; color: rgba(255, 255, 255, .72); }
+.schg-premi { flex: none; display: flex; flex-wrap: wrap; gap: 6px 20px; min-height: 24px; margin: 4px 0 0; padding: 0; list-style: none; font-size: .88rem; }
+.schg-premi li { display: flex; gap: 7px; align-items: baseline; color: rgba(255, 255, 255, .82); }
+.schg-premi b { font: 800 1rem/1 var(--font-display); color: #ffd866; }
+
+.schg-piede { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 60px; padding-top: 14px; box-sizing: content-box; }
+.schg-sua { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.schg-sua img { width: 64px; height: 64px; margin: -10px -4px -10px -10px; object-fit: contain; }
+.schg-sua span { display: grid; gap: 2px; font-size: .8rem; color: rgba(255, 255, 255, .78); }
+.schg-sua b { font: 900 1.2rem/1 var(--font-display); letter-spacing: -.02em; color: #fff; }
+.schg-link { flex: none; padding: 12px 0 2px; margin-bottom: 10px; font-weight: 700; font-size: .88rem; color: #fff; text-decoration: none; border-bottom: 1.5px solid rgba(255, 255, 255, .4); }
+.schg-link:hover { color: #fff; border-color: #fff; }
+
+/* telefono e tablet in piedi: tutto schermo, le due meta' una sopra l'altra */
+@media (max-width: 760px) {
+    .schg {
+        --alto: 37vh; --alto: 37dvh;
+        inset: 0; translate: none; width: auto; height: auto; border-radius: 0; display: flex; flex-direction: column;
+        background: radial-gradient(ellipse 90% 40% at 60% 20%, var(--chiaro), transparent 74%), linear-gradient(var(--c), var(--cupo) 52%);
+    }
+    .schg::before { inset: 0 0 auto; height: var(--alto); background: linear-gradient(transparent 52%, color-mix(in srgb, var(--c) 60%, var(--cupo))); }
+    .schg-x { top: calc(10px + env(safe-area-inset-top)); }
+    .schg .schg-x { background: rgba(0, 0, 0, .28); }
+    .schg-sx { flex: 0 0 var(--alto); padding: 0 20px 8px; }
+    .schg-logo { left: -10%; top: -4%; width: 120%; height: 50%; }
+    .schg-foto { left: 6%; top: calc(var(--alto) * .04 + env(safe-area-inset-top) * .5); bottom: auto; width: 100%; height: calc(var(--alto) * .95); -webkit-mask: linear-gradient(#000 70%, transparent 98%); mask: linear-gradient(#000 70%, transparent 98%); }
+    .schg--def .schg-foto { left: 44%; top: calc(var(--alto) * .1); width: 34%; height: calc(var(--alto) * .42); }
+    .schg-maglia { left: 20px; top: calc(20px + env(safe-area-inset-top)); font-size: 2.6rem; }
+    .schg-nome { font-size: min(4.6rem, calc(124vw / var(--len))); }
+    .schg-lega::before { clip-path: polygon(0 calc(var(--alto) + 6px), 100% calc(var(--alto) - 24px), 100% calc(var(--alto) - 18px), 0 calc(var(--alto) + 12px)); }
+    .schg-lega::after { clip-path: polygon(0 calc(var(--alto) + 11px), 100% calc(var(--alto) - 19px), 100% 100%, 0 100%); }
+    .schg-lega i { right: -18%; bottom: -5%; width: 88%; height: 46%; }
+    .schg-dx { flex: 1; padding: 18px 20px calc(8px + env(safe-area-inset-bottom)); }
+    .schg-tabs { margin-bottom: 14px; }
+    .schg-num { --n: 4.2rem; }
+    .schg-voci { margin-top: 16px; --riga: 31px; }
+    .schg-col { --gap: 3px; }
+    .schg-col--anni { --gap: 8px; }
+    .schg-mini.is-fitta { display: none; }
+    .schg-riga { height: 80px; gap: 12px; }
+    .schg-piede { height: 50px; padding-top: 10px; }
+    .schg-sua img { width: 56px; height: 56px; }
+}
+/* telefono coricato e finestre basse */
+@media (max-height: 560px) and (min-width: 761px) {
+    .schg-num { --n: 4rem; }
+    .schg-tabs { margin-bottom: 10px; }
+    .schg-voci { margin-top: 12px; --riga: 28px; }
+    .schg-mini { display: none; }
+    .schg-maglia { font-size: 2.2rem; }
+}
+@media (prefers-reduced-motion: reduce) { .schg, .schg *, .schg *::before, .schg-velo { animation: none !important; transition: none !important; } }

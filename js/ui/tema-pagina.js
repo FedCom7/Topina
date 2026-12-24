@@ -30,7 +30,7 @@ export function temaPerPagina(gameDay) {
 }
 
 /**
- * La Hall of Fame non ha il tema chiaro (chiesto dall'utente): entrando la luce
+ * Hall of Fame e Locker Room non hanno il tema chiaro (chiesto dall'utente): entrando la luce
  * si abbassa su tutta la pagina, barra compresa, uscendo torna. La scelta salvata
  * non si tocca, e il bottone del tema li' non c'e' (`.pg-hall` in main.css).
  */

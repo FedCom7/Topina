@@ -17,7 +17,7 @@
 
 import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=599';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=952';
+import { TEAMS } from './team.js?v=957';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=559';
 import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=577';
 import { fieldStripHTML, bindFieldStrip, sostituisciStriscia, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=194';
@@ -31,7 +31,7 @@ import { fieldSVG } from '../ui/field-svg.js?v=30';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statoPartita, drivesDi } from '../data/campo-partita.js?v=54';
 import { slotPairs } from '../data/matchup-analysis.js?v=819';
-import { initPlayerModal } from '../components/player-modal.js?v=888';
+import { initPlayerModal } from '../components/player-modal.js?v=893';
 import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=2';
 import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=2';
 import { mountFx, effettoPer, sparaEffetto, fermaEffetti, montaLivello, festaAttorno } from '../ui/live-fx.js?v=38';
@@ -182,6 +182,13 @@ function teamOf(rawName) {
  * prima del kickoff, reali da lì in poi). La squadra NFL vera è già nel
  * `data-nfl` con cui si apre la scheda — qui non si ripete.
  */
+/** Di chi e' il giocatore in questa giornata: la scheda ne prende il colore. */
+const squadraDi = (p) => {
+    const t = matchups.flatMap(m => [m.team1, m.team2])
+        .find(x => [...(x?.starters || []), ...(x?.bench || [])].some(y => y?.name === p?.name));
+    return TEAM_KEYS[displayName(t?.name)] || null;
+};
+
 /** In panchina in una delle sfide della giornata? Per nome: i nodi si ridisegnano. */
 const inPanchina = (p) => matchups.some(m => ['team1', 'team2']
     .some(lato => (m[lato]?.bench || []).some(x => x?.name === p?.name)));
@@ -229,6 +236,7 @@ function gameAttr(p) {
         year: CURRENT_SEASON,
         // era sempre `true`: la scheda di un panchinaro diceva "Starter"
         started: !inPanchina(p),
+        sq: squadraDi(p),
         // Lo stato fisico: sul campo e' una lettera sulla targhetta, qui c'e'
         // spazio per dirlo per esteso, col motivo quando la partita e' in corso
         // ("Questionable to return · Stinger"). Aprendo la scheda di uno in

@@ -2,9 +2,9 @@
  * Hall of Fame (#halloffame): carica e basta. Chi viene eletto lo decide
  * js/data/hall-of-fame.js, la galleria la disegna js/ui/hall.js.
  */
-import { datiHall } from '../data/hall-of-fame.js?v=639';
-import { montaHall } from '../ui/hall.js?v=2';
-import { initPlayerModal } from '../components/player-modal.js?v=888';
+import { datiHall } from '../data/hall-of-fame.js?v=640';
+import { montaHall } from '../ui/hall.js?v=7';
+import { initPlayerModal } from '../components/player-modal.js?v=893';
 
 let initialized = false;
 

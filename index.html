@@ -47,8 +47,8 @@
          cambia e' in ui/navbar.js. -->
     <script>
         try { if (localStorage.getItem('topina-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { }
-        // la Hall of Fame e' sempre buia (salaBuia in js/ui/tema-pagina.js)
-        if (/^#halloffame/.test(location.hash)) {
+        // Hall of Fame e Locker Room sono sempre buie (salaBuia in js/ui/tema-pagina.js)
+        if (/^#(halloffame|locker-room)/.test(location.hash)) {
             var hf = document.documentElement; hf.classList.add('pg-hall');
             if (hf.dataset.theme) { delete hf.dataset.theme; hf.dataset.chiaroTolto = '1'; }
         }
@@ -103,7 +103,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Cinzel:wght@700;800&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1678">
+    <link rel="stylesheet" href="css/main.css?v=1683">
     <link rel="stylesheet" href="css/home-themes.css?v=13">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=5">
     <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
@@ -240,6 +240,8 @@
             <a href="#team-lasers" class="nav-dp-item">Lasers</a>
             <a href="#team-oscurus" class="nav-dp-item">Oscurus</a>
             <a href="#team-sommo" class="nav-dp-item">Sommo</a>
+            <div class="nav-dp-sep"></div>
+            <a href="#locker-room" class="nav-dp-item" data-section="locker-room">Locker Room</a>
         </div>
         <div class="nav-dropdown-panel" data-panel="standings">
             <a href="#standings" class="nav-dp-item nav-dp-header" data-section="standings">Regular Season</a>
@@ -590,6 +592,14 @@
         </div>
     </section>
 
+    <!-- ====== LOCKER ROOM ====== -->
+    <section class="page-section" id="locker-room" data-route="locker-room">
+        <header class="lk-testa"><h1>Locker Room</h1><nav class="lk-squadre" id="lk-squadre" aria-label="Teams"></nav></header>
+        <div class="lk-stanza"><div id="lk-sala" class="lk-sala">
+            <div class="loading-state"><div class="spinner"></div><p>Loading the locker room...</p></div>
+        </div></div>
+    </section>
+
     <!-- ====== HALL OF FAME ====== -->
     <section class="page-section" id="halloffame">
         <div class="section-inner">
@@ -776,7 +786,7 @@
             caricaPagina(document.getElementById(sez));
         }
     </script>
-    <script type="module" src="js/app.js?v=1786"></script>
+    <script type="module" src="js/app.js?v=1791"></script>
 
 </body>
 

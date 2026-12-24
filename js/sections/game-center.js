@@ -5,10 +5,10 @@ import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=559';
 import { TEAM_LOGOS, TEAM_KEYS } from '../data/team-config.js?v=539';
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=2';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=2';
-import { TEAMS } from './team.js?v=952';
+import { TEAMS } from './team.js?v=957';
 import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { prenotaEsitoPartita } from './week-result.js?v=47';
-import { initPlayerModal } from '../components/player-modal.js?v=888';
+import { prenotaEsitoPartita } from './week-result.js?v=52';
+import { initPlayerModal } from '../components/player-modal.js?v=893';
 import { playerImageService } from '../services/player-image-service.js?v=536';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
@@ -684,6 +684,14 @@ function specialSlot(p, side, type) {
     </div>`;
 }
 
+/** Di chi e' il giocatore nella giornata a schermo: la scheda ne prende il colore. */
+function squadraDi(p) {
+    for (const m of currentData?.weeks?.[String(currentWeek)]?.matchups || []) for (const t of [m.team1, m.team2]) {
+        if ([...(t?.starters || []), ...(t?.bench || [])].some(x => x?.name === p.name)) return TEAM_KEYS[displayName(t.name)] || null;
+    }
+    return null;
+}
+
 /**
  * Attributi per aprire la scheda giocatore sul click, col contesto della
  * partita mostrata (punti, avversario, esito, stats): il modal ci costruisce
@@ -701,7 +709,11 @@ function modalAttrs(p, isBench = false) {
         week: currentWeek,
         year: currentYear,
         started: !isBench,
+        sq: squadraDi(p),
         stats: p.stats || {},
+        // la proiezione c'e' solo dal 2026, da quando la lega e' su ESPN
+        projPts: Number(p.projected_points) || null,
+        projStats: p.projected_stats || null,
     };
     const payload = encodeURIComponent(JSON.stringify(game));
     return `data-player-modal

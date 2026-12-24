@@ -6,7 +6,7 @@
  * scure di teamsCardsHTML, perché là lo sfondo resta nero come le altre card.
  */
 
-import { TEAMS } from './team.js?v=952';
+import { TEAMS } from './team.js?v=957';
 import { getLeagueData } from '../data/league-data.js?v=590';
 import { teamNameHTML } from '../data.js?v=599';
 import { teamPaletteVars } from '../data/team-config.js?v=539';

@@ -22,6 +22,19 @@ import { chiaveNome } from './depth-usage.js?v=2';
 
 let careersCache = null;
 
+/**
+ * Le stagioni chiuse dai file del repo (40 KB l'una, compressi): da Firebase
+ * sono 5 MB di websocket, e la scheda giocatore restava vuota per secondi.
+ */
+async function leggiStagione(season) {
+    if (Number(season) < Math.max(...SEASONS.map(Number))) {
+        const r = await fetch(`data/fantasy/fantasy_data_${season}.json`).catch(() => null);
+        const d = r?.ok ? await r.json().catch(() => null) : null;
+        if (d?.weeks) return d;
+    }
+    return fetchFantasyData(season);
+}
+
 const toKey = (rawName) => TEAM_KEYS[displayName(rawName)] || null;
 
 /**
@@ -41,7 +54,7 @@ export async function buildCareers() {
     // sono già calcolati per confronto/chiave, non per ordine di arrivo.
     const seasonResults = await Promise.all(SEASONS.map(async (season) => {
         try {
-            return [season, await fetchFantasyData(season)];
+            return [season, await leggiStagione(season)];
         } catch (e) {
             console.warn(`careers: dati ${season} non disponibili`, e);
             return [season, null];

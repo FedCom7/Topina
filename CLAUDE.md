@@ -2490,6 +2490,22 @@ parete `js/ui/hall-teche.js` (WebGL), le teste `js/ui/hall-testa.js`. CSS `.hf-*
 7. Banco: `preview-halloffame.html`, locale e nel .gitignore ("Parete piena"
    simula gli eletti fino a riempirla).
 
+### Locker Room (#locker-room) — lo spogliatoio delle quattro rose
+
+Chiesto dall'utente (2026-12-24). Nel menu Teams, piu' una fascia nel capitolo Roster
+della pagina squadra (`montaFascia`). `sections/locker-room.js` carica e basta, i dati
+sono in `js/data/spogliatoio.js` (ordine: punti di stagione in una nostra rosa), la scena
+in `js/ui/spogliatoio.js` (WebGL). CSS `.lk-*`.
+
+1. **L'armadietto e' un render scomposto in strati** (`images/locker/`): lo shader ci mette
+   i colori delle divise (UNIFORMS), nome, numero e toppe. Maglia sui paraspalle ma distesa:
+   nome e numero devono leggersi interi. I file Blender non sono nel repo.
+2. **Il casco e' quello del sito** (`casco-svg.js`), girato finche' poggia sul ripiano:
+   scartati dall'utente quello in 3D, il piedistallo e i caschi tutti neri della terza.
+3. Fasce, bordi del numero e casco della terza maglia stanno in `divise()`, non in UNIFORMS.
+4. Sempre buia (`salaBuia`), vista frontale, si scorre solo di lato e in tondo.
+5. Banco: `preview-locker-room.html`, locale e nel .gitignore.
+
 ### Semifinali e Super Bowl — il recap al posto di Final Whistle
 
 Chiesto dall'utente (2026-12-22): qualcosa di piu' pomposo per le due settimane
@@ -2551,14 +2567,26 @@ vetro Apple.
 5. La neve di Natale non va sui blocchi dentro la scheda giocatore: copriva le
    linguette.
 
-### Scheda giocatore dal Live e dal Game Center — la finestra non cambia misura
+### Scheda giocatore — una sola, ovunque si clicchi un giocatore
 
-Chiesto dall'utente (2026-12-22). `apriPartita` in player-modal.js disegna
-subito la partita (i numeri arrivano col clic) senza spinner; dalla carriera
-arrivano dopo solo badge, bordo d'oro e colore. L'altezza la decide "This
-game": "Season" ha `contain: size` e la sua lista scorre dentro, aperta sulla
-giornata guardata. Dalle altre pagine la scheda e' quella di sempre
-(`buildCard`).
+Rifatta il 2026-12-24 (proposta A scelta dall'utente). `components/player-modal.js` apre,
+aggiorna e chiude; i conti sono in `js/data/scheda-giocatore.js`, il disegno in
+`js/ui/scheda-giocatore.js`, CSS `.schg-*`.
+
+1. **A sinistra il giocatore nei colori della squadra NFL, a destra la squadra di lega
+   che ce l'ha** (taglio obliquo, filigrana, barre, nome in fondo con "since week N"). Se
+   e' libero la destra resta neutra; gli eletti hanno la Hall of Fame.
+2. **La finestra non cambia mai misura** mentre arrivano i dati: si disegna subito, stagione
+   e carriera entrano dopo nello spazio che hanno gia'.
+3. **Game** scompone i punti voce per voce (`vociPunti`): la somma deve fare il punteggio
+   ufficiale, quello che non torna va in "other". La tacca bianca e' la proiezione; il numero
+   col solo contorno e' un punteggio previsto, non fatto.
+4. A scheda aperta i numeri si rileggono dal `data-game` dell'elemento cliccato, che
+   Live riscrive a ogni giro: chi disegna un giocatore cliccabile lo tenga aggiornato.
+   `sq` nel payload e' la squadra di lega di quella giornata.
+5. Le filigrane passano da `filigrana()`, con l'indirizzo intero: un `url()` in una
+   variabile CSS si risolve dal foglio di stile e non si trova.
+6. `paniniCard`, `topinaBlock` e `awardsBlock` restano esportati: li usano altre pagine.
 
 ## Conventions
 

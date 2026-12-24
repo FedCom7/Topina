@@ -19,16 +19,17 @@ import { sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 import { tecaHTML, marchioHTML } from '../ui/teca.js?v=5';
 import { cascoSVG } from '../ui/casco-svg.js?v=19';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=888';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=893';
 import { playerImageService } from '../services/player-image-service.js?v=536';
-import { sbLineup } from '../ui/field-allpro.js?v=21';
+import { sbLineup } from '../ui/field-allpro.js?v=22';
 import { lastName } from '../ui/field-formation.js?v=3';
 import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig } from '../data.js?v=599';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=112';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=117';
 import { TEAM_PALETTE, TEAM_KEYS, teamPaletteVars } from '../data/team-config.js?v=539';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
+import { montaFascia } from './locker-room.js?v=6';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 
@@ -36,7 +37,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=181';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=936');
+const loadDraftGrades = () => import('./draftgrades.js?v=941');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -162,6 +163,7 @@ function pageHTML(team, spinner) {
 
         <section class="tp-chapter" id="tp-roster" data-ch="roster">
             ${chapterHead('roster', 'Roster')}
+            <a class="lk-fascia" id="team-locker" href="#locker-room/${team.key}" aria-label="Enter the ${team.name} locker room"><span class="lk-fascia-scena"></span><span class="lk-fascia-voce">Enter the locker room ›</span></a>
             <div class="tp-grid">
                 <div class="bento-cell cell-roster" style="--cell-i:5">
                     <div class="bento-cell-head">
@@ -271,6 +273,7 @@ export function initTeam() {
         renderRecords(league, team.key);
         renderYears(league, team);
         renderRoster(team, league);
+        montaFascia(document.getElementById('team-locker'), team.key);
         renderWaivers(team);
         renderDNA(team);
         renderDrafts(league, team);

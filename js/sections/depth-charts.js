@@ -18,19 +18,19 @@
  */
 
 import { CURRENT_SEASON } from '../data.js?v=599';
-import { TEAMS } from './team.js?v=952';
-import { targhettaRosa, pallinoRosa as pallino } from '../ui/filtri-giocatori.js?v=43';
+import { TEAMS } from './team.js?v=957';
+import { targhettaRosa, pallinoRosa as pallino } from '../ui/filtri-giocatori.js?v=48';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=2';
 import { sistemaTendine } from '../ui/viste.js?v=4';
 import { getWeekStats } from '../data/projections.js?v=638';
-import { fmt, headshotImg, posBadge, hydrateImages } from './analysis.js?v=1002';
-import { roseDellaLega } from './leaders.js?v=243';
-import { finestraStagione } from './player-trends.js?v=101';
+import { fmt, headshotImg, posBadge, hydrateImages } from './analysis.js?v=1007';
+import { roseDellaLega } from './leaders.js?v=248';
+import { finestraStagione } from './player-trends.js?v=106';
 import { partite, calendarioPerSquadra } from '../data/player-trends.js?v=12';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { canonAbbr } from '../data/nfl-schedule.js?v=559';
-import { teamLogoUrl, esc } from '../data/player-search-core.js?v=630';
+import { teamLogoUrl, esc } from '../data/player-search-core.js?v=631';
 import { costruisciSquadra, indiceInfortuni, quotePerGiornata, SLOT_CARD } from '../data/depth-usage.js?v=2';
 
 const PRIMO_ANNO = 2025;   // prima del 2025 non ci sono le foto del depth chart: valgono i piu' usati

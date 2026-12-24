@@ -17,8 +17,8 @@ import { SEASONS } from '../data.js?v=599';
 import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.js?v=2';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=2';
 import { montaLivello, razziDaiLati, coriandoliAttorno } from '../ui/live-fx.js?v=38';
-import { _sbRoman } from './team.js?v=952';
-import { ORO, esc, ridotto, colore, squadra, logo, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=21';
+import { _sbRoman } from './team.js?v=957';
+import { ORO, esc, ridotto, colore, squadra, logo, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=26';
 
 const f1 = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ORDINALI = ['', '1st', '2nd', '3rd', '4th'];

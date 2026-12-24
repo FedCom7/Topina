@@ -28,7 +28,7 @@ function bioLine(info) {
 }
 
 /** "James Cook III" → ["James", "Cook III"]; "Amon-Ra St. Brown" → ["Amon-Ra", "St. Brown"]. */
-function dividiNome(name) {
+export function dividiNome(name) {
     const parole = name.trim().split(/\s+/);
     let i = parole.length - 1;
     while (i > 0 && /^(jr|sr|ii|iii|iv|v)\.?$/i.test(parole[i])) i--;

@@ -10,9 +10,9 @@
  * prende il posto del primo, con "Indietro" per tornare.
  */
 
-import { buildPlayerIndex, teamResults, playerResults, resultRow, teamLogoUrl, esc } from '../data/player-search-core.js?v=630';
+import { buildPlayerIndex, teamResults, playerResults, resultRow, teamLogoUrl, esc } from '../data/player-search-core.js?v=631';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { TEAMS } from '../sections/team.js?v=952';
+import { TEAMS } from '../sections/team.js?v=957';
 import { squadraPreferita, impostaSquadraPreferita } from '../utils/preferenze.js?v=1';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 

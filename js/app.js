@@ -2,44 +2,45 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=100';
-import { initGameCenter } from './sections/game-center.js?v=975';
+import { initHomeV2 } from './sections/home-v2.js?v=105';
+import { initGameCenter } from './sections/game-center.js?v=980';
 
-import { initStandings, initPlayoffs } from './sections/standings.js?v=882';
-import { initDraft } from './sections/draft.js?v=916';
-import { initDraftGrades } from './sections/draftgrades.js?v=936';
-import { initDraftReview } from './sections/draft-review.js?v=29';
+import { initStandings, initPlayoffs } from './sections/standings.js?v=887';
+import { initDraft } from './sections/draft.js?v=921';
+import { initDraftGrades } from './sections/draftgrades.js?v=941';
+import { initDraftReview } from './sections/draft-review.js?v=34';
 import { initDraftAnalysis } from './sections/draft-analysis.js?v=3';
-import { initProjections } from './sections/projections.js?v=729';
-import { initManagerDna } from './sections/managerdna.js?v=160';
-import { initManagerDnaTeam } from './sections/managerdna-team.js?v=927';
-import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=930';
-import { initPlayerPage } from './sections/player-page.js?v=1174';
-import { initNflTeamPage } from './sections/nfl-team-page.js?v=1262';
+import { initProjections } from './sections/projections.js?v=734';
+import { initManagerDna } from './sections/managerdna.js?v=165';
+import { initManagerDnaTeam } from './sections/managerdna-team.js?v=932';
+import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=935';
+import { initPlayerPage } from './sections/player-page.js?v=1179';
+import { initNflTeamPage } from './sections/nfl-team-page.js?v=1267';
 import { initNflGames } from './sections/nfl-games.js?v=73';
 import { initNflTactics } from './sections/nfl-tactics.js?v=61';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
-import { initPlayersSearch } from './sections/players-search.js?v=1026';
-import { initStats } from './sections/stats.js?v=1044';
-import { initHistory } from './sections/history.js?v=865';
-import { initHonors } from './sections/honors.js?v=854';
-import { initAllPro } from './sections/allpro.js?v=860';
-import { initHallOfFame } from './sections/halloffame.js?v=874';
-import { initTeam } from './sections/team.js?v=952';
-import { initTeams } from './sections/teams.js?v=845';
-import { initGame } from './sections/game.js?v=945';
-import { initAnalysis } from './sections/analysis.js?v=1002';
-import { initWaivers } from './sections/waivers.js?v=233';
+import { initPlayersSearch } from './sections/players-search.js?v=1027';
+import { initStats } from './sections/stats.js?v=1049';
+import { initHistory } from './sections/history.js?v=870';
+import { initHonors } from './sections/honors.js?v=859';
+import { initAllPro } from './sections/allpro.js?v=865';
+import { initLockerRoom } from './sections/locker-room.js?v=6';
+import { initHallOfFame } from './sections/halloffame.js?v=879';
+import { initTeam } from './sections/team.js?v=957';
+import { initTeams } from './sections/teams.js?v=850';
+import { initGame } from './sections/game.js?v=950';
+import { initAnalysis } from './sections/analysis.js?v=1007';
+import { initWaivers } from './sections/waivers.js?v=238';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
-import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=51';
+import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=56';
 
-import { initMagazine } from './sections/magazine.js?v=898';
-import { initLive } from './sections/live.js?v=1292';
+import { initMagazine } from './sections/magazine.js?v=903';
+import { initLive } from './sections/live.js?v=1297';
 import { avviaNightRecap } from './sections/night-recap.js?v=109';
-import { avviaEsitoSettimana } from './sections/week-result.js?v=47';
-import { avviaCerimonia } from './ui/honors-avvio.js?v=34';
-import { temaPerPagina, salaBuia } from './ui/tema-pagina.js?v=5';
-import { initNavbar } from './ui/navbar.js?v=788';
+import { avviaEsitoSettimana } from './sections/week-result.js?v=52';
+import { avviaCerimonia } from './ui/honors-avvio.js?v=39';
+import { temaPerPagina, salaBuia } from './ui/tema-pagina.js?v=6';
+import { initNavbar } from './ui/navbar.js?v=793';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=13';
 import { startPracticeLoaders } from './ui/loading-practice.js?v=4';
@@ -73,6 +74,7 @@ const SECTIONS = {
     'honors': initHonors,
     'allpro': initAllPro,
     'halloffame': initHallOfFame,
+    'locker-room': initLockerRoom,
     'magazine': initMagazine,
     'players': initPlayersSearch,
     'live': initLive,
@@ -83,6 +85,7 @@ const NAV_PARENT = {
     'honors': 'history',
     'allpro': 'history',
     'halloffame': 'history',
+    'locker-room': 'teams',
     'draftgrades': 'draft',
     'draftreview': 'draft',
     'draftanalysis': 'draft',
@@ -100,7 +103,7 @@ const NAV_PARENT = {
 
 // Le pagine con piu' viste: #depth/offenses e' la pagina `depth`, e la vista la
 // legge lei dall'indirizzo.
-const CON_VISTE = new Set(['leaders', 'trends', 'depth']);
+const CON_VISTE = new Set(['leaders', 'trends', 'depth', 'locker-room']);
 
 const TEAM_KEYS_NAV = new Set(['team-capi', 'team-lasers', 'team-oscurus', 'team-sommo']);
 
@@ -116,7 +119,7 @@ function getSection() {
     if (hash === 'nfl-tactics' || hash.startsWith('nfl-tactics/')) return hash; // #nfl-tactics/{sigla}/{anno}
     if (hash === 'nfl-honors' || hash.startsWith('nfl-honors/')) return hash; // #nfl-honors/{sigla?}
     const radice = hash.split('/')[0];
-    if (CON_VISTE.has(radice)) return radice; // #leaders/stats, #trends/signals, #depth/offenses
+    if (CON_VISTE.has(radice)) return radice; // #leaders/stats, #trends/signals, #depth/offenses, #locker-room/sommo
     return SECTIONS[hash] ? hash : 'home';
 }
 
@@ -172,7 +175,7 @@ function navigate() {
     // Sull'html e non sul body: al caricamento la mette gia' l'head.
     document.documentElement.classList.toggle('pg-gameday', isNflGames);
     temaPerPagina(isNflGames);
-    salaBuia(sezId === 'halloffame');
+    salaBuia(sezId === 'halloffame' || sezId === 'locker-room');
 
     // Update nav — team pages mantengono "Teams" evidenziato,
     // le voci da dropdown evidenziano la voce madre

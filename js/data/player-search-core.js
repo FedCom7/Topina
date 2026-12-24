@@ -6,7 +6,7 @@
  * (ui/navbar.js), così esiste una sola fonte di verità.
  */
 
-import { buildCareers } from './careers.js?v=650';
+import { buildCareers } from './careers.js?v=651';
 import { NFL_TEAMS } from './nfl-teams.js?v=513';
 import { normName } from './projections.js?v=638';
 
