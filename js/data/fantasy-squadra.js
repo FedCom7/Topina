@@ -7,12 +7,12 @@
  * punti di un giocatore ceduto restano alla squadra per cui li ha fatti.
  * Niente proprietari: qui si parla di squadre NFL, non delle nostre rose.
  */
-import { getWeekStats, getSeasonProjections } from './projections.js?v=729';
-import { getLeagueTeamFantasy } from './context-score.js?v=688';
-import { getTeamStats } from './nfl-team-stats.js?v=859';
-import { canonAbbr } from './nfl-schedule.js?v=560';
+import { getWeekStats, getSeasonProjections } from './projections.js?v=730';
+import { getLeagueTeamFantasy } from './context-score.js?v=689';
+import { getTeamStats } from './nfl-team-stats.js?v=860';
+import { canonAbbr } from './nfl-schedule.js?v=561';
 import { SCORING, PLAYOFF_WEEKS } from './league-rules.js?v=528';
-import { finestraStagione } from '../sections/player-trends.js?v=108';
+import { finestraStagione } from '../sections/player-trends.js?v=109';
 
 export const RUOLI = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 export const ATTACCO = ['QB', 'RB', 'WR', 'TE'];

@@ -5,10 +5,10 @@
  * settimane in lista di riserva. Dati: data/nfl/availability (build-nfl-availability.mjs).
  * CSS `.ln-*`.
  */
-import { testa, nick } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
-import { getDisponibilita } from '../data/nfl-team-extras.js?v=1008';
-import { apriScheda } from './scheda-rosa.js?v=1';
+import { testa, nick } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
+import { getDisponibilita } from '../data/nfl-team-extras.js?v=1009';
+import { apriScheda } from './scheda-rosa.js?v=2';
 import { ttAttr, bindTooltipRicco } from './tooltip-ricco.js?v=3';
 
 const norm = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').replace(/ (jr|sr|ii|iii|iv|v)$/, '').replace(/ /g, '');

@@ -11,8 +11,8 @@
  * pronostico da' il vincitore giusto nel 64% dei casi e sbaglia lo scarto di 10
  * punti; DS e' la dispersione di quell'errore, e da li' viene la probabilita'.
  */
-import { getTeamStats } from './nfl-team-stats.js?v=859';
-import { canonAbbr, getWeekGames } from './nfl-schedule.js?v=560';
+import { getTeamStats } from './nfl-team-stats.js?v=860';
+import { canonAbbr, getWeekGames } from './nfl-schedule.js?v=561';
 import { NFL_TEAMS } from './nfl-teams.js?v=513';
 
 const META = 12, RIDGE = 4, CASA = 1.5, DS = 13.2;

@@ -7,7 +7,7 @@
  * Prima erano undici etichette (partita, stagione, strisce, rookie…): per
  * sapere tutto sulle corse se ne aprivano otto.
  */
-import { displayName } from '../data.js?v=600';
+import { displayName } from '../data.js?v=601';
 
 const NOMI = { game: 'Best game', season: 'Best season', career: 'Career' };
 const num = (v) => v.toLocaleString('en-US', { maximumFractionDigits: 1 });

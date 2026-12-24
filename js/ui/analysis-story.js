@@ -14,9 +14,9 @@
  * scritte da cinque pixel.
  */
 
-import { TEAMS, montaStagione } from '../sections/team.js?v=960';
+import { TEAMS, montaStagione } from '../sections/team.js?v=961';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { getSeasonConfig, displayName } from '../data.js?v=600';
+import { getSeasonConfig, displayName } from '../data.js?v=601';
 import { ttAttr } from './tooltip-ricco.js?v=3';
 
 const ROLES = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];

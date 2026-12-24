@@ -16,12 +16,12 @@
  * RNG seedato per anno: risultati stabili tra i reload.
  */
 
-import { getSeasonConfig } from '../data.js?v=600';
-import { getTeamStats } from './nfl-team-stats.js?v=859';
-import { canonAbbr } from './nfl-schedule.js?v=560';
-import { resolveDefAbbrSync } from './player-full.js?v=678';
+import { getSeasonConfig } from '../data.js?v=601';
+import { getTeamStats } from './nfl-team-stats.js?v=860';
+import { canonAbbr } from './nfl-schedule.js?v=561';
+import { resolveDefAbbrSync } from './player-full.js?v=679';
 import { ROSTER_SLOTS, FLEX_ELIGIBLE } from './league-rules.js?v=528';
-import { perGameCv } from './context-score.js?v=688';
+import { perGameCv } from './context-score.js?v=689';
 
 const { FLEX, ...SLOTS } = ROSTER_SLOTS; // FLEX gestito a parte (pool RB/WR)
 const FLEX_POS = FLEX_ELIGIBLE;

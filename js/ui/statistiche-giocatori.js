@@ -3,9 +3,9 @@
  * pubblicano. ESPN da' il tabellino di stagione, Next Gen Stats e PFR le colonne
  * avanzate, nflverse gli snap. Una tabella per reparto, ordinabile. Niente foto.
  */
-import { testa } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
-import { getGiocatoriStat } from '../data/statistiche-piu.js?v=1';
+import { testa } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
+import { getGiocatoriStat } from '../data/statistiche-piu.js?v=2';
 
 const nome = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').replace(/ (jr|sr|ii|iii|iv|v)$/, '').replace(/ /g, '');
 const n = (d) => (v) => (+v).toFixed(d).replace('-', '−'), p = (v) => `${(v * 100).toFixed(1)}%`, pc = (v) => `${(+v).toFixed(1)}%`;

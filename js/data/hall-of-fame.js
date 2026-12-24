@@ -12,8 +12,8 @@
  * negli anni successivi. Un eletto all'anno dal FIRST_CLASS_YEAR.
  */
 
-import { CURRENT_SEASON } from '../data.js?v=600';
-import { buildCareers, getPlayerAwards } from './careers.js?v=653';
+import { CURRENT_SEASON } from '../data.js?v=601';
+import { buildCareers, getPlayerAwards } from './careers.js?v=654';
 import { chiaveNome } from './depth-usage.js?v=2';
 
 /* La prima classe è il 2026: nel 2025 non si è eletto nessuno. */

@@ -8,12 +8,12 @@
 import {
     campoHTML, tracceRecapSVG, titoloGiocata, tipoGiocata, direzioneGiocata, vicini,
     yardCalcio, yardStimate, fgBuono, azioneAnnullata, testoAzione,
-} from './field-strip.js?v=195';
-import { testa, logoNfl } from './hub-nfl.js?v=2';
-import { esc, teamLogoUrl } from '../data/player-search-core.js?v=633';
-import { canonAbbr } from '../data/nfl-schedule.js?v=560';
-import { fetchPlays, headshotUrl } from '../data/nfl-plays.js?v=578';
-import { volo } from '../data/campo-partita.js?v=55';
+} from './field-strip.js?v=196';
+import { testa, logoNfl } from './hub-nfl.js?v=3';
+import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';
+import { canonAbbr } from '../data/nfl-schedule.js?v=561';
+import { fetchPlays, headshotUrl } from '../data/nfl-plays.js?v=579';
+import { volo } from '../data/campo-partita.js?v=56';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 
 const QUARTO = ['', '1st quarter', '2nd quarter', '3rd quarter', '4th quarter'], ordQ = (q) => (q > 4 ? (q > 5 ? `${q - 4}OT` : 'OT') : `Q${q ?? ''}`);

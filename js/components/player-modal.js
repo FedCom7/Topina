@@ -15,18 +15,18 @@
  * Conti in js/data/scheda-giocatore.js, disegno in js/ui/scheda-giocatore.js.
  */
 
-import { getCareer, getPlayerAwards } from '../data/careers.js?v=653';
-import { CURRENT_SEASON } from '../data.js?v=600';
-import { TEAMS } from '../sections/team.js?v=960';
-import { playerImageService } from '../services/player-image-service.js?v=537';
-import { getHallOfFameYear } from '../data/hall-of-fame.js?v=642';
+import { getCareer, getPlayerAwards } from '../data/careers.js?v=654';
+import { CURRENT_SEASON } from '../data.js?v=601';
+import { TEAMS } from '../sections/team.js?v=961';
+import { playerImageService } from '../services/player-image-service.js?v=538';
+import { getHallOfFameYear } from '../data/hall-of-fame.js?v=643';
 import { paniniCard, paniniBadgesHTML } from '../ui/player-card.js?v=6';
-import { roseDi, daQuando, stagione, squadraDiOggi, postoNelRuolo, ruoloVero } from '../data/scheda-giocatore.js?v=3';
-import { resolveDefAbbrSync } from '../data/player-full.js?v=678';
+import { roseDi, daQuando, stagione, squadraDiOggi, postoNelRuolo, ruoloVero } from '../data/scheda-giocatore.js?v=4';
+import { resolveDefAbbrSync } from '../data/player-full.js?v=679';
 import {
     schedaHTML, vestiLega, paginaGame, paginaSeason, paginaCareer, dettaglioGiornata, dettaglioAnno, premiHTML, sigla,
-} from '../ui/scheda-giocatore.js?v=5';
-import { notizieDi } from '../data/notizie-giocatori.js?v=1';
+} from '../ui/scheda-giocatore.js?v=6';
+import { notizieDi } from '../data/notizie-giocatori.js?v=2';
 import { paginaNews } from '../ui/notizie-giocatore.js?v=1';
 import { bindTabSwipe, nextTab } from '../ui/tab-swipe.js?v=1';
 

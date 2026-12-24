@@ -25,7 +25,7 @@
  * a fuoco: un'animazione su una pagina che e' gia' pronta e' solo un ritardo.
  */
 
-import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
 import { rilievo, strizza, sagomeHTML } from './metamorfosi.js?v=1';
 import { avviaCorsa } from './corsa-scritta.js?v=3';
 import { revealPrevisto } from './hero-attesa.js?v=1';

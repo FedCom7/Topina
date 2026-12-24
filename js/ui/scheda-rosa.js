@@ -3,15 +3,15 @@
  * arrivato, contratto, statistiche della stagione e infortuni. Si apre subito con
  * quello che la rosa sa gia'; il resto entra quando arriva. CSS `.rs-scheda`.
  */
-import { esc } from '../data/player-search-core.js?v=633';
-import { canonAbbr } from '../data/nfl-schedule.js?v=560';
+import { esc } from '../data/player-search-core.js?v=634';
+import { canonAbbr } from '../data/nfl-schedule.js?v=561';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { getGiocatoriStat } from '../data/statistiche-piu.js?v=1';
-import { getPlayerInjuries, getDettaglioInfortuni } from '../data/nfl-team-extras.js?v=1008';
-import { nick } from './hub-nfl.js?v=2';
-import { vivo } from './squadra-nfl.js?v=2';
-import { statDi } from './statistiche-giocatori.js?v=1';
-import { annata, soldi, altezza, scelta, LISTE } from './rosa-nfl.js?v=2';
+import { getGiocatoriStat } from '../data/statistiche-piu.js?v=2';
+import { getPlayerInjuries, getDettaglioInfortuni } from '../data/nfl-team-extras.js?v=1009';
+import { nick } from './hub-nfl.js?v=3';
+import { vivo } from './squadra-nfl.js?v=3';
+import { statDi } from './statistiche-giocatori.js?v=2';
+import { annata, soldi, altezza, scelta, LISTE } from './rosa-nfl.js?v=3';
 
 const norm = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').replace(/ (jr|sr|ii|iii|iv|v)$/, '').replace(/ /g, '');
 const RUOLO = { QB: 'Quarterback', RB: 'Running back', FB: 'Fullback', WR: 'Wide receiver', TE: 'Tight end', T: 'Tackle', LT: 'Left tackle', RT: 'Right tackle', G: 'Guard', LG: 'Left guard', RG: 'Right guard', C: 'Center', OL: 'Offensive line', DE: 'Defensive end', DT: 'Defensive tackle', NT: 'Nose tackle', DL: 'Defensive line', OLB: 'Outside linebacker', ILB: 'Inside linebacker', MLB: 'Middle linebacker', LB: 'Linebacker', CB: 'Cornerback', FS: 'Free safety', SS: 'Strong safety', S: 'Safety', DB: 'Defensive back', K: 'Kicker', PK: 'Kicker', P: 'Punter', LS: 'Long snapper' };

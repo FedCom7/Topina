@@ -7,7 +7,7 @@
  * team_stats, che porta solo le partite GIOCATE. Resta in memoria per anno,
  * niente localStorage: una richiesta da ~30 KB per sessione.
  */
-import { getSeasonConfig } from '../data.js?v=600';
+import { getSeasonConfig } from '../data.js?v=601';
 
 const cache = new Map();
 

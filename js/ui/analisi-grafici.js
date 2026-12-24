@@ -5,10 +5,10 @@
  * dell'anno prima contro quello di adesso (slopegraph), yard contro punti
  * (usage/production). CSS `.na-*`.
  */
-import { testa, nick, logoNfl, logoSvg } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
+import { testa, nick, logoNfl, logoSvg } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { ord } from './analisi-nfl.js?v=1';
+import { ord } from './analisi-nfl.js?v=2';
 
 const stretto = () => matchMedia('(max-width: 600px)').matches;
 const media = (v) => v.reduce((a, b) => a + b, 0) / (v.length || 1);

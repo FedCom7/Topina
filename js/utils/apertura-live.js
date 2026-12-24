@@ -19,9 +19,9 @@
  * attesa: `controllaApertura` si decide senza rete.
  */
 
-import { cacheGet, cacheSet } from './storage.js?v=21';
-import { getPartiteOra } from '../data/nfl-schedule.js?v=560';
-import { CURRENT_SEASON, getSeasonConfig } from '../data.js?v=600';
+import { cacheGet, cacheSet } from './storage.js?v=22';
+import { getPartiteOra } from '../data/nfl-schedule.js?v=561';
+import { CURRENT_SEASON, getSeasonConfig } from '../data.js?v=601';
 
 const CHIAVE = 'topina_apertura_v1';
 const RIVEDI_ENTRO_MS = 12 * 60 * 60 * 1000;

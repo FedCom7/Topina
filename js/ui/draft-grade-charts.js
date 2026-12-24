@@ -24,8 +24,8 @@
  */
 
 import { ttAttr } from './tooltip-ricco.js?v=3';
-import { pickStarters } from '../data/team-eval.js?v=599';
-import { letterForScore, gradeBand } from '../data/draft-grade.js?v=72';
+import { pickStarters } from '../data/team-eval.js?v=600';
+import { letterForScore, gradeBand } from '../data/draft-grade.js?v=73';
 
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const f0 = (n) => Math.round(n).toLocaleString('en-US');

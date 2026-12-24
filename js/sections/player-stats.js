@@ -32,21 +32,21 @@
  * sempre il numero esatto, gli snap per TD, e la "i" spiega il conto.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=600';
-import { getSeasonStats, getWeekStats } from '../data/projections.js?v=729';
-import { getAdvancedPlayers } from '../data/context-score.js?v=688';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=859';
-import { teamLogoUrl } from '../data/player-search-core.js?v=633';
-import { canonAbbr } from '../data/nfl-schedule.js?v=560';
+import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=601';
+import { getSeasonStats, getWeekStats } from '../data/projections.js?v=730';
+import { getAdvancedPlayers } from '../data/context-score.js?v=689';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=860';
+import { teamLogoUrl } from '../data/player-search-core.js?v=634';
+import { canonAbbr } from '../data/nfl-schedule.js?v=561';
 import { bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { sistemaTendine } from '../ui/viste.js?v=5';
 import {
     nuoviFiltri, ruoloValido, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa, pallinoRosa,
-} from '../ui/filtri-giocatori.js?v=50';
-import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=1009';
-import { roseDellaLega } from './leaders.js?v=250';
-import { finestraStagione } from './player-trends.js?v=108';
-import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=98';
+} from '../ui/filtri-giocatori.js?v=51';
+import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=1010';
+import { roseDellaLega } from './leaders.js?v=251';
+import { finestraStagione } from './player-trends.js?v=109';
+import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=99';
 import { partite, lineeTitolari } from '../data/player-trends.js?v=12';
 import { puntiDifesa } from '../data/punti-difesa.js?v=1';
 import { scoreProjectedStats } from '../data/scoring.js?v=594';

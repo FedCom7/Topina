@@ -4,9 +4,9 @@
  * arrivo, settimana 1 e oggi, il confronto delle 32 squadre sui free agent. Dati: data/nfl/origins/{Y}.json (scripts/build-nfl-origins.mjs) piu' il
  * registro ESPN per chi ha firmato senza mai entrare in rosa e per gli scambi recenti. CSS `.mo-*`.
  */
-import { testa, nick, logoSvg } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
-import { normNome, cose } from '../data/mosse-nfl.js?v=1';
+import { testa, nick, logoSvg } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
+import { normNome, cose } from '../data/mosse-nfl.js?v=2';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { ttAttr } from './tooltip-ricco.js?v=3';
 

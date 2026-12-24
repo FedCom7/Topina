@@ -4,12 +4,12 @@
  * Solo HTML: dati, linguette e ascoltatori stanno in sections/player-page.js.
  * CSS `.gi-*` in main.css; testate e grafici sono quelli dell'NFL Hub.
  */
-import { testa, nick, vesti, marchio } from './hub-nfl.js?v=2';
+import { testa, nick, vesti, marchio } from './hub-nfl.js?v=3';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { esc } from '../data/player-search-core.js?v=633';
+import { esc } from '../data/player-search-core.js?v=634';
 
-export { testa, nick, notizieHTML } from './hub-nfl.js?v=2';
-export { vivo } from './squadra-nfl.js?v=2';
+export { testa, nick, notizieHTML } from './hub-nfl.js?v=3';
+export { vivo } from './squadra-nfl.js?v=3';
 export const RUOLI = { QB: 'Quarterback', RB: 'Running back', WR: 'Wide receiver', TE: 'Tight end', K: 'Kicker', DEF: 'Defense' };
 const ord = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
 const uno = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });

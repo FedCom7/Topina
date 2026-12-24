@@ -5,9 +5,9 @@
  * titolare e' fuori, il primo sano dietro di lui porta il segno di chi giocherebbe.
  * Un clic apre la finestra di Roster. CSS `.pp-depth-*` e `.dc-*`.
  */
-import { testa } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
-import { apriScheda } from './scheda-rosa.js?v=1';
+import { testa } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
+import { apriScheda } from './scheda-rosa.js?v=2';
 
 const norm = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').replace(/ (jr|sr|ii|iii|iv|v)$/, '').replace(/ /g, '');
 const ANNI = ['1st year', '2nd year', '3rd year'];

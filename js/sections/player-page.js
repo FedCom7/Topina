@@ -12,26 +12,26 @@
  * re-parse dell'hash a ogni chiamata, guard anti-race dopo ogni await.
  */
 
-import { getFullPlayer, FIRST_STATS_YEAR } from '../data/player-full.js?v=678';
+import { getFullPlayer, FIRST_STATS_YEAR } from '../data/player-full.js?v=679';
 import { computeSeasonMetrics, computeEfficiency, snapSharePct, computeProvisionalAdv } from '../data/player-metrics.js?v=530';
-import { getTeamContext, getTeamStats } from '../data/nfl-team-stats.js?v=859';
-import { getCareer, getPlayerAwards, buildCareers } from '../data/careers.js?v=653';
-import { topinaBlock, awardsBlock } from '../components/player-modal.js?v=896';
-import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=729';
-import { playerImageService } from '../services/player-image-service.js?v=537';
-import { canonAbbr } from '../data/nfl-schedule.js?v=560';
-import { CURRENT_SEASON } from '../data.js?v=600';
-import { getAdvancedSeasons, getTeamAdvanced, getCombineDraft, getTeamDraftHistory, getDraftPeers, getAdvancedPool } from '../data/context-score.js?v=688';
+import { getTeamContext, getTeamStats } from '../data/nfl-team-stats.js?v=860';
+import { getCareer, getPlayerAwards, buildCareers } from '../data/careers.js?v=654';
+import { topinaBlock, awardsBlock } from '../components/player-modal.js?v=897';
+import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=730';
+import { playerImageService } from '../services/player-image-service.js?v=538';
+import { canonAbbr } from '../data/nfl-schedule.js?v=561';
+import { CURRENT_SEASON } from '../data.js?v=601';
+import { getAdvancedSeasons, getTeamAdvanced, getCombineDraft, getTeamDraftHistory, getDraftPeers, getAdvancedPool } from '../data/context-score.js?v=689';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { getTeamRoster, getTeamInjuries, getTeamStarters, getPlayerInjuries, currentNflSeason } from '../data/nfl-team-extras.js?v=1008';
-import { getTeamTrades, getTeamATS, getFranchiseHistory } from '../data/nfl-team-profile-extra.js?v=537';
+import { getTeamRoster, getTeamInjuries, getTeamStarters, getPlayerInjuries, currentNflSeason } from '../data/nfl-team-extras.js?v=1009';
+import { getTeamTrades, getTeamATS, getFranchiseHistory } from '../data/nfl-team-profile-extra.js?v=538';
 import { resolvePlayerIds } from '../data/nfl-player-ids.js?v=501';
 import { enrichBio, getPlayerAwardsEspn, getPlayerContractEspn, getPlayerOverview, getPlayerEspnExtra, getPlayerRecordsEspn, getPlayerSplits, getPlayerQBR } from '../data/player-bio-extra.js?v=507';
-import { decomposeSeason, seasonVerdict, getPerfCauses, describeCauses } from '../data/perf-explain.js?v=590';
-import { testa, grafico, nick, notizieHTML, vivo, heroGiocatore, fraseCarriera, fraseAnnata, fraseForma, fraseRanghi, frasePercentili, frasePick, fraseProiezione, frasePartitaMigliore } from '../ui/giocatore-nfl.js?v=2';
-import { testataHTML } from '../ui/squadra-nfl.js?v=2';
+import { decomposeSeason, seasonVerdict, getPerfCauses, describeCauses } from '../data/perf-explain.js?v=591';
+import { testa, grafico, nick, notizieHTML, vivo, heroGiocatore, fraseCarriera, fraseAnnata, fraseForma, fraseRanghi, frasePercentili, frasePick, fraseProiezione, frasePartitaMigliore } from '../ui/giocatore-nfl.js?v=3';
+import { testataHTML } from '../ui/squadra-nfl.js?v=3';
 import { bindTabSwipe, centerActiveTab, nextTab } from '../ui/tab-swipe.js?v=1';
-import { advFullBlock, bindAdvFull } from './player-advfull.js?v=5';
+import { advFullBlock, bindAdvFull } from './player-advfull.js?v=6';
 
 export const POS_LIST = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 // Da 2019 alla stagione NFL corrente (calcolata dalla data): così l'anno nuovo

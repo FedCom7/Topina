@@ -8,9 +8,9 @@
  *  - exclusive : solo UN team per stagione completata può averlo
  *  - seasonal  : sbloccabile ogni stagione, si resetta l'anno dopo
  */
-import { SEASONS } from '../data.js?v=600';
+import { SEASONS } from '../data.js?v=601';
 import { TEAM_KEYS } from './team-config.js?v=539';
-import { TEAM_KEY_LIST } from './league-data.js?v=591';
+import { TEAM_KEY_LIST } from './league-data.js?v=592';
 
 // chiave team → nome display
 const KEY_NAMES = Object.fromEntries(Object.entries(TEAM_KEYS).map(([name, key]) => [key, name]));

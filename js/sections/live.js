@@ -3,7 +3,7 @@
  *
  * Le fonti, in ordine:
  *   1. API della lega ESPN letta dal browser (js/data/espn-fantasy.js), ogni
- *      10 secondi. Da quando la lega è pubblica non servono cookie né Worker.
+ *      30 secondi. Da quando la lega è pubblica non servono cookie né Worker.
  *      Dà formazioni sempre aggiornate, proiezioni prima del kickoff e punti
  *      ufficiali durante le partite.
  *   2. Firebase, se l'API non risponde: è l'archivio delle settimane chiuse,
@@ -12,38 +12,43 @@
  *      cominciata ma nessuno ha ancora punti — vuol dire che chi doveva darceli
  *      non sta rispondendo.
  *
+ * Come si vede lo decide la pagina Settings (`vistaLive()`): il campo sta qui, la formazione a tutto schermo e il campo
+ * dipinto in ui/live-lame.js e ui/live-sezioni.js, e si scarica solo quella scelta. Tutte leggono lo stesso stato
+ * (`statoLive`, descritto in ui/live-scena.js) e tutte rispondono agli stessi quattro comandi: aggiorna, mostra,
+ * bersaglio, palco. Tabellone, confronto, race, giocate e "Inside the game" sono gli stessi per tutte.
+ *
  * Non si inventano mai dati: se non c'è niente da mostrare si dice.
  */
 
-import { fetchFantasyData, fetchDraftData, displayName, teamNameHTML, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=600';
+import { fetchFantasyData, fetchDraftData, displayName, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=960';
-import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=560';
-import { fetchPlays, fetchPlaysTail, resolveAthlete, headshotUrl, fetchSituation } from '../data/nfl-plays.js?v=578';
-import { fieldStripHTML, bindFieldStrip, sostituisciStriscia, titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=195';
+import { TEAMS } from './team.js?v=961';
+import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=561';
+import { fetchPlays, fetchPlaysTail, resolveAthlete, fetchSituation } from '../data/nfl-plays.js?v=579';
+import { fieldStripHTML, yardCalcio } from '../ui/field-strip.js?v=196';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { scorePlay, scoreWeeklyStats } from '../data/scoring.js?v=594';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=582';
-import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=182';
-import { applyDraftLineups } from '../data/draft-lineups.js?v=51';
-import { fieldSVG } from '../ui/field-svg.js?v=30';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=583';
+import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=183';
+import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=55';
-import { slotPairs } from '../data/matchup-analysis.js?v=819';
-import { initPlayerModal } from '../components/player-modal.js?v=896';
-import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=3';
-import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=3';
-import { mountFx, effettoPer, sparaEffetto, fermaEffetti, montaLivello, festaAttorno } from '../ui/live-fx.js?v=38';
-import { playerImageService } from '../services/player-image-service.js?v=537';
-import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
-import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=56';
+import { initPlayerModal } from '../components/player-modal.js?v=897';
+import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=4';
+import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=4';
+import { playerImageService } from '../services/player-image-service.js?v=538';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=1';
-import { squadraPreferita } from '../utils/preferenze.js?v=1';
+import { squadraPreferita, vistaLive } from '../utils/preferenze.js?v=2';
+import { creaFx } from '../ui/live-feste.js?v=2';
+import { aggiornaPartita } from '../ui/live-partita.js?v=4';
+import { duoHTML, aggiornaDuo, confrontoHTML, aggiornaConfronto, aggiornaUltima, pancaHTML, aggiornaPanca, aggiornaFeed, raceSVG, menuHTML, legaMenu, segnaMenu, colori, filigrana, logoNfl, stretto, inPiedi, fermo } from '../ui/live-scena.js?v=2';
 import { costruisciRace, asseVivo } from '../data/live-race.js?v=4';
 import { prossimiDi } from '../data/next-up.js?v=3';
 import { aggiornaPannello } from '../ui/next-up-panel.js?v=3';
-import { statRingHTML as anelloHTML, statVoci as vociAnello } from '../ui/stat-ring.js?v=1';
+import { statRingHTML as anelloHTML, statValue } from '../ui/stat-ring.js?v=1';
+
 
 const POLL_MS = 30000;
 
@@ -51,39 +56,14 @@ const POLL_MS = 30000;
 // prima lettura, poi si riusa per non richiederla a ogni giro.
 let espnWeek = null;
 
-/** Etichette leggibili + segno atteso per ogni statistica tracciata. */
-const STAT_LABELS = {
-    pass_yds: 'Pass yds', pass_td: 'Passing TD', pass_int: 'Interception',
-    pass_att: 'Pass attempts', pass_comp: 'Completions',
-    rush_yds: 'Rush yds', rush_td: 'Rushing TD', rush_att: 'Carries',
-    rec: 'Reception', rec_yds: 'Rec yds', rec_td: 'Receiving TD', targets: 'Target',
-    ret_td: 'Return TD', fum_td: 'Fumble TD', two_pt: '2-PT', fum_lost: 'Fumble lost',
-    pat_made: 'Extra point', fg_made: 'Field goal', fg_att: 'FG attempt',
-    fg_0_39: 'FG 0-39', fg_40_49: 'FG 40-49', fg_50_plus: 'FG 50+',
-    sack: 'Sack', def_int: 'DEF interception', fum_rec: 'Fumble recovery',
-    safety: 'Safety', def_td: 'DEF TD', def_2pt_ret: 'DEF 2-PT return',
-    def_ret_td: 'DEF return TD', pts_allowed: 'Points allowed', yds_allowed: 'Yards allowed',
-};
-
-/** Eventi "grossi": meritano evidenza nello scontrino. */
+/** Gli eventi che contano anche quando non portano punti (`detectEvents`). */
 const BIG_EVENTS = new Set(['pass_td', 'rush_td', 'rec_td', 'ret_td', 'fum_td', 'def_td', 'def_ret_td',
     'pass_int', 'fum_lost', 'safety', 'fg_50_plus']);
 
 let prevSnapshot = null;   // { playerName: { pts, stats } }
-let receipts = [];         // storico scontrini (più recenti in testa)
 let daRivedere = null;     // giocate perse fra due visite, in attesa del disegno
-let compareMode = false;   // false = campo, true = confronto titolari
-// `.formation-slot` entra con un balzo elastico (`slideInField`, in CSS): bello
-// alla primissima comparsa, ma quella regola e' sulla classe base, quindi
-// riparte da capo ad OGNI ricostruzione del campo — swipe, freccia di swap,
-// confronto — perche' sono tutti elementi nuovi. Il risultato e' un rimbalzo
-// verticale a ogni cambio squadra, non solo al primo arrivo. Il flag fa
-// scattare il balzo una volta sola per visita; da lì in poi `fieldHTML`/
-// `compareHTML` aggiungono `no-entrance`, che spegne l'animazione in CSS.
-let campoGiaInScena = false;
-let fxLayer = null;        // livello degli effetti, vive dentro il campo
-let recDemoFatta = false;  // ?recdemo=, come sopra
-let fxDemoFatta = false;   // ?fxdemo= parte una volta per caricamento
+let recDemoFatta = false;  // ?recdemo= parte una volta per caricamento
+let fxDemoFatta = false;   // ?fxdemo=, come sopra
 let simDemo = false;       // simulatore da console acceso: i numeri sono finti
 
 let loaded = false;
@@ -163,13 +143,6 @@ function injuryTagHTML(p, corto = false) {
     const k = String(raw).toLowerCase().replace(/[^a-z]+/g, '-');
     const [lungo, breve] = INJ_LABEL[k] || [String(raw), String(raw).slice(0, 3)];
     return `<span class="gb-out-inj gb-out-inj--${k}" data-short="${breve}" title="${String(raw)}">${corto ? breve : lungo}</span>`;
-}
-
-/** "@NYJ" / "NYJ" → "@ NYJ" / "vs NYJ", vuoto se la partita non si sa. */
-function avversarioHTML(p) {
-    const raw = String(p?.opponent || '').trim();
-    if (!raw) return '';
-    return `<i class="live-vs">${raw.startsWith('@') ? '@' : 'vs'} ${escAttr(raw.replace('@', ''))}</i>`;
 }
 
 function teamOf(rawName) {
@@ -268,30 +241,27 @@ let giornataCominciata = false;
 let winCalib = null;
 const pIsProjected = (p) => !giornataCominciata && p && p.started === false && p.projected_points != null;
 const effPts = (p) => P(pIsProjected(p) ? p.projected_points : p.fantasy_points);
-// Effective team score: projected total pre-game, real once points exist.
-// Il totale di squadra segue la stessa regola dei singoli: proiezione solo
-// finché la giornata non è cominciata.
-const teamIsProjected = (t) => !giornataCominciata && P(t.score) === 0 && t.projected_score != null;
-const teamEffScore = (t) => (teamIsProjected(t) ? P(t.projected_score) : P(t.score));
 
 /* Squadra del cuore cambiata dalla barra: se il Live e' gia' a schermo si
    sposta subito, senza aspettare un ricaricamento. */
 window.addEventListener('topina:squadra', () => {
     preferitaApplicata = false;
     applicaPreferita();
-    if (document.getElementById('live-root')?.querySelector('.live-header')) render();
+    if (scena) render();
 });
+
+/* Visione cambiata dalla pagina Settings: si scarica quella nuova e la si monta. */
+window.addEventListener('topina:vista', () => { if (loaded) preparaVista().then(() => { if (scena) render(); }); });
 
 export async function initLive() {
     if (loaded) return;
     loaded = true;
     initPlayerModal();
-    restoreReceipts();
+    preparaVista();
     // La calibrazione della probabilita' di vittoria: un file da due chili di
     // byte, letto una volta. Non si aspetta — se arriva dopo il primo disegno,
-    // il giro di polling successivo mette il numero al suo posto; nel frattempo
-    // il banner mostra la quota di punti, come prima.
-    getWinProbCalib().then(c => { winCalib = c; }).catch(() => { });
+    // il tabellone si ritocca da solo; nel frattempo mostra la quota di punti.
+    getWinProbCalib().then(c => { winCalib = c; if (scena && !scena.vuota) dipingi(statoLive()); }).catch(() => { });
 
     const root = document.getElementById('live-root');
     if (!root) return;
@@ -301,7 +271,9 @@ export async function initLive() {
     // volta sola, quindi chi passava da un'altra sezione e tornava trovava i
     // punti fermi a quando era uscito.
     window.addEventListener('hashchange', () => {
-        if (!location.hash.startsWith('#live')) { stopPolling(); stopPlayPolling(); fermaOnda(); return; }
+        if (!location.hash.startsWith('#live')) { stopPolling(); stopPlayPolling(); fermaOnda(); scena?.fx.ferma(); return; }
+        // a sezione nascosta non si misura niente: si rifa' appena si vede
+        requestAnimationFrame(misura);
         riprendi();
     });
     document.addEventListener('visibilitychange', () => {
@@ -309,8 +281,18 @@ export async function initLive() {
         if (location.hash.startsWith('#live')) riprendi();
     });
 
+    let largo = innerWidth, dopo = 0;
+    addEventListener('resize', () => {
+        // sul telefono la barra del browser che va e viene cambia solo l'altezza: li' non si tocca niente
+        if (innerWidth === largo && stretto.matches) return;
+        largo = innerWidth;
+        clearTimeout(dopo);
+        dopo = setTimeout(misura, 120);
+    });
+
     await loadData();
 }
+
 
 function stopPolling() {
     if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; }
@@ -786,104 +768,15 @@ async function pollPlays() {
             .slice(0, PBP_MAX_CARDS);
         if (!pbpDemo()) savePlayCache();
 
-        if (pbpDemo()) {
-            // I totali sono cambiati: si passa dal percorso normale, quello che
-            // in stagione reagisce ai dati veri. Così in demo si accendono
-            // anche scoring feed, lampeggi sul campo, conteggi e referto medico.
-            const events = updateReceipts();
-            refreshInPlace(events);
-            if (events.length) flashNewReceipts(events);
-        }
-        // Al primo giro la pila si riempie in blocco: animare tutto sarebbe
-        // rumore. In demo invece ogni giro è "nuovo" per definizione.
-        paintPlayCards(pbpFirstRun && !pbpDemo() ? [] : fresh.map(c => c.id));
+        // In demo i totali li muovono le giocate: si passa dalla strada di sempre, quella dei dati veri.
+        if (pbpDemo()) avanza();
     } finally {
         pbpFirstRun = false;
         pbpBusy = false;
-        // La striscia del campo segue il play-by-play, non il refresh generale
-        // della pagina: aspettare quello voleva dire vedere il campo fermo,
-        // senza nessuna giocata, per i primi trenta secondi. Sta nel `finally`
-        // perche' deve aggiornarsi anche nei giri in cui non succede niente ai
-        // NOSTRI giocatori — la partita va avanti lo stesso.
-        aggiornaCampo();
-        // ogni giocata nuova e' un gradino nuovo della race
-        aggiornaRace();
+        // Race, ultime giocate e "Inside the game" seguono il play-by-play, non il giro della lega. Stanno nel
+        // `finally` perche' vanno avanti anche quando non succede niente ai nostri.
+        aggiornaGiocate();
     }
-}
-
-/* I colori della festa: vivaci e non della squadra. Con le tinte NFL un
-   touchdown dei Raiders sarebbe stato nero su nero. */
-const COLORI_FESTA = ['#f5c518', '#ff7a45', '#4cc2ff', '#7ee787', '#ff5c8a', '#ffffff'];
-
-/**
- * I fuochi accanto al logo di chi ha appena segnato, nello scorebug di
- * "Inside the game".
- *
- * Parte UNA volta per scena, e il segnale e' il livello stesso: se c'e' gia',
- * la festa e' gia' partita. Costruita invece dentro il markup ripartiva da
- * capo a ogni polling, perche' `aggiornaCampo` rimpiazza lo scorebug appena
- * l'orologio scorre — e a partita finita, dove l'orologio sta fermo, non si
- * vedeva. Il livello sta su `.fst` e non sul bug proprio per questo: il bug
- * viene buttato via, `.fst` no.
- */
-function festeggiaSegnatura(fst) {
-    const lato = fst?.dataset?.festa;
-    if (!lato) return;
-    if ([...fst.children].some(c => c.classList?.contains('live-fx'))) return;
-    const slot = fst.querySelector(lato === 'r' ? '.fst-lato--r' : '.fst-lato');
-    if (!slot) return;
-    festaAttorno(montaLivello(fst, 'live-fx live-fx--bug'), slot, COLORI_FESTA,
-        // Piu' fitta della festa sulla card: li' lo spazio e' un campo
-        // intero, qui e' la fascia dello scorebug, e con i numeri di la'
-        // restavano quattro puntini sparsi. Su telefono `stretto()` dimezza
-        // comunque tutto.
-        { dura: 20000, coriandoli: 190, razzi: 8, ogni: 560 });
-}
-
-
-/** Ridisegna la sola striscia, e solo se e' cambiata: cosi' l'animazione
- *  dell'arco riparte a ogni giocata nuova e non a ogni giro a vuoto. */
-function aggiornaCampo() {
-    const sez = document.getElementById('live-deep');
-    const vecchia = sez?.querySelector('.fst');
-    if (!vecchia) return;
-    const entry = teamEntries()[teamIdx];
-    if (!entry) return;
-    const g = deepGames(entry.team)[deepIdx];
-    if (!g) return;
-    const st = statoCampo(g.sigla, g.quadro);
-    if (!st) return;
-    // L'elenco delle giocate si tiene aperto fra un giro e l'altro: lo si apre
-    // per leggerlo, e vederselo richiudere a ogni polling sarebbe una guerra.
-    const aperto = vecchia.querySelector('.fst-recap')?.open;
-    const nuova = fieldStripHTML(st).trim();
-    if (vecchia.outerHTML === nuova) return;
-
-    // Se sul campo c'e' la stessa scena, si aggiorna SOLO lo scorebug e si
-    // lascia stare l'SVG: rifarlo da capo per un orologio che scorre faceva
-    // ripartire l'animazione della giocata, e le linee del drive con lei.
-    if (vecchia.dataset.scena && vecchia.dataset.scena === st.scena) {
-        // Solo lo scorebug: il campo non si tocca finche' la scena e' quella.
-        const tmp = document.createElement('div');
-        tmp.innerHTML = nuova;
-        const bugNuovo = tmp.querySelector('.fst-bug');
-        const bugVecchio = vecchia.querySelector('.fst-bug');
-        if (bugNuovo && bugVecchio && bugVecchio.outerHTML !== bugNuovo.outerHTML) {
-            bugVecchio.replaceWith(bugNuovo);
-        }
-        return;
-    }
-
-    const tmpF = document.createElement('div');
-    tmpF.innerHTML = nuova;
-    if (!tmpF.firstElementChild) return;
-    // La linea del tempo resta al suo posto: rimpiazzata, il cursore
-    // spariva sotto il dito a ogni giocata trascinando.
-    const fresca = sostituisciStriscia(vecchia, tmpF.firstElementChild);
-    const det = fresca.querySelector('.fst-recap');
-    if (det && aperto) det.open = true;
-    bindFieldStrip(fresca, scegliGiocata);
-    festeggiaSegnatura(fresca);
 }
 
 /** Una giocata scelta dalla timeline o dall'elenco: il campo la disegna. */
@@ -891,19 +784,15 @@ function scegliGiocata(i, drive) {
     if (drive != null) {
         // Pastiglia di un drive: si salta alla sua PRIMA azione, cosi' il
         // campo riparte da capo invece di mostrarlo gia' finito.
-        const entry = teamEntries()[teamIdx];
-        const g = entry && deepGames(entry.team)[deepIdx];
-        const tutte = giocateDellaPartita(liveSchedule?.get(g?.sigla)?.eventId);
-        const gruppi = drivesDi(tutte);
-        const primo = gruppi[drive]?.plays?.find(x => x.toEZ != null);
+        const tutte = giocateDellaPartita(ing.id);
+        const primo = drivesDi(tutte)[drive]?.plays?.find(x => x.toEZ != null);
         giocataScelta = primo ? tutte.indexOf(primo) : giocataScelta;
     } else {
         giocataScelta = i;
     }
-    aggiornaCampo();
+    if (scena && !scena.vuota) dipingiPartita(statoLive());
 }
 
-/** Nome leggibile per ogni protagonista: prima la mappa locale, poi ESPN. */
 /**
  * Nome di ogni atleta che compare nelle giocate nuove, per gli id che la mappa
  * locale non conosce. Una chiamata per atleta, poi cache in localStorage: in
@@ -973,6 +862,7 @@ async function draftOnFirebase() {
 
 async function loadData({ silent = false } = {}) {
     const root = document.getElementById('live-root');
+    if (!silent) smonta();
     if (!silent) root.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading live matchups...</p></div>`;
 
     // Fonte primaria: la lega ESPN letta direttamente dal browser. Da quando è
@@ -1027,6 +917,7 @@ async function loadData({ silent = false } = {}) {
     const data = await fetchFantasyData(CURRENT_SEASON);
     if (!data?.weeks) {
         matchups = [];
+        await visionePronta;
         render();   // campo a posti vuoti: nessuna fonte ha risposto
         return;
     }
@@ -1268,13 +1159,8 @@ async function hydrateScheduleAndRender(year, week, tabellone = null) {
     // Prima di disegnare: così le giocate già viste in una visita precedente
     // sono nel feed fin dal primo fotogramma, senza aspettare il polling.
     if (!pbpDemo()) loadPlayCache();
-    const fresh = updateReceipts();
-    // Al primo giro la pagina va costruita; dai successivi si toccano solo i
-    // numeri, altrimenti a ogni poll sparirebbero e ricomparirebbero le foto.
-    if (document.getElementById('live-root')?.querySelector('.live-header')) refreshInPlace(fresh);
-    else render();
-    if (fresh.length) flashNewReceipts(fresh);
-    if (daRivedere?.length) { const persi = daRivedere; daRivedere = null; riproduciPersi(persi); }
+    await visionePronta;
+    avanza();
     if (!pbpTimer) startPlayPolling();
     aggiornaRecord(year, week);   // non si aspetta: la pagina e' gia' a posto
 }
@@ -1349,9 +1235,8 @@ function takeSnapshot() {
 }
 
 /**
- * Confronta due fotografie e produce uno scontrino per ogni giocatore che ha
- * mosso qualcosa. Il delta punti può essere positivo, negativo o nullo:
- * anche una ricezione che non porta punti va segnalata, come richiesto.
+ * Confronta due fotografie: un evento per ogni giocatore che ha mosso qualcosa,
+ * con le statistiche cambiate e i punti arrivati.
  */
 function detectEvents(prev, curr) {
     if (!prev) return [];
@@ -1376,49 +1261,9 @@ function detectEvents(prev, curr) {
             id: `${name}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             name, team: now.team, pos: now.pos, nfl: now.nfl,
             changes, ptsDelta, ts: Date.now(),
-            headline: headlineOf(changes),
         });
     }
     return out;
-}
-
-/**
- * Titolo dello scontrino. Prima gli eventi grossi, poi le azioni che si
- * raccontano da sole, e solo alla fine il ripiego. Senza questa scala il
- * titolo era la prima statistica che capitava, e si leggevano scontrini
- * intitolati "PASS ATTEMPTS" o "TARGET" — cioè niente.
- */
-const HEADLINE_ORDER = [
-    'fg_made', 'pat_made', 'sack', 'def_int', 'fum_rec',
-    'rec', 'rec_yds', 'rush_yds', 'pass_yds', 'rush_att',
-];
-
-function headlineOf(changes) {
-    const big = changes.find(c => c.big);
-    if (big) return big.key;
-    for (const key of HEADLINE_ORDER) {
-        if (changes.some(c => c.key === key && c.delta > 0)) return key;
-    }
-    return null; // senza un evento notevole non si titola niente
-}
-
-// ─── Aggiornamento senza ridisegno ───────────────────────────────
-//
-// A ogni poll cambiano dei numeri, non la pagina. Rifare l'HTML da capo
-// ricostruiva anche tutte le foto, che sparivano e ricomparivano: la pagina
-// resta ferma e si toccano solo i valori.
-
-/** Tutti i giocatori del turno corrente, per nome. */
-function playersByName() {
-    const map = new Map();
-    for (const m of matchups) {
-        for (const side of ['team1', 'team2']) {
-            for (const p of [...(m[side]?.starters || []), ...(m[side]?.bench || [])]) {
-                if (p?.name) map.set(p.name, p);
-            }
-        }
-    }
-    return map;
 }
 
 /**
@@ -1488,158 +1333,6 @@ function daGiocare(p) {
     return g ? g.state !== 'pre' : true;
 }
 
-/** Il solo numero dentro una casella punti: è quello che si anima e si legge,
- *  mentre accanto può esserci la proiezione, che non va toccata. */
-const numEl = (el) => el?.querySelector?.('.pts-val') || el;
-
-function writePts(el, p) {
-    const html = ptsHTML(p);
-    if (el.innerHTML !== html) el.innerHTML = html;
-}
-
-/**
- * La formazione a schermo è ancora quella dei dati?
- *
- * Serve perché un GM può cambiare titolari a partite in corso: aggiornare solo
- * i numeri lascerebbe in campo un giocatore che è andato in panchina. Quando
- * cambia l'insieme dei nomi non basta ritoccare i valori, va ridisegnato.
- */
-function lineupChanged(entry) {
-    const attesi = new Set([...(entry.team.starters || []), ...(entry.team.bench || [])]
-        .map(p => p.name));
-    const aSchermo = new Set([...document.querySelectorAll(
-        '.live-field-solo [data-slot-player], .live-bench [data-slot-player]')]
-        .map(el => el.dataset.slotPlayer));
-    if (!aSchermo.size) return false;   // non c'è ancora niente da confrontare
-    if (aSchermo.size !== attesi.size) return true;
-    for (const n of aSchermo) if (!attesi.has(n)) return true;
-    return false;
-}
-
-function refreshInPlace(events = []) {
-    const root = document.getElementById('live-root');
-    const entry = teamEntries()[teamIdx];
-    if (!root || !entry) return;
-    // Prima del draft a schermo c'è solo il messaggio: aggiornare in posto
-    // riscriverebbe nel banner i punti delle rose segnaposto, che è proprio
-    // quello che non vogliamo mostrare.
-    if (!leagueDrafted) return;
-    if (lineupChanged(entry)) { render(); return; }
-    const byName = playersByName();
-
-    // punteggi di squadra nel banner
-    const { m } = entry;
-    const scores = root.querySelectorAll('.gc-banner-score');
-    const s = [teamEffScore(m.team1), teamEffScore(m.team2)];
-    scores.forEach((el, i) => {
-        const squadra = m[`team${i + 1}`];
-        const proj = teamIsProjected(squadra);
-        const from = P(numEl(el).textContent);
-        el.innerHTML = bannerScoreHTML(squadra, s[i], proj, i === 0 ? 'l' : 'r');
-        el.classList.toggle('winner', s[i] >= s[1 - i]);
-        if (!proj && from !== s[i]) countUp(el, from, s[i]);
-    });
-
-    // La probabilità di vittoria cambia a ogni giro — una partita che finisce,
-    // un touchdown, un quarto che scorre — e senza queste righe restava quella
-    // del primo disegno finché non si ricaricava la pagina.
-    const prob = probabilita(m, s[0], s[1]);
-    const pct = Math.max(0, Math.min(100, Math.round(prob.pct)));
-    const lead = root.querySelector('.live-mc-lead');
-    if (lead) {
-        lead.textContent = `${Math.max(pct, 100 - pct)}%`;
-        lead.classList.toggle('live-mc-lead--l', pct >= 50);
-        lead.classList.toggle('live-mc-lead--r', pct < 50);
-        lead.title = prob.title;
-    }
-    const barra = root.querySelector('.live-mc-probbar');
-    if (barra) { barra.style.setProperty('--p', `${pct}%`); barra.title = prob.title; }
-
-    // punti e statistiche di ogni giocatore a schermo (campo, panchina, chip,
-    // righe di confronto: tutti marcati con la stessa chiave)
-    root.querySelectorAll('[data-slot-player]').forEach(el => {
-        const p = byName.get(el.dataset.slotPlayer);
-        if (!p) return;
-        if (el.classList.contains('live-cmp-pts')) { writePts(el, p); return; }
-        const pts = el.querySelector('.slot-pts, .live-chip-pts');
-        if (pts) writePts(pts, p);
-        const stats = el.querySelector('.live-slot-stats');
-        if (stats) stats.innerHTML = stats.classList.contains('live-slot-stats--ring')
-            ? statRingHTML(p) : statBoxHTML(p);
-        // la partita può finire mentre si guarda: la card si spegne senza
-        // aspettare che la pagina venga rifatta
-        el.classList.toggle('live-slot--done', gameOver(p));
-        el.classList.toggle('live-slot--live', liveNow(p));
-        el.classList.toggle('live-slot--soon', !daGiocare(p));
-        el.classList.toggle('live-slot--bye', inBye(p));
-        el.querySelector('.slot-photo, .live-chip-photo')?.classList.toggle('is-bye', inBye(p));
-        // chi si fa male (o rientra) mentre si guarda
-        const inj = el.querySelector('.live-inj');
-        if (inj) {
-            const tag = injuryTagHTML(p, true);
-            if (inj.innerHTML !== tag) inj.innerHTML = tag;
-        }
-        // il puntino "sta giocando": prima compariva solo ridisegnando la
-        // pagina, quindi una partita che cominciava non lo accendeva mai
-        const redzone = inRedZoneOra(p);
-        el.classList.toggle('live-slot--redzone', redzone);
-        el.classList.toggle('live-slot--onball', !redzone && inCampoOra(p));
-
-        el.setAttribute('data-game', gameAttr(p).slice('data-game="'.length, -1));
-    });
-
-    root.querySelectorAll('[data-cmp-stats]').forEach(el => {
-        const p = byName.get(el.dataset.cmpStats);
-        if (p) el.innerHTML = compareStatsHTML(p, el.dataset.cmpSide);
-    });
-
-    // risultati NFL: cambiano punteggio e cronometro, nessuna immagine
-    // l'orologio in alto: si aggiorna a ogni giro, come i numeri
-    const orologio = root.querySelector('.live-header-updated');
-    if (orologio) orologio.textContent = oraCorrente();
-
-    const nfl = document.getElementById('live-nfl-games');
-    if (nfl) nfl.innerHTML = nflGamesListHTML(entry.team);
-
-    // "dentro la partita": cambiano i numeri e le barre, non le foto
-    const deep = document.getElementById('live-deep');
-    const deepHTML = deepDiveHTML(entry.team);
-    if (deep && deepHTML) {
-        const nuovo = deepHTML.trim();
-        if (deep.outerHTML !== nuovo) {
-            // Il campo disegnato si TRAPIANTA nel blocco nuovo PRIMA che
-            // questo entri nel documento. Sostituirlo dopo non bastava: il
-            // nuovo SVG entrava comunque, l'animazione partiva, e solo un
-            // istante dopo veniva rimpiazzato — a schermo si vedeva
-            // ridisegnare lo stesso.
-            const tmp = document.createElement('div');
-            tmp.innerHTML = nuovo;
-            const fstVecchia = deep.querySelector('.fst');
-            const fstNuova = tmp.querySelector('.fst');
-            if (fstVecchia && fstNuova && fstNuova.dataset.scena
-                && fstNuova.dataset.scena === fstVecchia.dataset.scena) {
-                fstNuova.replaceWith(fstVecchia);
-            }
-            deep.replaceWith(tmp.firstElementChild);
-            bindDeepDive(root);
-            festeggiaSegnatura(root.querySelector('.fst'));
-        }
-    } else if (deep && !deepHTML) {
-        deep.remove();          // le partite sono finite fuori dal tabellino
-    } else if (deepHTML && !deep) {
-        render();               // prima partita cominciata: la sezione va creata
-        return;
-    }
-
-    // referto medico: nessuna immagine, si può riscrivere per intero
-    const inj = document.getElementById('live-injuries');
-    if (inj) inj.innerHTML = injuriesHTML(entry.team);
-
-    // la race: i punteggi ufficiali sono cambiati, e con loro l'ultimo gradino
-    aggiornaRace();
-    aggiornaProssimi();
-}
-
 /**
  * «Mentre non c'eri»: la fotografia dell'ultimo giro non muore con la pagina.
  *
@@ -1673,107 +1366,60 @@ function snapshotSalvato() {
     try { return cacheGet(snapKey(), SNAP_TTL_MS) || null; } catch { return null; }
 }
 
-/** Aggiorna lo storico scontrini dopo un poll (tenuti gli ultimi 40). */
-function updateReceipts() {
-    const curr = takeSnapshot();
-    // Primo giro dopo l'apertura: il confronto si fa con la fotografia lasciata
-    // dall'ultima visita, e quello che ne esce sono le giocate perse.
+/** Cosa e' cambiato dall'ultimo giro. Al primo dopo l'apertura il confronto si fa con l'ultima visita (`daRivedere`). */
+function eventiNuovi() {
+    const curr = takeSnapshot(), piena = (s) => !!s && Object.keys(s).length > 0;
     // Una fotografia senza giocatori non conta come "giro precedente": capita
     // al primo passaggio, quando le rose non sono ancora arrivate.
-    const piena = (s) => !!s && Object.keys(s).length > 0;
-    // La replica si mette in coda e parte DOPO il disegno: `render()` riscrive
-    // tutto il Live, e un cartello messo prima sparirebbe con la pagina vecchia.
-    if (!piena(prevSnapshot) && piena(curr)) daRivedere = detectEvents(snapshotSalvato(), curr);
-    const events = detectEvents(piena(prevSnapshot) ? prevSnapshot : null, curr);
+    if (!piena(prevSnapshot) && piena(curr)) daRivedere = detectEvents(simDemo || pbpDemo() ? null : snapshotSalvato(), curr);
+    const eventi = detectEvents(piena(prevSnapshot) ? prevSnapshot : null, curr);
     prevSnapshot = curr;
-    salvaSnapshot(curr);
-    if (events.length) {
-        receipts = [...events, ...receipts].slice(0, 40);
-        try { sessionStorage.setItem('topina-live-receipts', JSON.stringify(receipts)); } catch { /* quota */ }
-    }
-    return events;
+    if (!simDemo && !pbpDemo()) salvaSnapshot(curr);
+    return eventi;
 }
 
 /**
- * Rivede quello che si e' perso, in due tempi.
- *
- * Prima TUTTI i punti insieme: ogni foto si accende, ogni "+x" vola, ogni
- * totale sale — il colpo d'occhio su quanto e' cambiato. Poi le feste, in fila
- * e TUTTE: ogni touchdown, field goal, sack, intercetto dei titolari della
- * squadra che si sta guardando, cinque secondi l'una.
- *
- * La versione di prima ne teneva sei e le lanciava ogni secondo e mezzo con
- * punti e festa insieme: le feste durano dieci secondi e passano da una coda
- * che ne trattiene due, quindi se ne vedevano tre e le altre si perdevano.
- * Qui si scandiscono da fuori, una alla volta, e la durata la decide la
- * replica (`sparaEffetto(..., { durata })`); il vivo resta a dieci secondi.
- *
- * Un giocatore che mentre eri via ha fatto due touchdown ne festeggia due: un
- * confronto fra due fotografie non dice in che ordine sono successe le cose,
- * ma dice quante.
+ * Un giro: numeri nuovi a schermo, e la festa se se la merita. E' la strada di tutti: la lega, la demo del
+ * play-by-play, il simulatore. La pagina si ricostruisce solo se sono cambiate le rose, se no si ritocca.
  */
-const REPLICA_PUNTI_MS = 2600;   // i "+x" fuori meno dei dieci secondi del vivo
-const REPLICA_FESTA_MS = 5000;   // la meta' del vivo: si recupera, non si rivive
+function avanza() {
+    const eventi = eventiNuovi(), prima = statoPrima;
+    if (!leagueDrafted || !matchups.length || !scena || scena.vuota) render();
+    else {
+        const s = statoLive();
+        dipingi(s, prima);
+        festeggia(eventi, s, prima);
+    }
+    if (daRivedere?.length) { const persi = daRivedere; daRivedere = null; riproduciPersi(persi); }
+}
 
+/**
+ * Rivede quello che si e' perso, in due tempi: prima i punti di tutti insieme, col tabellone che sale, poi le feste dei
+ * titolari della squadra che si guarda, una alla volta. Un giocatore che mentre eri via ha fatto due touchdown ne
+ * festeggia due: un confronto fra due fotografie non dice in che ordine sono successe le cose, ma dice quante.
+ */
+const MAX_REPLICHE = 8;
 function riproduciPersi(eventi) {
     const conPunti = eventi.filter(e => Math.abs(e.ptsDelta) > 0 || e.changes.some(c => c.big));
-    if (!conPunti.length) return;
-    receipts = [...eventi, ...receipts].slice(0, 40);
-
-    const feste = festeDaRivedere(conPunti);
-    const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Mentre il cartello e' aperto la pagina deve mostrare com'era PRIMA: il
-    // disegno appena fatto ha gia' i totali nuovi, e sotto al cartello si
-    // vedevano i numeri finali che poi, alla partenza della replica, tornavano
-    // indietro per risalire.
-    const numeri = numeriDiPrima(conPunti);
-    mostraRitorno(riassuntoRitorno(conPunti), numeri.ripristina, () => {
-        // 1. tutti i punti insieme — giocatori e, quando le etichette
-        //    spariscono, anche il tabellone delle due squadre
-        flashNewReceipts(conPunti, { festa: false, pop: REPLICA_PUNTI_MS, flash: REPLICA_PUNTI_MS + 800 });
-        setTimeout(numeri.sali, REPLICA_PUNTI_MS);
-        if (fermo) return;
-        // 2. le feste in fila, quando i totali hanno finito di salire
-        feste.forEach((f, i) => setTimeout(() => lanciaFestaRivista(f),
-            REPLICA_PUNTI_MS + 700 + i * (REPLICA_FESTA_MS + 300)));
+    if (!conPunti.length || !scena || scena.vuota) return;
+    // Mentre il cartello e' aperto la pagina mostra com'era PRIMA: con i totali nuovi gia' sotto, alla partenza della
+    // replica i numeri tornavano indietro per risalire.
+    dipingi(statoLive(new Map(conPunti.map(e => [e.name, e.ptsDelta]))));
+    const era = scena;
+    mostraRitorno(riassuntoRitorno(conPunti), () => { if (scena === era) dipingi(statoLive()); }, async () => {
+        if (scena !== era) return;
+        const s = statoLive(), sel = s.sel;
+        dipingi(s, statoPrima);
+        if (fermo()) return;
+        const feste = conPunti.flatMap(e => festeDi(e, s, true)).filter(f => f.dati.l === sel).sort((a, b) => b.rango - a.rango).slice(0, MAX_REPLICHE);
+        await new Promise(ok => setTimeout(ok, 1700));
+        for (const f of feste) {
+            // cambiata squadra o pagina, il resto non si recupera
+            if (scena !== era || !siGuarda() || statoPrima.sel !== sel) return;
+            await scena.fx.spara(f.tipo, { ...f.dati, breve: true });
+        }
     });
 }
-
-/**
- * Le feste da rivedere: solo la squadra guardata e solo i titolari in campo,
- * come dal vivo (`festeggia`). Una per ogni evento grosso — due touchdown sono
- * due feste — al massimo quattro dello stesso tipo per giocatore, e le piu'
- * importanti prima.
- */
-function festeDaRivedere(eventi) {
-    const guardata = teamEntries()[teamIdx]?.team?.name;
-    const campo = fxLayer?.closest('.matchup-field-horizontal');
-    const out = [];
-    for (const ev of eventi) {
-        if (ev.team !== guardata) continue;
-        if (!campo?.querySelector(`[data-slot-player="${CSS.escape(ev.name)}"]`)) continue;
-        for (const c of ev.changes || []) {
-            if (!(c.delta > 0)) continue;
-            // i calci si contano a parte, sotto: ogni field goal porta DUE
-            // chiavi (fg_made e quella della distanza) e le feste raddoppiavano
-            if (CHIAVI_FG.includes(c.key)) continue;
-            const spec = effettoPer({ changes: [c] });
-            if (!spec) continue;
-            for (let k = 0; k < Math.min(c.delta, 4); k++) out.push({ nome: ev.name, spec });
-        }
-        const { lunghi, altri } = calciDi(ev);
-        const da = (chiave, n) => {
-            const spec = effettoPer({ changes: [{ key: chiave, delta: 1 }] });
-            for (let k = 0; spec && k < Math.min(n, 4); k++) out.push({ nome: ev.name, spec });
-        };
-        da('fg_50_plus', lunghi);
-        da('fg_made', altri);
-    }
-    return out.sort((a, b) => a.spec.rango - b.spec.rango);
-}
-
-/** Le chiavi di un field goal riuscito: il totale e le tre fasce di distanza. */
-const CHIAVI_FG = ['fg_made', 'fg_0_39', 'fg_40_49', 'fg_50_plus'];
 
 /**
  * Quanti field goal ha segnato un giocatore fra due fotografie, UNA volta
@@ -1787,77 +1433,6 @@ function calciDi(ev) {
     const tot = Math.max(d('fg_made'), fasce);
     const lunghi = Math.min(d('fg_50_plus'), tot);
     return { tot, lunghi, altri: tot - lunghi };
-}
-
-/**
- * Rimette a schermo i numeri di prima dell'assenza — ogni giocatore che ha
- * mosso punti e i due totali del tabellone — e ritorna come farli risalire
- * (`sali`) o come rimettere quelli veri senza animazione (`ripristina`, se il
- * cartello viene chiuso uscendo dal Live).
- */
-function numeriDiPrima(eventi) {
-    const root = document.getElementById('live-root');
-    const entry = teamEntries()[teamIdx];
-    if (!root || !entry) return { sali() { }, ripristina() { } };
-    const toccati = [];
-    const abbassa = (el, delta) => {
-        const n = numEl(el);
-        if (!n || !delta) return;
-        const ora = P(n.textContent);
-        const prima = +(ora - delta).toFixed(2);
-        n.textContent = fmt(prima);
-        toccati.push({ el, prima, ora });
-    };
-
-    // i giocatori: `flashNewReceipts` li riparte comunque da qui e li fa salire
-    for (const ev of eventi) {
-        if (!ev.ptsDelta) continue;
-        for (const slot of root.querySelectorAll(`[data-slot-player="${CSS.escape(ev.name)}"]`)) {
-            const el = slot.querySelector('.slot-pts, .live-chip-pts') || (slot.classList.contains('live-cmp-pts') ? slot : null);
-            if (el) abbassa(el, ev.ptsDelta);
-        }
-    }
-    // le due squadre: contano solo i titolari, come nel punteggio vero
-    const banner = [...root.querySelectorAll('.gc-banner-score')];
-    const squadre = [];
-    banner.forEach((el, i) => {
-        const squadra = entry.m?.[`team${i + 1}`];
-        if (!squadra || teamIsProjected(squadra)) return;
-        const titolari = new Set((squadra.starters || []).map(p => p.name));
-        const delta = eventi.filter(e => e.team === squadra.name && titolari.has(e.name))
-            .reduce((a, e) => a + e.ptsDelta, 0);
-        const prima = toccati.length;
-        abbassa(el, delta);
-        if (toccati.length > prima) squadre.push(toccati[toccati.length - 1]);
-    });
-
-    const fermo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return {
-        sali() {
-            for (const x of squadre) {
-                if (!x.el.isConnected) continue;
-                if (fermo()) numEl(x.el).textContent = fmt(x.ora);
-                else countUp(x.el, x.prima, x.ora, 1200);
-            }
-        },
-        ripristina() {
-            for (const x of toccati) if (x.el.isConnected) numEl(x.el).textContent = fmt(x.ora);
-        },
-    };
-}
-
-/** Una festa della replica. Il giocatore si cerca adesso: la pagina puo' essere cambiata. */
-function lanciaFestaRivista(f) {
-    if (!fxLayer?.isConnected) return;
-    const campo = fxLayer.closest('.matchup-field-horizontal');
-    const slot = campo?.querySelector(`[data-slot-player="${CSS.escape(f.nome)}"]`);
-    if (!slot) return;
-    const tinta = teamOf(teamEntries()[teamIdx]?.team?.name)?.color || 'var(--accent-red)';
-    // niente punti sul timbro: li ha gia' mostrati il primo tempo, e su un
-    // giocatore con due touchdown il totale sotto al primo sarebbe sbagliato
-    sparaEffetto(fxLayer, slot, f.spec,
-        [`color-mix(in srgb, ${tinta} 68%, white 32%)`, '#ffffff', '#f5c451'], 0,
-        { durata: REPLICA_FESTA_MS });
 }
 
 /**
@@ -1954,13 +1529,6 @@ function mostraRitorno(r, annulla, poi) {
     setTimeout(() => chiudi(), 2800);
 }
 
-function restoreReceipts() {
-    try {
-        const raw = sessionStorage.getItem('topina-live-receipts');
-        if (raw) receipts = JSON.parse(raw) || [];
-    } catch { receipts = []; }
-}
-
 function liveNow(p) {
     if (!p || p.placeholder) return false;
     const ab = canonAbbr(p.nfl_team || '') || teamAbbrFromName(p.name);
@@ -2009,32 +1577,6 @@ function inRedZoneOra(p) {
     return !!(eventId && situationByEvent.get(String(eventId))?.redZone);
 }
 
-// ─── Rendering ────────────────────────────────────────────────────
-
-/**
- * Il campo con i posti vuoti, unica risposta a "non ci sono giocatori":
- * prima del draft e quando nessuna fonte risponde. Cambia solo la riga di
- * spiegazione sotto. Senza rose non ci sono giocate, partite da seguire né
- * infortuni, quindi i pannelli laterali non si disegnano.
- */
-function renderEmptyField(root, entry, entries, nota) {
-    const team = entry?.team || { name: '' };
-    root.innerHTML = `
-    ${headerHTML()}
-    ${entry ? matchupCardHTML(entry) : ''}
-    ${fieldHTML(emptyRoster(team))}
-    <p class="live-nodraft-note">${nota}</p>`;
-    root.querySelector('.live-compare-btn')?.remove();   // niente da confrontare
-    root.querySelector('.live-refresh-btn')?.addEventListener('click', () => loadData());
-    bindTeamPick(root);
-    if (entry) {
-        root.querySelector('[data-swap]')?.addEventListener('click', showOpponent);
-        bindSwipe(root.querySelector('[data-swipe]'));
-    } else {
-        root.querySelector('[data-swap]')?.remove();
-    }
-}
-
 
 /* ============================================================
    SCORE RACE — i punti delle due squadre, giocata per giocata
@@ -2052,6 +1594,12 @@ function chiEDellaRace(idx) {
         const nome = ESPN_ID_TO_NAME.get(id) || nomiAtletiRace.get(id);
         return idx.byAthlete.get(id) || (nome ? idx.byName.get(normName(nome)) : null) || null;
     };
+}
+
+/** Le ore delle giocate. Una riga di servizio senza orario prende quella di adesso: a partita passata si scarta. */
+function oreVere(g, lista) {
+    const tetto = +g.start + 6 * 3600e3, ore = lista.map(x => x.ts).filter(t => t <= tetto);
+    return ore.length ? ore : [+g.start];
 }
 
 /** La partita NFL di un titolare (le difese hanno la squadra solo nel nome). */
@@ -2198,7 +1746,7 @@ function fineDellaPartita(p) {
     const g = partitaDi(p);
     if (!g?.eventId || g.state === 'pre') return null;
     const lista = giocateDi.get(String(g.eventId)) || [];
-    if (lista.length) return { ts: lista[lista.length - 1].ts, eventId: String(g.eventId) };
+    if (lista.length) return { ts: Math.max(...oreVere(g, lista)), eventId: String(g.eventId) };
     return { ts: Math.min(Date.now(), g.end.getTime()), eventId: String(g.eventId) };
 }
 
@@ -2214,264 +1762,167 @@ function giocateDellaRace(entry) {
     return [...partite].flatMap(id => giocateDi.get(id) || []);
 }
 
-const ORA_RACE = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', weekday: 'short', hour: '2-digit', minute: '2-digit' });
-const ORA_SOLA = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit' });
+/* ============================================================
+   LO STATO — quello che tutte le visioni disegnano
+   ============================================================ */
 
-/**
- * Il grafico. Due linee a gradino — il punteggio cambia a scatti, una giocata
- * alla volta — nei colori delle squadre, sull'asse del tempo GIOCATO: le ore
- * fra una partita e l'altra non occupano larghezza (come "Point by point" in
- * Game Center), e una riga tratteggiata segna dove si passa a un'altra fascia
- * di partite. Le giocate da 4 punti in su hanno il loro pallino; gli scarti
- * col punteggio ufficiale un pallino vuoto.
- */
-function raceSVG(race, entry) {
-    const W = 820, H = 300, L = 44, R = 150, T = 18, B = 34;
+const ruoloDi = (p) => { const r = (p?.position_in_team || p?.position || '').toUpperCase(); return r === 'D/ST' ? 'DEF' : r; };
+const siglaDi = (p) => canonAbbr(p?.nfl_team || '') || teamAbbrFromName(p?.name || '') || '';
+/** "8:42 - 3rd" → "Q3 8:42"; quello che non e' un cronometro ("Halftime") resta com'e'. */
+const orologio = (d) => String(d || '').replace(/^(\d+:\d+) - (\d)\w+$/, 'Q$2 $1').replace(/^(\d+:\d+) - OT$/, 'OT $1');
+const NESSUNO = { nome: '–', corto: '–', breve: '–', pos: '', nfl: '', f: 'vuoto', pts: 0, proj: null, testo: '', dove: '', avv: '', inj: '', foto: 'images/fallback-player.svg', attr: '', dati: {} };
 
-    // finestre di gioco: dalla prima all'ultima giocata di ogni partita coinvolta
-    const perPartita = new Map();
-    for (const e of race.eventi) {
-        const f = perPartita.get(e.eventId) || { a: e.ts, b: e.ts };
-        f.a = Math.min(f.a, e.ts); f.b = Math.max(f.b, e.ts);
-        perPartita.set(e.eventId, f);
-    }
-    for (const [id, f] of perPartita) {
-        const lista = giocateDi.get(id) || [];
-        if (lista.length) { f.a = Math.min(f.a, lista[0].ts); f.b = Math.max(f.b, lista[lista.length - 1].ts); }
-    }
-    const { vivo, blocchi } = asseVivo([...perPartita.values()]);
-    const inizio = blocchi[0].a;
-    const totX = Math.max(1, vivo(blocchi[blocchi.length - 1].b));
-    const x = (ts) => L + (vivo(ts) / totX) * (W - L - R);
+/** La riga di statistiche di un giocatore, le due o tre voci che contano per il suo ruolo. */
+function rigaStat(pos, s = {}) {
+    const n = (k) => Math.round(+s[k] || 0), td = n('rush_td') + n('rec_td') + n('ret_td') + n('fum_td'), r = [];
+    if (pos === 'QB') r.push(`${n('pass_yds')} yd`, n('pass_td') && `${n('pass_td')} TD`, n('pass_int') && `${n('pass_int')} INT`, n('rush_yds') > 9 && `${n('rush_yds')} rush`);
+    else if (pos === 'K') r.push(`${statValue(s, 'fg_made')} FG`, `${n('pat_made')} XP`);
+    else if (pos === 'DEF') r.push(`${n('sack')} ${n('sack') === 1 ? 'sack' : 'sacks'}`, `${n('def_int')} INT`, n('def_td') + n('def_ret_td') > 0 && `${n('def_td') + n('def_ret_td')} TD`);
+    else r.push(n('rush_att') && `${n('rush_yds')} rush yd`, (n('rec') || !n('rush_att')) && `${n('rec')} rec`, (n('rec') || !n('rush_att')) && `${n('rec_yds')} yd`, td > 0 && `${td} TD`);
+    return r.filter(Boolean).join(', ');
+}
 
-    // i gradini, squadra per squadra
-    const tot = [0, 0];
-    const passi = [[{ ts: inizio, v: 0 }], [{ ts: inizio, v: 0 }]];
-    for (const e of race.eventi) {
-        tot[e.lato] += e.pts;
-        passi[e.lato].push({ ts: e.ts, v: tot[e.lato], e });
+/** Un giocatore come lo leggono le visioni. `meno`: punti da togliere, per la replica di "While you were away". */
+function xDi(p, meno) {
+    if (!p) return NESSUNO;
+    const pos = ruoloDi(p), nfl = siglaDi(p), g = partitaDi(p), finta = simDemo || !!pbpDemo();
+    const f = inBye(p) ? 'bye' : finta ? 'in' : g ? (g.state === 'in' || g.state === 'post' ? g.state : 'pre') : p.started || P(p.fantasy_points) ? 'post' : 'pre';
+    const raw = String(p.opponent || '').trim(), sfida = raw.replace('@', ''), casa = !raw.startsWith('@');
+    return {
+        p, nome: p.name, corto: nomeCorto(p), breve: shortName(p), pos, nfl, f,
+        pts: P(p.fantasy_points) - (meno?.get(p.name) || 0),
+        proj: p.projected_points == null ? null : P(p.projected_points),
+        testo: prima(f) ? '' : rigaStat(pos, p.stats),
+        dove: f === 'bye' ? 'Bye' : finta ? '' : f === 'pre' ? (g ? quandoNU(g.start) : '') : f === 'in' ? orologio(g.detail) : 'Final',
+        sfida, casa, avv: sfida ? `${casa ? 'vs' : '@'} ${sfida}` : '',
+        palla: inCampoOra(p), rz: inRedZoneOra(p), inj: injuryTagHTML(p, true),
+        logo: pos === 'DEF', foto: pos === 'DEF' ? logoNfl(nfl) : cachedHeadshot(p.name),
+        attr: `data-player-modal data-player-name="${escAttr(p.name)}" data-pos="${escAttr(pos)}" data-nfl="${escAttr(p.nfl_team || nfl)}" data-year="${CURRENT_SEASON}" ${gameAttr(p)}`,
+        dati: { game: gameAttr(p).slice('data-game="'.length, -1) },
+    };
+}
+const prima = (f) => f === 'pre' || f === 'bye' || f === 'vuoto';
+
+/** Lo stato della sfida guardata (la forma sta in testa a ui/live-scena.js). Senza rose, solo i posti vuoti. */
+function statoLive(meno) {
+    const entry = teamEntries()[teamIdx], m = entry?.m, vuota = !m || !leagueDrafted;
+    const lati = [m?.team1, m?.team2].map(t => {
+        const c = vuota ? {} : titolariInCampo(t), nome = t ? displayName(t.name) : '';
+        const tit = [c.QB, c.RB1, c.RB2, c.WR1, c.WR2, c.TE, c.FLEX, c.DEF, c.K].map(p => xDi(p, meno));
+        const persi = meno ? (t.starters || []).reduce((a, p) => a + (meno.get(p.name) || 0), 0) : 0;
+        const previsti = tit.filter(x => x.proj != null);
+        return {
+            key: TEAM_KEYS[nome] || null, nome, tit, pan: vuota ? [] : (t.bench || []).map(p => xDi(p, meno)),
+            tot: vuota ? 0 : P(t.score) - persi,
+            proj: vuota ? null : t.projected_score != null ? P(t.projected_score) : previsti.length ? previsti.reduce((a, x) => a + x.proj, 0) : null,
+            mancano: tit.filter(x => x.f === 'pre').length, ora: tit.filter(x => x.f === 'in').length,
+        };
+    });
+    const tutti = lati.flatMap(l => l.tit), via = !vuota && (giornataCominciata || lati.some(l => l.tot > 0 && !(l.proj != null && !tutti.some(x => !prima(x.f)))));
+    const finita = via && !tutti.some(x => x.f === 'pre' || x.f === 'in');
+    let prob = null;
+    if (!vuota && winCalib && !finita) {
+        const wp = matchupWinProb(m.team1, m.team2, winCalib);
+        if (wp.ready && !wp.settled) prob = { p1: wp.p1, exp1: wp.exp1, exp2: wp.exp2 };
     }
-    const valori = passi.flat().map(s => s.v).concat(race.finali);
-    const minV = Math.min(0, ...valori);
-    const tk = (() => {
-        const max = Math.max(...valori, 1);
-        const grezzo = (max - minV) / 5;
-        const pot = 10 ** Math.floor(Math.log10(grezzo || 1));
-        const passo = [1, 2, 2.5, 5, 10].map(m => m * pot).find(p => p >= grezzo) || pot * 10;
-        const out = [];
-        for (let v = Math.floor(minV / passo) * passo; v <= max + passo - 1e-9; v += passo) out.push(+v.toFixed(6));
-        return out;
+    const primo = Math.min(...tutti.filter(x => x.f === 'pre' && x.p).map(x => +(partitaDi(x.p)?.start || Infinity)));
+    return { lati, prob, via, finita, quando: Number.isFinite(primo) ? quandoNU(primo) : '', sel: m && entry.team === m.team2 ? 1 : 0, round: etichettaRound };
+}
+
+/* ============================================================
+   LA SCENA — si costruisce una volta, poi si ritocca
+   ============================================================ */
+
+/** Le visioni che stanno in un file loro: si scarica solo quella scelta. */
+const VISIONI = { lame: () => import('../ui/live-lame.js?v=5'), zone: () => import('../ui/live-sezioni.js?v=2') };
+const CLASSE = { campo: 'lv--campo', lame: 'lv--lame', zone: 'lv--sez' };
+let visione = { nome: 'campo', monta: vistaCampo }, visionePronta = Promise.resolve();
+function preparaVista() {
+    const nome = vistaLive();
+    visionePronta = (async () => {
+        let v = { nome: 'campo', monta: vistaCampo };
+        if (VISIONI[nome]) {
+            try { v = { nome, monta: (await VISIONI[nome]()).monta }; }
+            catch (e) { console.warn('[live] visione non caricata, resta il campo:', e.message); }
+        }
+        if (vistaLive() === nome) visione = v;
     })();
-    const lo = tk[0], hi = tk[tk.length - 1];
-    const y = (v) => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
-    const xFine = x(race.eventi[race.eventi.length - 1].ts);
-
-    const colore = (t) => TEAM_PALETTE[TEAM_KEYS[displayName(t?.name)]]?.bright || 'var(--text-secondary)';
-    const colori = [colore(entry.team), colore(entry.opp)];
-
-    const griglia = tk.map(v => `
-        <line x1="${L}" y1="${y(v).toFixed(1)}" x2="${W - R}" y2="${y(v).toFixed(1)}" class="an-gridline"/>
-        <text x="${L - 8}" y="${(y(v) + 4).toFixed(1)}" class="an-tick" text-anchor="end">${Math.round(v)}</text>`).join('');
-
-    // Una tacca e il giorno per ogni fascia di partite, e dentro ogni fascia
-    // l'ora piena (ora italiana) dove c'e' spazio: con una partita sola l'asse
-    // aveva un'etichetta e basta, e non si capiva quando fosse successo cosa.
-    const ORA = 3600 * 1000;
-    let ultimoX = -Infinity;
-    const fasce = blocchi.map((b, i) => {
-        const primo = race.eventi.find(e => e.ts >= b.a && e.ts <= b.b) || { ts: b.a };
-        const xa = x(b.a);
-        let out = `${i ? `<line x1="${xa.toFixed(1)}" y1="${T}" x2="${xa.toFixed(1)}" y2="${H - B}" class="live-race-cut"/>` : ''}
-            <text x="${(xa + 4).toFixed(1)}" y="${H - B + 16}" class="an-tick">${ORA_RACE.format(new Date(primo.ts)).replace(',', '')}</text>`;
-        ultimoX = xa + 78;   // l'etichetta del giorno e' larga
-        for (let t = Math.ceil(b.a / ORA) * ORA; t < b.b; t += ORA) {
-            const xt = x(t);
-            if (xt - ultimoX < 56 || xt > W - R - 20) continue;
-            out += `<text x="${xt.toFixed(1)}" y="${H - B + 16}" class="an-tick" text-anchor="middle">${ORA_SOLA.format(new Date(t))}</text>`;
-            ultimoX = xt + 22;
-        }
-        return out;
-    }).join('');
-
-    const linea = (serie, i) => {
-        let d = `M${x(serie[0].ts).toFixed(1)},${y(0).toFixed(1)}`;
-        for (const s of serie.slice(1)) d += ` H${x(s.ts).toFixed(1)} V${y(s.v).toFixed(1)}`;
-        d += ` H${xFine.toFixed(1)}`;
-        return `<path d="${d}" class="live-race-line" style="stroke:${colori[i]}"/>`;
-    };
-
-    const pallini = (serie, i) => serie.slice(1)
-        .filter(s => !s.e.td && (s.e.scarto || Math.abs(s.e.pts) >= 4))
-        .map(s => `<circle cx="${x(s.ts).toFixed(1)}" cy="${y(s.v).toFixed(1)}" r="${s.e.scarto ? 3.5 : 4}"
-            class="live-race-dot${s.e.scarto ? ' is-scarto' : ''}" style="--c:${colori[i]}">
-            <title>${escAttr(s.e.chi)} ${s.e.pts > 0 ? '+' : ''}${s.e.pts.toFixed(2)} · ${escAttr(s.e.testo)} · ${ORA_RACE.format(new Date(s.ts)).replace(',', '')}</title></circle>`).join('');
-
-    // I touchdown: un tondo pieno col colore della squadra e la scritta TD,
-    // disegnato sopra tutto il resto. Se nella stessa giocata segnano in due
-    // della stessa squadra (il QB che lancia e il WR che riceve) il tondo e'
-    // uno solo, con i due nomi nel suggerimento.
-    const touchdown = (serie, i) => {
-        const perGiocata = new Map();
-        for (const s of serie.slice(1)) {
-            if (!s.e.td) continue;
-            const k = s.ts;
-            const gia = perGiocata.get(k);
-            if (gia) { gia.chi.push(`${s.e.chi} ${s.e.pts > 0 ? '+' : ''}${s.e.pts.toFixed(2)}`); gia.s = s; continue; }
-            perGiocata.set(k, { s, chi: [`${s.e.chi} ${s.e.pts > 0 ? '+' : ''}${s.e.pts.toFixed(2)}`] });
-        }
-        return [...perGiocata.values()].map(({ s, chi }) => `
-        <g class="live-race-td" style="--c:${colori[i]}">
-            <circle cx="${x(s.ts).toFixed(1)}" cy="${y(s.v).toFixed(1)}" r="10"/>
-            <text x="${x(s.ts).toFixed(1)}" y="${(y(s.v) + 3.2).toFixed(1)}" text-anchor="middle">TD</text>
-            <title>Touchdown · ${escAttr(chi.join(' · '))} · ${escAttr(s.e.testo)} · ${ORA_RACE.format(new Date(s.ts)).replace(',', '')}</title>
-        </g>`).join('');
-    };
-
-    // I nomi a fine linea, col punteggio UFFICIALE. Se le due linee finiscono
-    // vicine le etichette si scostano, invece di scriversi una sopra l'altra.
-    const ye = race.finali.map(v => y(v));
-    if (Math.abs(ye[0] - ye[1]) < 30) {
-        const mezzo = (ye[0] + ye[1]) / 2, alto = ye[0] <= ye[1] ? 0 : 1;
-        ye[alto] = mezzo - 15; ye[1 - alto] = mezzo + 15;
-    }
-    // 16px dalla fine: se l'ultima giocata e' un touchdown il suo tondo (raggio
-    // 10) sta proprio li', e a 10px toccava la prima lettera del nome.
-    const nomi = [entry.team, entry.opp].map((t, i) => `
-        <text x="${(xFine + 16).toFixed(1)}" y="${(ye[i] - 2).toFixed(1)}" class="live-race-name" style="fill:${colori[i]}">${escAttr(displayName(t.name))}</text>
-        <text x="${(xFine + 16).toFixed(1)}" y="${(ye[i] + 14).toFixed(1)}" class="live-race-score">${race.finali[i].toFixed(2)}</text>`).join('');
-
-    return `
-    <div class="an-chart live-race-chart">
-        <svg viewBox="0 0 ${W} ${H}" class="an-svg" role="img" aria-label="Score race between the two teams, play by play">
-            ${griglia}${fasce}
-            ${passi.map(linea).join('')}
-            ${passi.map(pallini).join('')}
-            ${passi.map(touchdown).join('')}
-            ${nomi}
-        </svg>
-    </div>`;
+    return visionePronta;
 }
 
-function raceInnerHTML(entry) {
-    const testa = `
-        <div class="live-deep-title">
-            <span class="mc-kicker">Score race</span>
-            <span class="live-deep-hint">every play by your starters, as it happened</span>
-        </div>`;
-    if (!entry?.team || !entry?.opp) return '';
-    const lati = [entry.team, entry.opp].map(t => ({ nome: t.name, titolari: t.starters || [] }));
-    const race = costruisciRace(giocateDellaRace(entry), lati, chiEDellaRace(rosterIndex()), fineDellaPartita);
-    if (!race.eventi.length) {
-        return `${testa}<p class="pm-empty">The race starts with the first play by a starter.</p>`;
-    }
-    return `${testa}${raceSVG(race, entry)}
-        <p class="an-footnote">Each step is a play, scored with the league rules. What the plays do not carry — a
-           defense's points-allowed bonus, a stat correction — is added at the end of that player's game as a hollow
-           dot, so each line ends on the official score. <b>TD</b> marks a touchdown. Hover a dot for the play.</p>`;
-}
+/** Quello che c'e' a schermo: { el, nome, vista, fx, firma, vuota, confronta, tutte }, o null. */
+let scena = null;
+/** Lo stato disegnato per ultimo: e' da li' che i numeri salgono al giro dopo. */
+let statoPrima = null;
 
-/**
- * Riscrive la race. I nomi degli atleti che la mappa statica non conosce
- * (riserve, rookie) si risolvono prima, una volta sola per atleta, dalla stessa
- * cache che usano le card delle giocate: senza, le giocate di un rookie non
- * sarebbero di nessuno e tutti i suoi punti arriverebbero come scarto a fine
- * partita, in un gradino solo.
- */
-async function aggiornaRace() {
-    const box = document.getElementById('live-race');
-    if (!box || raceInCorso) return;
-    const entry = teamEntries()[teamIdx];
-    if (!entry) return;
-    raceInCorso = true;
-    try {
-        const idx = rosterIndex();
-        const mancanti = new Set();
-        for (const g of giocateDellaRace(entry)) {
-            for (const id of Object.values(g.actors || {})) {
-                const s = String(id);
-                if (!idx.byAthlete.has(s) && !ESPN_ID_TO_NAME.has(s) && !nomiAtletiRace.has(s)) mancanti.add(s);
-            }
-        }
-        if (mancanti.size) {
-            await Promise.all([...mancanti].map(async id => {
-                const info = await resolveAthlete(id).catch(() => null);
-                nomiAtletiRace.set(id, info?.name || '');
-            }));
-        }
-        const ora = document.getElementById('live-race');
-        if (ora) ora.innerHTML = raceInnerHTML(teamEntries()[teamIdx]);
-    } finally {
-        raceInCorso = false;
-    }
+const siGuarda = () => location.hash.startsWith('#live') && !document.hidden;
+const q = (sel) => scena.el.querySelector(sel);
+/** Chi c'e' in pagina: se cambia (un GM che schiera un altro a partite in corso) non basta ritoccare i numeri. */
+const firmaDi = (s) => s.lati.map(l => `${l.nome}:${[...l.tit, ...l.pan].map(x => x.nome).join()}`).join('|');
+const squadreMenu = () => teamEntries().map(e => ({ nome: displayName(e.team.name), key: TEAM_KEYS[displayName(e.team.name)] }));
+
+function smonta() {
+    if (!scena) return;
+    scena.fx.ferma();
+    scena.vista.smonta();
+    scena = null;
 }
 
 function render() {
     const root = document.getElementById('live-root');
-    const entries = teamEntries();
+    if (!root) return;
+    const confronta = !!scena?.confronta;
+    smonta();
+    if (teamIdx >= teamEntries().length) teamIdx = 0;
+    const s = statoLive(), vuota = !matchups.length || !leagueDrafted;
+    // Senza rose resta il campo coi posti vuoti, qualunque visione sia scelta: si vede che manca il contenuto, non
+    // che la pagina e' rotta.
+    const v = vuota ? { nome: 'campo', monta: vistaCampo } : visione;
+    root.innerHTML = `<div class="lv ${CLASSE[v.nome]}${giornataCominciata ? ' is-giornata' : ''}" data-vede="${s.sel}" style="${colori(s)}">
+        <div class="live-header"><span class="live-header-kicker"></span>
+            <div class="live-header-right"><span class="live-header-updated"></span><button class="live-refresh-btn" type="button" aria-label="Refresh">↻</button>${matchups.length ? menuHTML(squadreMenu(), teamIdx) : ''}</div></div>
+        ${duoHTML(s)}
+        <div class="palco">${vuota || v.nome === 'lame' ? '' : '<button type="button" class="live-compare-btn">Compare</button>'}<div class="vista"></div><div class="conf"${v.nome === 'campo' ? ' hidden' : ''}>${vuota || v.nome === 'campo' ? '' : pancaHTML(s)}</div></div>
+        ${vuota ? `<p class="live-nodraft-note">${matchups.length ? 'The draft has not happened yet: rosters will appear as soon as it is done. <a href="#draft">Go to the draft ›</a>' : 'Lineups are not reachable right now. Try again in a moment.'}</p>` : `
+        <section class="bk-live" id="live-records"></section>
+        <section class="sotto"><div class="race"><h2>Score race</h2><div></div></div><div><h2>Latest plays</h2><div class="feed"></div></div></section>
+        <section class="ing" hidden><h2>Inside the game</h2><div class="ir" role="group" aria-label="Games"></div><div class="ib"></div></section>
+        <section class="infe" hidden><h2>Injury report</h2><div></div></section>`}
+    </div>`;
+    const el = root.firstElementChild, box = el.querySelector('.vista');
+    el.style.setProperty('--vw', `${document.documentElement.clientWidth}px`);
+    // chi cambia squadra dalla visione stessa (swipe, freccia) l'ha gia' fatta entrare
+    const vai = (lato) => { const i = teamIdx - teamIdx % 2 + lato; if (i !== teamIdx) cambiaSquadra(i, null); };
+    scena = { el, nome: v.nome, vuota, firma: firmaDi(s), confronta: false, tutte: false, vista: v.monta({ box, s, vai, idrata: hydrateHeadshots }) };
+    scena.fx = creaFx({ bersaglio, testa: () => q('.tbl'), palco: () => (scena.confronta ? { el: q('.fac'), raggio: '22px' } : scena.vista.palco()) });
+    ing.id = ing.scelta ? ing.id : null;
 
-    // Nessuna sfida: né l'API né Firebase hanno risposto. Meglio il campo a
-    // posti vuoti di una riga di scuse — la pagina resta quella, e si vede
-    // che manca il contenuto, non che è rotta.
-    if (!entries.length) {
-        renderEmptyField(root, null, [],
-            'Lineups are not reachable right now. Try again in a moment.');
-        return;
-    }
-    const entry = entries[teamIdx];
-    const { team, opp } = entry;
-
-    if (!leagueDrafted) {
-        renderEmptyField(root, entry, entries,
-            `The draft has not happened yet: rosters will appear as soon as it is
-             done. <a href="#draft">Go to the draft →</a>`);
-        return;
-    }
-
-    root.innerHTML = `
-    ${headerHTML()}
-    ${matchupCardHTML(entry)}
-    ${compareMode ? compareHTML(entry.m.team1, entry.m.team2) : fieldHTML(team)}
-    <section class="bk-live" id="live-records"></section>
-    <div class="live-widgets">
-        ${playFeedHTML()}
-        ${nflGamesHTML(team)}
-        ${sidebarHTML(team)}
-    </div>
-    ${deepDiveHTML(team)}
-    <section class="live-race" id="live-race">${raceInnerHTML(entry)}</section>
-`;
-
-    disegnaRecord();
-    hydrateHeadshots(root);
-    idrataNumeri(root);
-    scaldaFotoAvversari();
-    senzaScatti(root);
-    root.querySelector('.live-refresh-btn')?.addEventListener('click', () => loadData());
-    bindTeamPick(root);
-
-    root.querySelector('[data-compare]')?.addEventListener('click', () => {
-        compareMode = !compareMode;
-        render();
+    const menu = el.querySelector('.sq');
+    if (menu) legaMenu(menu, (i) => cambiaSquadra(i));
+    el.querySelector('.live-refresh-btn').onclick = (e) => {
+        e.currentTarget.classList.add('gira');
+        loadData({ silent: true }).finally(() => el.querySelector('.live-refresh-btn')?.classList.remove('gira'));
+    };
+    el.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.matches('.tbl-t') && matchups.length) cambiaSquadra(teamIdx - teamIdx % 2 + +b.dataset.lato);
+        else if (b.matches('.live-compare-btn')) confronto(!scena.confronta);
+        else if (b.dataset.feed != null) { scena.tutte = !scena.tutte; dipingiGiocate(statoPrima); }
+        else if (b.dataset.ir) { const g = liveSchedule?.get(b.dataset.ir); Object.assign(ing, { id: String(g?.eventId || ''), scelta: true, attacco: null }); giocataScelta = null; dipingiPartita(statoPrima); }
+        else if (b.dataset.chi) { ing.attacco = b.dataset.chi; dipingiPartita(statoPrima); }
     });
-    root.querySelector('[data-swap]')?.addEventListener('click', showOpponent);
-    bindSwipe(root.querySelector('[data-swipe]'));
-    bindDeepDive(root);
-    festeggiaSegnatura(root.querySelector('.fst'));
-    // la race riparte coi nomi degli atleti che la mappa statica non conosce
-    aggiornaRace();
-    aggiornaProssimi();
-    // Il campo è stato riscritto: il livello effetti se n'è andato con lui,
-    // e con esso qualunque festa in volo.
-    fermaEffetti();
-    fxLayer = mountFx(root);
+    hydrateHeadshots(el);
+    dipingi(s);
+    if (confronta && !vuota && v.nome !== 'lame') confronto(true, false);
+    scena.vista.misura();
+    if (!vuota) scena.vista.entra?.();
+    disegnaRecord();
+    if (vuota) return;
 
-    // ?fxdemo=rec_td — una volta sola per caricamento, non a ogni ridisegno:
-    // altrimenti ripartirebbe a ogni cambio squadra.
+    // ?fxdemo=rec_td — una volta sola per caricamento, non a ogni ridisegno
     const daUrl = new URLSearchParams(location.search).get('fxdemo');
-    if (daUrl && fxLayer && !fxDemoFatta) {
-        fxDemoFatta = true;
-        setTimeout(() => provaEffetto(daUrl), 400);
-    }
+    if (daUrl && !fxDemoFatta) { fxDemoFatta = true; setTimeout(() => provaEffetto(daUrl), 1500); }
     // ?recdemo=1: manda in onda gli ultimi record caduti davvero
     if (new URLSearchParams(location.search).get('recdemo') && !recDemoFatta) {
         recDemoFatta = true;
@@ -2479,91 +1930,237 @@ function render() {
     }
 }
 
-/**
- * Passa alla squadra avversaria mantenendo la vista corrente. La scheda
- * dell'avversario entra dal lato verso cui punta la freccia.
- */
-function showOpponent(opts = {}) {
-    const entries = teamEntries();
-    const { opp } = entries[teamIdx];
-    // Col dito il verso lo decide il gesto: il campo esce da dove lo si sta
-    // spingendo, e il nuovo entra dal lato opposto. Senza gesto (tasto, doppio
-    // tocco) vale l'alternanza di sempre.
-    const goingForward = opts.verso != null ? opts.verso : teamIdx % 2 === 0;
-    const next = entries.findIndex(e => e.team === opp);
-    if (next >= 0) teamIdx = next;
+/** Porta a schermo lo stato `s`. `da`: quello di prima, se i numeri devono salire. */
+function dipingi(s, da = null) {
+    if (!scena.vuota && firmaDi(s) !== scena.firma) { render(); return; }
+    const { el } = scena;
+    el.classList.toggle('is-giornata', giornataCominciata);
+    el.dataset.vede = s.sel;
+    aggiornaDuo(q('.tbl'), s, !!da);
+    scena.vista.aggiorna(s, scena.confronta ? null : da);
+    if (q('.fac')) aggiornaConfronto(q('.conf'), s, scena.confronta ? da : null);
+    if (q('.pan')) aggiornaPanca(q('.conf'), s);
+    statoPrima = s;
+    const menu = q('.sq'), stato = q('.live-header-kicker'), h = `${pbpDemo() || simDemo ? '<span class="live-demo-badge">DEMO · not real numbers</span>' : ''}${usingEspnFallback ? '<span class="live-source-badge">from ESPN</span>' : ''}${statusBadgeHTML()}`.trim();
+    if (menu) segnaMenu(menu, squadreMenu(), teamIdx);
+    if (stato._html !== h) { stato._html = h; stato.innerHTML = h; stato.hidden = !h; }
+    q('.live-header-updated').textContent = oraCorrente();
+    if (scena.vuota) return;
+    aggiornaGiocate();
+    dipingiInfortuni(s);
+    aggiornaProssimi();
+}
 
-    // Dissolvenza incrociata: le due schede si muovono INSIEME, quella che
-    // esce sfuma mentre l'altra entra dal lato opposto. Prima uscivano una
-    // dopo l'altra, e in mezzo restava un istante di vuoto.
-    //
-    // Il contenuto vecchio non si può animare dopo render(), che riscrive
-    // tutta la pagina: se ne tiene una copia sovrapposta al nuovo, e sparisce
-    // a fine transizione.
-    const outgoing = document.querySelector('[data-swipe]');
-    const stage = outgoing?.closest('.live-stage');
-    if (!outgoing || !stage || !outgoing.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        render();
-        return;
-    }
-
-    const ghost = outgoing.cloneNode(true);
-    ghost.classList.add('live-ghost');
-    ghost.removeAttribute('data-swipe');
-    const frozenHeight = stage.getBoundingClientRect().height;
-
-    render();
-
-    const newStage = document.querySelector('.live-stage');
-    const incoming = document.querySelector('[data-swipe]');
-    if (!newStage || !incoming) return;
-    // la copia è fuori flusso: senza questo il palco collasserebbe per un
-    // istante all'altezza del nuovo contenuto non ancora disegnato
-    newStage.style.minHeight = `${frozenHeight}px`;
-    newStage.appendChild(ghost);
-
-    // Se il dito ha gia' portato via mezza scheda, la coda dell'animazione e'
-    // piu' corta: partire da zero avrebbe fatto "saltare" indietro il campo.
-    const daX = opts.daX || 0;
-    const largo = stage.getBoundingClientRect().width || 1;
-    const fatto = Math.min(1, Math.abs(daX) / largo);
-    const D = Math.round(440 * (1 - fatto * 0.55));
-    const E = 'cubic-bezier(0.22, 1, 0.36, 1)';
-    const out = goingForward ? '-42%' : '42%';
-    const inFrom = goingForward ? '42%' : '-42%';
-
-    ghost.animate([
-        { transform: `translateX(${daX}px)`, opacity: opts.daOpacita ?? 1 },
-        { transform: `translateX(${out})`, opacity: 0 },
-    ], { duration: D, easing: E, fill: 'forwards' }).onfinish = () => {
-        ghost.remove();
-        newStage.style.minHeight = '';
-    };
-
-    incoming.animate([
-        { transform: `translateX(${inFrom})`, opacity: 0 },
-        { transform: 'none', opacity: 1 },
-    ], { duration: D, easing: E });
+/** Le misure che il CSS non sa: la larghezza vera della pagina, l'altezza delle lame, la race. */
+function misura() {
+    if (!scena || !scena.el.getClientRects().length) return;
+    scena.el.style.setProperty('--vw', `${document.documentElement.clientWidth}px`);
+    scena.vista.misura();
+    if (!scena.vuota) dipingi(statoLive());
 }
 
 /**
- * Swipe sul campo (o sul confronto): il campo SEGUE il dito.
- *
- * Non è più "misuro la corsa a fine gesto e decido": mentre il dito si muove
- * la scheda si sposta con lui e sbiadisce un po', quindi se ci si ferma a metà
- * resta lì ferma a metà. Al rilascio due strade sole: oltre la soglia la
- * scheda finisce di uscire e quella dell'avversario entra dall'altro lato,
- * sotto la soglia torna al suo posto con un rimbalzo corto.
- *
- * L'asse si decide al primo movimento e non cambia più: se il dito parte in
- * verticale è uno scroll di pagina e lo swipe non si arma nemmeno (senza
- * questo, leggendo la lista si trascinava il campo per sbaglio). Da quando si
- * arma, invece, il movimento della pagina va fermato con `preventDefault` —
- * per questo il listener non è passivo.
- *
- * Con `prefers-reduced-motion` il trascinamento non parte: resta il gesto
- * secco di prima, che cambia squadra senza far viaggiare niente.
+ * Si passa a un'altra squadra. Se e' l'avversaria la pagina resta quella: gira solo la visione. `liscio`: la visione
+ * fa entrare l'altra; false, la mette e basta; null, l'ha gia' girata lei.
  */
+function cambiaSquadra(i, liscio = true) {
+    const entries = teamEntries();
+    if (!entries[i]) return;
+    const stessa = scena && !scena.vuota && entries[i].m === entries[teamIdx]?.m;
+    if (i === teamIdx && !scena?.confronta) return;
+    teamIdx = i;
+    if (!stessa) { if (scena) scena.confronta = false; ing.scelta = false; render(); return; }
+    scena.fx.ferma();
+    if (scena.confronta) confronto(false, false);
+    Object.assign(ing, { id: null, scelta: false, attacco: null });
+    giocataScelta = null;
+    const s = statoLive();
+    if (liscio !== null) scena.vista.mostra(s.sel, liscio);
+    dipingi(s);
+}
+
+/** Il tasto Compare: i nove posti faccia a faccia al posto della visione, e ritorno. */
+function confronto(si, anima = true) {
+    const box = q('.conf'), vista = q('.vista'), b = q('.live-compare-btn'), s = statoPrima;
+    scena.fx.ferma();
+    scena.confronta = si;
+    if (si && !q('.fac')) {
+        box.innerHTML = confrontoHTML(s) + pancaHTML(s);
+        hydrateHeadshots(box);
+        aggiornaConfronto(box, s);
+        aggiornaPanca(box, s);
+    }
+    vista.hidden = si;
+    box.hidden = !si && scena.nome === 'campo';
+    if (q('.fac')) q('.fac').hidden = !si;
+    scena.el.classList.toggle('lv--conf', si);
+    scena.el.classList.toggle(CLASSE.zone, scena.nome === 'zone' && !si);
+    b.textContent = si ? 'Back' : 'Compare';
+    b.setAttribute('aria-label', si ? `Back to ${s.lati[s.sel].nome}` : 'Compare the two teams');
+    dipingiGiocate(s);
+    if (!anima) return;
+    if (!si) { scena.vista.entra?.(); return; }
+    box.classList.add('entra');
+    setTimeout(() => box.classList.remove('entra'), 1200);
+}
+
+/* ── Score race e ultime giocate ── */
+
+/** Giocate nuove: race, ultime giocate, partita guardata. I nomi che la mappa statica non sa arrivano un attimo dopo. */
+async function aggiornaGiocate() {
+    if (!scena || scena.vuota || !statoPrima) return;
+    dipingiGiocate(statoPrima);
+    dipingiPartita(statoPrima);
+    if (raceInCorso) return;
+    const entry = teamEntries()[teamIdx], idx = rosterIndex(), mancanti = new Set();
+    // Senza il nome le giocate di un rookie non sarebbero di nessuno, e tutti i suoi punti arriverebbero come scarto a
+    // fine partita, in un gradino solo.
+    for (const g of giocateDellaRace(entry)) {
+        for (const id of Object.values(g.actors || {}).map(String)) {
+            if (!idx.byAthlete.has(id) && !ESPN_ID_TO_NAME.has(id) && !nomiAtletiRace.has(id)) mancanti.add(id);
+        }
+    }
+    if (!mancanti.size) return;
+    raceInCorso = true;
+    try {
+        await Promise.all([...mancanti].map(async id => { nomiAtletiRace.set(id, (await resolveAthlete(id).catch(() => null))?.name || ''); }));
+    } finally { raceInCorso = false; }
+    if (scena && !scena.vuota) dipingiGiocate(statoPrima);
+}
+
+/** I dati della race: le finestre in cui si gioca, le giocate dei titolari, i due totali. Null senza calendario. */
+function datiRace(entry) {
+    const lati = [entry.m.team1, entry.m.team2].map(t => ({ nome: t.name, titolari: t.starters || [] })), finestre = new Map();
+    for (const p of lati.flatMap(l => l.titolari)) {
+        const g = partitaDi(p);
+        if (!g?.eventId || finestre.has(g.eventId)) continue;
+        const lista = giocateDi.get(String(g.eventId)) || [], ore = lista.length ? oreVere(g, lista) : null;
+        finestre.set(g.eventId, { a: ore ? Math.min(...ore, +g.start) : +g.start, b: ore && g.state === 'post' ? Math.max(...ore) : Math.max(+g.end, g.state === 'in' ? Date.now() : 0) });
+    }
+    if (!finestre.size) return null;
+    const { eventi, finali } = costruisciRace(giocateDellaRace(entry), lati, chiEDellaRace(rosterIndex()), fineDellaPartita);
+    return { ...asseVivo([...finestre.values()]), eventi, finali, adesso: Date.now() };
+}
+
+/** Le giocate dei titolari delle due squadre, dalla piu' recente. */
+function giocateDei(s) {
+    const chi = new Map(), out = [];
+    s.lati.forEach((l, i) => l.tit.forEach(x => x.p && chi.set(x.nome, { l: i, x })));
+    for (const c of pbpCards) {
+        for (const a of c.actors) {
+            const y = a.own && chi.get(a.own.name);
+            if (!y || !(Math.abs(a.pts || 0) >= .1)) continue;
+            const g = partitaDi(y.x.p), td = a.pts > 0 && a.role !== 'kicker' && /touchdown/i.test(c.type);
+            out.push({ id: `${c.id}${a.own.name}`, ...y, pts: a.pts, testo: `${td ? 'Touchdown, ' : ''}${String(a.line || '').replace(/ · /g, ', ')}`, partita: g ? (y.x.casa ? `${y.x.sfida} @ ${y.x.nfl}` : `${y.x.nfl} @ ${y.x.sfida}`) : '' });
+        }
+    }
+    return out;
+}
+
+function dipingiGiocate(s) {
+    const race = q('.race'), dati = datiRace(teamEntries()[teamIdx]), box = race.lastElementChild, W = box.clientWidth;
+    race.hidden = !dati;
+    if (dati && W) {
+        const h = raceSVG(dati, s, W, stretto.matches ? 250 : 300);
+        if (box._html !== h) { box._html = h; box.innerHTML = h; }
+    }
+    const giocate = giocateDei(s);
+    if (aggiornaFeed(q('.feed'), giocate, scena.tutte)) hydrateHeadshots(q('.feed'));
+    const via = [...s.lati[0].tit, ...s.lati[1].tit].filter(x => x.f === 'pre' && x.p).map(x => +(partitaDi(x.p)?.start || Infinity));
+    const primo = Math.min(...via), u = giocate.find(g => Math.abs(g.pts) >= 1), ult = q('.ult');
+    aggiornaUltima(ult, u, Number.isFinite(primo) ? `First kickoff ${quandoNU(primo)}` : '');
+    if (ult && u) hydrateHeadshots(ult);
+}
+
+/* ── Il referto medico della squadra guardata: titolari e panchina, solo se c'e' qualcosa da dire ── */
+function dipingiInfortuni(s) {
+    const l = s.lati[s.sel], box = q('.infe');
+    const righe = [...l.tit, ...l.pan].filter(x => x.p).map(x => [x, statoFisico(x.p)]).filter(([, t]) => t);
+    const h = righe.map(([x, t]) => `<div>${x.inj}<b>${escAttr(x.nome)}</b><span>${escAttr(t.replace(' · ', ', '))}</span></div>`).join('');
+    box.hidden = !h;
+    if (box._html !== h) { box._html = h; box.lastElementChild.innerHTML = h; }
+}
+
+/* ============================================================
+   IL CAMPO — la visione di partenza: una squadra in formazione
+   ============================================================ */
+
+function vistaCampo({ box, s }) {
+    box.classList.add('campo-n', 'live-stage', 'no-entrance');
+    let vede = s.sel;
+    const squadra = (i) => { const e = teamEntries()[teamIdx - teamIdx % 2 + i], t = e?.team || { name: '' }; return !leagueDrafted || !e ? emptyRoster(t) : t; };
+    const cerca = (x) => (x.p ? box.querySelector(`.live-field-slider[data-swipe] [data-slot-player="${CSS.escape(x.nome)}"]`) : null);
+    function disegna() {
+        box.querySelectorAll('.live-field-slider').forEach(e => e.remove());
+        box.insertAdjacentHTML('afterbegin', fieldHTML(squadra(vede)));
+        const el = box.firstElementChild, freccia = el.querySelector('[data-swap]');
+        if (!matchups.length) { freccia?.closest('.live-swap-edge').remove(); return; }
+        hydrateHeadshots(el);
+        idrataNumeri(el);
+        senzaScatti(box);
+        freccia?.addEventListener('click', () => cambiaSquadra(teamIdx ^ 1));
+        bindSwipe(el);
+    }
+    disegna();
+
+    return {
+        aggiorna(n, da) {
+            const l = n.lati[vede], o = da?.lati[vede];
+            for (const k of ['tit', 'pan']) l[k].forEach((x, i) => { const e = cerca(x); if (e) aggiornaSlot(e, x, o?.[k][i]); });
+        },
+        /** Dissolvenza incrociata: la copia della squadra che esce scorre via mentre l'altra entra dal lato opposto. */
+        mostra(i, liscio) {
+            if (i === vede) return;
+            const via = box.querySelector('[data-swipe]'), copia = liscio && !fermo() && via?.getClientRects().length ? via.cloneNode(true) : null, alto = box.offsetHeight;
+            vede = i;
+            disegna();
+            if (!copia) return;
+            copia.classList.add('live-ghost');
+            copia.removeAttribute('data-swipe');
+            box.style.minHeight = `${alto}px`;
+            box.append(copia);
+            const opz = { duration: 440, easing: 'cubic-bezier(.22,1,.36,1)' }, v = i ? 1 : -1;
+            copia.animate([{ opacity: 1 }, { transform: `translateX(${-42 * v}%)`, opacity: 0 }], { ...opz, fill: 'forwards' }).onfinish = () => { copia.remove(); box.style.minHeight = ''; };
+            box.firstElementChild.animate([{ transform: `translateX(${42 * v}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], opz);
+        },
+        entra() { box.classList.add('entra'); setTimeout(() => box.classList.remove('entra'), 1000); },
+        misura() {},
+        bersaglio(i, k) {
+            const e = i === vede && cerca(statoPrima.lati[i].tit[k]);
+            if (!e || !e.getClientRects().length) return null;
+            const b = e.querySelector('.slot-photo').getBoundingClientRect(), m = Math.min(b.width, b.height), x = b.left + (b.width - m) / 2;
+            return { el: e, tondo: true, poli: quadro({ left: x, right: x + m, top: b.top, bottom: b.top + m }) };
+        },
+        palco: () => ({ el: box.querySelector('.live-field-solo'), raggio: inPiedi.matches && stretto.matches ? '0px' : '22px' }),
+        smonta() {},
+    };
+}
+
+/** Un giocatore sul campo o in panchina: numeri, anello, targhetta, possesso. */
+function aggiornaSlot(e, x, era) {
+    const { p } = x, c = e.classList, v = e.querySelector('.slot-pts'), h = ptsHTML(p);
+    if (v.innerHTML !== h) v.innerHTML = h;
+    if (!prima(x.f) && x.pts !== P(p.fantasy_points)) v.querySelector('.pts-val').textContent = fmt(x.pts);   // la replica parte da prima
+    e.querySelector('.live-slot-stats').innerHTML = statRingHTML(p);
+    c.toggle('live-slot--done', x.f === 'post');
+    c.toggle('live-slot--live', x.f === 'in');
+    c.toggle('live-slot--soon', x.f === 'pre');
+    c.toggle('live-slot--bye', x.f === 'bye');
+    c.toggle('live-slot--redzone', x.rz);
+    c.toggle('live-slot--onball', x.palla && !x.rz);
+    e.querySelector('.slot-photo').classList.toggle('is-bye', x.f === 'bye');
+    const inj = e.querySelector('.live-inj');
+    if (inj.innerHTML !== x.inj) inj.innerHTML = x.inj;
+    if (e.dataset.game !== x.dati.game) e.dataset.game = x.dati.game;
+    const d = era && era.nome === x.nome && !prima(x.f) ? x.pts - (prima(era.f) ? 0 : era.pts) : 0;
+    if (Math.abs(d) < .05 || fermo() || !e.getClientRects().length) return;
+    const o = document.createElement('span');
+    o.className = 'pop';
+    o.textContent = `${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}`;
+    e.append(o);
+    setTimeout(() => o.remove(), 1600);
+}
+
 /**
  * Apre il Live sulla squadra del cuore, se ne e' stata scelta una nelle
  * impostazioni della barra. Una volta sola per visita: dopo decide chi guarda.
@@ -2611,11 +2208,8 @@ function bindSwipe(el) {
      * dopo — e si appoggia in posizione assoluta sul palco, spostata di una
      * larghezza a destra o a sinistra. Da lì cammina col dito insieme all'altra.
      *
-     * Nel confronto (le due squadre affiancate) non si fa: quella che entra
-     * sarebbe alta il doppio e il palco ballerebbe a ogni gesto.
      */
     const preparaEntrante = (verso) => {
-        if (!el.classList.contains('live-field-slider')) return null;
         const entries = teamEntries();
         const corrente = entries[teamIdx];
         if (!corrente) return null;
@@ -2736,7 +2330,7 @@ function bindSwipe(el) {
         // transizione di sempre, che ridisegna e fa entrare l'altra.
         if (!entrante || !el.animate || ridotto()) {
             pulisci();
-            showOpponent({ verso: corsa < 0 });
+            cambiaSquadra(teamIdx ^ 1);
             return;
         }
 
@@ -2764,10 +2358,10 @@ function bindSwipe(el) {
             // Il render vero rimette esattamente la scheda che si sta gia'
             // vedendo: lo scambio non si nota, e da lì i punti tornano ad
             // aggiornarsi da soli come sempre.
-            teamIdx = prossimo;
+            const altra = prossimo;
             finendo = false;
             pulisci();
-            render();
+            cambiaSquadra(altra, false);
         };
     };
 
@@ -2790,6 +2384,7 @@ function statusBadgeHTML() {
     const anyLive = giornataCominciata || players.some(p => p && (p.started === true || liveNow(p)));
     const anyProjected = players.some(pIsProjected);
 
+    if (scena && !scena.vuota && statoPrima?.finita) return 'FINAL';
     if (anyLive) return '<i class="gb-live-dot"></i> LIVE';
     if (anyProjected) return `
         <svg class="live-proj-icon" viewBox="0 0 24 24" width="13" height="13" fill="none"
@@ -2810,181 +2405,20 @@ function oraCorrente() {
     return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
-function headerHTML() {
-    return `
-    <div class="live-header">
-        <div class="live-header-left">
-            <span class="live-header-kicker">
-                ${pbpDemo() || simDemo ? '<span class="live-demo-badge">DEMO · not real numbers</span>' : ''}
-                ${usingEspnFallback ? '<span class="live-source-badge">da ESPN</span>' : ''}
-                ${statusBadgeHTML()}
-            </span>
-        </div>
-        <div class="live-header-right">
-            ${teamSwitcherHTML(teamEntries())}
-            <span class="live-header-updated">${oraCorrente()}</span>
-            <button class="live-refresh-btn" type="button" aria-label="Refresh">↻</button>
-        </div>
-    </div>`;
-}
-
-/**
- * Selettore squadra: una capsula sola con il nome di quella scelta, e la
- * tendina con le altre. Prima erano quattro capsule in fila sotto
- * l'intestazione, che occupavano una riga per dire una cosa sola.
- */
-/** Capsula e tendina: apre, sceglie, chiude. */
-function bindTeamPick(root) {
-    const box = root.querySelector('.live-teampick');
-    if (!box) return;
-    const capsula = box.querySelector('[data-teampick]');
-    const menu = box.querySelector('.live-teampick-menu');
-    const apri = (si) => {
-        menu.hidden = !si;
-        capsula.setAttribute('aria-expanded', String(si));
-        box.classList.toggle('is-open', si);
-    };
-    capsula.addEventListener('click', (e) => { e.stopPropagation(); apri(menu.hidden); });
-    menu.querySelectorAll('[data-idx]').forEach(b =>
-        b.addEventListener('click', () => { teamIdx = Number(b.dataset.idx); render(); }));
-    // un clic fuori chiude, come ci si aspetta da una tendina
-    document.addEventListener('click', (e) => {
-        if (!box.contains(e.target)) apri(false);
-    }, { once: true });
-}
-
-function teamSwitcherHTML(entries) {
-    if (!entries.length) return '';
-    const scelta = entries[Math.min(teamIdx, entries.length - 1)];
-    return `
-    <div class="live-teampick">
-        <button class="year-pill live-team-pill active" type="button" data-teampick
-                aria-haspopup="listbox" aria-expanded="false">
-            ${teamNameHTML(scelta.team.name)}
-            <span class="live-teampick-caret" aria-hidden="true">▾</span>
-        </button>
-        <div class="live-teampick-menu" role="listbox" hidden>
-            ${entries.map(({ team }, i) => `
-            <button class="live-teampick-item${i === teamIdx ? ' is-on' : ''}" type="button"
-                    role="option" aria-selected="${i === teamIdx}" data-idx="${i}">
-                ${teamNameHTML(team.name)}
-            </button>`).join('')}
-        </div>
-    </div>`;
-}
-
-/**
- * Totale di squadra nel banner, con la proiezione in piccolo a giornata
- * iniziata.
- *
- * La proiezione sta sempre dal lato ESTERNO, il numero vero verso il centro.
- * Prima seguiva l'ordine di scrittura e finiva a destra di entrambi: a
- * sinistra si incastrava fra i due totali, e per confrontare i punteggi veri
- * — l'unica cosa che si guarda in un tabellone — bisognava scavalcare un
- * numero piccolo in mezzo. Ora i due grandi si leggono accanto alla scritta
- * LIVE, uno di qua e uno di la', e le previsioni stanno ai bordi.
- */
-function bannerScoreHTML(t, score, proiettato, lato) {
-    if (!leagueDrafted) return '–';
-    if (proiettato) return `<span class="pts-val proj-pts">${fmt(score)}</span>`;
-    const previsto = t?.projected_score == null ? ''
-        : `<small class="pts-proj" title="projected">${fmt(P(t.projected_score))}</small>`;
-    const vero = `<span class="pts-val">${fmt(score)}</span>`;
-    return lato === 'l' ? `${previsto}${vero}` : `${vero}${previsto}`;
-}
-
-/**
- * Banner punteggio — stessa identità visiva del banner di Game Center.
- * La disposizione segue sempre l'ordine del matchup (team1 a sinistra):
- * cambiando squadra si sposta solo il contorno colorato sul nome selezionato.
- *
- * Il markup non sta più qui: è `js/ui/score-bug-current.js`, lo stesso pezzo
- * che disegna il tabellone della home. Erano due copie dello stesso banner, e
- * si erano già scostate (la barra della quota qui era passata a `--p`, là era
- * rimasta un riempimento a `width` che il CSS non disegna più).
- */
-function matchupCardHTML(entry) {
-    const { m, team: selected } = entry;
-    const left = m.team1, right = m.team2;
-    const proj1 = teamIsProjected(left);
-    const proj2 = teamIsProjected(right);
-    const s1 = teamEffScore(left), s2 = teamEffScore(right);
-    const t1 = teamOf(left.name), t2 = teamOf(right.name);
-    const selLeft = selected === left;
-    const prob = probabilita(m, s1, s2);
-
-    return currentScoreBugHTML({
-        left: {
-            nameHTML: teamNameHTML(t1?.name || left.name),
-            logo: t1?.logo, color: t1?.color,
-            scoreHTML: bannerScoreHTML(left, s1, proj1, 'l'),
-            winner: leagueDrafted && s1 >= s2, selected: selLeft,
-        },
-        right: {
-            nameHTML: teamNameHTML(t2?.name || right.name),
-            logo: t2?.logo, color: t2?.color,
-            scoreHTML: bannerScoreHTML(right, s2, proj2, 'r'),
-            winner: leagueDrafted && s2 >= s1, selected: !selLeft,
-        },
-        mid: isLiveSource ? 'live' : 'vs',
-        probPct: prob.pct,
-        probTitle: prob.title,
-        selColor: (selLeft ? t1 : t2)?.color,
-    });
-}
-
-/**
- * Il numero nel mezzo del banner: probabilità di vittoria finché c'è qualcosa
- * da giocare, quota di punti quando non ce n'è più.
- *
- * La probabilità (js/data/win-prob.js) parte dai punti già fatti e da quel che
- * le proiezioni dicono dei giocatori ancora in campo. La quota di punti, che
- * stava qui prima, rispondeva a un'altra domanda: col solo Thursday Night
- * giocato diceva 100% con 140 punti ancora da assegnare.
- *
- * A giornata chiusa la probabilità sarebbe 0 o 100 — vero e inutile — e allora
- * torna la quota, che dice quanto larga è stata la vittoria.
- */
-function probabilita(m, s1, s2) {
-    const quota = {
-        pct: s1 + s2 > 0 ? (s1 / (s1 + s2)) * 100 : 50,
-        title: 'Share of the points on the board so far',
-    };
-    if (!winCalib || !leagueDrafted) return quota;
-    const wp = matchupWinProb(m.team1, m.team2, winCalib);
-    if (wp.settled || !wp.ready) return quota;
-    return {
-        pct: wp.p1 * 100,
-        title: `Win probability · projected ${fmt(wp.exp1)} - ${fmt(wp.exp2)}`
-            + ` with ${wp.openStarters} starter${wp.openStarters === 1 ? '' : 's'} still to play`,
-    };
-}
-
-function chip(p, side) {
-    if (!p) return '<div class="live-chip live-chip--empty"></div>';
-    const role = (p.position_in_team || p.position || '').toUpperCase();
-    const live = liveNow(p);
-    const injury = injuryOf(p);
-    return `
-    <div class="live-chip${live ? ' live-chip--live' : ''}${gameOver(p) ? ' live-slot--done' : ''}${inBye(p) ? ' live-slot--bye' : ''}${injury ? ' live-chip--injury' : ''}" data-player-modal
-         data-slot-player="${escAttr(p.name)}"
-         data-player-name="${escAttr(p.name)}" data-pos="${escAttr(role)}" data-nfl="${escAttr(p.nfl_team || '')}" data-year="${CURRENT_SEASON}"
-         ${gameAttr(p)}>
-        <span class="live-chip-photo${byeFoto(p)}">
-            <img src="${cachedHeadshot(p.name)}" alt="" loading="lazy"
-                 data-headshot data-player-name="${p.name}" data-team="${p.nfl_team || ''}" data-pos="${role}">
-        </span>
-        <span class="live-chip-name">${shortName(p)}</span>
-        <span class="live-chip-pts">${ptsHTML(p)}</span>
-        ${injury || p.opponent ? `<span class="live-chip-meta">${injuryTagHTML(p)}${avversarioHTML(p)}</span>` : ''}
-    </div>`;
-}
-
 function shortName(p) {
     const role = (p.position_in_team || p.position || '').toUpperCase();
     if (role === 'DEF' || role === 'D/ST') return p.name;
     const parts = String(p.name).trim().split(/\s+/);
     return parts.length < 2 ? p.name : `${parts[0][0]}. ${parts.slice(1).join(' ')}`;
+}
+
+/** Il cognome senza suffissi ("James Cook III" → "Cook"); per le difese il solo nome della squadra. */
+function nomeCorto(p) {
+    const parti = String(p.name).trim().split(/\s+/);
+    // ultima parola, tranne il vecchio "Washington Football Team"
+    if (ruoloDi(p) === 'DEF') return /football team$/i.test(p.name) ? 'Football Team' : parti[parti.length - 1];
+    while (parti.length > 2 && /^(II|III|IV|V|Jr\.?|Sr\.?)$/.test(parti[parti.length - 1])) parti.pop();
+    return parti.length < 2 ? p.name : parti.slice(1).join(' ');
 }
 
 /**
@@ -2994,15 +2428,9 @@ function shortName(p) {
  * telefono lo slot e' stretto e il resto finiva tagliato coi puntini.
  */
 function nomeCampoHTML(p, lungo) {
-    const role = (p.position_in_team || p.position || '').toUpperCase();
-    const parti = String(p.name).trim().split(/\s+/);
-    const corto = role === 'DEF' || role === 'D/ST'
-        // ultima parola, tranne il vecchio "Washington Football Team"
-        ? (/football team$/i.test(p.name) ? 'Football Team' : parti[parti.length - 1])
-        : (parti.length < 2 ? p.name : parti.slice(1).join(' '));
     // Il nome sta in una scatola sua: e' quella a doversi centrare sotto la
     // foto, e numero e stato fisico le stanno accanto FUORI dal flusso.
-    return `<span class="slot-nm"><span class="slot-nm-full">${lungo}</span><span class="slot-nm-m">${corto}</span></span>`;
+    return `<span class="slot-nm"><span class="slot-nm-full">${lungo}</span><span class="slot-nm-m">${nomeCorto(p)}</span></span>`;
 }
 
 function escAttr(s) {
@@ -3021,32 +2449,6 @@ function byPos(starters, pos, nth = 0) {
     return null;
 }
 
-/** Valore di una statistica, con la somma dei field goal per la chiave virtuale fg_made. */
-/**
- * Le voci da mostrare per un giocatore.
- *
- * Il CHE COSA mostrare sta in `ui/stat-ring.js`, condiviso col Night Recap.
- * Qui resta l'unica cosa che e' del Live: prima del kickoff si mostra la riga
- * PROIETTATA, perche' quella reale e' tutta a zero.
- */
-function statVoci(p) {
-    const stats = (pIsProjected(p) ? p.projected_stats : p.stats) || p.stats || {};
-    return vociAnello(stats, p.position_in_team || p.position);
-}
-
-/** Riquadro statistiche sotto la foto: due colonne, per la panchina. */
-function statBoxHTML(p) {
-    return statVoci(p).map(v =>
-        `<span class="live-stat${v.zero ? ' live-stat--zero' : ''}"><b>${v.valore}</b> ${v.etichetta}</span>`
-    ).join('');
-}
-
-/**
- * Le stesse voci scritte lungo il cerchio della foto, come una sola stringa
- * continua: ogni carattere è un pezzo a sé, ruotato di un passo fisso, così il
- * testo segue la curva invece di stare dritto. Si parte dalle "40 di orologio"
- * e si prosegue in senso orario fin dove la stringa arriva.
- */
 /** L'anello, con la riga giusta (proiettata prima del kickoff). */
 function statRingHTML(p) {
     const stats = (pIsProjected(p) ? p.projected_stats : p.stats) || p.stats || {};
@@ -3223,32 +2625,21 @@ function swapArrowHTML() {
     </div>`;
 }
 
-/** Classe di animazione da applicare al riquadro dopo uno swap. */
-/** Campo di una singola squadra, orizzontale, sfondo campo visibile (stile Game Center). */
+/** Il campo di una squadra con la sua panchina: la foto dell'erba, la end zone nel colore, i nove in formazione. */
 function fieldHTML(team) {
-    // Niente intestazione sopra il campo: il nome della squadra lo dicono già
-    // il selettore in cima e il banner del punteggio. Il tasto Compare vive
-    // dentro il campo, in alto a destra.
-    const primaVolta = !campoGiaInScena;
-    campoGiaInScena = true;
     return `
-    <div class="live-stage${giornataCominciata ? ' is-giornata' : ''}${primaVolta ? '' : ' no-entrance'}">
-        <div class="live-field-slider" data-swipe>
-            <div class="matchup-field-horizontal live-field-solo" style="--tc-sel:${teamOf(team.name)?.color || '#cf3e38'}">
-                ${fieldSVG()}
-                ${etichettaRound ? `<span class="live-field-week">${escAttr(etichettaRound)}</span>` : ''}
-                <div class="field-overlay">
-                    <div class="live-formation-stack">
-                        ${fieldFormationHTML(team)}
-                    </div>
+    <div class="live-field-slider" data-swipe>
+        <div class="matchup-field-horizontal live-field-solo" style="--tc-sel:${teamOf(team.name)?.color || '#cf3e38'}">
+            <div class="numeri" aria-hidden="true">${[10, 20, 30].map(n => `<i style="--n:${32.5 + n * 1.7}">${n}</i><i class="d" style="--n:${32.5 + n * 1.7}">${n}</i>`).join('')}</div>
+            ${etichettaRound ? `<span class="live-field-week">${escAttr(etichettaRound)}</span>` : ''}
+            <div class="field-overlay">
+                <div class="live-formation-stack">
+                    ${fieldFormationHTML(team)}
                 </div>
-                <button class="live-compare-btn" type="button" data-compare>Compare</button>
-                <!-- la freccia sta DENTRO il campo: così resta centrata su di
-                     esso e non sull'insieme campo+panchina -->
-                ${swapArrowHTML()}
             </div>
-            ${benchHTML(team)}
+            ${swapArrowHTML()}
         </div>
+        ${benchHTML(team)}
     </div>`;
 }
 
@@ -3265,381 +2656,110 @@ function benchHTML(team) {
     </div>`;
 }
 
-/**
- * Foto tonda usata nel confronto (stesso trattamento a vetro del campo).
- * Niente `loading="lazy"`, stesso motivo di `fieldSlot`: nasce dentro lo
- * stesso `.live-field-slider` che scorre da fuori schermo.
- */
-function comparePhoto(p) {
-    if (!p) return '<span class="live-cmp-photo live-cmp-photo--empty"></span>';
-    const role = (p.position_in_team || p.position || '').toUpperCase();
-    return `<span class="live-cmp-photo${byeFoto(p)}"><img src="${cachedHeadshot(p.name)}" alt=""
-        data-headshot data-player-name="${p.name}" data-team="${p.nfl_team || ''}" data-pos="${role}"></span>`;
-}
-
-/**
- * Statistiche del confronto a riquadri (numero sopra, etichetta sotto), come
- * in Game Center: i primi due valori escono sempre, il resto solo se > 0.
- */
-function compareStatsHTML(p, side) {
-    // Prima del kickoff le stat reali sono tutte a zero: si mostrano le proiezioni
-    // (stesso criterio dei punti, vedi pIsProjected).
-    const proj = pIsProjected(p);
-    const s = (proj ? p?.projected_stats : p?.stats) || p?.stats || {};
-    /*
-     * Una cifra basta: le proiezioni sono decimali (2.52 ricezioni), e i dati
-     * reali sono conteggi che l'arrotondamento non tocca.
-     *
-     * Arrotonda ANCHE i valori reali, non solo le proiezioni: senza, un float
-     * con la coda binaria finiva a schermo per intero.
-     */
-    const n = (v) => Math.round((Number(v) || 0) * 10) / 10;
-    /*
-     * Le somme si arrotondano ALLA FINE, mai gli addendi.
-     *
-     * `n(a) + n(b)` sembra innocuo e non lo e': arrotondati a 1.0 e 0.2, la
-     * loro somma in virgola binaria fa 1.2000000000000002, e quel numero
-     * finiva nel confronto al posto dei takeaway di una difesa. Sommando
-     * prima i valori grezzi il problema non esiste.
-     */
-    const somma = (...vs) => n(vs.reduce((t, v) => t + (Number(v) || 0), 0));
-    let role = (p?.position_in_team || p?.position || '').toUpperCase();
-    if (role === 'W/R' || role === 'RB/WR' || role === 'FLEX') role = 'WR';
-    if (role === 'D/ST') role = 'DEF';
-
-    const CANDIDATES = {
-        QB: [[n(s.pass_yds), 'pass yd'], [n(s.pass_td), 'td'], [n(s.pass_int), 'int'], [n(s.rush_yds), 'rush yd']],
-        RB: [[n(s.rush_yds), 'rush yd'], [n(s.rush_td), 'td'], [n(s.rec_yds), 'rec yd'], [n(s.rec_td), 'rec td']],
-        WR: [[n(s.rec), 'rec'], [n(s.rec_yds), 'rec yd'], [n(s.rec_td), 'td']],
-        TE: [[n(s.rec), 'rec'], [n(s.rec_yds), 'rec yd'], [n(s.rec_td), 'td']],
-        K: [[somma(s.fg_0_19, s.fg_20_29, s.fg_30_39, s.fg_40_49, s.fg_50_plus), 'fg'], [n(s.pat_made), 'xp']],
-        DEF: [[n(s.sack), 'sack'], [somma(s.def_int, s.fum_rec), 'to'], [n(s.def_td), 'td']],
-    };
-    const list = (CANDIDATES[role] || CANDIDATES.WR).filter(([v], i) => i < 2 || v > 0).slice(0, 3);
-    const cells = list.map(([v, l]) =>
-        `<span class="live-cmp-mini"><b${proj ? ' class="proj-pts"' : ''}>${v}</b><i>${l}</i></span>`);
-
-    // Sempre tre celle: chi ne ha meno viene riempito con caselle vuote dal lato
-    // esterno, così le colonne restano incolonnate fra righe con ruoli diversi
-    // (un kicker ha 2 valori, un QB 3) e i valori restano accostati al punteggio.
-    const pad = '<span class="live-cmp-mini live-cmp-mini--pad"></span>';
-    while (cells.length < CMP_STAT_COLS) side === 'l' ? cells.unshift(pad) : cells.push(pad);
-    return cells.join('');
-}
-
-/** Colonne di statistica per lato nel confronto (vedi .live-cmp-stats). */
-const CMP_STAT_COLS = 3;
-
-/** Nome + ruolo/squadra, sul bordo esterno della riga. */
-function compareName(p, side) {
-    if (!p) return `<div class="live-cmp-who live-cmp-who--${side}"><span class="live-cmp-empty">—</span></div>`;
-    const role = (p.position_in_team || p.position || '').toUpperCase();
-    // Tre pezzi separati invece di una stringa sola: ruolo e squadra possono
-    // accorciarsi, avversario e targhetta no. Attaccati com'erano, su schermo
-    // stretto l'ellissi mangiava proprio l'avversario e lo stato — le due
-    // informazioni che servono a decidere. L'ordine è speculare fra i due lati.
-    const testo = `<span class="live-cmp-metatxt">${escAttr([role, p.nfl_team].filter(Boolean).join(' · '))}</span>`;
-    const vs = avversarioHTML(p);
-    const tag = injuryTagHTML(p);
-    const meta = side === 'r' ? `${tag}${vs}${testo}` : `${testo}${vs}${tag}`;
-    return `
-    <div class="live-cmp-who live-cmp-who--${side}"
-         data-player-modal data-player-name="${escAttr(p.name)}"
-         data-pos="${escAttr(role)}" data-nfl="${escAttr(p.nfl_team || '')}" data-year="${CURRENT_SEASON}"
-         ${gameAttr(p)}>
-        <span class="live-cmp-name">${escAttr(p.name)}</span>
-        <span class="live-cmp-meta">${meta}</span>
-    </div>`;
-}
-
-/** Statistiche di un lato, accostate al punteggio centrale. */
-function compareStatsBlock(p, win, side) {
-    // Anche senza giocatore il blocco tiene le sue colonne, altrimenti la riga
-    // si stringe e i punteggi non sono più incolonnati con quelli sopra e sotto.
-    // In bye le statistiche sarebbero tutte a zero: colonne vuote, e niente
-    // chiave, cosi' l'aggiornamento in posto non le riempie.
-    const conStats = p && !inBye(p);
-    const inner = conStats
-        ? compareStatsHTML(p, side)
-        : `<span class="live-cmp-mini live-cmp-mini--pad"></span>`.repeat(CMP_STAT_COLS);
-    return `<span class="live-cmp-stats live-cmp-stats--${side}${win ? ' live-cmp-stats--win' : ''}"${conStats ? ` data-cmp-stats="${escAttr(p.name)}" data-cmp-side="${side}"` : ''}>${inner}</span>`;
-}
-
-/**
- * Confronto titolari: foto tonde ai lati, ruolo al centro, statistiche e punti
- * di ciascuno. I numeri di chi ha fatto meglio nella riga restano accesi,
- * quelli dell'altro sono "spenti".
- *
- * I lati seguono l'ordine della SFIDA (team1 a sinistra), come il tabellone
- * sopra: il chiamante passa `m.team1, m.team2`, non "la squadra scelta e
- * l'avversario". Prima la squadra scelta finiva sempre a sinistra, e scegliendo
- * quella di destra nel tabellone i suoi giocatori comparivano sotto il nome
- * dell'altra.
- */
-function compareHTML(team, opp) {
-    const pairs = slotPairs({ team1: team, team2: opp });
-    const t1 = teamOf(team.name), t2 = teamOf(opp.name);
-    const primaVolta = !campoGiaInScena;
-    campoGiaInScena = true;
-
-    return `
-    <div class="live-stage${giornataCominciata ? ' is-giornata' : ''}${primaVolta ? '' : ' no-entrance'}">
-    <div class="live-compare" style="--tc1:${t1?.color || 'var(--accent-red)'};--tc2:${t2?.color || 'var(--accent-blue)'}" data-swipe>
-        <button class="live-compare-btn live-compare-btn--on" type="button" data-compare>Field</button>
-        ${pairs.map(({ slot, a, b }) => {
-        const pa = a ? effPts(a) : 0, pb = b ? effPts(b) : 0;
-        const aWin = !!a && pa >= pb;
-        const bWin = !!b && pb >= pa;
-        return `
-        <div class="live-cmp-row${gameOver(a) ? ' live-cmp-row--done-l' : ''}${gameOver(b) ? ' live-cmp-row--done-r' : ''}">
-            ${comparePhoto(a)}
-            ${compareName(a, 'l')}
-            ${compareStatsBlock(a, aWin, 'l')}
-            <span class="live-cmp-pts live-cmp-pts--l${aWin ? ' live-cmp-pts--win' : ''}"${a ? ` data-slot-player="${escAttr(a.name)}"` : ''}>${a ? ptsHTML(a) : '—'}</span>
-            <span class="live-cmp-slot">${slot}</span>
-            <span class="live-cmp-pts live-cmp-pts--r${bWin ? ' live-cmp-pts--win' : ''}"${b ? ` data-slot-player="${escAttr(b.name)}"` : ''}>${b ? ptsHTML(b) : '—'}</span>
-            ${compareStatsBlock(b, bWin, 'r')}
-            ${compareName(b, 'r')}
-            ${comparePhoto(b)}
-        </div>`;
-    }).join('')}
-    </div>
-    ${swapArrowHTML()}
-    </div>`;
-}
-
-// ─── Widget play-by-play: HTML ───────────────────────────────────
-
-/** Etichetta breve del tipo di giocata. */
-const PLAY_LABEL = {
-    'Pass Reception': 'Reception',
-    'Passing Touchdown': 'Passing TD',
-    'Rushing Touchdown': 'Rushing TD',
-    'Pass Incompletion': 'Incomplete',
-    'Pass Interception Return': 'Interception',
-    'Field Goal Good': 'Field goal',
-    'Rush': 'Rush',
-    'Sack': 'Sack',
-};
-
-const ROLE_LABEL = {
-    passer: 'QB', receiver: 'REC', rusher: 'RUSH',
-    kicker: 'K', returner: 'RET', sack: 'DEF', def_int: 'DEF',
-};
-
-function playActorHTML(a) {
-    const name = a.own?.name || a.name || '—';
-    const photo = a.defTeamId
-        ? (TEAMS[TEAM_KEYS[displayName(a.own?.team || '')]]?.logo || '')
-        : headshotUrl(a.espnId);
-    const pts = a.pts == null ? '' :
-        `<span class="pbp-actor-pts ${a.pts > 0 ? 'pos' : a.pts < 0 ? 'neg' : 'flat'}">${a.pts > 0 ? '+' : ''}${a.pts.toFixed(2)}</span>`;
-    return `
-    <div class="pbp-actor${a.own ? ' pbp-actor--own' : ''}">
-        <span class="pbp-actor-photo">
-            <img src="${photo}" alt="" loading="lazy" onerror="this.src='images/fallback-player.svg'">
-        </span>
-        <span class="pbp-actor-meta">
-            <b>${escAttr(name)}</b>
-            <i>${ROLE_LABEL[a.role] || a.role}${a.line ? ` · ${escAttr(a.line)}` : ''}</i>
-        </span>
-        ${pts}
-    </div>`;
-}
-
-function playCardHTML(c) {
-    const label = PLAY_LABEL[c.type] || c.type || 'Play';
-    const when = [c.period ? `Q${c.period}` : '', c.clock].filter(Boolean).join(' ');
-    // Il totale ha senso solo se in quella giocata ci sono DUE miei giocatori
-    // (il lancio del mio QB al mio ricevitore): con uno solo ripeterebbe il
-    // numero già scritto sulla sua riga, e sommare i punti di un avversario
-    // non vorrebbe dire niente.
-    const ours = c.actors.filter(a => a.mine && a.pts);
-    const total = ours.length >= 2 ? ours.reduce((s, a) => s + a.pts, 0) : 0;
-    return `
-    <article class="pbp-card${c.scoring ? ' pbp-card--score' : ''}" data-play="${c.id}">
-        <header class="pbp-card-head">
-            <span class="pbp-card-type">${escAttr(label)}</span>
-            <span class="pbp-card-when">${escAttr(when)}</span>
-        </header>
-        <div class="pbp-card-actors">${c.actors.map(playActorHTML).join('')}</div>
-        <p class="pbp-card-text">${escAttr(c.text)}</p>
-        ${total ? `<div class="pbp-card-total"><span>Fantasy</span><b class="${total > 0 ? 'pos' : 'neg'}">${total > 0 ? '+' : ''}${total.toFixed(2)}</b></div>` : ''}
-    </article>`;
-}
-
-/** Solo le giocate che riguardano la squadra a schermo. In demo non c'è una
- *  rosa da filtrare, quindi passano tutte. */
-function visibleCards() {
-    if (pbpDemo()) return pbpCards;
-    const squadra = teamEntries()[teamIdx]?.team?.name;
-    if (!squadra) return pbpCards;
-    return pbpCards.filter(c => (c.teams || []).includes(squadra));
-}
-
-function playFeedHTML() {
-    const cards = visibleCards();
-    return `
-    <div class="mosaic-card mc-in live-side-card pbp-card-stack">
-        <span class="mc-kicker">Live plays</span>
-        <div class="pbp-stack" id="pbp-stack">
-            ${cards.length
-            ? cards.map(playCardHTML).join('')
-            : `<p class="pm-empty">${gamesToWatch().length
-                ? 'Waiting for the next play...'
-                : gamesToWatch({ finite: true }).length
-                    ? 'No play from your players in this week\'s games yet.'
-                    : gamesToWatch({ future: true }).length
-                        ? 'Plays show up here from the first kickoff.'
-                        : 'No NFL game this week with your players.'}</p>`}
-        </div>
-    </div>`;
-}
-
-/**
- * Ridisegna l'elenco delle giocate: la più recente in cima, le altre sotto.
- * Le nuove entrano dall'alto con una piccola animazione.
- */
-function paintPlayCards(newIds = []) {
-    const stack = document.getElementById('pbp-stack');
-    if (!stack) return;
-    const cards = visibleCards();
-    stack.innerHTML = cards.length ? cards.map(playCardHTML).join('')
-        : `<p class="pm-empty">Waiting for the next play...</p>`;
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    for (const id of newIds) {
-        stack.querySelector(`[data-play="${CSS.escape(String(id))}"]`)?.animate([
-            { transform: 'translateY(-26px) scale(1.03)', opacity: 0 },
-            { transform: 'none', opacity: 1 },
-        ], { duration: 420, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
-    }
-}
-
-
-/**
- * Conteggio animato: il numero sale/scende invece di cambiare di scatto.
- * `from` è il valore precedente, `to` quello nuovo già scritto nel DOM.
- */
-function countUp(el, from, to, ms = 900) {
-    const num = numEl(el);
-    if (!num || from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t0 = performance.now();
-    const step = (now) => {
-        const k = Math.min(1, (now - t0) / ms);
-        const eased = 1 - Math.pow(1 - k, 3); // decelera verso il valore finale
-        num.textContent = fmt(from + (to - from) * eased);
-        if (k < 1) requestAnimationFrame(step);
-        else num.textContent = fmt(to);
-    };
-    requestAnimationFrame(step);
-}
-
-/** Evidenzia sul campo i giocatori appena aggiornati + fa "stampare" lo scontrino. */
-const FLASH_MS = 10000;     // quanto resta accesa la foto del giocatore
-const POP_DELAY_MS = 10000; // l'etichetta dei punti resta fuori tanto, poi il totale sale
-
-/**
- * `opzioni`: la replica "While you were away" usa questo stesso percorso, ma
- * vuole i punti SENZA la festa (le feste arrivano dopo, in fila) e piu' corti
- * dei dieci secondi del vivo. Senza opzioni e' il comportamento di sempre.
- */
-function flashNewReceipts(events, opzioni = {}) {
-    const { festa = true, pop = POP_DELAY_MS, flash = FLASH_MS } = opzioni;
-    for (const ev of events) {
-        // stesso giocatore può stare in più punti (campo, panchina, confronto)
-        for (const slot of document.querySelectorAll(`[data-slot-player="${CSS.escape(ev.name)}"]`)) {
-            const color = ev.ptsDelta > 0 ? 'var(--accent-green)' : ev.ptsDelta < 0 ? 'var(--live-red)' : 'var(--live-yellow)';
-            // si accende solo il cerchio della foto, non tutta la card
-            const photo = slot.querySelector('.slot-photo, .live-chip-photo, .live-cmp-photo');
-            photo?.animate([
-                { boxShadow: '0 0 0 0 transparent', borderColor: 'rgba(255,255,255,0.35)', offset: 0 },
-                { boxShadow: `0 0 22px 6px ${color}`, borderColor: color, offset: 0.04 },
-                { boxShadow: `0 0 18px 5px ${color}`, borderColor: color, offset: 0.88 },
-                { boxShadow: '0 0 0 0 transparent', borderColor: 'rgba(255,255,255,0.35)', offset: 1 },
-            ], { duration: flash, easing: 'ease-out' });
-
-            // Il totale non si muove subito: prima si legge quanto è arrivato
-            // accanto alla foto, poi il numero in basso lo assorbe salendo.
-            // La somma parte alla FINE dell'etichetta, non a tempo: così i due
-            // momenti si toccano invece di lasciare un vuoto in mezzo.
-            const ptsEl = slot.querySelector('.slot-pts, .live-chip-pts')
-                || (slot.classList.contains('live-cmp-pts') ? slot : null);
-            let sum = () => { };
-            if (ptsEl && ev.ptsDelta) {
-                // Il totale vero si chiede al DATO, non al numero a schermo.
-                // Quel numero è tenuto indietro apposta per dieci secondi, e
-                // usarlo come punto di partenza faceva scendere il conto a ogni
-                // evento che arrivava prima che il precedente fosse assorbito:
-                // due giocate ravvicinate e il giocatore andava in negativo,
-                // poi tornava a zero. Con 30 secondi di polling capita di rado,
-                // ma capita — due punteggi nello stesso giro bastano.
-                const vero = () => P(effPts(playersByName().get(ev.name)));
-                const to = vero();
-                const from = +(to - ev.ptsDelta).toFixed(2);
-                numEl(ptsEl).textContent = fmt(from);
-                // e alla fine si riparte da dove si è e si arriva al totale di
-                // ADESSO, che nel frattempo può essere cambiato ancora
-                sum = () => countUp(ptsEl, P(numEl(ptsEl).textContent), vero());
-            }
-            if (ev.ptsDelta) popPoints(slot, ev.ptsDelta, sum, pop);
-            else sum();
-        }
-        document.querySelector(`[data-receipt="${ev.id}"]`)?.classList.add('live-receipt--new');
-    }
-    if (festa) festeggia(events);
-}
-
-/**
- * Coriandoli, fuochi e timbro per gli eventi che se lo meritano.
- *
- * Fuori dal ciclo qui sopra apposta: quello gira su TUTTE le card dello stesso
- * giocatore (campo, panchina, confronto) e sparerebbe la raffica tre volte.
- *
- * Due limiti voluti, non due dimenticanze:
- *  - solo la squadra che si sta guardando. Il campo ne mostra una sola, quindi
- *    chi segna lì è sempre dei nostri;
- *  - solo sul campo. Nel confronto le due squadre sono affiancate in una
- *    tabella fitta di numeri, e dieci secondi di fuochi sopra renderebbero
- *    illeggibile proprio quello che si è aperti a leggere (lì `mountFx`
- *    torna null da solo, perché il campo non c'è).
- */
-function festeggia(events) {
-    if (!fxLayer?.isConnected || !events.length) return;
-    const guardata = teamEntries()[teamIdx]?.team?.name;
-    // Stessa formula di `inkFor` in js/ui/charts.js: l'identità di Oscurus è
-    // #800020 e quella di Sommo #1c4750, che su un campo scuro darebbero
-    // coriandoli invisibili. Si schiarisce solo per il disegno. Ripetuta qui
-    // invece di importare charts.js, che sono 450 righe per una riga sola.
-    const tinta = teamOf(guardata)?.color || 'var(--accent-red)';
-    const colori = [`color-mix(in srgb, ${tinta} 68%, white 32%)`, '#ffffff', '#f5c451'];
-
-    // Una festa per poll, e dev'essere la più importante: in trenta secondi
-    // possono segnare in due, e a vincere dev'essere il touchdown, non chi
-    // capita prima nell'elenco degli eventi.
-    const campo = fxLayer.closest('.matchup-field-horizontal');
-    let scelto = null;
-    for (const ev of events) {
-        if (ev.team !== guardata) continue;
-        const spec = effettoPer(ev);
-        if (!spec) continue;
-        // Solo i titolari sul campo: la panchina è fuori da questo contenitore
-        // (vedi `fieldHTML`), e i suoi punti non fanno vincere nessuno —
-        // festeggiare un TD dalla panchina direbbe una cosa falsa.
-        const slot = campo?.querySelector(`[data-slot-player="${CSS.escape(ev.name)}"]`);
-        if (!slot) continue;
-        if (!scelto || spec.rango < scelto.spec.rango) scelto = { slot, spec, punti: ev.ptsDelta };
-    }
-    if (scelto) sparaEffetto(fxLayer, scelto.slot, scelto.spec, colori, scelto.punti);
-}
-
 /* ============================================================
-   SIMULATORE — solo per provare, si lancia a mano dalla console
+   LE FESTE — che cosa merita un'animazione, e da dove parte
    ============================================================ */
+
+const quadro = (r) => [[r.left, r.top], [r.right, r.top], [r.right, r.bottom], [r.left, r.bottom]];
+
+/** Da dove si apre l'animazione di un titolare. Chi non e' a schermo parte dalla sua meta' del tabellone. */
+function bersaglio({ l, k }) {
+    const riga = scena.confronta && q(`[data-f="${l}${k}"]`), b = riga ? { el: riga, poli: quadro(riga.getBoundingClientRect()) } : scena.vista.bersaglio(l, k);
+    if (b) return b;
+    const r = q('.tbl').getBoundingClientRect(), x = (n) => r.left + r.width * n;
+    return { el: q(`.tbl-t.l${l + 1}`), poli: l ? [[x(.55), r.top], [r.right, r.top], [r.right, r.bottom], [x(.45), r.bottom]] : [[r.left, r.top], [x(.55), r.top], [x(.45), r.bottom], [r.left, r.bottom]] };
+}
+
+/** Quello che le animazioni sanno del protagonista (vedi ui/live-feste.js). */
+function datiFesta(s, l, k, extra) {
+    const x = s.lati[l].tit[k], { key, nome } = s.lati[l];
+    return { l, k, nome: x.logo ? x.corto : x.nome, foto: x.foto.replace('w=350&h=254', 'w=700&h=508'), piccola: x.foto, logo: x.logo, squadra: nome, fil: filigrana(key), ...TEAM_PALETTE[key], ...extra };
+}
+
+/** Le yard di un field goal stanno nel play-by-play, non nei totali: l'ultimo calcio riuscito di quel kicker. */
+function yardFieldGoal(nome) {
+    const c = pbpCards.find(x => /field goal/i.test(x.type) && /good/i.test(`${x.type} ${x.text}`) && x.actors.some(a => a.own?.name === nome));
+    return c ? yardCalcio(c) : null;
+}
+
+/** Le feste di un evento, dalla piu' importante (`rango`). `ognuna`: una per ogni touchdown, per la replica. */
+function festeDi(ev, s, ognuna = false) {
+    const l = s.lati.findIndex(z => z.tit.some(x => x.nome === ev.name));
+    if (l < 0) return [];
+    const k = s.lati[l].tit.findIndex(x => x.nome === ev.name), x = s.lati[l].tit[k], out = [];
+    const d = Object.fromEntries((ev.changes || []).filter(c => c.delta > 0).map(c => [c.key, c.delta])), n = (c) => d[c] || 0;
+    const vale = (stat) => scoreWeeklyStats(stat, x.pos === 'DEF' ? 'DEF' : x.pos) || 0;
+    const metti = (rango, tipo, quante, extra) => { for (let i = 0; i < Math.min(ognuna ? quante : 1, quante, 4); i++) out.push({ rango, tipo, dati: datiFesta(s, l, k, extra) }); };
+    // le yard dell'azione si sanno solo se in mezzo ce n'e' stata una sola
+    const yd = n('rec') === 1 ? n('rec_yds') : n('rush_att') === 1 ? n('rush_yds') : n('pass_comp') === 1 ? n('pass_yds') : 0;
+    const td = (chiave, nome, rango) => metti(rango, 'touchdown', n(chiave), { parola: 'Touchdown', righe: ['Touch', 'down'], punti: !ognuna && n(chiave) === 1 && ev.ptsDelta > 0 ? ev.ptsDelta : vale({ [chiave]: 1 }), riga: yd && n(chiave) === 1 && /run|catch|pass/.test(nome) ? `${yd}\u00a0yard ${nome}` : `Touchdown ${nome}` });
+
+    const difesa = n('def_td') + n('def_ret_td');
+    if (difesa) {
+        const six = n('def_int') > 0;
+        metti(6, 'touchdown', difesa, { parola: six ? 'Pick six' : 'Touchdown', righe: six ? ['Pick', 'six'] : ['Touch', 'down'], corta: six ? 'SIX' : 'TD', punti: ognuna || !(ev.ptsDelta > 0) ? vale({ def_td: 1 }) : ev.ptsDelta, riga: six ? 'Interception return' : 'Defensive touchdown' });
+    }
+    td('rec_td', 'catch', 5); td('rush_td', 'run', 5); td('ret_td', 'return', 5); td('fum_td', 'recovery', 5); td('pass_td', 'pass', 4);
+    if (n('pass_int')) metti(3, 'persa', n('pass_int'), { parola: 'Intercepted', righe: ['Inter', 'cepted'], corta: 'INT', punti: vale({ pass_int: 1 }), riga: 'Picked off' });
+    if (n('fum_lost')) metti(3, 'persa', n('fum_lost'), { parola: 'Fumble', righe: ['Fumble'], corta: 'Fumble', punti: vale({ fum_lost: 1 }), riga: 'Ball lost' });
+    const { tot, lunghi, altri } = calciDi(ev);
+    if (tot) {
+        const calcio = (q50, quanti) => quanti && metti(2, 'calcio', quanti, { yd: tot === 1 ? yardFieldGoal(ev.name) : null, punti: vale(q50 ? { fg_made: 1, fg_50_plus: 1 } : { fg_made: 1, fg_0_39: 1 }) });
+        calcio(true, lunghi); calcio(false, altri);
+    }
+    if (n('def_int') && !difesa) metti(1.5, 'zona', n('def_int'), { parola: 'INT', botta: true });
+    if (n('safety')) metti(1.4, 'zona', n('safety'), { parola: 'Safety', botta: true });
+    if (n('sack')) metti(1, 'zona', n('sack'), { parola: 'Sack', botta: true });
+    if (!out.length && yd >= 25 && !['DEF', 'K'].includes(x.pos)) metti(.5, 'zona', 1, { parola: `${yd} yd` });
+    return out;
+}
+
+/** Fra un giro e l'altro una festa sola, la piu' importante; e il sorpasso, se c'e' stato. */
+async function festeggia(eventi, s, da) {
+    if (!da || !siGuarda() || scena.vuota) return;
+    const era = scena, feste = eventi.flatMap(e => festeDi(e, s));
+    if (!feste.length) {
+        // niente da festeggiare: chi entra in red zone o comincia adesso, nella squadra a schermo
+        s.lati[s.sel].tit.forEach((x, k) => {
+            const y = da.lati[s.sel].tit[k];
+            if (y.nome !== x.nome || x.f !== 'in') return;
+            if (y.f === 'pre') feste.push({ rango: .1, tipo: 'zona', dati: datiFesta(s, s.sel, k, { parola: 'Kickoff' }) });
+            else if (x.rz && !y.rz) feste.push({ rango: .2, tipo: 'zona', dati: datiFesta(s, s.sel, k, { parola: 'Red zone', rosso: true }) });
+        });
+    }
+    const f = feste.sort((a, b) => b.rango - a.rango)[0], av = (z) => Math.sign(+(z.lati[0].tot - z.lati[1].tot).toFixed(2));
+    if (f) await scena.fx.spara(f.tipo, f.dati);
+    if (scena === era && siGuarda() && av(s) && av(da) && av(s) !== av(da)) await scena.fx.spara('sorpasso', datiFesta(s, av(s) > 0 ? 0 : 1, 0, {}));
+}
+
+/**
+ * Prova a mano delle feste, su un titolare della squadra a schermo. Non tocca i dati: disegna e basta.
+ *     TOPINA_FX()                          l'elenco
+ *     TOPINA_FX('rec_td')                  un touchdown sul primo titolare adatto
+ *     TOPINA_FX('pass_int', 'Drake Maye')  su un giocatore preciso
+ * Oppure con un link: index.html?fxdemo=rec_td#live
+ */
+const PROVE = { rec_td: 'WR', rush_td: 'RB', pass_td: 'QB', def_td: 'DEF', ret_td: 'WR', fum_td: 'TE', fg_made: 'K', fg_50_plus: 'K', pass_int: 'QB', fum_lost: 'RB', def_int: 'DEF', sack: 'DEF', safety: 'DEF', long: 'WR', redzone: 'TE', kickoff: 'RB', lead: 'QB' };
+function provaEffetto(cosa, nome) {
+    if (!scena || scena.vuota) { console.warn('[live] apri #live, a rose fatte'); return false; }
+    if (!PROVE[cosa]) { console.warn(`[live] "${cosa}" non esiste. Quelle buone:`, Object.keys(PROVE).join(', ')); return false; }
+    const s = statoPrima, tit = s.lati[s.sel].tit, k = nome ? tit.findIndex(x => x.nome === nome) : tit.findIndex(x => x.pos === PROVE[cosa]);
+    if (k < 0) { console.warn(`[live] "${nome || PROVE[cosa]}" non e' fra i titolari a schermo`); return false; }
+    scena.fx.ferma();
+    if (cosa === 'lead') scena.fx.spara('sorpasso', datiFesta(s, s.sel, 0, {}));
+    else if (cosa === 'redzone' || cosa === 'kickoff') scena.fx.spara('zona', datiFesta(s, s.sel, k, cosa === 'redzone' ? { parola: 'Red zone', rosso: true } : { parola: 'Kickoff' }));
+    else {
+        const d = cosa === 'long' ? { rec: 1, rec_yds: 41 } : { [cosa]: 1, ...({ rec_td: { rec: 1, rec_yds: 24 }, rush_td: { rush_att: 1, rush_yds: 9 }, pass_td: { pass_comp: 1, pass_yds: 31 }, def_td: { def_int: 1 }, fg_50_plus: { fg_made: 1 } }[cosa]) };
+        const f = festeDi({ name: tit[k].nome, ptsDelta: 0, changes: Object.entries(d).map(([key, delta]) => ({ key, delta })) }, s)[0];
+        scena.fx.spara(f.tipo, f.dati);
+    }
+    return true;
+}
+window.TOPINA_FX = (cosa, nome) => (cosa ? provaEffetto(cosa, nome) : Object.keys(PROVE));
 
 /**
  * Inventa giocate a caso e le riversa sui giocatori a schermo, così da vedere
- * muoversi TUTTO senza aspettare la domenica: punti che salgono, cerchi che
- * lampeggiano, scontrini, referto medico, coriandoli e timbri.
+ * muoversi TUTTO senza aspettare la domenica: punti che salgono, race, feste.
  *
  * Da console:
  *     TOPINA_SIM()          parte, una giocata ogni 3 secondi
@@ -3648,10 +2768,8 @@ function festeggia(events) {
  *     TOPINA_SIM.td()       un touchdown adesso, su chi stai guardando
  *     TOPINA_SIM.reset()    riazzera il tabellone
  *
- * Passa dallo stesso percorso della demo del play-by-play
- * (`updateReceipts` → `refreshInPlace` → `flashNewReceipts`), quindi non è una
- * scorciatoia che accende le luci a mano: è la catena vera, innescata da numeri
- * finti.
+ * Passa dalla strada di sempre (`avanza`): è la catena vera, innescata da
+ * numeri finti.
  *
  * I numeri NON sono della lega e restano in memoria: non si scrivono da nessuna
  * parte e un ricaricamento li spazza via. Finché gira, l'intestazione mostra il
@@ -3754,9 +2872,7 @@ function simApplica() {
                 .reduce((a, p) => a + (parseFloat(p.fantasy_points) || 0), 0).toFixed(2);
         }
     }
-    const events = updateReceipts();
-    refreshInPlace(events);
-    if (events.length) flashNewReceipts(events);
+    avanza();
 }
 
 if (typeof window !== 'undefined') {
@@ -3792,7 +2908,7 @@ if (typeof window !== 'undefined') {
         console.info('[sim] fermo. Ricarica la pagina per tornare ai dati veri.');
     };
     sim.td = () => {
-        const ok = simUnaGiocata(SIM_GIOCATE.find(g => g.ruoli.includes('WR') && g.peso === 8));
+        const ok = simUnaGiocata(SIM_GIOCATE.find(g => g.ruoli.includes('WR') && g.peso === 4));
         if (ok) simApplica();
         return ok;
     };
@@ -3809,247 +2925,6 @@ if (typeof window !== 'undefined') {
         console.info('[sim] tabellone azzerato.');
     };
     window.TOPINA_SIM = sim;
-}
-
-/**
- * Prova a mano degli effetti. Stessa idea di `?pbpdemo=`: serve a vedere fuori
- * stagione una cosa che altrimenti si vede solo la domenica, quando i numeri
- * cambiano davvero fra due polling.
- *
- * Da console:
- *     TOPINA_FX()            l'elenco delle chiavi
- *     TOPINA_FX('rec_td')    un touchdown sul primo titolare
- *     TOPINA_FX('pass_int', 'Puka Nacua')   su un giocatore preciso
- *
- * Oppure con un link:  index.html?fxdemo=rec_td#live
- * (il parametro sta prima del cancelletto: il sito instrada sull'hash,
- * ma il flag si legge da `location.search`, come già fa `?pbpdemo=`)
- *
- * Non cambia nulla del comportamento reale: non tocca i dati, non altera i
- * punteggi, disegna e basta.
- */
-function provaEffetto(chiave, nome) {
-    if (!fxLayer?.isConnected) {
-        console.warn('[live-fx] nessun campo a schermo: apri #live e non il confronto');
-        return false;
-    }
-    const spec = effettoPer({ changes: [{ key: chiave, delta: 1 }] });
-    if (!spec) {
-        console.warn(`[live-fx] "${chiave}" non innesca niente. Chiavi buone:`, CHIAVI_FX.join(', '));
-        return false;
-    }
-    const campo = fxLayer.closest('.matchup-field-horizontal');
-    const slot = nome
-        ? campo?.querySelector(`[data-slot-player="${CSS.escape(nome)}"]`)
-        : campo?.querySelector('[data-slot-player]');
-    if (!slot) {
-        console.warn(`[live-fx] "${nome || 'primo titolare'}" non è in campo`);
-        return false;
-    }
-    const tinta = teamOf(teamEntries()[teamIdx]?.team?.name)?.color || 'var(--accent-red)';
-    return sparaEffetto(fxLayer, slot, spec,
-        [`color-mix(in srgb, ${tinta} 68%, white 32%)`, '#ffffff', '#f5c451']);
-}
-
-const CHIAVI_FX = ['rec_td', 'rush_td', 'pass_td', 'def_td', 'ret_td', 'fum_td',
-    'fg_50_plus', 'safety', 'pass_int', 'fum_lost', 'sack', 'def_int'];
-
-if (typeof window !== 'undefined') {
-    window.TOPINA_FX = (chiave, nome) => {
-        if (!chiave) { console.info('[live-fx] chiavi:', CHIAVI_FX.join(', ')); return CHIAVI_FX; }
-        return provaEffetto(chiave, nome);
-    };
-}
-
-/**
- * Etichetta volante accanto alla bolla: quanti punti ha portato l'azione.
- * `onDone` scatta quando sparisce — è lì che il totale comincia a salire.
- */
-function popPoints(slot, delta, onDone = () => { }, durata = POP_DELAY_MS) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { onDone(); return; }
-    const tag = document.createElement('span');
-    tag.className = `live-pop ${delta > 0 ? 'pos' : 'neg'}`;
-    tag.textContent = `${delta > 0 ? '+' : ''}${delta.toFixed(2)}`;
-    slot.appendChild(tag);
-    // Dieci secondi fuori, lampeggiando: entra, poi pulsa piano fino alla fine
-    // e sparisce. Appena sparisce, il totale in basso assorbe i punti.
-    tag.animate([
-        { transform: 'translateY(6px) scale(0.85)', opacity: 0 },
-        { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.03 },
-        { transform: 'translateY(-1px) scale(1.06)', opacity: 0.45, offset: 0.14 },
-        { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.25 },
-        { transform: 'translateY(-1px) scale(1.06)', opacity: 0.45, offset: 0.36 },
-        { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.47 },
-        { transform: 'translateY(-1px) scale(1.06)', opacity: 0.45, offset: 0.58 },
-        { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.69 },
-        { transform: 'translateY(-1px) scale(1.06)', opacity: 0.45, offset: 0.8 },
-        { transform: 'translateY(0) scale(1)', opacity: 1, offset: 0.93 },
-        { transform: 'translateY(-10px) scale(0.95)', opacity: 0 },
-    ], { duration: durata, easing: 'ease-in-out' })
-        .onfinish = () => { tag.remove(); onDone(); };
-}
-
-function sidebarHTML(team) {
-    return `
-    <div class="mosaic-card mc-in live-side-card">
-        <span class="mc-kicker">Injury report</span>
-        <div id="live-injuries">${injuriesHTML(team)}</div>
-    </div>`;
-}
-
-// ─── Risultati delle partite NFL vere ────────────────────────────
-
-/**
- * Le partite NFL che contano per la squadra a schermo: quelle in cui gioca
- * almeno un suo tesserato. In corso per prime, poi quelle finite, poi quelle
- * ancora da giocare — così il riquadro dice sempre qualcosa invece di restare
- * vuoto per sei giorni su sette.
- */
-function nflGamesFor(team) {
-    if (!liveSchedule) return [];
-    const per = new Map();   // id partita → { partita, giocatori }
-    for (const p of [...(team.starters || []), ...(team.bench || [])]) {
-        // Le difese non portano `nfl_team`: la squadra sta nel nome. Ricavarla
-        // dall'avversario le metterebbe dalla parte sbagliata, e la stessa
-        // partita comparirebbe due volte.
-        const sigla = canonAbbr(p.nfl_team || '') || canonAbbr(teamAbbrFromName(p.name));
-        const g = liveSchedule.get(sigla);
-        if (!g) continue;
-        // una riga per PARTITA, non per squadra: avendo giocatori da entrambe
-        // le parti la gara resta una sola
-        const chiave = g.eventId || sigla;
-        if (!per.has(chiave)) per.set(chiave, { sigla, ...g, giocatori: [] });
-        per.get(chiave).giocatori.push(p);
-    }
-    const ordine = { in: 0, post: 1, pre: 2 };
-    return [...per.values()].sort((a, b) =>
-        (ordine[a.state] ?? 3) - (ordine[b.state] ?? 3) || a.start - b.start);
-}
-
-function nflGamesListHTML(team) {
-    const partite = nflGamesFor(team);
-    if (!partite.length) return '<p class="pm-empty">No NFL games for this roster.</p>';
-    return partite.map(g => {
-        const avversario = (g.opponent || '').replace('@', '');
-        const fuoriCasa = (g.opponent || '').startsWith('@');
-        const nomi = g.giocatori.map(p => shortName(p)).join(', ');
-        const punteggio = g.state === 'pre'
-            ? `<span class="live-nfl-kick">${escAttr(oraItaliana(g.start) || g.detail || g.status || '')}</span>`
-            : `<span class="live-nfl-score"><b>${g.score}</b> – <b>${g.oppScore}</b></span>`;
-        return `
-        <div class="live-nfl-row${g.state === 'in' ? ' live-nfl-row--live' : ''}">
-            <span class="live-nfl-teams">
-                ${escAttr(fuoriCasa ? `${g.sigla} @ ${avversario}` : `${avversario} @ ${g.sigla}`)}
-                ${g.state === 'in' ? '<i class="gb-live-dot"></i>' : ''}
-            </span>
-            ${punteggio}
-            <span class="live-nfl-when">${escAttr(g.state === 'in' ? (g.detail || '') : g.state === 'post' ? 'Final' : '')}</span>
-            <span class="live-nfl-mine">${escAttr(nomi)}</span>
-        </div>`;
-    }).join('');
-}
-
-// ─── Dentro la partita ───────────────────────────────────────────
-//
-// Il punteggio dice chi sta vincendo, non se il MIO giocatore sta ricevendo
-// palloni. Qui, per ogni squadra NFL in cui ho qualcuno, si guarda come
-// l'attacco distribuisce il gioco: quanti bersagli e quante ricezioni per ogni
-// ricevitore, quanti portati per ogni running back. Il mio è evidenziato, così
-// si vede subito se davanti a lui c'è un compagno che gli sta togliendo palloni.
-
-/** Le sigle NFL in cui la squadra selezionata ha giocatori, con i giocatori. */
-function sigleDeiNostri(team) {
-    const out = new Map();
-    for (const p of [...(team.starters || []), ...(team.bench || [])]) {
-        const ab = canonAbbr(p.nfl_team || '') || teamAbbrFromName(p.name);
-        if (!ab) continue;
-        if (!out.has(ab)) out.set(ab, []);
-        out.get(ab).push(p);
-    }
-    return out;
-}
-
-/**
- * Riga di un mio giocatore che nel tabellino non c'è: niente bersagli, niente
- * portate, nemmeno una riga. Va mostrato lo stesso, in fondo al suo reparto,
- * o sembrerebbe che non l'ho in squadra invece che fermo.
- */
-function usoRowAssente(p) {
-    return `
-    <div class="live-uso-row live-uso-row--mio live-uso-row--fermo">
-        <span class="live-uso-nome">${escAttr(shortName(p))}</span>
-        <span class="live-uso-bar"></span>
-        <span class="live-uso-val">no stats yet</span>
-        <span class="live-uso-pts">–</span>
-    </div>`;
-}
-
-/** Punti fantasy di un giocatore qualunque del tabellino, con le regole della
- *  lega: serve a dire "il tuo ne sta facendo meno del suo compagno". */
-function puntiDaTabellino(nome, difesa = false) {
-    const s = boxData?.players?.get(normName(nome));
-    if (!s) return null;
-    return (scoreWeeklyStats(s, difesa ? 'DEF' : 'WR') || 0).toFixed(1);
-}
-
-/**
- * Le voci numeriche a destra: sempre tutte, anche quelle a zero, ognuna nella
- * sua colonna. Così le righe si leggono incolonnate invece di ballare a
- * seconda di chi ha segnato; gli zeri restano scuri e le altre risaltano.
- */
-function usoStats(voci) {
-    return voci.map(([v, etichetta]) => `
-        <span class="live-uso-stat${v ? '' : ' is-zero'}"><b>${v || 0}</b> <i>${etichetta}</i></span>`).join('');
-}
-
-/**
- * Intestazione di colonna del blocco.
- *
- * Da telefono la riga non ci stava: nome, barra, quattro voci con l'etichetta
- * accanto al numero e i punti totali sforavano lo schermo, e a finire fuori a
- * destra erano proprio i punti. Li' la barra e le etichette spariscono (CSS) e
- * le etichette si ritrovano qui, scritte una volta sola in cima al blocco
- * invece che su ogni riga. Su schermo largo questa riga non si vede: ogni
- * numero porta gia' la sua etichetta e sarebbe un doppione.
- *
- * Le colonne le passa il chiamante perche' cambiano da blocco a blocco —
- * ricezioni, corse e passaggi non hanno le stesse voci — e devono combaciare
- * con l'ordine di `usoStats`.
- */
-function usoHeadHTML(colonne, cls = 'live-uso-row') {
-    return `
-    <div class="${cls} live-uso-head" aria-hidden="true">
-        <span class="live-uso-nome"></span>
-        ${cls === 'live-uso-row' ? '<span class="live-uso-bar"></span>' : ''}
-        <span class="live-uso-val">${colonne.map(c =>
-            `<span class="live-uso-stat">${c}</span>`).join('')}</span>
-        <span class="live-uso-pts">pts</span>
-    </div>`;
-}
-
-/** Una riga del grafico: barra proporzionale al massimo della squadra. */
-function usoRow(nome, valore, massimo, dettaglio, mio, secondario = 0) {
-    const punti = puntiDaTabellino(nome);
-    const pct = massimo > 0 ? Math.round((valore / massimo) * 100) : 0;
-    // la parte piena è il "concretizzato" (ricezioni sui bersagli): si legge
-    // dentro la stessa barra, senza un secondo grafico
-    const pieno = valore > 0 ? Math.round((secondario / valore) * 100) : 0;
-    return `
-    <div class="live-uso-row${mio ? ' live-uso-row--mio' : ''}">
-        <span class="live-uso-nome">${escAttr(shortName({ name: nome }))}</span>
-        <span class="live-uso-bar" style="--w:${pct}%">
-            <span class="live-uso-fill" style="width:${pct}%">
-                ${secondario ? `<i class="live-uso-done" style="width:${pieno}%"></i>` : ''}
-            </span>
-        </span>
-        <span class="live-uso-val">${dettaglio}</span>
-        <span class="live-uso-pts">${punti == null ? '–' : punti}</span>
-    </div>`;
-}
-
-function usoBloccoHTML(titolo, righe, colonne) {
-    if (!righe) return '';
-    return `<div class="live-uso-blocco"><span class="live-uso-titolo">${titolo}</span>${usoHeadHTML(colonne)}${righe}</div>`;
 }
 
 /**
@@ -4117,35 +2992,6 @@ function statoCampo(sigla, quadro) {
     });
 }
 
-
-/** Quale partita si sta guardando nel "dentro la partita". */
-let deepIdx = 0;
-/** Vero appena l'utente sceglie: da li' in poi comanda lui. */
-let deepScelto = false;
-/** La partita scelta, per sigla: l'elenco si riordina a ogni poll (le
- *  partite cambiano stato) e un indice finirebbe su un'altra partita. */
-let deepSigla = null;
-/** Dove era scorsa la fila delle sigle: sul telefono non ci stanno tutte, e
- *  ridisegnandola si tornava sempre all'inizio, lontano da quella scelta. */
-let deepNavScroll = 0;
-
-/**
- * All'apertura si parte da una partita che ha qualcosa da far vedere: prima
- * quelle in corso, poi quelle finite (da rivedere con la timeline), e solo
- * per ultime quelle che devono ancora cominciare. Partendo dalla prima
- * dell'elenco si finiva su un campo vuoto anche avendo tre partite giocate
- * a due clic di distanza, senza nessun indizio che ci fossero.
- */
-function deepIdxIniziale(partite) {
-    // le partite in cui ho qualcuno vengono prima di qualunque altra
-    const peso = (p) => ({ in: 0, post: 1 }[p.quadro?.info?.state] ?? 2) + (p.altra ? 10 : 0);
-    let best = 0;
-    for (let i = 1; i < partite.length; i++) {
-        if (peso(partite[i]) < peso(partite[best])) best = i;
-    }
-    return best;
-}
-
 /**
  * Il quadro di una partita senza tabellino (non ancora cominciata, o di cui
  * il tabellino non e' arrivato): solo intestazione e stato, dal calendario.
@@ -4170,321 +3016,70 @@ function quadroDaCalendario(sigla, g) {
     };
 }
 
-/**
- * Le partite da mostrare: prima una per squadra NFL in cui ho qualcuno, poi
- * TUTTE le altre della settimana (`altra: true`), con l'etichetta barrata —
- * li' non ho nessuno, ma la partita si puo' guardare lo stesso.
- */
-function deepGames(team) {
-    const out = [];
-    const viste = new Set();      // eventId gia' in elenco
-    for (const [sigla, miei] of sigleDeiNostri(team)) {
-        const g = liveSchedule?.get(sigla);
-        if (g?.eventId) viste.add(String(g.eventId));
-        const quadro = boxData?.usage?.get(sigla);
-        if (quadro?.info && quadro.players?.length) {
-            out.push({ sigla, miei, quadro });
-            continue;
-        }
-        // Partita non ancora cominciata (o tabellino non arrivato): la scheda
-        // si mostra lo stesso, con i miei elencati come fermi. Sparire del
-        // tutto farebbe pensare di non avere nessuno in quella squadra.
-        if (!g) continue;
-        out.push({ sigla, miei, quadro: quadroDaCalendario(sigla, g) });
-    }
+/* ============================================================
+   INSIDE THE GAME — una partita NFL per volta, dal tabellino
+   ============================================================ */
 
-    // Le altre partite, una sola volta ciascuna (il calendario le ha per
-    // tutt'e due le squadre): si guarda la squadra di CASA, e l'etichetta e'
-    // "OSPITE@CASA" perche' di nessuna delle due ho qualcuno.
-    const altre = [];
-    for (const [sigla, g] of liveSchedule || []) {
-        if (!g?.eventId || viste.has(String(g.eventId))) continue;
-        if (String(g.opponent || '').startsWith('@')) continue;   // e' l'ospite: la prende la casa
-        viste.add(String(g.eventId));
-        const quadro = boxData?.usage?.get(sigla);
-        altre.push({
-            // Solo la sigla, come le altre: la partita intera sta nel title.
-            sigla, miei: [], altra: true,
-            partita: `${(g.opponent || '').replace('@', '')} @ ${sigla}`,
-            quadro: quadro?.info && quadro.players?.length ? quadro : quadroDaCalendario(sigla, g),
+/** La partita guardata: eventId, se l'ha scelta chi guarda, e l'attacco di cui si vedono i palloni. */
+const ing = { id: null, scelta: false, attacco: null };
+const PESO = { in: 0, post: 1, pre: 2 };
+
+/** Le partite della settimana, una volta sola ciascuna: prima quelle coi miei titolari, poi le altre. */
+function partiteNFL(s) {
+    const miei = s.lati[s.sel].tit, out = [];
+    for (const [casa, g] of liveSchedule || []) {
+        // il calendario ha una voce per SQUADRA: si tiene quella di casa
+        if (!g?.eventId || String(g.opponent || '').startsWith('@')) continue;
+        const ospite = canonAbbr(g.opponent || '') || g.opponent || '', quanti = miei.filter(x => x.nfl === casa || x.nfl === ospite).length;
+        out.push({
+            id: String(g.eventId), sigla: casa, stato: g.state || 'pre', miei: quanti, altra: !quanti, lato: s.sel, g,
+            quando: g.state === 'in' ? orologio(g.detail) : g.state === 'post' ? 'Final' : quandoNU(g.start),
+            home: { abbr: casa, score: g.score || 0 }, away: { abbr: ospite, score: g.oppScore || 0 },
         });
     }
-
-    // In corso per prime, poi le finite, poi quelle che devono cominciare: le
-    // sigle in cima si leggono da sinistra, e a sinistra ci va quello che sta
-    // succedendo adesso. Fra partite dello stesso stato resta l'ordine delle
-    // rose, che e' stabile fra un poll e l'altro. Le mie sempre prima delle altre.
-    const peso = (g) => ({ in: 0, post: 1 }[g.quadro?.info?.state] ?? 2);
-    const inizio = (g) => +(liveSchedule?.get(g.sigla)?.start || 0);
-    const perStato = (a, b) => peso(a) - peso(b) || inizio(a) - inizio(b);
-    return [...out.sort(perStato), ...altre.sort(perStato)];
+    return out.sort((a, b) => a.altra - b.altra || PESO[a.stato] - PESO[b.stato] || b.miei - a.miei || a.g.start - b.g.start);
 }
 
-/**
- * Confronto di squadra: chi ha fatto più fatica, e da dove è arrivata la
- * vittoria. Le voci sono in coppia — mia a sinistra, avversaria a destra — con
- * una barra che divide il totale fra le due: si legge di colpo se uno ha
- * dominato per aria o per terra, quante volte è finito a terra il quarterback
- * e quanti palloni ha buttato via.
- */
-const CONFRONTO = [
-    { key: 'totalYards', label: 'Total yards' },
-    { key: 'netPassingYards', label: 'Passing yards' },
-    { key: 'rushingYards', label: 'Rushing yards' },
-    { key: 'firstDowns', label: 'First downs' },
-    { key: 'thirdDownEff', label: '3rd down', testo: true },
-    { key: 'sacksYardsLost', label: 'Sacks allowed', testo: true, meglioBasso: true },
-    { key: 'turnovers', label: 'Turnovers', meglioBasso: true },
-    { key: 'totalPenaltiesYards', label: 'Penalties', testo: true, meglioBasso: true },
-    { key: 'possessionTime', label: 'Possession', testo: true },
-];
-
-/** Primo numero di un valore composto: "9-14" → 9, "25:39" → 25. */
-const primoNumero = (v) => {
-    const m = String(v ?? '').match(/-?\d+(\.\d+)?/);
-    return m ? parseFloat(m[0]) : 0;
-};
-
-function confrontoHTML(quadro, sigla) {
-    const mie = quadro.teamStats, loro = quadro.oppStats;
-    if (!mie || !loro) return '';
-    const opp = quadro.info?.opponent || '';
-
-    const righe = CONFRONTO.map(({ key, label, testo, meglioBasso }) => {
-        const a = mie[key], b = loro[key];
-        if (a == null && b == null) return '';
-        const na = primoNumero(a), nb = primoNumero(b);
-        const tot = na + nb;
-        const pct = tot > 0 ? Math.round((na / tot) * 100) : 50;
-        // chi sta meglio su questa voce: di norma chi ha il numero più alto,
-        // ma su sack subiti, palle perse e penalità è il contrario
-        const vinceA = na === nb ? null : meglioBasso ? na < nb : na > nb;
-        return `
-        <div class="live-cmpteam-row">
-            <span class="live-cmpteam-val${vinceA === true ? ' is-top' : ''}">${escAttr(testo ? (a ?? '–') : na)}</span>
-            <span class="live-cmpteam-mid">
-                <span class="live-cmpteam-label">${label}${meglioBasso
-                    ? '<i class="live-cmpteam-giu" title="lower is better">↓</i>' : ''}</span>
-                <span class="live-cmpteam-bar">
-                    <i class="live-cmpteam-fill${meglioBasso ? ' is-inverse' : ''}" style="width:${pct}%"></i>
-                </span>
-            </span>
-            <span class="live-cmpteam-val live-cmpteam-val--r${vinceA === false ? ' is-top' : ''}">${escAttr(testo ? (b ?? '–') : nb)}</span>
-        </div>`;
-    }).join('');
-
-    if (!righe) return '';
-    return `
-    <div class="live-cmpteam">
-        <div class="live-cmpteam-head">
-            <span>${escAttr(sigla)}</span>
-            <span class="live-cmpteam-title">Team comparison</span>
-            <span>${escAttr(opp)}</span>
-        </div>
-        ${righe}
-    </div>`;
-}
-
-function deepGameHTML({ sigla, miei, quadro, altra }) {
-    const g = quadro.info;
-    const nomiMiei = new Set(miei.map(p => normName(p.name)));
-    const ruoloDi = (p) => (p.position_in_team || p.position || '').toUpperCase();
-    // I miei che nel tabellino non compaiono proprio: vanno in coda al reparto
-    // che gli compete. Difese e kicker no: non hanno bersagli né portate.
-    const fermi = miei.filter(p => !quadro.players.some(x => normName(x.name) === normName(p.name))
-        && !['DEF', 'D/ST', 'K'].includes(ruoloDi(p)));
-    const fermiDi = (...ruoli) => fermi.filter(p => ruoli.includes(ruoloDi(p))).map(usoRowAssente).join('');
-    const ricevitori = quadro.players.filter(p => (p.targets || 0) > 0)
-        .sort((a, b) => (b.targets || 0) - (a.targets || 0)).slice(0, 6);
-    const maxTgt = Math.max(...ricevitori.map(p => p.targets || 0), 0);
-    const corridori = quadro.players.filter(p => (p.rush_att || 0) > 0)
-        .sort((a, b) => (b.rush_att || 0) - (a.rush_att || 0)).slice(0, 4);
-    const maxCar = Math.max(...corridori.map(p => p.rush_att || 0), 0);
-    const passatori = quadro.players.filter(p => (p.pass_yds || 0) !== 0 || (p.pass_td || 0) > 0)
-        .sort((a, b) => (b.pass_yds || 0) - (a.pass_yds || 0)).slice(0, 2);
-
-    const mio = (p) => nomiMiei.has(normName(p.name));
-    const nostri = [...quadro.players.filter(mio).map(p => shortName({ name: p.name })),
-        ...fermi.map(p => shortName(p))];
-    // Il punteggio sta nello scorebug del campo: ripeterlo nell'intestazione
-    // lo mostrava due volte, una sopra l'altra. Resta li' solo quando il
-    // campo non c'e'.
-    const st = statoCampo(sigla, quadro);
-    const striscia = st ? fieldStripHTML(st) : '';
-
-    return `
-    <article class="live-deep-game">
-        <header class="live-deep-head">
-            ${g.logo ? `<img class="live-deep-logo" src="${g.logo}" alt="" loading="lazy">` : ''}
-            <span class="live-deep-team">${escAttr(g.teamName || sigla)}</span>
-            <span class="live-deep-vs">${g.home ? 'vs' : '@'} ${escAttr(g.opponentName || g.opponent || '')}</span>
-            ${g.state === 'pre' || striscia ? ''
-                : `<span class="live-deep-score">${g.score}<i>–</i>${g.oppScore}</span>`}
-            <span class="live-deep-when">${escAttr(g.detail || '')}</span>
-        </header>
-        ${striscia}
-        <p class="live-deep-sub">${altra && !quadro.players.length
-            ? 'None of your players in this game.'
-            : `${escAttr(g.teamName || sigla)} offense only${nostri.length
-                ? ` · yours: <b>${nostri.map(escAttr).join(', ')}</b>` : ''}`}</p>
-        ${usoBloccoHTML('Targets and catches', ricevitori.map(p => usoRow(
-            p.name, p.targets || 0, maxTgt,
-            usoStats([[p.targets, 'tgt'], [p.rec, 'rec'], [p.rec_yds, 'yd'], [p.rec_td, 'TD']]),
-            mio(p), p.rec || 0)).join('') + fermiDi('WR', 'TE', 'RB/WR', 'W/R', 'FLEX'),
-            ['tgt', 'rec', 'yd', 'TD'])}
-        ${usoBloccoHTML('Carries', corridori.map(p => usoRow(
-            p.name, p.rush_att || 0, maxCar,
-            usoStats([[p.rush_att, 'car'], [p.rush_yds, 'yd'], [p.rush_td, 'TD']]),
-            mio(p))).join('') + fermiDi('RB'), ['car', 'yd', 'TD'])}
-        ${passatori.length || fermiDi('QB') ? `<div class="live-uso-blocco">
-            <span class="live-uso-titolo">Passing</span>
-            ${usoHeadHTML(['yd', 'TD'], 'live-uso-qb')}
-            ${passatori.map(p => `<div class="live-uso-qb${mio(p) ? ' live-uso-row--mio' : ''}">
-                <span class="live-uso-nome">${escAttr(shortName({ name: p.name }))}</span>
-                <span class="live-uso-val">${usoStats([[p.pass_yds, 'yd'], [p.pass_td, 'TD']])}</span>
-                <span class="live-uso-pts">${puntiDaTabellino(p.name) ?? '–'}</span>
-            </div>`).join('')}
-            ${fermi.filter(p => ruoloDi(p) === 'QB').map(p => `
-            <div class="live-uso-qb live-uso-row--mio live-uso-row--fermo">
-                <span class="live-uso-nome">${escAttr(shortName(p))}</span>
-                <span class="live-uso-val">no stats yet</span>
-                <span class="live-uso-pts">–</span>
-            </div>`).join('')}
-        </div>` : ''}
-        ${confrontoHTML(quadro, sigla)}
-    </article>`;
-}
-
-function deepDiveHTML(team) {
-    const partite = deepGames(team);
-    if (!partite.length) return '';
-    if (deepScelto && deepSigla) {
-        const i = partite.findIndex(p => p.sigla === deepSigla);
-        if (i >= 0) deepIdx = i;
+function dipingiPartita(s) {
+    const sez = q('.ing'), giochi = partiteNFL(s);
+    sez.hidden = !giochi.length;
+    if (!giochi.length) return;
+    let x = giochi.find(y => y.id === ing.id);
+    // si apre sulla prima in corso coi miei e li' resta, ma da una partita da cominciare si passa a quella che comincia
+    if (!x || (!ing.scelta && x.stato === 'pre')) {
+        const nuova = giochi[0];
+        if (nuova.id !== x?.id) { ing.attacco = null; giocataScelta = null; }
+        x = nuova;
+        ing.id = x.id;
     }
-    if (deepIdx >= partite.length) deepIdx = 0;
-    if (!deepScelto) deepIdx = deepIdxIniziale(partite);
-
-    // Con più partite se ne guarda una per volta e si gira, come le card delle
-    // giocate: affiancarle le stringerebbe fino a rendere illeggibili le barre.
-    // Solo le sigle, cliccabili: niente frecce e soprattutto niente rotella.
-    // La rotella qui sopra rubava lo scroll alla pagina, che arrivata a questa
-    // sezione si impuntava invece di proseguire.
-    const nav = partite.length < 2 ? '' : `
-        <div class="live-deep-nav">
-            ${partite.map((p, i) => {
-                // La sigla dice anche in che stato e' quella partita: un punto
-                // acceso se e' in corso, spento se deve ancora cominciare.
-                const st = p.quadro?.info?.state || 'pre';
-                // Barrata: una partita in cui non ho nessuno. Si apre lo
-                // stesso, ma si capisce a colpo d'occhio che non e' "mia".
-                return `<button class="live-deep-dot live-deep-dot--${st}${p.altra ? ' live-deep-dot--altra' : ''}${i === deepIdx ? ' active' : ''}"
-                    type="button" data-deep-go="${i}" data-deep-sigla="${escAttr(p.sigla)}"
-                    title="${p.altra ? `${escAttr(p.partita)} · none of your players · ` : ''}${st === 'in' ? 'In progress' : st === 'post' ? 'Final — plays available' : 'Not started'}"
-                    >${escAttr(p.sigla)}</button>`;
-            }).join('')}
-        </div>`;
-
-    const colore = teamOf(team.name)?.color || 'var(--accent-red)', tinte = TEAM_PALETTE[TEAM_KEYS[displayName(team.name)]];
-    return `
-    <section class="live-deep" id="live-deep" style="--tc-sel:${colore}${tinte ? `;--tc-chiara:${tinte.bright};--tc-scura:${tinte.ink}` : ''}">
-        <div class="live-deep-title">
-            <span class="mc-kicker">Inside the game</span>
-            <span class="live-deep-hint">how the offense spreads the ball — yours highlighted</span>
-            ${nav}
-        </div>
-        ${deepGameHTML(partite[deepIdx])}
-    </section>`;
+    const { g, sigla } = x, box = boxData?.usage?.get(sigla), st = statoCampo(sigla, box?.info ? box : quadroDaCalendario(sigla, g));
+    if (!st) return;
+    const nome = (t) => (getTeamIdentity(t)?.name || teamNameFromAbbr(t)).split(' ').pop(), squadre = [x.away, x.home];
+    const quantiMiei = (t) => s.lati[s.sel].tit.filter(y => y.nfl === t.abbr).length;
+    const attacco = ing.attacco || squadre[quantiMiei(x.home) > quantiMiei(x.away) ? 1 : 0].abbr;
+    aggiornaPartita(sez, {
+        giochi, id: x.id, st,
+        gara: { eventId: x.id, state: x.stato, status: g.detail || '', date: new Date(g.start).toISOString(), away: { ...st.away, abbr: x.away.abbr, name: nome(x.away.abbr) }, home: { ...st.home, abbr: sigla, name: nome(sigla) } },
+        campo: x.stato === 'pre' ? '' : fieldStripHTML(st).trim(),
+        attacchi: squadre.map((t, i) => ({ abbr: t.abbr, nome: nome(t.abbr), k: i ? '--ch' : '--ca' })), attacco,
+        uso: usoDi(s, attacco, x.stato !== 'pre'), conf: [box?.oppStats, box?.teamStats],
+    }, { giocata: scegliGiocata, idrata: hydrateHeadshots });
 }
 
-/** Si cambia partita solo cliccando una sigla: lo scroll resta della pagina. */
-function bindDeepDive(root) {
-    const sez = root.querySelector('#live-deep');
-    if (!sez) return;
-    const quante = sez.querySelectorAll('[data-deep-go]').length;
-    bindFieldStrip(sez, scegliGiocata);
-
-    // La fila delle sigle riparte da dove era, e la scelta resta in vista.
-    // Si sposta la fila, non la pagina: niente scrollIntoView.
-    const nav = sez.querySelector('.live-deep-nav');
-    if (nav) {
-        nav.scrollLeft = deepNavScroll;
-        const att = nav.querySelector('.live-deep-dot.active');
-        if (att) {
-            const da = att.getBoundingClientRect().left - nav.getBoundingClientRect().left + nav.scrollLeft;
-            if (da < nav.scrollLeft) nav.scrollLeft = Math.max(0, da - 12);
-            else if (da + att.offsetWidth > nav.scrollLeft + nav.clientWidth) {
-                nav.scrollLeft = da + att.offsetWidth - nav.clientWidth + 12;
-            }
-        }
-        deepNavScroll = nav.scrollLeft;
-        nav.addEventListener('scroll', () => { deepNavScroll = nav.scrollLeft; }, { passive: true });
-    }
-
-    sez.querySelectorAll('[data-deep-go]').forEach(b =>
-        b.addEventListener('click', () => {
-            if (quante < 2) return;
-            deepIdx = (Number(b.dataset.deepGo) + quante) % quante;
-            deepSigla = b.dataset.deepSigla || null;
-            if (nav) deepNavScroll = nav.scrollLeft;
-            deepScelto = true;      // da qui in poi decide l'utente
-            giocataScelta = null;   // partita nuova, si riparte dal vivo
-            const entry = teamEntries()[teamIdx];
-            if (!entry) return;
-            sez.outerHTML = deepDiveHTML(entry.team).trim();
-            bindDeepDive(root);
-        }));
-}
-
-function nflGamesHTML(team) {
-    return `
-    <div class="mosaic-card mc-in live-side-card">
-        <span class="mc-kicker">NFL scoreboard</span>
-        <div class="live-nfl-games" id="live-nfl-games">${nflGamesListHTML(team)}</div>
-    </div>`;
-}
-
-/** Solo l'elenco: è la parte che cambia, aggiornata senza toccare il resto. */
-/**
- * Il bollettino delle due squadre in campo.
- *
- * Due fonti, e dicono cose diverse. La lega porta la designazione della
- * settimana (QUESTIONABLE, OUT, IR): decisa il venerdi', ferma per tutta la
- * domenica. Il tabellino della partita porta invece quello che succede MENTRE
- * si gioca — "Questionable" con dentro il motivo ("Stinger"), cioe' l'uscita
- * di Barkley al primo possesso — e quando c'e' vince lui, perche' e' la
- * notizia piu' fresca.
- */
-/**
- * Il referto medico della squadra che si sta guardando — titolari e panchina.
- *
- * Prima c'era dentro anche l'avversario: in un pannello alto due righe, sotto
- * un campo che mostra una squadra sola, i nomi degli altri si leggevano come
- * propri. Chi vuole il referto dell'avversario cambia squadra col selettore,
- * che e' la stessa mossa che gli cambia il campo.
- */
-function injuriesHTML(team) {
-    const all = [...(team.starters || []), ...(team.bench || [])];
-
-    const righe = [];
-    const visti = new Set();
-    for (const p of all) {
-        if (!p?.name || visti.has(p.name)) continue;
-        visti.add(p.name);
-        const inGara = infortunioDiGiornata(p);
-        const settimana = injuryOf(p);
-        if (!inGara && !settimana) continue;
-        const stato = inGara?.status || String(settimana).replace(/_/g, ' ').toLowerCase();
-        const perche = inGara?.detail ? ` · ${inGara.detail}` : '';
-        // "in dubbio per il rientro" e' l'unica cosa che il bollettino
-        // settimanale non sa dire, quindi si scrive per esteso
-        const dove = inGara ? ' to return' : '';
-        righe.push(`<li>${escAttr(p.name)} — <span class="live-injury-tag">${escAttr(stato)}${dove}</span>${escAttr(perche)}</li>`);
-    }
-
-    return righe.length
-        ? `<ul class="live-side-list">${righe.join('')}</ul>`
-        : '<p class="pm-empty">No injuries reported.</p>';
+/** Chi ha preso i palloni di un attacco, e i giocatori delle due rose che li' ancora non compaiono. */
+function usoDi(s, sigla, iniziata) {
+    const nostri = new Map();
+    s.lati.forEach((l, i) => [...l.tit, ...l.pan].forEach(x => { if (x.p && x.nfl === sigla) nostri.set(normName(x.nome), { ...x, lato: i }); }));
+    const giocatori = (boxData?.usage?.get(sigla)?.players || []).map(p => {
+        const stats = boxData.players.get(normName(p.name)) || {}, mio = nostri.get(normName(p.name));
+        return {
+            ...stats, targets: p.targets, rec: p.rec, rec_yds: p.rec_yds, rec_td: p.rec_td, rush_att: p.rush_att, rush_yds: p.rush_yds, rush_td: p.rush_td,
+            chiave: normName(p.name), breve: shortName({ name: p.name }), lato: mio ? mio.lato : null, pts: mio ? mio.pts : scoreWeeklyStats(stats, p.pos || 'WR') || 0,
+            foto: p.id ? `https://a.espncdn.com/combiner/i?img=/i/headshots/nfl/players/full/${p.id}.png&w=200&h=146` : 'images/fallback-player.svg',
+        };
+    });
+    const conta = { QB: 'pass_att', RB: 'rush_att', WR: 'targets', TE: 'targets' }, visto = (x) => giocatori.some(p => p.chiave === normName(x.nome) && p[conta[x.pos]]);
+    return { giocatori, fermi: [...nostri.values()].filter(x => conta[x.pos] && !visto(x)), iniziata };
 }
 
 /**
@@ -4550,7 +3145,7 @@ function scaldaFotoAvversari(immediate = false) {
  * partenza, e le transizioni tornano subito utili per i cambi veri.
  */
 function senzaScatti(root) {
-    const stage = root.querySelector('.live-stage');
+    const stage = root.closest('.live-stage') || root.querySelector('.live-stage');
     if (!stage) return;
     stage.classList.add('no-anim');
     requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-anim')));

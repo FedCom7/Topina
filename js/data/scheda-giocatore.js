@@ -7,12 +7,12 @@
  * 7.115 partite giocate in archivio (2019-2026), con dieci differenze. Quelle
  * finiscono in una riga "other", cosi' il conto torna sempre.
  */
-import { CURRENT_SEASON, displayName, fetchFantasyData, weeksWithPending } from '../data.js?v=600';
+import { CURRENT_SEASON, displayName, fetchFantasyData, weeksWithPending } from '../data.js?v=601';
 import { TEAM_KEYS } from './team-config.js?v=539';
 import { LEAGUE_SCORING as S } from './scoring.js?v=594';
-import { getSeasonStats, normName } from './projections.js?v=729';
-import { getPlayerWeekly, resolveDefAbbrSync } from './player-full.js?v=678';
-import { calendarioSleeper, etichettaGiornata, fineLega, giornateDopo, sigla } from './giornate-future.js?v=2';
+import { getSeasonStats, normName } from './projections.js?v=730';
+import { getPlayerWeekly, resolveDefAbbrSync } from './player-full.js?v=679';
+import { calendarioSleeper, etichettaGiornata, fineLega, giornateDopo, sigla } from './giornate-future.js?v=3';
 import { chiaveNome } from './depth-usage.js?v=2';
 
 const n = (s, k) => Number(s?.[k]) || 0;

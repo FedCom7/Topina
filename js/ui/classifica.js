@@ -4,11 +4,11 @@
  * card delle squadre ci scorrono accanto cambiando giornata; sotto, cosa
  * c'e' in palio. I conti in js/data/classifica.js.
  */
-import { preparaStagione, classificaAl } from '../data/classifica.js?v=4';
-import { teamAbbr, teamNameHTML } from '../data.js?v=600';
+import { preparaStagione, classificaAl } from '../data/classifica.js?v=5';
+import { teamAbbr, teamNameHTML } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=539';
 import { montaCampo } from './corsa-campo.js?v=19';
-import { squadraPreferita } from '../utils/preferenze.js?v=1';
+import { squadraPreferita } from '../utils/preferenze.js?v=2';
 import { ttAttr, bindTooltipRicco } from './tooltip-ricco.js?v=3';
 
 export const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M7 4.5v15l12.5-7.5z"/><path class="s" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>';

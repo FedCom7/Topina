@@ -15,7 +15,7 @@
  * gira col mouse, le teche a scatola, la parete curva, l'avvicinamento al clic. ESPN manda
  * `Access-Control-Allow-Origin: *`.
  */
-import { figura, BASE_V } from './hall-testa.js?v=2';
+import { figura, BASE_V } from './hall-testa.js?v=4';
 
 /* un posto sulla parete: passo, mensola (bordo di sopra, dal centro del posto), zoccolo, testa */
 const PX = 1.42, PY = 1.8, BASE = -.36, ZOCCOLO = .09, ALTA = 1.1, FACCIA = .52, LARGA = .60, SPORGE = .62, SPESSA = .06;

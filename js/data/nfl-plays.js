@@ -16,7 +16,7 @@
  * (il Live con `fetchPlays`, Game Day con `fetchPlaysTail`).
  */
 
-import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
 
 const CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl';
 

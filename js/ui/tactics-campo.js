@@ -4,9 +4,9 @@
  * frasi che aprono i capitoli. Solo HTML: conti e tabelle stanno in
  * sections/nfl-tactics.js. CSS `.tx-*` in main.css.
  */
-import { testa, nick, vesti, marchio } from './hub-nfl.js?v=2';
+import { testa, nick, vesti, marchio } from './hub-nfl.js?v=3';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { esc } from '../data/player-search-core.js?v=633';
+import { esc } from '../data/player-search-core.js?v=634';
 
 const POCHE = 30; // sotto le trenta giocate un valore resta spento
 const q = (x, d = 0) => `${(x * 100).toFixed(d)}%`;

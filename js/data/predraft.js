@@ -43,15 +43,15 @@
  * dichiarata come dato dell'anno scorso.
  */
 
-import { getSeasonProjections, getSeasonStats, normName } from './projections.js?v=729';
-import { replacementLevels, demandByPos, NUM_TEAMS, getByeWeeks } from './team-eval.js?v=599';
-import { NEED_TARGET, marketSurvival, getAdpDispersion } from './draft-grade.js?v=72';
-import { computeStrategy, pickNumber, roundOf, ROUND_MAX, STRATEGY_POSITIONS } from './draft-strategy.js?v=53';
+import { getSeasonProjections, getSeasonStats, normName } from './projections.js?v=730';
+import { replacementLevels, demandByPos, NUM_TEAMS, getByeWeeks } from './team-eval.js?v=600';
+import { NEED_TARGET, marketSurvival, getAdpDispersion } from './draft-grade.js?v=73';
+import { computeStrategy, pickNumber, roundOf, ROUND_MAX, STRATEGY_POSITIONS } from './draft-strategy.js?v=54';
 import { ROSTER_SLOTS, FLEX_ELIGIBLE, BENCH_SIZE, RESERVE_SIZE, SCORING } from './league-rules.js?v=528';
-import { getRosterChange } from './roster-change.js?v=35';
+import { getRosterChange } from './roster-change.js?v=36';
 import { computeSeasonMetrics } from './player-metrics.js?v=530';
-import { getContextScore } from './context-score.js?v=688';
-import { cacheGet, cacheSet, cacheAgeMs } from '../utils/storage.js?v=21';
+import { getContextScore } from './context-score.js?v=689';
+import { cacheGet, cacheSet, cacheAgeMs } from '../utils/storage.js?v=22';
 
 const OFF = ['QB', 'RB', 'WR', 'TE'];
 const ALL = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];

@@ -15,18 +15,18 @@
  * con due barre colorate affiancate si sarebbero letti come la stessa cosa.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=600';
-import { TEAMS } from './team.js?v=960';
+import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=601';
+import { TEAMS } from './team.js?v=961';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { sistemaTendine } from '../ui/viste.js?v=5';
-import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, scegliFiltro } from '../ui/filtri-giocatori.js?v=50';
-import { getWeekStats } from '../data/projections.js?v=729';
-import { fmt, posBadge } from './analysis.js?v=1009';
-import { roseDellaLega } from './leaders.js?v=250';
-import { finestraStagione } from './player-trends.js?v=108';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, scegliFiltro } from '../ui/filtri-giocatori.js?v=51';
+import { getWeekStats } from '../data/projections.js?v=730';
+import { fmt, posBadge } from './analysis.js?v=1010';
+import { roseDellaLega } from './leaders.js?v=251';
+import { finestraStagione } from './player-trends.js?v=109';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { canonAbbr } from '../data/nfl-schedule.js?v=560';
-import { teamLogoUrl, esc } from '../data/player-search-core.js?v=633';
+import { canonAbbr } from '../data/nfl-schedule.js?v=561';
+import { teamLogoUrl, esc } from '../data/player-search-core.js?v=634';
 import { attacchiNfl, RUOLI_ATTACCO } from '../data/attacchi-nfl.js?v=1';
 
 let initialized = false;

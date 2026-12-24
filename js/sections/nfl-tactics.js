@@ -23,7 +23,7 @@
 import { DIMS, GRUPPI, FONTI, METRICHE } from '../data/tactics-catalog.js?v=2';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
-import { testa, testataHTML, fraseLato, schemiHTML, profiloHTML, fraseProfilo, fraseGruppo, driveHTML, fraseDrive } from '../ui/tactics-campo.js?v=2';
+import { testa, testataHTML, fraseLato, schemiHTML, profiloHTML, fraseProfilo, fraseGruppo, driveHTML, fraseDrive } from '../ui/tactics-campo.js?v=3';
 
 const PRIMO_ANNO = 2016;
 const MIN_PLAYS = 30;
@@ -113,7 +113,7 @@ async function disegna(sez) {
     const { team, anno, lato } = stato;
     // Sala video: modulo a parte, caricato solo quando la si apre.
     if (stato.vista === 'film') {
-        const m = _film = await import('./nfl-film.js?v=51').catch(() => null);
+        const m = _film = await import('./nfl-film.js?v=52').catch(() => null);
         if (!m) { corpo.innerHTML = '<p class="pm-note">The film room could not be loaded.</p>'; return; }
         await m.renderFilm(corpo, { team, anno, gid: stato.gid });
         return;
@@ -121,7 +121,7 @@ async function disegna(sez) {
     _film?.lasciaFilm();
     // Study of the Game: anche lui a parte, caricato solo quando lo si apre.
     if (stato.vista === 'study') {
-        const m = await import('./nfl-study.js?v=14').catch(() => null);
+        const m = await import('./nfl-study.js?v=15').catch(() => null);
         if (!m) { corpo.innerHTML = '<p class="pm-note">The lab could not be loaded.</p>'; return; }
         await m.renderStudy(corpo, { team, anno, avv: stato.gid });
         return;

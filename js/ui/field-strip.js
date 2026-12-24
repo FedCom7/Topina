@@ -1456,7 +1456,7 @@ export function titoloGiocata(p) {
     if (p.scoring) return /field goal/i.test(p.type || p.text || '') ? 'Field Goal' : 'Touchdown';
     const y = Number(p.yards) || 0;
     const t = String(p.type || '');
-    if (/punt/i.test(t)) return `${Math.abs(y) || ''}-yd Punt`.trim();
+    if (/punt/i.test(t)) { const v = yardCalcio(p) ?? Math.abs(y); return v ? `${v}-yd Punt` : 'Punt'; }
     if (/kickoff/i.test(t)) return 'Kickoff';
     if (/field goal/i.test(t)) return /miss/i.test(t) ? 'FG Missed' : 'Field Goal';
     if (/sack/i.test(t)) return 'Sack';

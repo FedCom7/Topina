@@ -30,9 +30,9 @@
  * numero è "di ciò che sappiamo, quanto se n'è andato".
  */
 
-import { normName } from './projections.js?v=729';
-import { getAdvancedPlayers } from './context-score.js?v=688';
-import { canonAbbr } from './nfl-schedule.js?v=560';
+import { normName } from './projections.js?v=730';
+import { getAdvancedPlayers } from './context-score.js?v=689';
+import { canonAbbr } from './nfl-schedule.js?v=561';
 
 const _cache = {};   // year → Promise<risultato | null>
 

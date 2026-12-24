@@ -12,45 +12,45 @@
  */
 
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { getTeamTrades, getTeamATS, getFranchiseHistory } from '../data/nfl-team-profile-extra.js?v=537';
-import { getTeamDraftHistory, getTeamUsage, getLeagueReceivers, getLeagueTeamsAdvanced } from '../data/context-score.js?v=688';
-import { getTeamDepthChart, currentNflSeason } from '../data/nfl-team-extras.js?v=1008';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=859';
-import { canonAbbr } from '../data/nfl-schedule.js?v=560';
-import { playerImageService } from '../services/player-image-service.js?v=537';
+import { getTeamTrades, getTeamATS, getFranchiseHistory } from '../data/nfl-team-profile-extra.js?v=538';
+import { getTeamDraftHistory, getTeamUsage, getLeagueReceivers, getLeagueTeamsAdvanced } from '../data/context-score.js?v=689';
+import { getTeamDepthChart, currentNflSeason } from '../data/nfl-team-extras.js?v=1009';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=860';
+import { canonAbbr } from '../data/nfl-schedule.js?v=561';
+import { playerImageService } from '../services/player-image-service.js?v=538';
 import { bindTabSwipe, centerActiveTab, nextTab } from '../ui/tab-swipe.js?v=1';
 import { donutPoint, donutSeg, donutLabel } from '../ui/charts.js?v=15';
-import { getSeasonStats, normName } from '../data/projections.js?v=729';
+import { getSeasonStats, normName } from '../data/projections.js?v=730';
 import {
     getTeamProfile, getTeamPowerIndex, getLeaguePowerIndex, getTeamScheduleLive, getTeamScheduleFull,
     getTeamTransactions, getTeamSeasonStats, getTeamFutures, getLeagueStandings,
     getGameSummary, getTeamGameBoxscore, getTeamLeaders, getNews,
-} from '../data/nfl-team-live.js?v=651';
+} from '../data/nfl-team-live.js?v=652';
 import {
     esc, teamLogo, factChip, fmt0, fmt1, fmt2, ord, TEAM_HISTORY_YEARS,
     sistemaListe,
     rosterTableDetails, groupInjuryWeeks, rankBadge,
     teamYearPicker, fetchTeamSeasonData, fetchTeamHistory, hydrateCharts,
-    } from './player-page.js?v=1181';
-import { preseasonWeek, formationFieldBlock, titolariFermi, hydrateFormationPhotos } from './nfl-team-home.js?v=1214';
-import { avviaHero } from '../ui/gameday-scena.js?v=41';
-import { testa } from '../ui/hub-nfl.js?v=2';
+    } from './player-page.js?v=1182';
+import { preseasonWeek, formationFieldBlock, titolariFermi, hydrateFormationPhotos } from './nfl-team-home.js?v=1215';
+import { avviaHero } from '../ui/gameday-scena.js?v=42';
+import { testa } from '../ui/hub-nfl.js?v=3';
 import {
     testataHTML, numeriHTML, fraseStagione, prossimaHTML, divisionHTML,
     leaderSquadraHTML, frasePallone, fraseNumeri, postiLegaHTML, clubHTML,
     vivo,
-} from '../ui/squadra-nfl.js?v=2';
-import { disegnaRosa } from '../ui/rosa-nfl.js?v=2';
-import { partitaHTML, legaPartita } from '../ui/partita-nfl.js?v=2';
-import { disegnaCalendario, disegnaCalendarioHome } from '../ui/calendario-squadra.js?v=2';
-import { disegnaMosse } from '../ui/mosse-squadra.js?v=2';
-import { notizieSquadra, ultimeNotizie } from '../ui/notizie-squadra.js?v=2';
-import { disegnaLinea } from '../ui/linea-infortuni.js?v=2';
-import { disegnaListe } from '../ui/liste-infortuni.js?v=2';
-import { disegnaDepth } from '../ui/depth-nfl.js?v=2';
-import { stradaHTML, legaStrada } from '../ui/strada-nfl.js?v=2';
+} from '../ui/squadra-nfl.js?v=3';
+import { disegnaRosa } from '../ui/rosa-nfl.js?v=3';
+import { partitaHTML, legaPartita } from '../ui/partita-nfl.js?v=3';
+import { disegnaCalendario, disegnaCalendarioHome } from '../ui/calendario-squadra.js?v=3';
+import { disegnaMosse } from '../ui/mosse-squadra.js?v=3';
+import { notizieSquadra, ultimeNotizie } from '../ui/notizie-squadra.js?v=3';
+import { disegnaLinea } from '../ui/linea-infortuni.js?v=3';
+import { disegnaListe } from '../ui/liste-infortuni.js?v=3';
+import { disegnaDepth } from '../ui/depth-nfl.js?v=3';
+import { stradaHTML, legaStrada } from '../ui/strada-nfl.js?v=3';
 import { bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
-import { disegnaStatistiche } from '../ui/statistiche-squadra.js?v=2';
+import { disegnaStatistiche } from '../ui/statistiche-squadra.js?v=3';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 
 export async function initNflTeamPage() {
@@ -260,8 +260,8 @@ function bindTabPigre(section, ctx) {
         if (aperta('stats')) box('#nfl-stats')?._apri?.();
         if (aperta('transactions')) box('#nfl-transactions')?._apri?.();
         const f = box('#nfl-franchise'), a = box('#nfl-fantasy');
-        if (f && aperta('franchigia')) import('../ui/franchigia-nfl.js?v=2').then(m => m.disegnaFranchigia(f, ctx.abbr, ctx)).catch(errore(f));
-        if (a && aperta('analysis')) import('../ui/fantasy-squadra.js?v=2').then(m => m.disegnaFantasy(a, ctx.abbr, +(anno?.value || ctx.year))).catch(errore(a));
+        if (f && aperta('franchigia')) import('../ui/franchigia-nfl.js?v=3').then(m => m.disegnaFranchigia(f, ctx.abbr, ctx)).catch(errore(f));
+        if (a && aperta('analysis')) import('../ui/fantasy-squadra.js?v=3').then(m => m.disegnaFantasy(a, ctx.abbr, +(anno?.value || ctx.year))).catch(errore(a));
     };
     // la sezione resta la stessa da una squadra all'altra: un ascoltatore solo
     section._tabPigre = disegna;
@@ -1673,7 +1673,7 @@ async function flipLoad(section, i) {
     // cadere l'intero grafo dei moduli — app.js non partiva e tutto il sito
     // restava su "Loading...". Cosi' al massimo si spegne questa tab.
     let modulo = null;
-    try { modulo = await import('../data/nfl-flip-card.js?v=17'); } catch { modulo = null; }
+    try { modulo = await import('../data/nfl-flip-card.js?v=18'); } catch { modulo = null; }
     const card = modulo ? await modulo.getFlipCard({
         eventId: g.eventId,
         homeAbbr: g.homeAway === 'home' ? mio : g.opp,
@@ -1720,7 +1720,7 @@ function bindFlipCard(section, ctx) {
             if (openBtn && _flipState?.card) {
                 // Import dinamico, stessa ragione del modulo dati (vedi sopra):
                 // la vista stampa non deve poter spegnere il resto della pagina.
-                import('../ui/flip-card-print.js?v=105').then(m => m.openFlipPrint(_flipState.card, _flipState.abbr)).catch(() => {});
+                import('../ui/flip-card-print.js?v=106').then(m => m.openFlipPrint(_flipState.card, _flipState.abbr)).catch(() => {});
             }
         });
     }

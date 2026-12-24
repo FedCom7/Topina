@@ -4,10 +4,10 @@
  * sections/nfl-team-page.js. CSS `.sn-*` in main.css; testate, righe e notizie sono
  * quelle dell'NFL Hub (ui/hub-nfl.js).
  */
-import { heroHTML, coloriPartita, cascoNfl } from './gameday-scena.js?v=41';
-import { testa, nick, vesti, marchio, posto } from './hub-nfl.js?v=2';
+import { heroHTML, coloriPartita, cascoNfl } from './gameday-scena.js?v=42';
+import { testa, nick, vesti, marchio, posto } from './hub-nfl.js?v=3';
 import { NFL_TEAMS, getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { esc, teamLogoUrl } from '../data/player-search-core.js?v=633';
+import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';
 
 const ord = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
 const recStr = (e) => `${e.wins ?? 0}–${e.losses ?? 0}${e.ties ? `–${e.ties}` : ''}`;

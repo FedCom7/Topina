@@ -5,14 +5,14 @@
  * `td.pp-opp`: le legge il dettaglio partita di nfl-team-page.js. Le caselle settimana per
  * settimana stanno in Home. CSS `.cl2-*`.
  */
-import { testa, nick, logoSvg, logoNfl } from './hub-nfl.js?v=2';
-import { mappaHTML, legaMappa, estero, pulitaCitta, primo } from './mappa-viaggi.js?v=1';
-import { profiloHTML, fraseProfilo } from './profilo-stagione.js?v=1';
-import { avversarieHTML, avversarieCasaHTML, legaAvversarie } from './cartogramma-avversarie.js?v=1';
-import { forzaOra, servePrima, postiReparti } from '../data/nfl-analysis.js?v=1';
-import { getTeamStats } from '../data/nfl-team-stats.js?v=859';
-import { esc } from '../data/player-search-core.js?v=633';
-import { vivo } from './squadra-nfl.js?v=2';
+import { testa, nick, logoSvg, logoNfl } from './hub-nfl.js?v=3';
+import { mappaHTML, legaMappa, estero, pulitaCitta, primo } from './mappa-viaggi.js?v=2';
+import { profiloHTML, fraseProfilo } from './profilo-stagione.js?v=2';
+import { avversarieHTML, avversarieCasaHTML, legaAvversarie } from './cartogramma-avversarie.js?v=2';
+import { forzaOra, servePrima, postiReparti } from '../data/nfl-analysis.js?v=2';
+import { getTeamStats } from '../data/nfl-team-stats.js?v=860';
+import { esc } from '../data/player-search-core.js?v=634';
+import { vivo } from './squadra-nfl.js?v=3';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { ttAttr, bindTooltipRicco } from './tooltip-ricco.js?v=3';
 

@@ -2917,8 +2917,8 @@ async function nastro(f) {
     const card = f.closest('.matchup-card'), tr = f.querySelector('.g3-tribune');
     if (!card || (!tr && !f._gl)) return;
     const pal = await PAL;
-    const nomi = [...card.querySelectorAll('.gc-banner-name')].map(n => n.textContent.trim().toUpperCase());
-    const punti = [...card.querySelectorAll('.gc-banner-score')].map(n => n.textContent.trim());
+    const nomi = [...card.querySelectorAll('.tbl-t')].map(n => n.dataset.nome.toUpperCase());
+    const punti = [...card.querySelectorAll('.tbl-sc')].map(n => n.textContent.trim());
     const col = nomi.map(n => { const k = pal && Object.keys(pal).find(k => n.toLowerCase().includes(k)); return k ? pal[k].bright : '#ffffff'; });
     const firma = nomi.join('|') + punti.join('|');
     if (f._nastro === firma) return;
@@ -3494,7 +3494,7 @@ function abbassaGL(f) {
 // ha prima la squadra di sopra, poi quella di casa)
 function punteggio(f) {
     const card = f.closest('.matchup-card');
-    const testi = [...card?.querySelectorAll('.gc-banner-score') || []].map(e => e.textContent.trim());
+    const testi = [...card?.querySelectorAll('.tbl-sc') || []].map(e => e.textContent.trim());
     const casa = f._sq?.[1] ? 1 : 0, fuori = 1 - casa, n = testi.map(parseFloat);
     const giocata = n.some(v => v > 0);
     return { punti: [testi[casa] || '0', testi[fuori] || '0'], avanti: giocata && n[casa] > n[fuori], dietro: giocata && n[casa] < n[fuori] };
@@ -3646,7 +3646,7 @@ const lontano = new IntersectionObserver((voci) => voci.forEach(v => {
    si disegnano a fogli da 40 e nella pagina entra solo la bitmap. */
 async function popola(f) {
     const pal = await PAL;
-    const nomi = [...f.closest('.matchup-card')?.querySelectorAll('.gc-banner-name') || []].map(n => n.textContent.toLowerCase());
+    const nomi = [...f.closest('.matchup-card')?.querySelectorAll('.tbl-t') || []].map(n => n.dataset.nome.toLowerCase());
     const sq = nomi.map(n => {
         const k = pal && Object.keys(pal).find(k => n.includes(k));
         return k ? { maglia: pal[k].identity, seconda: pal[k].secondary, terza: pal[k].tertiary, key: k } : null;
@@ -3670,7 +3670,7 @@ async function popola(f) {
     // la striscia LED segue il tabellone (punti dal vivo)
     nastro(f);
     const card = f.closest('.matchup-card');
-    if (card) new MutationObserver(() => nastro(f)).observe(card.querySelector('.gc-banner') || card, { subtree: true, characterData: true, childList: true });
+    if (card) new MutationObserver(() => nastro(f)).observe(card.querySelector('.tbl') || card, { subtree: true, characterData: true, childList: true });
     // lo stadio c'e' solo sulle card che si vedono davvero: ognuno sono
     // centinaia di piani, e con due stadi a schermo la memoria video
     // finiva e il browser lasciava dei pezzi vuoti
@@ -3766,7 +3766,18 @@ function cerimonia(porte) {
     telo(porte.querySelector('.g3-telo'), { rapporto: BAND.h / BAND.w });
 }
 const inIntro = new WeakSet();
-let introFatta = false;
+let introDi = '';      // la giornata (chiaveGiornata) per cui l'intro e' gia' partita
+/* Chi lascia una partita a meta' intro la ritrova ferma e completa: poi, tornandoci, riparte da capo. */
+function fermaIntro(f) {
+    if (!inIntro.has(f)) return;
+    f.getAnimations().forEach(a => a.cancel());
+    (f._g3t || []).forEach(clearTimeout);
+    f._g3cam = null;
+    if (f._gl) f._gl.fisso = null;
+    f.querySelector('.g3-cerimonia')?.remove();
+    f.classList.remove('gc3d-intro', 'gc3d-intro-via', 'gc3d-entrano', 'g3-inno');
+    inIntro.delete(f);
+}
 function intro(f) {
     if (!root.classList.contains('gc3d') || f._cant) return;
     const porte = f.querySelector('.gc3d-porte');
@@ -3855,7 +3866,7 @@ const FEDE = ['cuore', 'letsgo'];      // dal tifo di sempre, buone anche quando
 const DUR_TASTO = 10;      // secondi di una coreografia chiesta col tasto
 let premuti = 0;
 const AUTO_PRIMA = 60e3, AUTO_POI = 4 * 60e3, AUTO_QUANTI = 3;
-const DATI = import('../data.js?v=600');      // la stessa ?v= del Game Center: un modulo solo, una cache sola
+const DATI = import('../data.js?v=601');      // la stessa ?v= del Game Center: un modulo solo, una cache sola
 const tasto = document.createElement('button');
 tasto.type = 'button';
 tasto.className = 'g3-tifo';
@@ -4018,7 +4029,7 @@ function barraPartite() {
     // giornata nuova: si riparte dalla prima card, quella della squadra del
     // cuore (game-center.js la mette in cima). Lo stesso ridisegno della
     // stessa giornata (punti dal vivo, prossimoCambio) tiene la scelta
-    const chiave = [sceltoIn('year'), sceltoIn('week'), ...carte.map(c => [...c.querySelectorAll('.gc-banner-name')].map(e => e.textContent.trim()).join('-'))].join('|');
+    const chiave = [sceltoIn('year'), sceltoIn('week'), ...carte.map(c => [...c.querySelectorAll('.tbl-t')].map(e => e.dataset.nome).join('-'))].join('|');
     if (chiave !== chiaveGiornata) { chiaveGiornata = chiave; sceltaIdx = 0; delete grid.dataset.verso; }
     if (sceltaIdx >= carte.length) sceltaIdx = 0;
     if (!grid._swipe) {
@@ -4031,12 +4042,12 @@ function barraPartite() {
         }));
     }
     const html = carte.map((c, i) => {
-        const ban = c.querySelector('.gc-banner');
+        const ban = c.querySelector('.tbl');
         // nome corto = la prima parola ("Capi dei Pianeti" -> "Capi")
-        const n = [...c.querySelectorAll('.gc-banner-name')].map(e => esc(e.textContent.trim().split(/\s+/)[0]));
-        const nl = [...c.querySelectorAll('.gc-banner-name')].map(e => esc(e.textContent.trim()));
-        const lg = [...c.querySelectorAll('.gc-banner-wm')].map(e => esc(e.getAttribute('src') || ''));
-        return `<button type="button" class="g3-partita" data-i="${i}" aria-pressed="${i === sceltaIdx}" aria-label="${nl[0] || ''} vs ${nl[1] || ''}" title="${nl[0] || ''} vs ${nl[1] || ''}" style="--tc1:${ban?.style.getPropertyValue('--tc1') || '#888'};--tc2:${ban?.style.getPropertyValue('--tc2') || '#888'}">
+        const n = [...c.querySelectorAll('.tbl-t')].map(e => esc(e.dataset.nome.split(/\s+/)[0]));
+        const nl = [...c.querySelectorAll('.tbl-t')].map(e => esc(e.dataset.nome));
+        const lg = [...c.querySelectorAll('.tbl-lg')].map(e => esc(e.getAttribute('src') || ''));
+        return `<button type="button" class="g3-partita" data-i="${i}" aria-pressed="${i === sceltaIdx}" aria-label="${nl[0] || ''} vs ${nl[1] || ''}" title="${nl[0] || ''} vs ${nl[1] || ''}" style="--tc1:${ban?.style.getPropertyValue('--i1') || '#888'};--tc2:${ban?.style.getPropertyValue('--i2') || '#888'}">
             <img src="${lg[0] || ''}" alt=""><span class="g3-pn">${n[0] || ''}</span><small>vs</small><span class="g3-pn">${n[1] || ''}</span><img src="${lg[1] || ''}" alt=""></button>`;
     }).join('');
     if (bar.innerHTML !== html) bar.innerHTML = html;
@@ -4050,11 +4061,17 @@ function mostraPartita(i) {
     if (i === sceltaIdx) return;
     // la card entra dal lato verso cui si va, come sfogliando
     document.getElementById('gc-matchup-grid').dataset.verso = i > sceltaIdx ? 'avanti' : 'indietro';
+    const campo = (n) => document.querySelectorAll('#gc-matchup-grid > .matchup-card')[n]?.querySelector('.matchup-field-horizontal.gc3d-on');
+    const via = campo(sceltaIdx);
+    if (via) fermaIntro(via);
     sceltaIdx = i;
     barraPartite();
-    const f = document.querySelectorAll('#gc-matchup-grid > .matchup-card')[i]?.querySelector('.matchup-field-horizontal.gc3d-on');
+    const f = campo(i);
     // era nascosta: misure a zero. Si rimisura appena e' in pagina
-    if (f) requestAnimationFrame(() => { adatta(f); trasparenze(f); });
+    if (f) requestAnimationFrame(() => {
+        if (sceltaIdx !== i) return;
+        adatta(f); trasparenze(f); intro(f);
+    });
 }
 function preparaAltre() {
     if (telefono.matches || !GL_OK) return;
@@ -4117,15 +4134,16 @@ function avvolgi() {
     adattaTutti();
     if (nuovi.length) prossimoCambio();
     // la partita nascosta si prepara dopo l'intro, a pagina ferma
-    if (nuovi.length) setTimeout(preparaAltre, introFatta ? 1500 : 12000);
-    // l'intro va alla prima apertura; poi si rivede col tasto
+    if (nuovi.length) setTimeout(preparaAltre, introDi === chiaveGiornata ? 1500 : 12000);
+    // l'intro va a ogni partita che si apre: qui per la giornata nuova, in mostraPartita
+    // passando all'altra (chiesto dall'utente). Il ridisegno della stessa giornata no.
     // (non sulle settimane da giocare: lo stadio e' chiuso), e solo sulla
     // partita a schermo: su quella nascosta l'intro restava a meta' e,
     // finche' e' in corso, adatta() non la misura — mostrandola dopo, il
     // campo era senza misure e finiva sopra l'intestazione
     const pieni = nuovi.filter(f => !f._cant && f.getClientRects().length);
-    if (pieni.length && !introFatta) {
-        introFatta = true;
+    if (pieni.length && introDi !== chiaveGiornata) {
+        introDi = chiaveGiornata;
         pieni.forEach(intro);
     }
 }

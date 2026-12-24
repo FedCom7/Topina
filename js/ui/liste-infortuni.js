@@ -4,10 +4,10 @@
  * stimato entrano quando ESPN risponde. Un clic sul nome apre la finestra del giocatore.
  * CSS `.li-*`.
  */
-import { testa } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
-import { getDettaglioInfortuni, getDisponibilita } from '../data/nfl-team-extras.js?v=1008';
-import { apriScheda } from './scheda-rosa.js?v=1';
+import { testa } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
+import { getDettaglioInfortuni, getDisponibilita } from '../data/nfl-team-extras.js?v=1009';
+import { apriScheda } from './scheda-rosa.js?v=2';
 
 const norm = (n) => String(n || '').toLowerCase().normalize('NFD').replace(/[^a-z ]/g, '').replace(/ (jr|sr|ii|iii|iv|v)$/, '').replace(/ /g, '');
 const CARD = [['IR', 'Injured reserve', 'li-ir'], ['PUP', 'Physically unable to perform', 'li-pup'], ['RES', 'Other reserve lists', 'li-res']];

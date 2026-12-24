@@ -7,8 +7,8 @@
  * L'indirizzo di Sleeper non e' documentato: puo' cambiare. Chi chiama questo
  * modulo nasconde il suo riquadro quando la lista e' vuota.
  */
-import { CURRENT_SEASON } from '../data.js?v=600';
-import { getSeasonProjections, getSeasonStats, normName } from './projections.js?v=729';
+import { CURRENT_SEASON } from '../data.js?v=601';
+import { getSeasonProjections, getSeasonStats, normName } from './projections.js?v=730';
 
 const FONTE = 'https://sleeper.com/graphql';
 const DURATA_MS = 10 * 60 * 1000, SCADENZA_MS = 6000;
@@ -56,7 +56,7 @@ async function daSleeper(ids) {
 }
 
 async function daEspn(g) {
-    const [{ fetchNotizie }, { PLAYER_ID_MAP }] = await Promise.all([import('./infortuni-partita.js?v=2'), import('./player-map.js?v=513')]);
+    const [{ fetchNotizie }, { PLAYER_ID_MAP }] = await Promise.all([import('./infortuni-partita.js?v=3'), import('./player-map.js?v=513')]);
     return (await fetchNotizie(PLAYER_ID_MAP[g.name])).map(n => ({ t: n.t, titolo: '', fatto: n.titolo, testo: n.testo }));
 }
 

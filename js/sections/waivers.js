@@ -21,11 +21,11 @@
  * mostra la cronologia in chiaro, risponde 401 senza i cookie di login.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=600';
-import { TEAMS } from './team.js?v=960';
+import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=601';
+import { TEAMS } from './team.js?v=961';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
-import { getWaiverMoves, ordina, accorpa } from '../data/waiver-moves.js?v=119';
-import { posBadge, headshotImg, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=1009';
+import { getWaiverMoves, ordina, accorpa } from '../data/waiver-moves.js?v=120';
+import { posBadge, headshotImg, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=1010';
 
 
 /** I nomi arrivano da ESPN: si scrivono nel markup, quindi si ripuliscono. */

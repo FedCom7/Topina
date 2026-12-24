@@ -3,10 +3,10 @@
  * data/nfl-analysis.js, il montaggio in sections/nfl-analysis.js. CSS `.na-*`.
  * Ogni capitolo risponde a una domanda e la sua frase e' la risposta.
  */
-import { testa, nick, logoNfl, logoSvg } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
+import { testa, nick, logoNfl, logoSvg } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { FASCE, fasciaDi, REPARTI, pregi, difetti } from '../data/nfl-analysis.js?v=1';
+import { FASCE, fasciaDi, REPARTI, pregi, difetti } from '../data/nfl-analysis.js?v=2';
 
 export const ord = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const segno = (v, d = 1) => `${v > 0 && v.toFixed(d) !== (0).toFixed(d) ? '+' : ''}${v.toFixed(d).replace(/^-(0(\.0+)?)$/, '$1').replace('-', '−')}`;

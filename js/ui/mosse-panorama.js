@@ -5,11 +5,11 @@
  * che sono entrati e usciti di piu'. I disegni si fanno sulla larghezza vera del box, cosi' le
  * scritte restano della stessa misura anche sul telefono. CSS `.mp-*`.
  */
-import { testa, nick, logoSvg, logoNfl } from './hub-nfl.js?v=2';
-import { vivo } from './squadra-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
-import { normNome } from '../data/mosse-nfl.js?v=1';
-import { originiHTML, simile } from './mosse-origini.js?v=1';
+import { testa, nick, logoSvg, logoNfl } from './hub-nfl.js?v=3';
+import { vivo } from './squadra-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
+import { normNome } from '../data/mosse-nfl.js?v=2';
+import { originiHTML, simile } from './mosse-origini.js?v=2';
 import { ttAttr } from './tooltip-ricco.js?v=3';
 
 const G = 864e5, data = (d, o = { month: 'short', day: 'numeric' }) => new Date(d).toLocaleDateString('en-US', { ...o, timeZone: 'UTC' });

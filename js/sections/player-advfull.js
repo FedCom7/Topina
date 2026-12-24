@@ -19,7 +19,7 @@
  * come "0,07%".
  */
 
-import { testa } from '../ui/hub-nfl.js?v=2';
+import { testa } from '../ui/hub-nfl.js?v=3';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const _cache = {};

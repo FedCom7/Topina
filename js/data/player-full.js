@@ -9,13 +9,13 @@
  * Le DEF hanno come id l'abbreviazione della squadra (es. "DAL").
  */
 
-import { getSeasonStats, matchProjection, trimStats } from './projections.js?v=729';
-import { cacheGet, cacheSet } from '../utils/storage.js?v=21';
+import { getSeasonStats, matchProjection, trimStats } from './projections.js?v=730';
+import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
 import { scoreProjectedStats } from './scoring.js?v=594';
 import { puntiDifesa } from './punti-difesa.js?v=1';
 import { TEAM_ABBR_MAP } from './player-map.js?v=513';
-import { canonAbbr } from './nfl-schedule.js?v=560';
-import { CURRENT_SEASON } from '../data.js?v=600';
+import { canonAbbr } from './nfl-schedule.js?v=561';
+import { CURRENT_SEASON } from '../data.js?v=601';
 
 export const FIRST_STATS_YEAR = 2015; // prima stagione con stats Sleeper affidabili
 const MAX_SEASONS = 10;

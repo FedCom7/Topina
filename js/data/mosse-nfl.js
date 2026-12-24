@@ -3,7 +3,7 @@
  * per giocatore. ESPN da' solo frasi di tutta la lega ("Signed LB X and RB Y to the practice
  * squad. Waived…"), per anno solare, e spesso ripete la stessa mossa il giorno dopo.
  */
-import { canonAbbr } from './nfl-schedule.js?v=560';
+import { canonAbbr } from './nfl-schedule.js?v=561';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
 import { NFL_TEAMS } from './nfl-teams.js?v=513';
 

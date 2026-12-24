@@ -4,12 +4,12 @@
  * power ranking, foto dei giocatori e leader. Solo HTML e frasi: i dati e gli
  * ascoltatori stanno in sections/players-search.js. CSS `.nh-*` in main.css.
  */
-import { coloriPartita, cascoNfl } from './gameday-scena.js?v=41';
+import { coloriPartita, cascoNfl } from './gameday-scena.js?v=42';
 import { NFL_TEAMS, getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { headshotUrl } from '../data/nfl-plays.js?v=578';
-import { esc, teamLogoUrl } from '../data/player-search-core.js?v=633';
+import { headshotUrl } from '../data/nfl-plays.js?v=579';
+import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { playerImageService } from '../services/player-image-service.js?v=537';
+import { playerImageService } from '../services/player-image-service.js?v=538';
 
 /** Il nome corto: "San Francisco 49ers" → "49ers". */
 export const nick = (abbr) => (getTeamIdentity(abbr)?.name || abbr).split(' ').pop();

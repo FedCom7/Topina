@@ -3,8 +3,8 @@
  * scende, le probabilita'.
  * Niente DOM e niente rete.
  */
-import { processStandings, processPlayoffStandings, getSeasonConfig, displayName } from '../data.js?v=600';
-import { giocatore } from './playoff-recap.js?v=12';
+import { processStandings, processPlayoffStandings, getSeasonConfig, displayName } from '../data.js?v=601';
+import { giocatore } from './playoff-recap.js?v=13';
 
 const num = (v) => parseFloat(v) || 0;
 const giocata = (m) => m?.team1 && m?.team2 && (num(m.team1.score) > 0 || num(m.team2.score) > 0);

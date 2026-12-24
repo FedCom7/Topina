@@ -5,16 +5,16 @@
  * meta' campo e ci manda il casco, il campione si prende tutto il centro.
  * I conti in js/data/classifica.js.
  */
-import { preparaStagione, stradaPlayoff } from '../data/classifica.js?v=4';
-import { teamAbbr } from '../data.js?v=600';
+import { preparaStagione, stradaPlayoff } from '../data/classifica.js?v=5';
+import { teamAbbr } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=539';
-import { playerImageService } from '../services/player-image-service.js?v=537';
+import { playerImageService } from '../services/player-image-service.js?v=538';
 import { sbEdition, toRoman } from './sb-logo-svg.js?v=15';
 import { cascoSVG } from './casco-svg.js?v=19';
 import { logoSB, marchioHTML } from './teca.js?v=5';
 import { FESTA_HTML, fasciaSu, festaSu } from './corsa-campo.js?v=19';
-import { PLAY_SVG } from './classifica.js?v=21';
-import { contaSu, esc } from './regia-scene.js?v=28';
+import { PLAY_SVG } from './classifica.js?v=22';
+import { contaSu, esc } from './regia-scene.js?v=29';
 
 const k = (t) => TEAM_KEYS[t.nome];
 const n1 = (v) => v.toFixed(1);

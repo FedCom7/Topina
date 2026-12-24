@@ -17,7 +17,7 @@
  */
 import { modernLogoSVG } from './sb-logo-moderno.js?v=5';
 import { giaVisto, segnaVisto, ridotto, provaReveal } from './hero-attesa.js?v=1';
-import { playerImageService } from '../services/player-image-service.js?v=537';
+import { playerImageService } from '../services/player-image-service.js?v=538';
 
 const PASSO = 260;          // fra una lama e la successiva
 const TENUTA = 1300;        // a lame tutte entrate, prima del buio

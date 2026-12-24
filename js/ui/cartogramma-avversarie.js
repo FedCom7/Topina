@@ -6,10 +6,10 @@
  * attaccare. Quello scelto si legge in grande nella scheda. I posti vengono da `postiReparti` di
  * nfl-analysis.js. CSS `.avv-*`.
  */
-import { testa, nick, logoSvg } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
-import { REPARTI } from '../data/nfl-analysis.js?v=1';
-import { turno, primo, estero, pulitaCitta } from './mappa-viaggi.js?v=1';
+import { testa, nick, logoSvg } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
+import { REPARTI } from '../data/nfl-analysis.js?v=2';
+import { turno, primo, estero, pulitaCitta } from './mappa-viaggi.js?v=2';
 
 const f1 = (n) => n.toFixed(1), th = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const PAROLE = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];

@@ -4,12 +4,12 @@
  * (QB, RB×2, WR×2, TE, FLEX, K, DEF), da js/data/honors.js.
  */
 
-import { CURRENT_SEASON } from '../data.js?v=600';
-import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=730';
-import { TEAMS } from './team.js?v=960';
+import { CURRENT_SEASON } from '../data.js?v=601';
+import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=731';
+import { TEAMS } from './team.js?v=961';
 import { teamPaletteVars } from '../data/team-config.js?v=539';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=896';
-import { playerImageService } from '../services/player-image-service.js?v=537';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=897';
+import { playerImageService } from '../services/player-image-service.js?v=538';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 
 let initialized = false;

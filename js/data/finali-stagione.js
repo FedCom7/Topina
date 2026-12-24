@@ -7,9 +7,9 @@
  * Spareggi NFL: scontri diretti, division, avversari comuni, conference, vittorie
  * delle battute, vittorie degli avversari. Oltre (differenza punti) si tira a sorte.
  */
-import { canonAbbr, getWeekGames } from './nfl-schedule.js?v=560';
+import { canonAbbr, getWeekGames } from './nfl-schedule.js?v=561';
 import { NFL_TEAMS } from './nfl-teams.js?v=513';
-import { probabilita } from './nfl-analysis.js?v=1';
+import { probabilita } from './nfl-analysis.js?v=2';
 
 const CASA = 1.5, GIRI = 3000, SIGLE = Object.keys(NFL_TEAMS), IDX = Object.fromEntries(SIGLE.map((a, i) => [a, i]));
 const DIV = SIGLE.map(a => NFL_TEAMS[a].division), CONF = SIGLE.map(a => NFL_TEAMS[a].conf);

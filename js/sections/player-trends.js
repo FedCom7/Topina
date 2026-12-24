@@ -16,14 +16,14 @@
  *    cambiata anche la nota.
  */
 
-import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=600';
+import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=601';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { sistemaTendine } from '../ui/viste.js?v=5';
-import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=50';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=51';
 
-import { getWeekStats } from '../data/projections.js?v=729';
-import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=1009';
-import { roseDellaLega } from './leaders.js?v=250';
+import { getWeekStats } from '../data/projections.js?v=730';
+import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=1010';
+import { roseDellaLega } from './leaders.js?v=251';
 import { costruisciTrend, calendarioPerSquadra, RUOLI_TREND } from '../data/player-trends.js?v=12';
 
 let initialized = false;

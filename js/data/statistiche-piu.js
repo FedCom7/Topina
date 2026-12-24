@@ -7,7 +7,7 @@
  * Gli indirizzi `site.web` rispondono al browser (CORS aperto, provato il 2026-12-24).
  */
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
-import { canonAbbr } from './nfl-schedule.js?v=560';
+import { canonAbbr } from './nfl-schedule.js?v=561';
 
 const WEB = 'https://site.web.api.espn.com/apis', CORE = 'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl';
 const cache = {};

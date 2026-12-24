@@ -2,8 +2,8 @@
  * Pagina squadra NFL, linguetta News: in apertura il pezzo piu' fresco sulla squadra, sotto gli
  * altri che la riguardano, in fondo i pezzi di lega che la citano fra tante. CSS `.nw-*`.
  */
-import { testa, nick, logoNfl } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
+import { testa, nick, logoNfl } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
 
 const quando = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 6e4); return !Number.isFinite(m) ? '' : m < 60 ? `${Math.max(1, m)}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : m < 2880 ? 'Yesterday' : new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 const TIPO = { Media: 'Video', Recap: 'Game recap', Preview: 'Game preview' };

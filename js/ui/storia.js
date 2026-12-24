@@ -2,14 +2,14 @@
  * League History (CSS `.sl-*`): il muro degli stendardi in cima, poi una scena per
  * stagione nel colore del campione. I conti in js/data/storia-lega.js.
  */
-import { arrivo, filo, racconto, stagioneChiusa } from '../data/storia-lega.js?v=3';
-import { fetchFantasyData, SEASONS, teamAbbr } from '../data.js?v=600';
+import { arrivo, filo, racconto, stagioneChiusa } from '../data/storia-lega.js?v=5';
+import { fetchFantasyData, SEASONS, teamAbbr } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from '../data/team-config.js?v=539';
-import { playerImageService } from '../services/player-image-service.js?v=537';
+import { playerImageService } from '../services/player-image-service.js?v=538';
 import { cascoSVG } from './casco-svg.js?v=19';
 import { sbEdition, toRoman } from './sb-logo-svg.js?v=15';
 import { logoSB, marchioHTML } from './teca.js?v=5';
-import { contaSu, esc } from './regia-scene.js?v=28';
+import { contaSu, esc } from './regia-scene.js?v=29';
 
 const k = (nome) => TEAM_KEYS[nome];
 const n1 = (v) => v.toFixed(1);
@@ -61,7 +61,7 @@ function scena(s, prima) {
             <div class="sl-chi">${contorno(s.year)}
                 <h2><small>Super Bowl ${ed} champion</small><a href="#team-${k(c.nome)}">${c.nome}</a></h2>
                 <p>${racconto(s)}</p></div>
-            <${tag} class="sl-finale"${s.link ? ` href="${s.link}" aria-label="Open the Super Bowl ${ed} game page"` : ''}>
+            <${tag} class="sl-finale"${s.link ? ` href="${s.link}" aria-label="Open Super Bowl ${ed} in the Game Center"` : ''}>
                 <div class="sl-sb">${logoSB(s.year, 'scena')}</div>${lato(c, 0)}${lato(f, 1)}
                 ${s.link ? '<span class="sl-apri">See the game ›</span>' : ''}</${tag}>
         </div>
@@ -79,7 +79,7 @@ function scena(s, prima) {
  * "Up for grabs" racconterebbero una storia falsa.
  */
 export async function caricaStoria() {
-    const { getHonorsBundle } = await import('../data/honors.js?v=730');
+    const { getHonorsBundle } = await import('../data/honors.js?v=731');
     const tutte = await Promise.all(SEASONS.map(async (y) => {
         const d = await fetchFantasyData(y).catch(() => null)
             || await fetch(`data/fantasy/fantasy_data_${y}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null);

@@ -42,28 +42,28 @@
  * partita, ognuno col suo tabellone e i suoi giocatori.
  */
 
-import { CURRENT_SEASON, displayName } from '../data.js?v=600';
+import { CURRENT_SEASON, displayName } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { squadraPreferita } from '../utils/preferenze.js?v=1';
-import { getWeekSchedule, getCurrentNflWeek, canonAbbr } from '../data/nfl-schedule.js?v=560';
-import { fetchLeagueWeek, teamAbbrFromName } from '../data/espn-fantasy.js?v=182';
-import { fetchPlays } from '../data/nfl-plays.js?v=578';
+import { squadraPreferita } from '../utils/preferenze.js?v=2';
+import { getWeekSchedule, getCurrentNflWeek, canonAbbr } from '../data/nfl-schedule.js?v=561';
+import { fetchLeagueWeek, teamAbbrFromName } from '../data/espn-fantasy.js?v=183';
+import { fetchPlays } from '../data/nfl-plays.js?v=579';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statRingHTML } from '../ui/stat-ring.js?v=1';
-import { playerImageService } from '../services/player-image-service.js?v=537';
+import { playerImageService } from '../services/player-image-service.js?v=538';
 import { montaLivello, effettoPer, sparaEffetto, fermaEffetti } from '../ui/live-fx.js?v=38';
-import { logoImg, pallaPossesso, campoHTML, tracceRecapSVG, cartello } from '../ui/field-strip.js?v=195';
-import { statoPartita, SIGLE_REFERTO } from '../data/campo-partita.js?v=55';
+import { logoImg, pallaPossesso, campoHTML, tracceRecapSVG, cartello } from '../ui/field-strip.js?v=196';
+import { statoPartita, SIGLE_REFERTO } from '../data/campo-partita.js?v=56';
 import { raceRecapSVG, secondiGiocati } from '../ui/race-recap.js?v=3';
 import {
     partiteDiNotte, eDiNotte, eFresca, costruisciSequenza, intreccia, giocateDeiMiei, eDecisiva, tempoDiGioco,
     fattoreSupplementari, segnalibro, segnaViste, segnaTentativo, valeTentare, restante, punteggioA, giornoRomano,
-} from '../data/night-recap.js?v=69';
+} from '../data/night-recap.js?v=70';
 import {
     nomiElenco, creaElenco, aggiungiUso, comeTocchi, squadraHTML, elencoHTML, tinteSquadra, segniPartita,
-} from '../ui/elenco-recap.js?v=2';
-import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=2';
+} from '../ui/elenco-recap.js?v=3';
+import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=3';
 import { ngsChartHTML, ngsLegendaHTML, ngsFasceHTML, bindNgsChart } from '../ui/ngs-chart.js?v=3';
 import { tieni as tieniSipario, rilascia } from '../ui/sipario.js?v=4';
 import { heroDaTuffo, tuffo } from '../ui/tuffo-lettera.js?v=5';

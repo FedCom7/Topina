@@ -1235,6 +1235,52 @@ Il banco di prova e' `preview-week-result.html`, **locale e nel .gitignore**:
 importa i moduli veri e manda in onda le giornate chiuse vere, per squadra,
 dispositivo e tema.
 
+### Live (#live) — tre visioni, una sola caricata
+
+Rifatto il 2026-12-24. `sections/live.js` legge i dati e costruisce UNO stato
+(`statoLive`, forma descritta in testa a `js/ui/live-scena.js`); a disegnarlo e'
+la visione scelta in Settings (`vistaLive()`): `campo` sta in live.js, `lame`
+(`live-lame.js`) e `zone` (`live-sezioni.js`) si importano solo se scelte e
+portano il loro CSS. Il resto e' comune: tabellone, Compare, panchine, race,
+ultime giocate (`live-scena.js`), "Inside the game" (`live-partita.js`), feste
+(`live-feste.js`). CSS comune in fondo a main.css, tutto sotto `.lv`.
+
+1. **Ogni visione risponde agli stessi comandi**: `aggiorna(s, prima)`,
+   `mostra(lato, liscio)`, `misura()`, `bersaglio(lato, posto)`, `palco()`,
+   `smonta()`. `bersaglio` da' il poligono da cui parte la festa: null se il
+   giocatore non e' a schermo, e allora parte dalla sua meta' del tabellone.
+2. **Un giro passa sempre da `avanza()`**, coi dati veri, col simulatore e con
+   `?pbpdemo=`. La pagina si ricostruisce solo se cambiano le rose
+   (`firmaDi`), se no si ritocca. Una festa sola per giro, la piu' importante.
+3. **Numero blu = previsione** (`--prev`), in tutte le visioni (chiesto dall'utente, 2026-12-24; prima era solo contorno).
+4. `--tx` e `--sf` sono testo e fondo: seguono il tema, ma nei pannelli coi
+   colori delle squadre restano scuri. Dentro `.lv` non si scrive `#fff`.
+5. Nelle lame le facce hanno tutte la stessa misura: il viso si trova con
+   `misuraViso` (hall-testa.js) una volta per foto (`topina_visi_v1`).
+6. Prova: `TOPINA_SIM(400)`, `TOPINA_FX('rec_td')`, `?fxdemo=`, `?pbpdemo=`.
+
+### Il tabellone di Game Center e Live — uno solo
+
+Scelto dall'utente (2026-12-24) nel banco `preview-tabellone.html` (locale, nel
+.gitignore). `js/ui/tabellone.js`, CSS `.tbl`: nero, il colore di ogni squadra
+dietro al suo logo che va a nero verso il centro, linea bianca obliqua che si
+sposta verso chi e' dietro (probabilita' nel Live, quota di punti a referto).
+
+1. **Solo nome e punteggio**: percentuali, "Winner" e scarto sono stati tolti
+   dall'utente. Sul telefono niente nomi. Il nome intero sta in `data-nome`.
+2. **Nel Live il logo della squadra che non si guarda e' spento**
+   (`data-vede`), tranne nel confronto (`lv--conf`).
+3. Lo stadio 3D legge da qui nomi, loghi, colori (`--i1`, `--i2`) e punti. Il
+   vecchio `.gc-banner` resta solo per la home e lo scheletro.
+
+### Settings (#settings)
+
+L'ingranaggio in alto apre una pagina (`sections/settings.js`), non piu' un
+riquadro: squadra, visione del Live (schizzi SVG in stile blueprint), tema.
+Tutto si salva sul dispositivo con `js/utils/preferenze.js`, che avvisa chi e'
+gia' a schermo con `topina:squadra`, `topina:vista`, `topina:theme`. Ripremendo
+l'ingranaggio si torna alla pagina di prima (`initIngranaggio` in navbar.js).
+
 ### Game Center 3D — lo stadio sopra le card
 
 `js/ui/gc-stadio.js` (CSS in fondo a main.css, "Game Center 3D") prende le card
@@ -1345,6 +1391,14 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    guardata (`rivalita()`, playoff compresi, almeno 4 partite). Col tasto alla
    seconda pressione e poi una su tre; mai in protesta. Ogni avversario ha il
    suo sfotto' e la sua sfida (`contro`).
+
+8. **A meta' campo c'e' il logo della squadra di casa** (`team2`, quella del pubblico e
+   del LED), lo scudetto NFL solo al Super Bowl (chiesto dall'utente, 2026-12-24). Sul
+   telefono si raddrizza (`.gc-mid`).
+9. **L'intro riparte a ogni partita che si apre**, anche tornando sulla stessa (`fermaIntro`
+   ferma quella lasciata a meta'); il ridisegno della stessa giornata non la fa ripartire.
+10. **`#game-center/{anno}/{week}`** apre quella giornata: ci porta "See the game" di League
+   History. Tornando dal menu si riparte dalla stagione in corso.
 
 ### Game Day ha un'icona sua sulla schermata Home
 

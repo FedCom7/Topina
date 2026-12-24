@@ -70,6 +70,8 @@ const FAMILIES = [
     { current: 'topina_pweek_v4_',     stale: /^topina_pweek_v\d+_/,      tier: 2 },
     { current: 'topina_pseason_v4_',   stale: /^topina_pseason_v\d+_/,    tier: 2 },
     { current: 'topina_pinfo_v1_',     stale: /^topina_pinfo_v\d+_/,      tier: 2 },
+    // dove sta il viso in ogni ritratto (le lame del Live)
+    { current: 'topina_visi_v1',       stale: /^topina_visi_v\d+$/,       tier: 3 },
     { current: 'topina-espn-athletes', stale: /^topina-espn-athletes$/,   tier: 3 },
     { current: 'topina_player_ids_v4', stale: /^topina_player_ids_v\d+$/, tier: 3 },
 ];

@@ -6,10 +6,10 @@
  * Un clic su un numero o su un nome apre la finestra del giocatore (scheda-rosa.js).
  * CSS `.rs-*`.
  */
-import { testa, nick } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
-import { canonAbbr } from '../data/nfl-schedule.js?v=560';
-import { apriScheda } from './scheda-rosa.js?v=1';
+import { testa, nick } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
+import { canonAbbr } from '../data/nfl-schedule.js?v=561';
+import { apriScheda } from './scheda-rosa.js?v=2';
 
 const REPARTI = [['Quarterbacks', ['QB']], ['Running backs', ['RB', 'FB']], ['Wide receivers', ['WR']], ['Tight ends', ['TE']], ['Offensive line', ['T', 'G', 'C', 'OL', 'LT', 'LG', 'RG', 'RT', 'OT', 'OG']],
     ['Defensive line', ['DE', 'DT', 'NT', 'DL', 'EDGE']], ['Linebackers', ['OLB', 'ILB', 'MLB', 'LB']], ['Secondary', ['CB', 'FS', 'SS', 'S', 'DB', 'SAF']], ['Specialists', ['K', 'PK', 'P', 'LS']]];

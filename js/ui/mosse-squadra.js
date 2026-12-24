@@ -4,12 +4,12 @@
  * due lati e la data in mezzo. Tre viste: rosa, practice squad, infermeria. Le ultime mosse
  * ci sono subito, l'anno intero (~600 KB) si scarica quando si apre la linguetta. CSS `.mv-*`.
  */
-import { testa, nick } from './hub-nfl.js?v=2';
-import { esc } from '../data/player-search-core.js?v=633';
-import { getMosse, dividi, normNome } from '../data/mosse-nfl.js?v=1';
-import { getOrigini, unisciScambi, completaMosse } from './mosse-origini.js?v=1';
-import { panoramaHTML } from './mosse-panorama.js?v=1';
-import { apriScheda } from './scheda-rosa.js?v=1';
+import { testa, nick } from './hub-nfl.js?v=3';
+import { esc } from '../data/player-search-core.js?v=634';
+import { getMosse, dividi, normNome } from '../data/mosse-nfl.js?v=2';
+import { getOrigini, unisciScambi, completaMosse } from './mosse-origini.js?v=2';
+import { panoramaHTML } from './mosse-panorama.js?v=2';
+import { apriScheda } from './scheda-rosa.js?v=2';
 import { ttAttr, bindTooltipRicco } from './tooltip-ricco.js?v=3';
 
 const VISTE = [['tutto', 'Overview'], ['rosa', 'In and out'], ['ps', 'Practice squad'], ['inf', 'Injured lists']];

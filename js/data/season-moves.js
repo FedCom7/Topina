@@ -25,9 +25,9 @@
  *    quel giocatore sarebbe stata una sconfitta.
  */
 
-import { getWeekStats, matchProjection } from './projections.js?v=729';
-import { canonAbbr } from './nfl-schedule.js?v=560';
-import { getDraftHindsight, nk } from './draft-hindsight.js?v=36';
+import { getWeekStats, matchProjection } from './projections.js?v=730';
+import { canonAbbr } from './nfl-schedule.js?v=561';
+import { getDraftHindsight, nk } from './draft-hindsight.js?v=37';
 
 export const OFFENSE = ['QB', 'RB', 'WR', 'TE'];
 // soglie della settimana "esplosiva": all'incirca un top-5 settimanale di ruolo

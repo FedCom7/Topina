@@ -4,8 +4,8 @@
  * riceve dati già caricati da nfl-team-page.js.
  */
 
-import { playerImageService } from '../services/player-image-service.js?v=537';
-import { esc } from '../data/player-search-core.js?v=633';
+import { playerImageService } from '../services/player-image-service.js?v=538';
+import { esc } from '../data/player-search-core.js?v=634';
 import { fieldMarker, fieldClipDefs, hydrateFieldPhotos } from '../ui/field-formation.js?v=3';
 
 // ─── Preseason ────────────────────────────────────────────────────────────

@@ -12,7 +12,7 @@
  * pieghe sono SVG stirati sulla card, che ha l'altezza della card accanto.
  * CSS `.env-*` in main.css.
  */
-import { serataHonors } from '../data/honors.js?v=730';
+import { serataHonors } from '../data/honors.js?v=731';
 
 const ATTESA = 700;     // a schermo, prima di aprirsi da sola
 const APERTA = 4200;    // quanto resta aperta la prima volta
