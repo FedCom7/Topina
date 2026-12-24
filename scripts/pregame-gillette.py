@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import gaussian_filter as sfuma, binary_opening, uniform_filter
 
-from pregame_vita import Vita, foxborough, posti
+from pregame_vita import MARCHI, Vita, foxborough, posti, togli_marchi
 
 FUORI = Path(__file__).resolve().parent.parent / 'images' / 'pregame'
 U = 2.06                       # unita' della scena per pixel della foto a zoom 20 (0,11 m)
@@ -47,7 +47,7 @@ def taglio(z, r, X, Y, px):
     im = im.filter(ImageFilter.UnsharpMask(1.2, 60, 2)); a = np.asarray(im, np.float32) / 255
     a = a + .10 * (a - .5) * (1 - np.abs(2 * a - 1)); l = a.mean(2, keepdims=True); a = np.clip(l + (a - l) * 1.15, 0, 1)
     return a
-def salva(a, nome, q): Image.fromarray((a * 255).astype(np.uint8)).save(FUORI / nome, quality=q, optimize=True, progressive=True)
+def salva(a, nome, q): togli_marchi(Image.fromarray((a * 255).astype(np.uint8)), *MARCHI.get(nome, ([], None))).save(FUORI / nome, quality=q, optimize=True, progressive=True)
 
 largo = taglio(19, 7, 5300, 3050, .3)
 ov = lambda x, y: (abs(x / 2520) ** 2.6 + abs(y / 2280) ** 2.6) < 1

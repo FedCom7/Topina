@@ -27,7 +27,7 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1219';
+import { initHome } from './home.js?v=1220';
 import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { scheletroHome, salvaFormaHome, deriva } from '../ui/skeleton.js?v=11';
@@ -42,14 +42,14 @@ import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=183';
 import { getWinProbCalib } from '../data/win-prob.js?v=1';
 import { CURRENT_SEASON } from '../data.js?v=601';
 import { revealOnScroll } from '../utils/motion.js?v=3';
-import { accorpa } from '../data/waiver-moves.js?v=120';
-import { TEAM_KEY_LIST } from '../data/league-data.js?v=592';
+import { accorpa } from '../data/waiver-moves.js?v=121';
+import { TEAM_KEY_LIST } from '../data/league-data.js?v=593';
 import {
     loadAll, tabelloneNfl, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=69';
+} from './home-cards.js?v=70';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -615,39 +615,59 @@ function waiverHTML(D) {
 // ═══ STAT BREAK (widget piccolo a rotazione) ═════════════════════
 
 /*
- * Un numero alla volta, grande, con la sua frase. Raccoglie le cose che
- * prima stavano sparse (e la parte bassa di "Ice in the veins", che lì non
- * era piaciuta): massimo di stagione, vittoria più larga, finale più tirato,
- * serie aperta più lunga, punti lasciati in panchina, il record di lega a
- * confronto.
+ * Un numero alla volta, grande, con la sua frase, e sotto la stessa cosa per
+ * tutte e quattro le squadre: chi guida e di quanto. `per` da' il valore di
+ * ogni squadra (null = non ce l'ha), `su` dice se vince il piu' alto.
  */
 function factsHTML(D) {
-    const sg = TEAM_KEY_LIST.flatMap(k => (D.season.perTeam[k]?.games || []).map(g => ({ ...g, k })));
-    if (!sg.length) return '';
-    const all = allGames(D);
-    const by = (arr, f) => arr.reduce((a, g) => (f(g) > f(a) ? g : a), arr[0]);
-    const high = by(sg, g => g.pts);
-    const rout = by(sg, g => g.margin);
-    const close = by(sg.filter(g => g.margin > 0), g => -g.margin);
-    const rec = by(all, g => g.pts);
-    const streak = TEAM_KEY_LIST.map(k => {
-        const g = D.season.perTeam[k]?.games || [];
-        let n = 0; const last = g.at(-1); if (!last) return { k, n: 0 };
-        const won = last.pts > last.oppPts;
-        for (let i = g.length - 1; i >= 0 && (g[i].pts > g[i].oppPts) === won; i--) n++;
-        return { k, n, won };
-    }).filter(s => s.won).sort((a, b) => b.n - a.n)[0];
-    const bench = TEAM_KEY_LIST.map(k => ({ k, v: P(D.season.perTeam[k]?.benchPts) })).sort((a, b) => b.v - a.v)[0];
+    const di = (k) => D.season.perTeam[k]?.games || [];
+    if (!TEAM_KEY_LIST.some(k => di(k).length)) return '';
+    const rec = allGames(D).reduce((a, g) => (g.pts > a.pts ? g : a));
     const vs = (g) => `vs ${T[g.opp]?.name || ''} · week ${g.week}`;
+    const conto = (g) => `${f1(g.pts)}–${f1(g.oppPts)} ${vs(g)}`;
+    const media = (gg, f) => gg.reduce((s, g) => s + f(g), 0) / gg.length;
 
+    /** Un primato su una partita: la migliore di ogni squadra fra quelle ammesse. */
+    const partita = (label, ok, v, riga, o = {}) => {
+        const su = o.su !== false, best = {};
+        TEAM_KEY_LIST.forEach(k => { best[k] = di(k).filter(ok).reduce((a, g) => (!a || (su ? v(g) > v(a) : v(g) < v(a)) ? g : a), null); });
+        return { label, unit: 'pts', fmt: f1, ...o, su, per: (k) => (best[k] ? v(best[k]) : null), line: (k) => riga(best[k], k) };
+    };
+    /** Un primato su tutta la stagione di una squadra. */
+    const stagione = (label, v, riga, o = {}) => ({ label, unit: '', fmt: f1, su: true, ...o, per: (k) => (di(k).length ? v(di(k), k) : null), line: riga });
+
+    const vinta = (g) => g.pts > g.oppPts, persa = (g) => g.pts < g.oppPts, tutte = () => true;
     const facts = [
-        high && { k: high.k, label: 'Season high', big: f1(high.pts), unit: 'pts', line: `${T[high.k].name} ${vs(high)}`,
-            extra: rec ? `<span class="hv2-fx-bar"><i style="--w:${((high.pts / rec.pts) * 100).toFixed(1)}%"></i></span><small>League record ${f1(rec.pts)} · ${T[rec.k].abbr} ${rec.y}</small>` : '' },
-        rout && { k: rout.k, label: 'Biggest rout', big: `+${f1(rout.margin)}`, unit: '', line: `${T[rout.k].name} ${f1(rout.pts)}–${f1(rout.oppPts)} ${vs(rout)}` },
-        close && { k: close.k, label: 'Closest finish', big: f1(close.margin), unit: 'pts', line: `${T[close.k].name} ${f1(close.pts)}–${f1(close.oppPts)} ${vs(close)}` },
-        streak?.n > 1 && { k: streak.k, label: 'Hottest streak', big: `W${streak.n}`, unit: '', line: `${T[streak.k].name} have won ${streak.n} in a row` },
-        bench?.v > 0 && { k: bench.k, label: 'Left on the bench', big: f0(bench.v), unit: 'pts', line: `${T[bench.k].name}, the most in ${D.year}` },
-    ].filter(Boolean);
+        partita('Season high', tutte, g => g.pts, (g, k) => `${T[k].name} ${vs(g)}`, {
+            extra: (v) => `<span class="hv2-fx-bar"><i style="--w:${((v / rec.pts) * 100).toFixed(1)}%"></i></span><small>League record ${f1(rec.pts)} · ${T[rec.k].abbr} ${rec.y}</small>` }),
+        // la piu' lunga della stagione, anche se ormai chiusa; a pari lunghezza la piu' recente
+        stagione('Longest win streak', (_, k) => D.season.perTeam[k].bestStreak.len, (k) => {
+            const { len: n, endWeek: fine } = D.season.perTeam[k].bestStreak;
+            return di(k).at(-1).week === fine ? `${T[k].name} have won ${n} in a row` : `${T[k].name} · weeks ${fine - n + 1}–${fine}`;
+        }, { fmt: v => `W${v}`, min: 2, pari: (k) => D.season.perTeam[k].bestStreak.endWeek }),
+        stagione('Best player game', (_, k) => D.season.perTeam[k].topPlayer?.pts ?? null, (k) => {
+            const p = D.season.perTeam[k].topPlayer;
+            return `${p.name}, ${T[k].name} · week ${p.week}`;
+        }, { unit: 'pts' }),
+        partita('Biggest rout', vinta, g => g.margin, (g, k) => `${T[k].name} ${conto(g)}`, { fmt: v => `+${f1(v)}`, unit: '' }),
+        partita('Closest win', vinta, g => g.margin, (g, k) => `${T[k].name} ${conto(g)}`, { su: false, fmt: v => (v < 1 ? v.toFixed(2) : f1(v)) }),
+        stagione('Best average', gg => media(gg, g => g.pts), k => `${T[k].name}, points per week`, { unit: 'pts' }),
+        partita('Tough luck', persa, g => g.pts, (g, k) => `${T[k].name} lost ${conto(g)}`),
+        partita('Lucky win', vinta, g => g.pts, (g, k) => `${T[k].name} won ${conto(g)}`, { su: false }),
+        stagione('150-point weeks', gg => gg.filter(g => g.pts >= 150).length, k => `${T[k].name}, in ${di(k).length} weeks`, { fmt: f0, min: 1 }),
+        partita('Season low', tutte, g => g.pts, (g, k) => `${T[k].name} ${vs(g)}`, { su: false }),
+        stagione('Most consistent', gg => { const m = media(gg, g => g.pts); return Math.sqrt(media(gg, g => (g.pts - m) ** 2)); },
+            k => `${T[k].name}, the usual swing from their average`, { su: false, fmt: v => `±${f1(v)}`, unit: 'pts', giornate: 3 }),
+        stagione('Toughest opponents', gg => media(gg, g => g.oppPts), k => `${T[k].name}, points allowed per week`, { unit: 'pts' }),
+        stagione('Left on the bench', (_, k) => P(D.season.perTeam[k].benchPts), k => `${T[k].name}, the most in ${D.year}`, { fmt: f0, unit: 'pts', min: 1 }),
+    ].flatMap(f => {
+        const fila = TEAM_KEY_LIST.map(k => ({ k, v: f.per(k) })).sort((a, b) =>
+            (a.v == null) - (b.v == null) || (f.su ? b.v - a.v : a.v - b.v) || (f.pari ? f.pari(b.k) - f.pari(a.k) : 0));
+        const { k, v } = fila[0];
+        if (v == null || v < (f.min ?? -Infinity) || di(k).length < (f.giornate || 1)) return [];
+        return [{ k, label: f.label, big: f.fmt(v), unit: f.unit, line: f.line(k), extra: f.extra?.(v) || '',
+            fila: fila.map(x => `<span style="${teamVars(x.k)}" title="${esc(T[x.k].name)}">${logoImg(x.k)}<b>${x.v == null ? '–' : f.fmt(x.v)}</b></span>`).join('') }];
+    });
 
     return `
     <article class="mosaic-card mc-half hv2-new hv2-fx" id="hv2-facts" data-sfx>
@@ -658,7 +678,8 @@ function factsHTML(D) {
                 <span class="hv2-fx-label">${f.label}</span>
                 <span class="hv2-fx-big"><b>${f.big}</b>${f.unit ? `<small>${f.unit}</small>` : ''}</span>
                 <span class="hv2-fx-line">${logoImg(f.k, 'hv2-fx-logo')}${esc(f.line)}</span>
-                ${f.extra || ''}
+                ${f.extra}
+                <span class="hv2-fx-fila">${f.fila}</span>
                 ${logoImg(f.k, 'hv2-fx-wm')}
             </section>`).join('')}
         </div>
@@ -1107,7 +1128,7 @@ async function monta(root, status) {
         // dall'elicottero sopra lo stadio (sb-pregame-3d.js); sul telefono, o se
         // qualcosa non si carica, la card con la foto (`?campo=foto` la forza)
         if (!/[?&]campo=foto\b/.test(location.search) && !matchMedia('(max-width: 768px)').matches) {
-            import('../ui/sb-pregame-3d.js?v=19').then(m => m.montaPregame3d(sb, o)).catch(e => { console.error('Pregame 3D:', e); montaPregame(sb, o); });
+            import('../ui/sb-pregame-3d.js?v=20').then(m => m.montaPregame3d(sb, o)).catch(e => { console.error('Pregame 3D:', e); montaPregame(sb, o); });
         } else montaPregame(sb, o);
     }
     jumbotron(hero, sb, D);
@@ -1162,7 +1183,7 @@ function temaDiFase(phase, year) {
     }
     if (!tema) return;
     // se il Natale era già partito si smonta: neve, cappello e cumuli
-    Promise.all([import('../lab/home-themes.js?v=49'), import('../ui/natale.js?v=20'), import('../ui/tema-pagina.js?v=8')])
+    Promise.all([import('../lab/home-themes.js?v=50'), import('../ui/natale.js?v=20'), import('../ui/tema-pagina.js?v=8')])
         .then(async ([temi, natale, pagina]) => {
             if (html.classList.contains('natale') && !html.dataset.temaTolto) natale.spegniNatale();
             await temi.avviaTema(tema, { year });

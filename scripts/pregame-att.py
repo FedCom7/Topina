@@ -17,10 +17,10 @@ Uso: python3 scripts/pregame-att.py [foto.png [tetto]]   (numpy, scipy e pillow)
 import io, sys, urllib.request
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageFilter
 from scipy.ndimage import gaussian_filter as sfuma, map_coordinates
 
-from pregame_vita import Vita
+from pregame_vita import MARCHI, Vita, togli_marchi
 
 FUORI = Path(__file__).resolve().parent.parent / 'images' / 'pregame'
 E0, N0 = 678300, 3624535
@@ -79,7 +79,7 @@ if sys.argv[2:] != ['tetto']:
         if abs(y) > 1000: [v.persona(x + v.r.normal(0, 26), y + v.r.normal(0, 26)) for _ in range(v.r.integers(1, 4))]
     for p in ([(-3400, -3000), (-3150, -2050)], [(0, -3200), (0, -2700)], [(2900, -2300), (2500, -2000)], [(-3300, 2450), (-2700, 1950)], [(-200, 3000), (-200, 2650)], [(3000, 2150), (2500, 1950)], [(4300, 1450), (3500, 700)], [(4200, -1450), (3500, -700)], [(-4700, -1750), (-3600, -700)], [(-4300, 2050), (-3600, 700)]): v.fiume(p, 230, 260)
     fatto = v.dipingi(base, 1 / 3, 6600, 3900); v.scrivi(FUORI / 'att-gente.bin')
-    Image.fromarray((fatto * 255).astype(np.uint8)).resize((3000, round(3000 * my / mx)), Image.LANCZOS).save(FUORI / 'att-fuori.jpg', quality=82, optimize=True, progressive=True)
+    togli_marchi(Image.fromarray((fatto * 255).astype(np.uint8)).resize((3000, round(3000 * my / mx)), Image.LANCZOS), *MARCHI['att-fuori.jpg']).save(FUORI / 'att-fuori.jpg', quality=82, optimize=True, progressive=True)
 
 # ── il tetto, in pixel della foto (0,3 m) dal centro ──
 K = 2.4; W, H_ = 600, 460; rng = np.random.default_rng(12)
@@ -145,26 +145,13 @@ def togli(m):
     m = sfuma(m.astype(np.float32), 2.5) > .04; b = (~m).astype(np.float32); w_ = sfuma(b, 24 * K) + 1e-4
     p_ = np.stack([sfuma(g_[..., c] * b, 24 * K) / w_ for c in range(3)], -1); k_ = sfuma(m.astype(np.float32), 2.5)[..., None]
     return g_ * (1 - k_) + p_ * k_
-# scritte e globi della foto sono sfocati: si tolgono e si rifanno nitidi; via anche l'ombra dei pannelli chiusi, che se la portano dietro loro
-q2 = 3; u = K * q2; sc = lambda f_: (lambda im: (f_(ImageDraw.Draw(im), im), np.asarray(im.resize((x.shape[1], x.shape[0]), Image.BOX), np.float32) / 255)[1])(Image.new('L', (x.shape[1] * q2, x.shape[0] * q2)))
-r_ = np.hypot(ax - 341, y); gl = r_ < 50
-g_ = togli(((np.abs(ay - 250) < 30) & (ax < 222)) | (np.hypot(x + 341, y - 2) < 62) | (np.hypot(x - 341, y - 2) < 60) | ((x > -312) & (x < -200) & (ay < 150)))
+# niente marchi: nome e logo dello sponsor che si leggono nella foto si coprono con la membrana attorno (chiesto dall'utente, per i diritti);
+# via anche l'ombra dei pannelli chiusi, che se la portano dietro loro
+g_ = togli(((np.abs(ay - 250) < 30) & (ax < 222)) | (np.hypot(x + 341, y - 2) < 62) | (np.hypot(x - 341, y - 2) < 60) | ((x > -312) & (x < -200) & (ay < 150)) | ((x > -470) & (x < -300) & (y > 108) & (y < 146)))
 l_ = g_.mean(2, keepdims=True); tono = np.stack([sfuma(g_[..., c], 7 * K) for c in range(3)], -1); tl = tono.mean(2, keepdims=True)
 fine = l_ - sfuma(l_[..., 0], 5)[..., None]
 # la membrana vera e' bianca e pulita, al sole quasi abbaglia: si tiene l'andamento della luce, non la grana della foto
 lt = np.clip((tl - .60) * .75 + .765, .52, .865) * (1 + .045 * (x / 500))[..., None] + .75 * fine; g_ = (tono / tl * .6 + .4 * np.array([.995, 1.0, .995])) * lt
-font = next(p for p in ('/System/Library/Fonts/HelveticaNeue.ttc', '/System/Library/Fonts/Helvetica.ttc') if Path(p).exists()); ft = ImageFont.truetype(font, int(54 * u), index=1)
-def scritte(d, im):
-    lar = d.textlength('AT&T STADIUM', font=ft); t = Image.new('L', (int(lar) + 20, int(70 * u))); ImageDraw.Draw(t).text((10, 0), 'AT&T STADIUM', font=ft, fill=255)
-    t = t.crop(t.getbbox()).resize((int(400 * u), int(38 * u)), Image.LANCZOS); im.paste(t, (int((W - 200) * u), int((H_ + 250 - 19) * u))); im.paste(t.rotate(180), (int((W - 200) * u), int((H_ - 250 - 19) * u)))
-lett = sc(scritte)
-# il globo: una sfera a fasce con l'asse inclinato, quindi mezzelune; le due sono girate una verso l'altra
-gx_ = (ax - 341) * np.sign(x) * np.where(x < 0, 1, -1) / 48; gy_ = y / 48; gz = np.sqrt(np.clip(1 - gx_ ** 2 - gy_ ** 2, 0, 1)); la = np.arcsin(np.clip(gx_ * .94 + gz * .34, -1, 1)) / np.pi + .5
-st = sfuma(((gx_ ** 2 + gy_ ** 2 < 1) & ((la * 8.2) % 1 < .30 + .34 * np.clip(1 - la, 0, 1))).astype(np.float32), .7)
-# lettere e fasce sono pezzi bianchi rialzati: si leggono dall'ombra che buttano e dal bordo in luce, non dal colore
-segno = np.clip(lett + st, 0, 1); cade = np.maximum.reduce([np.roll(np.roll(segno, -k, 1), -round(k * .4), 0) * (1 - k / 16) for k in range(1, 12)])
-luce_ = np.clip(segno - np.roll(segno, -2, 1), 0, 1); buio = sfuma(np.clip(cade - segno, 0, 1), .6)
-g_ = g_ * (1 - buio[..., None] * np.array([.40, .34, .24])) * (1 + .035 * segno - .10 * np.clip(segno - np.roll(segno, 2, 1), 0, 1) + .05 * luce_)[..., None]
 det = a / np.maximum(np.stack([sfuma(a[..., c], 9 * K) for c in range(3)], -1), .08)
 piano = np.clip(sfuma(((fascia | spicchio) & (vic > 10)).astype(np.float32), 3), 0, 1)[..., None]
 tratti = sfuma(rng.normal(size=x.shape).astype(np.float32), (9 * K, .7)); tratti /= tratti.std()        # i teli, stesi dal colmo alla gronda

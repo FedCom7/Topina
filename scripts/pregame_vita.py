@@ -156,3 +156,21 @@ def foxborough(v, q=1.):
     v.fiume(Q([(2600, 2900), (2420, 1900), (2300, 1500)]), 120, 380); v.fiume(Q([(3350, -1900), (2700, -1500), (2250, -1150)]), 160, 420); v.folla(Q([(2050, -2250), (2650, -2300), (2700, -1700), (2150, -1700)]), 280)
     v.fila(Q([(-3950, -2790), (-1900, -2760), (-1200, -2850), (600, -2870), (1500, -2720), (3150, -2000)]), scarto=34); v.fila(Q([(3150, -2060), (1500, -2790), (600, -2940), (-1200, -2920), (-3950, -2860)]), scarto=34, passo=170)
     v.fiume(Q([(-3900, -2620), (-1700, -2600)]), 60, 260)
+
+
+def togli_marchi(im, zone, colore=None):
+    """Via scritte e loghi (diritti): ogni zona, in frazioni (x0, y0, x1, y1), si ricostruisce riga
+    per riga da quello che ha a destra e a sinistra; col `colore`, piatta (sotto al tetto non si vede)."""
+    a = np.asarray(im.convert('RGB'), np.float32).copy(); h, w = a.shape[:2]; r = np.random.default_rng(5)
+    for x0, y0, x1, y1 in zone:
+        x0, x1, y0, y1 = round(x0 * w), round(x1 * w), round(y0 * h), round(y1 * h)
+        if colore is not None: a[y0:y1, x0:x1] = colore; continue
+        s, d = a[y0:y1, x0 - 3:x0].mean(1), a[y0:y1, x1:x1 + 3].mean(1); t = np.linspace(0, 1, x1 - x0)[None, :, None]
+        a[y0:y1, x0:x1] = s[:, None] * (1 - t) + d[:, None] * t + r.normal(0, 2.5, (y1 - y0, x1 - x0, 1))
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+MARCHI = {  # dove stanno, in frazioni della foto finita
+    'att-fuori.jpg': ([(.42, .28, .64, .75), (.31, .40, .73, .63)], (214, 218, 220)),
+    'gillette-dentro.jpg': ([(.727, .415, .7405, .593), (.2065, .5226, .2325, .551), (.2095, .557, .2288, .5915)], None),
+    'gillette-fuori.jpg': ([(.6245, .428, .6350, .580), (.337, .5165, .3515, .5445), (.3385, .549, .35, .5795)], None),
+}

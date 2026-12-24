@@ -24575,9 +24575,13 @@ body.gsheet-lock { overflow: hidden; }
 
 /* La card dei numeri ha due righe in più (segmented + postille): senza questo
    il contenuto tocca il fondo prima della CTA. */
-.mc-nums-card .mc-num {
-    padding: 10px 8px;
-}
+.mc-nums-card .mc-body { display: flex; flex-direction: column; flex: 1; } .mc-nums-card .mc-seg { align-self: flex-start; }
+.mc-nums-card .mc-nums { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; align-content: space-evenly; gap: 14px 12px; }
+.mc-nums-card .mc-num { padding: 4px 0; }
+/* prima cos'e', poi di chi e quando */
+.mc-nums-card .mc-num-note { order: 1; margin: 0; font-size: .72rem; font-weight: 500; }
+.mc-nums-card .mc-num-label { letter-spacing: .06em; color: var(--text-secondary); }
+@media (max-width: 480px) { .mc-nums-card .mc-nums { gap: 14px 10px; } .mc-nums-card .mc-num-value { font-size: 1.22rem; } .mc-nums-card .mc-num-label { letter-spacing: .02em; } }
 
 /* ================================
    RAIL — frecce stile Apple TV
@@ -38702,9 +38706,18 @@ a.hv2-lb-row:hover { background: rgba(255, 255, 255, 0.05); }
     pointer-events: none;
 }
 
+/* la stessa statistica per tutte e quattro, in ordine: la prima e' quella grande sopra */
+.hv2-fx-fila { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+.hv2-fx-fila > span { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: .9rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.hv2-fx-fila > span:first-child { color: var(--tb); }
+.hv2-fx-fila img { width: 24px; height: 24px; object-fit: contain; flex: none; }
+@media (max-width: 480px) { .hv2-fx-fila > span { gap: 4px; font-size: .8rem; } .hv2-fx-fila img { width: 20px; height: 20px; } .hv2-fx-dots { gap: 4px; } }
+
 .hv2-fx-dots { display: flex; gap: 6px; margin-top: 12px; }
 
 .hv2-fx-dots button {
+    flex: 0 1 22px;
+    min-width: 0;
     width: 22px;
     height: 6px;
     padding: 0;
@@ -38713,7 +38726,7 @@ a.hv2-lb-row:hover { background: rgba(255, 255, 255, 0.05); }
     border: 0;
 }
 
-.hv2-fx-dots button.is-on { width: 44px; }
+.hv2-fx-dots button.is-on { flex-basis: 44px; width: 44px; }
 .hv2-fx-dots button i { height: 100%; }
 
 /* ═══ RIVALITÀ ════════════════════════════════════════════════════ */

@@ -11,7 +11,7 @@
 
 import { displayName } from '../data.js?v=601';
 import { TEAM_KEYS } from './team-config.js?v=539';
-import { TEAM_KEY_LIST } from './league-data.js?v=592';
+import { TEAM_KEY_LIST } from './league-data.js?v=593';
 
 const toKey = (rawName) => TEAM_KEYS[displayName(rawName)] || null;
 
@@ -176,12 +176,16 @@ export function numberSets(ctx) {
     const { league, season } = ctx;
 
     const seasonGames = TEAM_KEY_LIST
-        .flatMap(k => (season.perTeam[k]?.games || []))
+        .flatMap(k => (season.perTeam[k]?.games || []).map(g => ({ ...g, k })))
         .filter(g => g.pts > 0 || g.oppPts > 0);
+    const nome = (k) => Object.keys(TEAM_KEYS).find(n => TEAM_KEYS[n] === k && displayName(n) === n) || '';
+    const max = (gg, f) => gg.reduce((a, g) => (f(g) > f(a) ? g : a));
+    const media = (gg) => gg.reduce((s, g) => s + g.pts, 0) / gg.length;
 
+    // Nove numeri per lettura: la card li mette in griglia tre per tre
     const seasonSet = seasonGames.length ? (() => {
-        const top = seasonGames.reduce((a, g) => (g.pts > a.pts ? g : a));
-        const bench = TEAM_KEY_LIST.reduce((s, k) => s + (season.perTeam[k]?.benchPts || 0), 0);
+        const top = max(seasonGames, g => g.pts), low = max(seasonGames, g => -g.pts), rout = max(seasonGames, g => g.margin);
+        const uomo = TEAM_KEY_LIST.map(k => season.perTeam[k]?.topPlayer).filter(Boolean).sort((a, b) => b.pts - a.pts)[0];
         return [
             // Giornate, non partite: con quattro squadre ogni giornata sono DUE
             // sfide, e dopo la week 1 la card diceva "2 games", che si leggeva
@@ -189,27 +193,45 @@ export function numberSets(ctx) {
             // numero e' grande e non si confonde.
             { value: new Set(seasonGames.map(g => g.week)).size, label: 'Weeks played' },
             { value: seasonGames.reduce((s, g) => s + g.pts, 0), label: 'Points scored' },
-            { value: top.pts, label: 'Best week', decimals: 1, note: `W${top.week}` },
-            { value: bench, label: 'Left on the bench' },
-        ];
+            { value: media(seasonGames), label: 'Average score', decimals: 1, note: 'per team, per week' },
+            { value: top.pts, label: 'Best week', decimals: 1, note: `${nome(top.k)} · W${top.week}` },
+            uomo && { value: uomo.pts, label: 'Best player game', decimals: 1, note: `${uomo.name} · W${uomo.week}` },
+            { value: low.pts, label: 'Worst week', decimals: 1, note: `${nome(low.k)} · W${low.week}` },
+            { value: rout.margin, label: 'Biggest win', decimals: 1, note: `${nome(rout.k)} · W${rout.week}` },
+            { value: seasonGames.filter(g => g.pts >= 150).length, label: '150-point weeks', note: `out of ${seasonGames.length}` },
+            { value: seasonGames.filter(g => g.margin > 0 && g.margin < 5).length, label: 'Close games', note: 'under 5 points' },
+        ].filter(Boolean);
     })() : null;
 
     const played = playedSeasons(league);
     const allGames = played.flatMap(s =>
-        TEAM_KEY_LIST.flatMap(k => (s.perTeam[k]?.games || []).map(g => ({ ...g, season: s.year }))));
+        TEAM_KEY_LIST.flatMap(k => (s.perTeam[k]?.games || []).map(g => ({ ...g, k, season: s.year }))));
 
     const allSet = allGames.length ? (() => {
-        const top = allGames.reduce((a, g) => (g.pts > a.pts ? g : a));
-        const titles = TEAM_KEY_LIST
-            .map(k => ({ k, n: league.allTime[k].sbWins.length }))
-            .sort((a, b) => b.n - a.n)[0];
+        // punteggi e scarti contano anche playoff e finali, e la striscia passa da
+        // una stagione all'altra: gli stessi conti dei record nella pagina Stats
+        const conPlayoff = allGames.concat(played.flatMap(s =>
+            TEAM_KEY_LIST.flatMap(k => (s.perTeam[k]?.playoffGames || []).map(g => ({ ...g, k, season: s.year })))));
+        const top = max(conPlayoff, g => g.pts), rout = max(conPlayoff, g => g.margin);
+        const serie = TEAM_KEY_LIST.flatMap(k => {
+            let da = null, n = 0;
+            return allGames.filter(g => g.k === k).sort((a, b) => a.season - b.season || a.week - b.week)
+                .map(g => { if (!g.won) { n = 0; return { k, len: 0 }; } if (!n++) da = g.season; return { k, len: n, da, a: g.season }; });
+        }).reduce((a, x) => (x.len > a.len ? x : a), { len: 0 });
+        const titoli = Math.max(...TEAM_KEY_LIST.map(k => league.allTime[k].sbWins.length));
+        const uomo = played.flatMap(s => TEAM_KEY_LIST.flatMap(k => [s.perTeam[k]?.topPlayer, s.perTeam[k]?.topPlayerPlayoff])
+            .filter(Boolean).map(p => ({ ...p, season: s.year }))).sort((a, b) => b.pts - a.pts)[0];
         return [
-            { value: played.length, label: 'Seasons' },
             { value: allGames.length / 2, label: 'Games' },
             { value: allGames.reduce((s, g) => s + g.pts, 0), label: 'Points scored' },
-            { value: top.pts, label: 'Best week ever', decimals: 1, note: `${top.season} · W${top.week}` },
-            { value: titles.n, label: 'Most titles', teamKey: titles.k },
-        ].slice(0, 4);
+            { value: media(allGames), label: 'Average score', decimals: 1, note: 'per team, per week' },
+            { value: top.pts, label: 'Best week ever', decimals: 1, note: `${nome(top.k)} · ${top.season}` },
+            uomo && { value: uomo.pts, label: 'Best player game', decimals: 1, note: `${uomo.name} · ${uomo.season}` },
+            { value: rout.margin, label: 'Biggest win', decimals: 1, note: `${nome(rout.k)} · ${rout.season}` },
+            { value: allGames.filter(g => g.pts >= 150).length, label: '150-point weeks', note: `out of ${allGames.length}` },
+            { value: serie.len, label: 'Longest win streak', note: `${nome(serie.k)} · ${serie.da === serie.a ? serie.a : `${serie.da}–${String(serie.a).slice(2)}`}` },
+            { value: titoli, label: 'Most titles', note: TEAM_KEY_LIST.filter(k => league.allTime[k].sbWins.length === titoli).map(nome).join(', ') },
+        ].filter(Boolean);
     })() : null;
 
     return { season: seasonSet, allTime: allSet };

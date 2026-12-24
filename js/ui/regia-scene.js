@@ -12,7 +12,7 @@
  */
 
 import { TEAM_PALETTE, TEAM_LOGOS } from '../data/team-config.js?v=539';
-import { TEAMS } from '../sections/team.js?v=961';
+import { TEAMS } from '../sections/team.js?v=962';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 
 export const ORO = '#f5c518';

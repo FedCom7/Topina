@@ -62,6 +62,7 @@ function _buildSeason(year, fantasyData, draftData) {
             perTeam[key] = {
                 w: 0, l: 0, t: 0, pf: 0, pa: 0, rank: 0,
                 games: [], playoffGames: [], highGame: null, benchPts: 0,
+                topPlayer: null, topPlayerPlayoff: null,
                 bestStreak: { len: 0, endWeek: 0 },
                 sweeps: [], sbAppearance: false, sbWin: false, rsTitle: false,
             };
@@ -69,6 +70,12 @@ function _buildSeason(year, fantasyData, draftData) {
         return perTeam[key];
     };
     TEAM_KEY_LIST.forEach(initTeam);
+
+    /** La miglior giornata di un titolare, fra quella gia' trovata e questa formazione. */
+    const migliore = (finora, lato, week) => (lato.starters || []).reduce((a, p) => {
+        const pts = parseFloat(p.fantasy_points) || 0;
+        return p.name && pts > (a?.pts || 0) ? { name: p.name, pts, week } : a;
+    }, finora);
 
     // Game log regular season
     for (let w = 1; w <= config.regularSeasonWeeks; w++) {
@@ -105,6 +112,7 @@ function _buildSeason(year, fantasyData, draftData) {
                 else if (pts < oppPts) t.l++;
                 else t.t++;
                 if (!t.highGame || pts > t.highGame.pts) t.highGame = { pts, week: w };
+                t.topPlayer = migliore(t.topPlayer, me, w);
                 (me.bench || []).forEach(p => { t.benchPts += parseFloat(p.fantasy_points) || 0; });
             });
         });
@@ -118,6 +126,7 @@ function _buildSeason(year, fantasyData, draftData) {
             if (s1 <= 0 && s2 <= 0) continue;
             const k1 = toKey(m.team1.name), k2 = toKey(m.team2.name);
             if (k1) initTeam(k1).playoffGames.push({ week: w, opp: k2, pts: s1, oppPts: s2, won: s1 > s2, margin: s1 - s2 });
+            for (const [k, lato] of [[k1, m.team1], [k2, m.team2]]) if (k) initTeam(k).topPlayerPlayoff = migliore(initTeam(k).topPlayerPlayoff, lato, w);
             if (k2) initTeam(k2).playoffGames.push({ week: w, opp: k1, pts: s2, oppPts: s1, won: s2 > s1, margin: s2 - s1 });
         }
     }
