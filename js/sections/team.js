@@ -17,9 +17,10 @@ import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-da
 import { computeTeamBadges } from '../data/badges.js?v=567';
 import { sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
-import { tecaHTML, marchioHTML } from '../ui/teca.js?v=5';
+import { tecaHTML, marchioHTML } from '../ui/teca.js?v=6';
+import { MODELLATI } from '../ui/girevole.js?v=10';
 import { cascoSVG } from '../ui/casco-svg.js?v=19';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=899';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=900';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { sbLineup } from '../ui/field-allpro.js?v=25';
 import { lastName } from '../ui/field-formation.js?v=3';
@@ -27,12 +28,12 @@ import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, g
 import { notizieDi, infortunio } from '../data/notizie-giocatori.js?v=2';
 import { ruoloVero } from '../data/scheda-giocatore.js?v=4';
 import { notizieRosa } from '../ui/notizie-giocatore.js?v=1';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=122';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=123';
 import { TEAM_PALETTE, TEAM_KEYS, TEAM_LOGO_SCALE, teamPaletteVars } from '../data/team-config.js?v=539';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
-import { montaFascia } from './locker-room.js?v=10';
+import { montaFascia } from './locker-room.js?v=11';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=183';
 
@@ -40,7 +41,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=183';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=946');
+const loadDraftGrades = () => import('./draftgrades.js?v=947');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -914,11 +915,15 @@ function renderShelf(at, key) {
     const chips = (list, cls) => list.length
         ? list.map(y => `<span class="tr-year ${cls}">${y}</span>`).join('')
         : '<span class="tr-year tr-year--none">None yet</span>';
+    const anni = [...at.sbWins].sort((a, b) => a - b), nome = TEAMS[key]?.name;
+    const fatti = anni.filter(y => y <= MODELLATI);          // l'anello si disegna dopo la finale
+    const teca = (cosa, anni) => `<div class="tr-teca" style="--n:${anni.length || 1};--c:${TEAM_PALETTE[key]?.bright}"><div>
+        ${tecaHTML({ chiave: key, nome, anni, cosa, tip: (y) => `<b>Topina Bowl ${_sbRoman(y)}</b><br>Champions ${y}` })}
+    </div></div>`;
     box.innerHTML = `
-    <div class="tr-teca" style="--n:${at.sbWins.length || 1};--c:${TEAM_PALETTE[key]?.bright}"><div>
-        ${tecaHTML({ chiave: key, nome: TEAMS[key]?.name, anni: [...at.sbWins].sort((a, b) => a - b),
-        tip: (y) => `<b>Topina Bowl ${_sbRoman(y)}</b><br>Champions ${y}` })}
-    </div></div>
+    ${teca('trofei', anni)}
+    ${fatti.length ? `${teca('anelli', fatti)}
+    <div class="tr-vicino"><button type="button" class="btn btn-outline" id="tr-vicino">See them up close</button></div>` : ''}
     <div class="tr-counts">
         <div class="tr-count">
             <b>${at.sbWins.length}</b><span>Topina Bowls</span>
@@ -934,6 +939,26 @@ function renderShelf(at, key) {
             <div class="tr-years">${chips(at.rsTitles, '')}</div>
         </div>
     </div>`;
+    box.querySelector('#tr-vicino')?.addEventListener('click', (ev) => daVicino(ev.currentTarget, key, nome, fatti));
+}
+
+/** Lo spazio nero dove girare anelli e trofei (js/ui/vetrina.js): si carica solo aprendolo. */
+async function daVicino(b, key, nome, anni) {
+    if (b.disabled) return;
+    b.disabled = true;
+    try {
+        const [{ apriVetrina }, { stagioneChiusa }, ...dati] = await Promise.all([
+            import('../ui/vetrina.js?v=9'), import('../data/storia-lega.js?v=5'),
+            ...anni.map(y => fetchFantasyData(y).catch(() => null)),
+        ]);
+        if (!b.isConnected || !b.getClientRects().length) return;        // nel frattempo si e' andati altrove
+        const titoli = anni.map((y, i) => {
+            const f = stagioneChiusa(dati[i], y, null);
+            return { year: String(y), nome, contro: f?.finalista.nome, punti: f?.punti, link: f?.link };
+        });
+        b.disabled = false;
+        apriVetrina({ cosa: 'anelli', anno: anni[anni.length - 1], colore: TEAM_PALETTE[key].bright, titoli });
+    } catch (e) { console.error('Vetrina:', e); } finally { b.disabled = false; }
 }
 
 /* I record di franchigia. Ognuno si calcola per TUTTE e quattro le squadre,

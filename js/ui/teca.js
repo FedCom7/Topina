@@ -7,6 +7,7 @@
 
 import { sbEdition } from './sb-logo-svg.js?v=15';
 import { modernLogoSVG } from './sb-logo-moderno.js?v=5';
+import { fermaDi, MODELLATI } from './girevole.js?v=10';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -25,13 +26,16 @@ export function marchioHTML(k) {
 /**
  * `anni`: i titoli in ordine. `nuova`: l'ultima coppa arriva adesso. `tip(anno)`:
  * il testo al passaggio. Senza titoli resta un piedistallo vuoto.
+ * `cosa`: 'trofei' o 'anelli' = quelli modellati in Blender (scripts/anelli/), fermi; senza, la coppa di sempre.
  * Chi la usa mette `--h` (altezza di una coppa), `--n` e `--c` su un contenitore.
  */
-export function tecaHTML({ chiave, nome, anni, nuova = false, tip }) {
+export function tecaHTML({ chiave, nome, anni, nuova = false, tip, cosa }) {
     const n = anni.length || 1;
+    const nuovo = (a) => cosa && a <= MODELLATI;         // senza il modello resta la coppa di sempre
+    const src = (a) => !nuovo(a) ? 'Superbowl-logo/lombardi.webp' : fermaDi(cosa === 'anelli' ? a : `t${a}`);
     const posto = (a, i) => `
         <div class="pf-tr${nuova && i === n - 1 ? ' is-nuova' : ''}"${tip ? ` data-tip="${esc(tip(a))}"` : ''}>
-            <div class="pf-tr-coppa"><img src="Superbowl-logo/lombardi.webp" alt="${tip ? `${a} championship trophy` : ''}"></div>
+            <div class="pf-tr-coppa${nuovo(a) ? ` is-${cosa}` : ''}"><img src="${src(a)}" alt="${tip ? `${a} championship ${cosa === 'anelli' ? 'ring' : 'trophy'}` : ''}"></div>
             <div class="pf-tr-base"><span class="pf-tr-targa">${logoSB(a, 'teca')}<small>${a}</small></span></div>
         </div>`;
     const vuoto = '<div class="pf-tr is-vuota"><div class="pf-tr-coppa"></div><div class="pf-tr-base"><span class="pf-tr-targa"><small>No title yet</small></span></div></div>';

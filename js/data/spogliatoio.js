@@ -1,5 +1,5 @@
 /** Le quattro rose di oggi per lo spogliatoio (js/ui/spogliatoio.js): numero di maglia dai roster NFL, punti di lega della stagione. In ordine di punti. */
-import { buildSeasonModel } from '../sections/analysis.js?v=1012';
+import { buildSeasonModel } from '../sections/analysis.js?v=1013';
 import { SEASONS_DESC } from '../data.js?v=601';
 import { chiaveNome } from './depth-usage.js?v=2';
 

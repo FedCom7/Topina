@@ -12,7 +12,7 @@
  * CSS `.sala-*` in main.css.
  */
 
-import { logoSB } from './teca.js?v=5';
+import { logoSB } from './teca.js?v=6';
 import { sbEdition, toRoman } from './sb-logo-svg.js?v=15';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

@@ -73,3 +73,8 @@ preview-scheda-giocatore.html
 # Banco del nuovo Live: tre proposte su una giornata vera. Solo in locale.
 preview-live-nuovo*
 preview-tabellone*
+
+# Banco della Trophy Room (anelli e Lombardi), locale.
+preview-trophy-room.html
+scripts/anelli/r/
+scripts/anelli/inc/

@@ -3,7 +3,7 @@
  * (utils/preferenze.js): la squadra del cuore, come si vede il Live, il tema.
  * Le visioni del Live si scelgono da uno schizzo su carta da progetto: il Live poi scarica solo quella.
  */
-import { TEAMS } from './team.js?v=963';
+import { TEAMS } from './team.js?v=964';
 import { squadraPreferita, impostaSquadraPreferita, vistaLive, impostaVistaLive, impostaTema } from '../utils/preferenze.js?v=2';
 
 /* ── Gli schizzi: foglio 320x200 del colore della pagina, sempre gli stessi pezzi ── */

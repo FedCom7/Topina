@@ -19,16 +19,16 @@
 import { SEASONS_DESC, CURRENT_SEASON, displayName } from '../data.js?v=601';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=183';
-import { TEAMS } from './team.js?v=963';
+import { TEAMS } from './team.js?v=964';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { sistemaTendine } from '../ui/viste.js?v=5';
-import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=53';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=54';
 import { getSeasonStats, getWeekStats, sommaGiornate, normName } from '../data/projections.js?v=730';
 import { conPuntiDifese } from '../data/punti-difesa.js?v=1';
 import {
     buildSeasonModel, fmt, headshotImg, posBadge,
     hydrateImages, limitedRows, toggleExtraRows, playerSeasonDrill,
-} from './analysis.js?v=1012';
+} from './analysis.js?v=1013';
 import { getPlayerWeekly, statsSleeperALega } from '../data/player-full.js?v=679';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
 import { getAdvancedPlayers } from '../data/context-score.js?v=689';

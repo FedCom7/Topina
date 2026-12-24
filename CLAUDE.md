@@ -2349,6 +2349,22 @@ link `#tp-…`**: il router è a hash e un link porterebbe via dalla pagina.
   badge "League record" si decide confrontandoli. Quelli di stagione guardano
   solo le stagioni chiuse.
 
+### Trophy Room — trofei, anelli e lo spazio nero
+
+Chiesto dall'utente (2026-12-24). Nella pagina squadra due teche una sopra l'altra
+(`tecaHTML` con `cosa`: trofei, poi anelli), ferme; il pulsante "See them up close" apre lo
+spazio nero (`js/ui/vetrina.js`, `js/ui/girevole.js`, CSS `.vt-*`) dove si girano.
+
+1. **Un anello e un trofeo per finale, fatti in Blender dopo ogni Super Bowl** (mai in
+   anticipo): `scripts/anelli/anello.py`, `trofeo.py`, `confeziona.py` →
+   `images/anelli/{anno}.bin` e `t{anno}.bin` piu' le miniature. Poi si alza `MODELLATI` in
+   girevole.js: finche' non succede, la teca mette la coppa di sempre e l'anello non c'e'.
+2. **Trofeo**: specchio vero, quasi nero, un riflesso caldo nel colore di chi ha vinto e uno
+   freddo. La folla la riflette solo la palla: sulla base sembrava granito.
+3. Scartati dall'utente: parete da museo con le nicchie, base satinata, anelli quadrati.
+4. Il recap del Super Bowl usa ancora la coppa di prima (`tecaHTML` senza `cosa`).
+5. Banco: `preview-trophy-room.html`, locale e nel .gitignore.
+
 ### Sticker dell'hero squadra — due tinte, e l'impaginato dice il tipo
 
 Gli adesivi della pagina squadra (`js/ui/badge-svg.js`) sono ricalcati sugli

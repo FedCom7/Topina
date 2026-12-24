@@ -60,8 +60,6 @@ html[class*="tema-"] .pp-slope-down .pp-slope-line { stroke: var(--th-bad); }
 html[class*="tema-"] .pp-slope-down .pp-slope-dot { fill: var(--th-bad); }
 html[class*="tema-"] .pp-injc--out { border-left-color: var(--th-bad); }
 html[class*="tema-"] .av-out { background: var(--th-bad); }
-html[class*="tema-"] .nfl-led-bad { background: var(--th-bad); }
-html[class*="tema-"] .lc-pr-bad { background: var(--th-bad); }
 html[class*="tema-"] .pp-trend--down .pp-trend-arrow,
 html[class*="tema-"] .pp-trend--down .pp-trend-word { color: var(--th-bad); }
 html[class*="tema-"] .pp-inj-status--out,
@@ -72,8 +70,6 @@ html[class*="tema-"] .pp-perr-val--down { color: var(--th-bad); }
 html[class*="tema-"] .pp-pe-fill--down { background: var(--th-bad); }
 html[class*="tema-"] .pp-pe-val--down { color: var(--th-bad); }
 html[class*="tema-"] .pp-us-delta--down { fill: var(--th-bad); }
-html[class*="tema-"] .ps-sb-game--live .ps-sb-status { color: var(--th-bad); }
-html[class*="tema-"] .dc-pagina { --dc-fuori: var(--th-bad); }
 html[class*="tema-"] .ts-bad-t { color: var(--th-bad); }
 html[class*="tema-"] .ts-rankfill.ts-bad { background: var(--th-bad); }
 html[class*="tema-"] .ts-rdot--down .ts-rdot-fill,
@@ -99,8 +95,8 @@ html[class*="tema-"] .live-slot--rotto { box-shadow: 0 0 0 2px var(--th-bad), 0 
 html[class*="tema-"] .live-pop.neg { color: var(--live-red, var(--th-bad)); box-shadow: 0 0 14px color-mix(in srgb, var(--th-bad) 55%, transparent); }
 html[class*="tema-"] .live-nodraft-note a { color: var(--th-bad); }
 html[class*="tema-"] .live-deep-dot.active { border-color: var(--tc-sel, var(--th-bad)); background: color-mix(in srgb, var(--tc-sel, var(--th-bad)) 22%, transparent); }
-html[class*="tema-"] .live-deep-sub b { color: var(--tc-sel, var(--th-bad)); }
-html[class*="tema-"] .live-uso-row--mio .live-uso-nome { color: var(--tc-sel, var(--th-bad)); }
+html[class*="tema-"] .live-deep-sub b { color: var(--tc-chiara, var(--th-bad)); }
+html[class*="tema-"] .live-uso-row--mio .live-uso-nome { color: var(--tc-chiara, var(--th-bad)); }
 html[class*="tema-"] .live-uso-row--mio .live-uso-fill { background: color-mix(in srgb, var(--tc-sel, var(--th-bad)) 32%, transparent); }
 html[class*="tema-"] .live-uso-row--mio .live-uso-done { background: var(--tc-sel, var(--th-bad)); }
 html[class*="tema-"] .live-cmpteam-fill { background: color-mix(in srgb, var(--tc-sel, var(--th-bad)) 65%, transparent); }
@@ -128,8 +124,6 @@ html[class*="tema-"] .nr-players .formation-slot.live-slot--redzone .slot-photo 
         0 0 20px color-mix(in srgb, var(--th-bad) 78%, transparent),
         0 0 52px color-mix(in srgb, var(--th-bad) 34%, transparent); }
 html[class*="tema-"] .wr-giu { color: var(--th-bad); }
-html[class*="tema-"] .tx-rank.is-bad { background: color-mix(in srgb, var(--th-bad) 18%, transparent); }
-html[class*="tema-"][data-theme="light"] .tx-rank.is-bad,
 html[class*="tema-"][data-theme="light"] .tx-num.is-bad,
 html[class*="tema-"][data-theme="light"] .tx-mx-cell.is-bad small { color: var(--th-bad); }
 html[class*="tema-"][data-theme="light"] .fr-res--L,
@@ -160,3 +154,13 @@ html[class*="tema-"] .da-slope.is-down { stroke: color-mix(in srgb, var(--th-bad
 html[class*="tema-"] .da-mv.is-down h3 { color: var(--th-bad); }
 html[class*="tema-"] .da-mv li.down::before { color: var(--th-bad); }
 html[class*="tema-"] .da-delta.down { color: var(--th-bad); }
+html[class*="tema-"] .lc-zona--giu { fill: color-mix(in srgb, var(--th-bad) 11%, transparent); }
+html[class*="tema-"] .tx-chiave .giu::before { background: var(--th-bad); }
+html[class*="tema-"] .tx-scala u.giu { background: var(--th-bad); }
+html[class*="tema-"] .tx-profilo em.giu { color: var(--th-bad); }
+html[class*="tema-"] .na-pagina .giu { color: var(--th-bad); }
+html[class*="tema-"] .na-pagina svg .giu { fill: var(--th-bad); }
+html[class*="tema-"] .na-fascia--giu { --f: color-mix(in srgb, var(--th-bad) 55%, var(--text-muted)); }
+html[class*="tema-"] .na-scala u.giu { background: var(--th-bad); }
+html[class*="tema-"] .na-salto.giu path { stroke: var(--th-bad); }
+html[class*="tema-"] .fs-giu { fill: var(--th-bad); }

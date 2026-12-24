@@ -12,7 +12,7 @@ import { getLeagueTeamFantasy } from './context-score.js?v=689';
 import { getTeamStats } from './nfl-team-stats.js?v=860';
 import { canonAbbr } from './nfl-schedule.js?v=561';
 import { SCORING, PLAYOFF_WEEKS } from './league-rules.js?v=528';
-import { finestraStagione } from '../sections/player-trends.js?v=111';
+import { finestraStagione } from '../sections/player-trends.js?v=112';
 
 export const RUOLI = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 export const ATTACCO = ['QB', 'RB', 'WR', 'TE'];

@@ -22,7 +22,7 @@
 
 import { fetchFantasyData, fetchDraftData, displayName, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=963';
+import { TEAMS } from './team.js?v=964';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=561';
 import { fetchPlays, fetchPlaysTail, resolveAthlete, fetchSituation } from '../data/nfl-plays.js?v=579';
 import { fieldStripHTML, yardCalcio } from '../ui/field-strip.js?v=196';
@@ -34,7 +34,7 @@ import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProject
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statoPartita, drivesDi } from '../data/campo-partita.js?v=56';
-import { initPlayerModal } from '../components/player-modal.js?v=899';
+import { initPlayerModal } from '../components/player-modal.js?v=900';
 import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=4';
 import { playerImageService } from '../services/player-image-service.js?v=538';

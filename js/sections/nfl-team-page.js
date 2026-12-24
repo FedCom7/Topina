@@ -31,7 +31,7 @@ import {
     sistemaListe,
     rosterTableDetails, groupInjuryWeeks, rankBadge,
     teamYearPicker, fetchTeamSeasonData, fetchTeamHistory, hydrateCharts,
-    } from './player-page.js?v=1184';
+    } from './player-page.js?v=1185';
 import { preseasonWeek, formationFieldBlock, titolariFermi, hydrateFormationPhotos } from './nfl-team-home.js?v=1215';
 import { avviaHero } from '../ui/gameday-scena.js?v=42';
 import { testa } from '../ui/hub-nfl.js?v=3';
@@ -261,7 +261,7 @@ function bindTabPigre(section, ctx) {
         if (aperta('transactions')) box('#nfl-transactions')?._apri?.();
         const f = box('#nfl-franchise'), a = box('#nfl-fantasy');
         if (f && aperta('franchigia')) import('../ui/franchigia-nfl.js?v=3').then(m => m.disegnaFranchigia(f, ctx.abbr, ctx)).catch(errore(f));
-        if (a && aperta('analysis')) import('../ui/fantasy-squadra.js?v=5').then(m => m.disegnaFantasy(a, ctx.abbr, +(anno?.value || ctx.year))).catch(errore(a));
+        if (a && aperta('analysis')) import('../ui/fantasy-squadra.js?v=6').then(m => m.disegnaFantasy(a, ctx.abbr, +(anno?.value || ctx.year))).catch(errore(a));
     };
     // la sezione resta la stessa da una squadra all'altra: un ascoltatore solo
     section._tabPigre = disegna;
@@ -1720,7 +1720,7 @@ function bindFlipCard(section, ctx) {
             if (openBtn && _flipState?.card) {
                 // Import dinamico, stessa ragione del modulo dati (vedi sopra):
                 // la vista stampa non deve poter spegnere il resto della pagina.
-                import('../ui/flip-card-print.js?v=108').then(m => m.openFlipPrint(_flipState.card, _flipState.abbr)).catch(() => {});
+                import('../ui/flip-card-print.js?v=109').then(m => m.openFlipPrint(_flipState.card, _flipState.abbr)).catch(() => {});
             }
         });
     }

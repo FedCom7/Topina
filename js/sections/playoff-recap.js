@@ -11,14 +11,14 @@
  */
 
 import { raccontoSemifinale, raccontoFinale, titoliDi, turnoPlayoff } from '../data/playoff-recap.js?v=13';
-import { logoSB, marchioHTML, tecaHTML } from '../ui/teca.js?v=5';
+import { logoSB, marchioHTML, tecaHTML } from '../ui/teca.js?v=6';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { SEASONS } from '../data.js?v=601';
 import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { montaLivello, razziDaiLati, coriandoliAttorno } from '../ui/live-fx.js?v=38';
-import { _sbRoman } from './team.js?v=963';
-import { ORO, esc, ridotto, colore, squadra, logo, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=31';
+import { _sbRoman } from './team.js?v=964';
+import { ORO, esc, ridotto, colore, squadra, logo, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=32';
 
 const f1 = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ORDINALI = ['', '1st', '2nd', '3rd', '4th'];

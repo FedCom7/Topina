@@ -13,11 +13,11 @@
 
 import { getHonorsBundle } from '../data/honors.js?v=731';
 import { TEAM_PALETTE, TEAM_LOGOS } from '../data/team-config.js?v=539';
-import { _sbRoman } from './team.js?v=963';
+import { _sbRoman } from './team.js?v=964';
 import { fetchFantasyData, getSuperBowlMatchup, SEASONS } from '../data.js?v=601';
 import { montaLivello, razziDaiLati, coriandoliAttorno } from '../ui/live-fx.js?v=38';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
-import { ORO, esc, ridotto, colore, squadra, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=31';
+import { ORO, esc, ridotto, colore, squadra, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=32';
 
 const RUOLI = ['k', 'te', 'wr', 'rb', 'qb'];
 const PREMI = ['steal', 'cpoy', 'oroy', 'dpoy', 'opoy', 'coach', 'mvp'];

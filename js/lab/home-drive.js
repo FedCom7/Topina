@@ -15,16 +15,16 @@
 import {
     loadAll, heroDuels, duelProb, topPerformers, seasonLeaders, startersOf, allGames,
     hydrateHeadshots, T, esc, P, f1, f0, logoImg, keyOf,
-} from '../sections/home-cards.js?v=71';
+} from '../sections/home-cards.js?v=72';
 import { matchupWinProb } from '../data/win-prob.js?v=2';
-import { accorpa } from '../data/waiver-moves.js?v=122';
+import { accorpa } from '../data/waiver-moves.js?v=123';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=593';
 import { TEAM_PALETTE, teamPaletteVars } from '../data/team-config.js?v=539';
 import { cascoSVG } from '../ui/casco-svg.js?v=19';
-import { logoSB } from '../ui/teca.js?v=5';
+import { logoSB } from '../ui/teca.js?v=6';
 import { FESTA_HTML, festaSu } from '../ui/corsa-campo.js?v=19';
 import { lastName } from '../ui/field-formation.js?v=3';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=899';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=900';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 
 const FERMO = matchMedia('(prefers-reduced-motion: reduce)').matches;
