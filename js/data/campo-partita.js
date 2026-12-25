@@ -10,7 +10,7 @@
  */
 
 import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=196';
-import { headshotUrl } from './nfl-plays.js?v=579';
+import { headshotUrl } from './nfl-plays.js?v=580';
 import { teamNameFromAbbr } from './espn-fantasy.js?v=183';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
 
@@ -104,6 +104,12 @@ function timelineDati(tutte, idx, home, away) {
     };
 }
 
+/** "1:17 - 3rd" → { periodo: 3, orologio: '1:17' }; null se non e' un cronometro ("Halftime"). */
+function oraTabellone(detail) {
+    const m = String(detail || '').match(/^(\d+:\d+) - (?:(\d)(?:st|nd|rd|th)|(\d?)OT)$/i);
+    return m ? { periodo: m[2] ? +m[2] : 4 + (+m[3] || 1), orologio: m[1] } : null;
+}
+
 /**
  * Lo stato della striscia per una partita.
  *
@@ -131,7 +137,12 @@ export function statoPartita({ sigla, home, away, stato, detail, tutte = [], sce
     const dIdx = Math.max(0, gruppi.findIndex(gr => gr.plays.includes(p)));
     const drive = gruppi[dIdx];
 
-    const cartello = cartelloGiocata(p);
+    // In corso il cronometro e' quello del tabellone ("1:17 - 3rd"), lo stesso
+    // della targhetta: le giocate arrivano sempre un po' dopo. E se il tabellone
+    // e' gia' al quarto successivo, "HALFTIME" sul campo non e' piu' vero.
+    const adesso = stato === 'in' && giocataScelta == null ? oraTabellone(detail) : null;
+    const superata = !!adesso && adesso.periodo > (p?.period || 9) && !!cartelloGiocata(p);
+    const cartello = superata ? null : cartelloGiocata(p);
 
     let possesso = null;
     if (p?.offenseTeamId) {
@@ -152,8 +163,8 @@ export function statoPartita({ sigla, home, away, stato, detail, tutte = [], sce
 
     return {
         home, away, rivista,
-        periodo: p?.period ?? null,
-        orologio: p?.clock || g.detail || '',
+        periodo: adesso?.periodo ?? p?.period ?? null,
+        orologio: adesso?.orologio || p?.clock || g.detail || '',
         down: p?.down || null,
         distance: p?.distance ?? null,
         possesso,
@@ -248,7 +259,7 @@ export function statoPartita({ sigla, home, away, stato, detail, tutte = [], sce
         // pannello sotto il campo ("End of Game — END GAME"), e azzerandola
         // spariva la riga insieme al disegno. A non far disegnare niente ci
         // pensa gia' `giocate: []` qui sopra.
-        giocata: (p && p.toEZ != null && !eUnTimeout(p))
+        giocata: (p && p.toEZ != null && !superata && !eUnTimeout(p))
             ? giocataDisegnabile(p, home, away) : null,
     };
 }

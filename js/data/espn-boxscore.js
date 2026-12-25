@@ -15,7 +15,7 @@
  */
 
 import { canonAbbr } from './nfl-schedule.js?v=561';
-import { fetchPlays } from './nfl-plays.js?v=579';
+import { fetchPlays } from './nfl-plays.js?v=580';
 
 const SUMMARY = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary';
 

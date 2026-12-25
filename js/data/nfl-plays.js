@@ -29,11 +29,14 @@ const FUMBLE_ROLES = new Set(['fumbler', 'forcedBy', 'recoverer']);
 
 /** Fetch con scadenza: senza, una risposta che non arriva mai terrebbe il
  *  polling appeso e la pagina sullo spinner. */
-async function getJson(url, ms = 8000, { fresco = false } = {}) {
+async function getJson(url, ms = 8000, { fresco = url.includes('/events/') } = {}) {
     const stop = new AbortController();
     const timer = setTimeout(() => stop.abort(), ms);
     try {
-        // `fresco`: si salta la cache del browser e si chiede al server.
+        // `fresco`: si salta la cache del browser e si chiede al server. Per le
+        // partite e' SEMPRE cosi': ESPN risponde `stale-while-revalidate=7200`,
+        // cioe' il browser puo' ridare la copia di due ore prima. Riaprendo il
+        // sito a fine terzo quarto il campo diceva ancora HALFTIME (25/12/2026).
         const res = await fetch(url, { signal: stop.signal, ...(fresco ? { cache: 'no-cache' } : {}) });
         if (!res.ok) throw new Error(`ESPN ${res.status}`);
         return await res.json();
@@ -133,7 +136,7 @@ function normalizePlay(p) {
  * Ritorna [] su qualsiasi errore: il widget non deve rompersi se una singola
  * partita non risponde.
  */
-export async function fetchPlays(eventId, { all = false, pageSize = 25, fresco = false } = {}) {
+export async function fetchPlays(eventId, { all = false, pageSize = 25 } = {}) {
     if (!eventId) return [];
     const base = `${CORE}/events/${eventId}/competitions/${eventId}/plays`;
     // La giocata si porta dietro la partita da cui viene: chi le raccoglie da
@@ -141,7 +144,7 @@ export async function fetchPlays(eventId, { all = false, pageSize = 25, fresco =
     const con = (arr) => (arr || []).map(p => ({ ...normalizePlay(p), eventId: String(eventId) }));
     try {
         if (all) {
-            return con((await getJson(`${base}?limit=400`, 8000, { fresco })).items);
+            return con((await getJson(`${base}?limit=400`)).items);
         }
         // Una prima richiesta minima serve solo a sapere quante pagine ci sono;
         // la risposta utile è la seconda, sull'ultima pagina.

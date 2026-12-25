@@ -7,7 +7,7 @@
 import { cascoSVG } from './casco-svg.js?v=19';
 import { vicini, tinteDue } from './field-strip.js?v=196';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { headshotUrl } from '../data/nfl-plays.js?v=579';
+import { headshotUrl } from '../data/nfl-plays.js?v=580';
 import { normName } from '../data/espn-boxscore.js?v=583';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 

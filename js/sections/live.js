@@ -24,7 +24,7 @@ import { fetchFantasyData, fetchDraftData, displayName, CURRENT_SEASON, getSeaso
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { TEAMS } from './team.js?v=964';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=561';
-import { fetchPlays, fetchPlaysTail, resolveAthlete, fetchSituation } from '../data/nfl-plays.js?v=579';
+import { fetchPlays, fetchPlaysTail, resolveAthlete, fetchSituation } from '../data/nfl-plays.js?v=580';
 import { fieldStripHTML, yardCalcio } from '../ui/field-strip.js?v=196';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { scorePlay, scoreWeeklyStats } from '../data/scoring.js?v=594';
@@ -33,7 +33,7 @@ import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=583';
 import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=183';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
-import { statoPartita, drivesDi } from '../data/campo-partita.js?v=56';
+import { statoPartita, drivesDi } from '../data/campo-partita.js?v=57';
 import { initPlayerModal } from '../components/player-modal.js?v=900';
 import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=4';
@@ -703,8 +703,7 @@ async function pollPlays() {
             // In corso: dalla coda (`fetchPlaysTail`, una richiesta da ~30 KB).
             // Prima erano due: la prima pagina da 25 giocate INTERE (118 KB)
             // solo per sapere quante pagine c'erano, poi l'ultima.
-            // Finita: una lettura completa, l'ultima, saltando la cache del
-            // browser (ESPN dichiara la lista in cache per 15 minuti).
+            // Finita: una lettura completa, l'ultima.
             lists = await Promise.all(games.map(async id => {
                 const k = String(id);
                 const prima = codaDi.get(k) || [];
@@ -712,7 +711,7 @@ async function pollPlays() {
                 if (inCorso.has(k) && prima.length) {
                     plays = (await fetchPlaysTail(k, prima)).plays;
                 } else {
-                    plays = await fetchPlays(k, { all: true, fresco: !inCorso.has(k) });
+                    plays = await fetchPlays(k, { all: true });
                     if (!plays.length) plays = prima;
                     else if (!inCorso.has(k)) finaleLetta.add(k);
                 }
@@ -2969,12 +2968,15 @@ function statoCampo(sigla, quadro) {
     if (!oppAbbr) return null;
 
     const sched = liveSchedule?.get(sigla);
+    // In corso punteggio e cronometro sono quelli del tabellone, gli stessi della
+    // targhetta sopra: il tabellino si rilegge piu' di rado e resterebbe indietro.
+    const ora = sched?.state === 'in' ? { ...g, ...sched } : g;
     const io_ = {
         abbr: sigla, name: g.teamName || sigla,
         logo: g.logo || LOGO_NFL(sigla),
         color: getTeamIdentity(sigla)?.color || 'var(--accent-red)',
         color2: getTeamIdentity(sigla)?.color2 || '',
-        score: g.score ?? 0,
+        score: ora.score ?? 0,
         timeouts: sched?.timeouts ?? null,
     };
     const loro = {
@@ -2982,7 +2984,7 @@ function statoCampo(sigla, quadro) {
         logo: LOGO_NFL(oppAbbr),
         color: getTeamIdentity(oppAbbr)?.color || 'var(--accent-blue)',
         color2: getTeamIdentity(oppAbbr)?.color2 || '',
-        score: g.oppScore ?? 0,
+        score: ora.oppScore ?? 0,
         timeouts: sched?.oppTimeouts ?? null,
     };
     // `g.home` dice se la squadra che sto guardando gioca in casa: l'ospite va
@@ -2992,7 +2994,7 @@ function statoCampo(sigla, quadro) {
 
     return statoPartita({
         sigla, home, away,
-        stato: g.state || 'pre', detail: g.detail || '',
+        stato: ora.state || 'pre', detail: ora.detail || '',
         tutte: giocateDellaPartita(sched?.eventId),
         scelta: giocataScelta,
     });

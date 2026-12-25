@@ -515,14 +515,14 @@
             // l'osservatore deve già essere in piedi.
             const { startLoadingArt } = await import('./js/ui/spinner.js?v=16');
             startLoadingArt();
-            const { fetchPlays, resolveAthlete } = await import('./js/data/nfl-plays.js?v=579');
+            const { fetchPlays, resolveAthlete } = await import('./js/data/nfl-plays.js?v=580');
             const { scorePlay } = await import('./js/data/scoring.js?v=594');
             const { costruisciSequenza, giocateDeiMiei } = await import('./js/data/night-recap.js?v=70');
             const { episodiFisici, fetchNotizie } = await import('./js/data/infortuni-partita.js?v=3');
             const { ESPN_TEAM_IDS } = await import('./js/data/player-map.js?v=513');
             const { squadraPreferita, impostaSquadraPreferita } = await import('./js/utils/preferenze.js?v=2');
             const { nomiElenco } = await import('./js/ui/elenco-recap.js?v=3');
-            const rec = await import('./js/sections/night-recap.js?v=113');
+            const rec = await import('./js/sections/night-recap.js?v=114');
 
             const perId = new Map(Object.entries(ESPN_TEAM_IDS).map(([a, i]) => [String(i), a]));
             const siglaDi = (id) => perId.get(String(id)) || '';

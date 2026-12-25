@@ -9,7 +9,7 @@
  * riempie: l'elenco che si allunga sposterebbe tutta la scena a ogni giocata.
  */
 
-import { resolveAthlete } from '../data/nfl-plays.js?v=579';
+import { resolveAthlete } from '../data/nfl-plays.js?v=580';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
