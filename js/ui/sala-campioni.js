@@ -1,77 +1,68 @@
 /**
- * La sala dei campioni, in fondo alla home: una nicchia per stagione, in ordine,
- * col trofeo illuminato nel colore di chi l'ha vinto. La stagione in corso ha
- * già la sua, vuota e al buio. Si tocca una nicchia e sotto si legge quella
- * finale: punteggio, avversaria, miglior titolare della vincitrice.
+ * La sala dei campioni, in fondo alla home: una piccola teca per stagione, in ordine, col suo trofeo
+ * (modellato in Blender, girevole.js) e un LED in alto nel colore del campione, che lo illumina (`.sala-luce`:
+ * la stessa sagoma del trofeo, colorata dall'alto). Quella scelta e' accesa in pieno. La stagione in corso ha
+ * gia' la sua, vuota e spenta. Sotto si legge la finale scelta: punteggio, avversaria, titolo e miglior titolare.
  *
- * Nella parete stanno le ultime `POSTI` stagioni. Il selettore in alto a
- * sinistra passa all'albo completo: tutti i campioni dal primo, in colonna
- * come sulla tavola di Wimbledon.
+ * Nella fila stanno le ultime `POSTI` stagioni. Il selettore passa all'albo completo: tutti i campioni
+ * sulla tavola verde e oro di Wimbledon, e la card intera diventa quella tavola (`.is-albo`).
  *
  * Qui solo disegno e scelta: i dati li prepara `cardChampions` in home.js.
  * CSS `.sala-*` in main.css.
  */
 
-import { logoSB } from './teca.js?v=6';
+import { fermaDi, MODELLATI } from './girevole.js?v=10';
 import { sbEdition, toRoman } from './sb-logo-svg.js?v=15';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const punti = (n) => Number(n).toFixed(1);
 
+const foto = (y) => (y <= MODELLATI ? fermaDi(`t${y}`) : 'Superbowl-logo/lombardi.webp');
+
 const nicchia = (f, i, scelta) => `
     <button type="button" class="sala-nicchia${f.win ? '' : ' is-vuota'}" role="tab" id="sala-tab-${f.year}"
             aria-controls="sala-finale-${f.year}" aria-selected="${i === scelta}" tabindex="${i === scelta ? 0 : -1}"
             aria-label="${f.year}, ${f.win ? esc(f.win.name) : 'not decided yet'}" style="${f.win?.vars || ''};--i:${i}">
-        <span class="sala-arco">
-            ${f.win ? '<img class="sala-coppa" src="Superbowl-logo/lombardi.webp" alt="" loading="lazy">' : ''}
-            <span class="sala-base">${f.win ? `<img src="${f.win.logo}" alt="" style="scale:${f.win.scala}">` : ''}</span>
-        </span>
+        <span class="sala-vano">${f.win ? `<img class="sala-coppa" src="${foto(f.year)}" alt="" loading="lazy"><i class="sala-luce" style="-webkit-mask-image:url('${foto(f.year)}');mask-image:url('${foto(f.year)}')"></i>` : ''}</span>
         <span class="sala-anno">${f.year}</span>
     </button>`;
 
+/**
+ * La finale: la testata di una partita in Game Day (`heroHTML` di gameday-scena.js, stesse classi `.gd-*`), piu'
+ * sottile e senza caschi. Chi ha vinto sta a sinistra. Tutto quello che c'e' da sapere sta qui dentro: quale Super Bowl,
+ * quale titolo era e il miglior titolare di chi ha vinto.
+ */
 function finale(f, i, scelta) {
-    const nome = `Super Bowl ${toRoman(sbEdition(f.year))}`;
-    const testo = f.win ? `
-            <p class="sala-nome">${esc(f.win.name)}</p>
-            <p class="sala-titolo">${f.titolo}</p>` : `
-            <p class="sala-nome">Still empty</p>
-            <p class="sala-titolo">The ${f.year} champion goes here after ${nome}.</p>`;
+    const nome = `Super Bowl ${toRoman(sbEdition(f.year))}`, [a, h] = f.lati || [];
+    const meta = (t, l) => `<div class="gd-meta gd-meta--${l}">${t.key ? `<i style="-webkit-mask-image:url('images/filigrana/${t.key}.webp');mask-image:url('images/filigrana/${t.key}.webp')"></i>` : ''}</div>`;
+    const lato = (t, l, nota) => `<div class="gd-sq gd-sq--${l}"><h3>${esc(t.name)}</h3><p>${esc(nota)}</p></div>
+            <strong class="gd-punti gd-punti--${l}">${punti(t.score)}</strong>`;
+    const dentro = a ? `${meta(h, 'h')}${meta(a, 'a')}
+            ${lato(a, 'a', f.titolo)}${lato(h, 'h', 'Runner-up')}
+            <div class="gd-mid"><span>${nome}</span><b>Final</b><span>${f.year}</span></div>
+            ${f.top ? `<div class="sala-top">${f.top.avatar}<span><b>${esc(f.top.name)}</b><small>Champions' top scorer</small></span><strong>${punti(f.top.pts)}<small> pts</small></strong></div>` : ''}`
+        : `<div class="gd-mid"><span>${nome}</span><b>${f.win ? esc(f.win.name) : 'Still empty'}</b><span>${f.win ? esc(f.titolo) : `The ${f.year} champion goes here`}</span></div>`;
     return `
     <div class="sala-finale" role="tabpanel" id="sala-finale-${f.year}" aria-labelledby="sala-tab-${f.year}"
-         data-anno="${f.year}" style="${f.win?.vars || ''}" ${i === scelta ? '' : 'inert'}>
-        <div class="sala-logo" role="img" aria-label="${nome}"></div>
-        <div class="sala-chi">${testo}</div>
-        ${f.lose ? `
-        <dl class="sala-punti">
-            <div class="is-win"><dt>${esc(f.win.name)}</dt><dd>${punti(f.win.score)}</dd></div>
-            <div><dt>${esc(f.lose.name)}</dt><dd>${punti(f.lose.score)}</dd></div>
-        </dl>` : ''}
-        ${f.top ? `
-        <div class="sala-top">${f.top.avatar}
-            <span><b>${esc(f.top.name)}</b><small>Champions' top scorer, ${punti(f.top.pts)} pts</small></span>
-        </div>` : ''}
+         data-anno="${f.year}" ${i === scelta ? '' : 'inert'}>
+        <section class="gd-hero sala-partita ${a ? 'is-post vince-a' : 'is-attesa'}"${a ? ` style="--a:${a.colore || '#3b3e45'};--h:${h.colore || '#3b3e45'}"` : ''}>
+            ${dentro}
+        </section>
     </div>`;
 }
 
 /** Quante nicchie reggono sul telefono prima di diventare illeggibili. */
 const POSTI = 8;
 
-/** L'albo: si legge in colonna, e le righe libere aspettano i prossimi nomi. */
+/** L'albo: la tavola d'onore del Centre Court, un rigo per anno dal piu' recente, tutti allo stesso peso. */
 function alboHTML(vinte) {
-    const n = vinte.length;
-    const colonne = n <= 12 ? 2 : n <= 24 ? 3 : 4;
-    const righe = Math.max(5, Math.ceil(n / colonne));
-    const posti = colonne * righe;
-    const riga = (f) => f
-        ? `<li><span class="sala-albo-anno">${f.year}</span><img src="${f.win.logo}" alt="" loading="lazy" style="scale:${f.win.scala}"><span class="sala-albo-nome">${esc(f.win.name)}</span></li>`
-        : '<li aria-hidden="true"></li>';
-    return `<ol class="sala-albo" data-vista="albo" inert
-        style="--colonne:${colonne};--righe:${righe};--righe-tel:${Math.ceil(posti / 2)}">${Array.from({ length: posti }, (_, i) => riga(vinte[i])).join('')}</ol>`;
+    return `<ol class="mc-trophy-plate" data-vista="albo" inert>${[...vinte].reverse().map((f, i) =>
+        `<li class="mc-trophy-row" style="--ri:${i}"><span class="mc-trophy-year">${f.year}</span><span class="mc-trophy-team">${esc(f.win.name)}</span></li>`).join('')}</ol>`;
 }
 
 /**
- * `tutte`, dalla più vecchia: { year, win: { name, logo, scala, vars, score },
- * lose: { name, score }, top: { name, pts, avatar }, titolo }. Senza `win` la
+ * `tutte`, dalla più vecchia: { year, win: { name, vars },
+ * lati: [chi ha vinto, chi ha perso] = { key, name, colore, score }, top: { name, pts, avatar }, titolo }. Senza `win` la
  * nicchia è vuota.
  */
 export function salaHTML(tutte) {
@@ -97,6 +88,8 @@ export function montaSala(root) {
     const tabs = [...sala.querySelectorAll('.sala-nicchia')];
     const pannelli = [...sala.querySelectorAll('.sala-finale')];
     const card = sala.closest('.mosaic-card');
+    // il selettore sta nell'angolo in alto a destra della card: fuori da `.mc-body`, che se no lo tiene per se'
+    card.querySelector('.mc-body')?.before(card.querySelector('.sala-selettore'));
 
     const scegli = (i) => {
         tabs.forEach((t, k) => {
@@ -104,11 +97,6 @@ export function montaSala(root) {
             t.tabIndex = k === i ? 0 : -1;
         });
         pannelli.forEach((p, k) => { p.inert = k !== i; });
-        // la luce della sala prende il colore del campione scelto
-        card.style.setProperty('--sala-luce', tabs[i].style.getPropertyValue('--tc') || 'transparent');
-        // il logo dell'edizione è un SVG pesante: si disegna la prima volta che serve
-        const logo = pannelli[i].querySelector('.sala-logo');
-        if (!logo.firstChild) logo.innerHTML = logoSB(pannelli[i].dataset.anno, 'sala');
     };
 
     tabs.forEach((t, i) => t.addEventListener('click', () => scegli(i)));

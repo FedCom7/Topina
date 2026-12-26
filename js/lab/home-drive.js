@@ -15,7 +15,7 @@
 import {
     loadAll, heroDuels, duelProb, topPerformers, seasonLeaders, startersOf, allGames,
     hydrateHeadshots, T, esc, P, f1, f0, logoImg, keyOf,
-} from '../sections/home-cards.js?v=72';
+} from '../sections/home-cards.js?v=73';
 import { matchupWinProb } from '../data/win-prob.js?v=2';
 import { accorpa } from '../data/waiver-moves.js?v=123';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=593';

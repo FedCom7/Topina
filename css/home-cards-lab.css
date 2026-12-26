@@ -1,0 +1,257 @@
+/* TRE STILI NUOVI DELLE CARD DELLA HOME, in prova — solo preview-home-lab.html
+   (?cards=blocks, cut, hub). Il sito non carica questo file. Cambia solo la veste
+   comune: contenuti, card a tutta immagine (Game Center, Breaking, Super Bowl,
+   busta) e hero no. Scartate dall'utente: Open (niente riquadro), Headline
+   (targa obliqua da TV), Pocket (testata colorata), Gridiron (erba e yard),
+   Blocks tinti col colore del tema. */
+
+html[data-cards="blocks"] { --blocco: #131313; --segno: rgba(255, 255, 255, 0.1); }
+html[data-cards="blocks"][data-theme="light"] { --blocco: #fff; --segno: rgba(0, 0, 0, 0.09); --bg-primary: #ebebeb; }
+html[data-cards="blocks"] .mosaic { gap: 14px; }
+
+/* blocchi pieni e tondi, bianco e nero: il colore resta a squadre e dati */
+html[data-cards="blocks"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) {
+    --card-glow: var(--text-primary) !important;
+    --tinta: none;
+    padding: 32px 32px 30px;
+    border: 0;
+    border-radius: 32px;
+    background: var(--blocco);
+    box-shadow: none;
+}
+html[data-cards="blocks"] .mosaic .mosaic-card .mc-kicker {
+    font-size: 0.86rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-secondary);
+}
+html[data-cards="blocks"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) .mc-title { font-weight: 700; }
+html[data-cards="blocks"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > :has(+ .mc-cta) { margin-bottom: 14px; }
+html[data-cards="blocks"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-cta {
+    margin-top: auto;
+    padding: 9px 16px;
+    border-radius: 100px;
+    background: var(--text-primary);
+    color: var(--blocco);
+}
+html[data-cards="blocks"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) .mc-seg-btn.is-active { background: var(--text-primary); color: var(--blocco); }
+html[data-cards="blocks"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) .mc-num-value { background: none; -webkit-text-fill-color: var(--text-primary); }
+
+/* filigrana: un disegno per card (scripts/lab/build-filigrana.py), in basso
+   a destra, dove le card sono piu' vuote (in alto finiva dietro ai numeri). Stat break non ce l'ha:
+   ha gia' il logo della squadra di turno. */
+html[data-cards="blocks"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    bottom: -26px;
+    right: -22px;
+    width: 250px;
+    height: 250px;
+    background: var(--segno);
+    -webkit-mask: var(--filigrana, linear-gradient(transparent, transparent)) center / contain no-repeat;
+    mask: var(--filigrana, linear-gradient(transparent, transparent)) center / contain no-repeat;
+    pointer-events: none;
+}
+html[data-cards] .mosaic-card.sala-card { --filigrana: url("../images/filigrana-card/trofeo.svg"); }
+html[data-cards] .mosaic-card#lab-dynasty { --filigrana: url("../images/filigrana-card/corona.svg"); }
+html[data-cards] .mosaic-card#hv2-mvp { --filigrana: url("../images/filigrana-card/medaglia.svg"); }
+html[data-cards] .mosaic-card#hv2-top { --filigrana: url("../images/filigrana-card/palla.svg"); }
+html[data-cards] .mosaic-card#lab-close { --filigrana: url("../images/filigrana-card/fiocco.svg"); }
+html[data-cards] .mosaic-card#hv2-rival { --filigrana: url("../images/filigrana-card/fulmine.svg"); }
+html[data-cards] .mosaic-card#lab-heat { --filigrana: url("../images/filigrana-card/calendario.svg"); }
+html[data-cards] .mosaic-card#lab-pos { --filigrana: url("../images/filigrana-card/schema.svg"); }
+html[data-cards] .mosaic-card#lab-form { --filigrana: url("../images/filigrana-card/fiamma.svg"); }
+html[data-cards] .mosaic-card.mc-standings-card { --filigrana: url("../images/filigrana-card/porta.svg"); }
+html[data-cards] .mosaic-card.mc-nums-card { --filigrana: url("../images/filigrana-card/campo.svg"); }
+html[data-cards] .mosaic-card#hv2-waivers { --filigrana: url("../images/filigrana-card/scambio.svg"); }
+html[data-cards] .mosaic-card#lab-franchise { --filigrana: url("../images/filigrana-card/casco.svg"); }
+html[data-cards] .mosaic-card:has(> .mc-cta[href="#draftgrades"]) { --filigrana: url("../images/filigrana-card/lavagna.svg"); }
+html[data-cards] .mosaic-card:has(> .mc-cta[href="#draftgrades"]) ~ .mosaic-card:has(> .mc-cta[href="#draftgrades"]) { --filigrana: url("../images/filigrana-card/strati.svg"); }
+html[data-cards] .mosaic-card:has(> .mc-cta[href="#draft"]) { --filigrana: url("../images/filigrana-card/maglia.svg"); }
+html[data-cards] .mosaic-card:has(> .mc-cta[href="#allpro"]) { --filigrana: url("../images/filigrana-card/stella.svg"); }
+html[data-cards] .mosaic-card:has(> .mc-cta[href="#halloffame"]) { --filigrana: url("../images/filigrana-card/tempio.svg"); }
+
+@media (max-width: 640px) {
+    html[data-cards="blocks"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) { padding: 26px 20px 28px; border-radius: 26px; }
+    html[data-cards="blocks"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card)::before { width: 190px; height: 190px; bottom: -20px; right: -18px; }
+}
+
+/* ═══ CUT: la lingua della scheda giocatore (.schg), delle carte dell'NFL Hub
+   (.nh-carta) e del tabellone del Game Center. Testata illuminata, taglio
+   obliquo con la linea chiara, sotto nero neutro. Grafite e un colore
+   solo, quello del tema, sulla linea: a tinte piene, una per card, l'utente
+   l'ha trovato troppo colorato. Sempre scura, anche nel tema chiaro, come la scheda. ═══ */
+html[data-cards="cut"] .mosaic { gap: 14px; }
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) {
+    /* --c testata, --f linea del taglio */
+    --c: #3b3d43;
+    --f: var(--accent-red);
+    --alta: 140px;   /* altezza della testata a sinistra; a destra 36px in meno */
+    --card-glow: var(--f) !important;
+    --tinta: none;
+    --text-primary: #fff;
+    --text-secondary: rgba(255, 255, 255, 0.78);
+    --text-muted: rgba(255, 255, 255, 0.6);
+    --border-subtle: rgba(255, 255, 255, 0.12);
+    --bg-glass-border: rgba(255, 255, 255, 0.14);
+    padding: 26px 30px 24px;
+    border: 0;
+    border-radius: 26px;
+    color: #fff;
+    background: linear-gradient(160deg, #17181a, #101113);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+/* tre strati uguali di forma: linea chiara, testata, disegno */
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: calc(var(--alta) + 4px);
+    background: var(--f);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 36px), 0 100%);
+}
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > :is(.mc-kicker, .mc-title) { position: static; }
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-kicker::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: var(--alta);
+    background:
+        radial-gradient(ellipse 60% 120% at 22% 30%, color-mix(in srgb, var(--c) 80%, #fff), transparent 72%),
+        linear-gradient(100deg, var(--c), color-mix(in srgb, var(--c) 42%, #07080a));
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 36px), 0 100%);
+}
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-title::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: var(--alta);
+    background: #fff;
+    opacity: 0.22;
+    -webkit-mask: var(--filigrana, linear-gradient(transparent, transparent)) right 14px top -22px / 168px no-repeat;
+    mask: var(--filigrana, linear-gradient(transparent, transparent)) right 14px top -22px / 168px no-repeat;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 36px), 0 100%);
+}
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-kicker {
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    color: rgba(255, 255, 255, 0.86);
+}
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-title {
+    margin-bottom: 62px;
+    font-size: clamp(1.6rem, 2.9vw, 2.15rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.035em;
+    color: #fff;
+    -webkit-text-fill-color: #fff;
+}
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-title + .mc-body { margin-top: 0; }
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-cta { font-size: 0.95rem; font-weight: 700; color: #fff; }
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) .mc-seg-btn.is-active { background: #fff; color: #111; }
+html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) .mc-num-value { background: none; -webkit-text-fill-color: #fff; font-weight: 900; }
+
+@media (max-width: 640px) {
+    html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) { --alta: 126px; padding: 24px 20px 22px; }
+    html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-title { margin-bottom: 54px; }
+    html[data-cards="cut"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-title::before { -webkit-mask-size: 142px; mask-size: 142px; }
+}
+
+/* ═══ HUB: la card dell'NFL Hub (.nh-foto, .nh-porta). Una carta illustrata con
+   numero e protagonista, sotto le righe nude sulla pagina, senza riquadro. La
+   carta la costruisce js/lab/home-cards-hub.js. Tre colori soli, piu' scuri di
+   quelli dell'Hub: verde = campo, blu = dati, oro = premi. ═══ */
+html[data-cards="hub"] .mosaic { gap: 44px 20px; }
+html[data-cards="hub"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) {
+    --card-glow: var(--text-primary) !important;
+    --tinta: none;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    overflow: visible;
+}
+html[data-cards="hub"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card):hover { transform: none; box-shadow: none; }
+html[data-cards="hub"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card)::after { content: none; }
+.hc-carta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    box-sizing: border-box;
+    height: 200px;
+    margin-bottom: 8px;
+    padding: 20px 22px;
+    border-radius: 22px;
+    color: #fff;
+    background: var(--fondo-carta);
+}
+.hc-carta--campo { --fondo-carta: repeating-linear-gradient(90deg, transparent 0 68px, rgba(255, 255, 255, 0.08) 68px 70px), linear-gradient(115deg, #0a2817, #195232); }
+.hc-carta--dati { --fondo-carta: linear-gradient(115deg, #0c1528, #223c69); }
+.hc-carta--oro { --fondo-carta: linear-gradient(115deg, #261b05, #7a5b10); }
+.hc-carta--sfida {
+    --sa: color-mix(in srgb, var(--ca) 58%, #000);
+    --sb: color-mix(in srgb, var(--cb) 58%, #000);
+    --fondo-carta: linear-gradient(104deg, var(--sa) 49.7%, #fff 49.8% 50.2%, var(--sb) 50.3%);
+}
+html[data-cards="hub"] .mosaic .hc-carta .mc-kicker { font-size: 0.86rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, 0.82); }
+html[data-cards="hub"] .mosaic .hc-carta .mc-title { font-size: 1.32rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; color: #fff; -webkit-text-fill-color: #fff; }
+.hc-num { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 0; font: 900 3.6rem/0.95 var(--font-display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.hc-num small { font: 600 0.9rem/1 var(--font-body); letter-spacing: 0; opacity: 0.85; }
+.hc-nome { margin: auto 0 0; max-width: 58%; font: 800 1.15rem/1.2 var(--font-display); color: #fff; text-decoration: none; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.5); }
+.hc-nome small { display: block; margin-top: 2px; font: 500 0.84rem/1.3 var(--font-body); opacity: 0.85; }
+a.hc-nome::after { content: ""; position: absolute; inset: 0; }
+.hc-gesso { position: absolute; z-index: -2; right: 30%; top: 50%; width: 190px; height: 190px; translate: 0 -50%; background: #fff; opacity: 0.2; -webkit-mask: var(--gesso) center / contain no-repeat; mask: var(--gesso) center / contain no-repeat; }
+.hc-carta > img { position: absolute; z-index: -1; bottom: 0; transform-origin: 50% 100%; transition: transform 0.3s; }
+.hc-carta:hover > img { transform: scale(1.03); }
+.hc-foto { right: -14px; height: 88%; }
+.hc-logo { right: 6px; bottom: 2px !important; width: 196px; height: 196px; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45)); }
+.hc-coppa { right: 40px; height: 94%; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); }
+/* senza protagonista: titolo grande in basso, come le porte dell'Hub */
+.hc-carta--porta { justify-content: flex-end; }
+.mc-wide > .hc-carta--porta { height: 148px; }
+html[data-cards="hub"] .mosaic .hc-carta--porta .mc-title { font-size: clamp(1.55rem, 2.7vw, 1.95rem); font-weight: 900; letter-spacing: -0.035em; }
+.hc-carta--porta .hc-gesso { right: 22px; width: 168px; height: 168px; opacity: 0.34; }
+/* le rivalita' */
+.hc-sfida { display: grid; grid-template-columns: 1fr auto auto 1fr; align-items: center; gap: 40px; margin: auto 0; }
+.hc-sfida b { font: 900 3.6rem/1 var(--font-display); letter-spacing: -0.045em; }
+.hc-sfida img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4)); }
+.hc-sfida b + b { margin-left: 22px; }
+.hc-sfida img:last-child { justify-self: end; }
+html[data-cards="hub"] .hv2-rv .hl-rv-face { display: none; }
+/* la neve di Natale segue gli angoli della carta */
+html.natale[data-cards="hub"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) { overflow: hidden; border-radius: 22px 22px 0 0; }
+/* le righe sotto */
+html[data-cards="hub"] .hv2-lb-top[hidden] { display: none; }
+html[data-cards="hub"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > :is(.mc-body, .hv2-fx-stage, .hv2-rv-stage) { margin-top: 0; padding: 0 6px; box-sizing: border-box; }
+html[data-cards="hub"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) > .mc-cta { padding: 12px 6px 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }
+html[data-cards="hub"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) .mc-seg { margin-top: 8px; }
+html[data-cards="hub"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) .mc-seg-btn.is-active { background: var(--text-primary); color: var(--bg-primary); }
+html[data-cards="hub"] .mosaic .mosaic-card:not(.mc-hero, .bk-card, .hv2-gc, .env-card, .mc-sb-card) .mc-num-value { background: none; -webkit-text-fill-color: var(--text-primary); font-weight: 900; }
+@media (max-width: 640px) {
+    html[data-cards="hub"] .mosaic { row-gap: 40px; }
+    .hc-carta { height: 196px; padding: 18px 18px; }
+    .hc-carta--porta, .mc-wide > .hc-carta--porta { height: 132px; }
+    .hc-gesso { opacity: 0.12; }
+    .hc-carta--porta .hc-gesso { width: 140px; height: 140px; opacity: 0.24; }
+    .hc-num, .hc-sfida b { font-size: 3rem; }
+    .hc-logo { width: 156px; height: 156px; }
+    .hc-foto { height: 78%; right: -30px; }
+    .hc-sfida { gap: 26px; } .hc-sfida img { width: 70px; height: 70px; }
+}

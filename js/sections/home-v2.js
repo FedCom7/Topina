@@ -27,7 +27,7 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1222';
+import { initHome } from './home.js?v=1223';
 import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { scheletroHome, salvaFormaHome, deriva } from '../ui/skeleton.js?v=11';
@@ -49,7 +49,7 @@ import {
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=72';
+} from './home-cards.js?v=73';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -453,22 +453,24 @@ function countScores(root) {
 
 /**
  * Breaking: i record della lega caduti nell'ultima giornata chiusa. Senza, la
- * card non c'e'; alla giornata dopo se ne va. A stagione finita resta fino a
- * meta' gennaio, se no il Super Bowl farebbe notizia fino a settembre.
+ * card non c'e'. Se ne va al primo kickoff NFL della settimana dopo, anche a
+ * pagina aperta (`viaBreaking`); dove quella settimana non c'e' piu', a meta'
+ * gennaio, se no il Super Bowl farebbe notizia fino a settembre.
  * L'archivio e' quello che la home ha gia' letto: nessuna richiesta in piu'.
  * `?records=1` forza gli ultimi caduti (banco di prova).
  */
 async function breakingHTML(D, phase) {
     const forza = new URLSearchParams(location.search).get('records') === '1';
-    if (!forza && (phase === 'PRESEASON'
-        || (phase === 'OFFSEASON' && Date.now() > new Date(Number(D.year) + 1, 0, 15).getTime()))) return '';
+    if (!forza && phase === 'PRESEASON') return '';
     try {
         const reg = await registroLega();
         const N = forza ? ultimeNotizie(reg) : notizieDi(reg);
         if (!N.length) return '';
         const { season, week } = N[0];
+        const fine = forza ? Infinity : await fineBreaking(season, week);
+        if (Date.now() >= fine) return '';
         return `
-        <article class="mosaic-card mc-wide hv2-new bk-card" id="hv2-breaking" data-sfx>
+        <article class="mosaic-card mc-wide hv2-new bk-card" id="hv2-breaking" data-sfx data-fine="${fine}">
             ${targaHTML(`Week ${week}, ${season}`)}
             ${notiziaHTML(N[0], { grande: true })}
             ${N.length > 1 ? `<div class="bk-list">${N.slice(1, 5).map(e => notiziaHTML(e)).join('')}</div>` : ''}
@@ -478,6 +480,21 @@ async function breakingHTML(D, phase) {
         console.warn('[home] record della lega:', e.message);
         return '';
     }
+}
+
+/** Quando il record smette di fare notizia: il primo kickoff NFL della settimana dopo la sua. */
+async function fineBreaking(season, week) {
+    const gennaio = new Date(Number(season) + 1, 0, 15).getTime();
+    if (Number(season) !== Number(CURRENT_SEASON)) return gennaio;
+    const via = [...(await tabelloneNfl(week + 1)).values()].map(g => Date.parse(g.start)).filter(t => t > 0);
+    return Math.min(gennaio, ...via);
+}
+
+/** Toglie la card all'ora giusta anche a chi ha la home aperta. */
+function viaBreaking(card) {
+    const manca = Number(card?.dataset.fine) - Date.now();
+    // oltre i 24 giorni setTimeout scatta subito: chi tiene la pagina aperta tanto non c'e'
+    if (manca < 20 * 864e5) setTimeout(() => card.remove(), Math.max(0, manca));
 }
 
 function potwHTML(p, week) {
@@ -1115,6 +1132,7 @@ async function monta(root, status) {
     rotator(mosaic.querySelector('#hv2-rival'), { ms: 8000 });
     hydrateHeadshots(mosaic, D.year);
     idrataNotizie(mosaic.querySelector('#hv2-breaking'));
+    viaBreaking(mosaic.querySelector('#hv2-breaking'));
     revealOnScroll(mosaic, { selector: '.hv2-new', onReveal: (el) => el.classList.add('hl-in') });
     scrollFX(mosaic);
     liveGC(D, mosaic);
@@ -1183,7 +1201,7 @@ function temaDiFase(phase, year) {
     }
     if (!tema) return;
     // se il Natale era già partito si smonta: neve, cappello e cumuli
-    Promise.all([import('../lab/home-themes.js?v=52'), import('../ui/natale.js?v=20'), import('../ui/tema-pagina.js?v=8')])
+    Promise.all([import('../lab/home-themes.js?v=53'), import('../ui/natale.js?v=20'), import('../ui/tema-pagina.js?v=8')])
         .then(async ([temi, natale, pagina]) => {
             if (html.classList.contains('natale') && !html.dataset.temaTolto) natale.spegniNatale();
             await temi.avviaTema(tema, { year });

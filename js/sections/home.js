@@ -39,7 +39,7 @@ import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, 
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=593';
 import { getHonorsBundle } from '../data/honors.js?v=731';
 import { bustaHTML } from '../ui/honors-envelope.js?v=5';
-import { salaHTML, montaSala } from '../ui/sala-campioni.js?v=5';
+import { salaHTML, montaSala } from '../ui/sala-campioni.js?v=6';
 import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
 import { electHallOfFame } from '../data/hall-of-fame.js?v=643';
 import { TEAMS } from './team.js?v=964';
@@ -1481,11 +1481,12 @@ async function cardChampions({ league }) {
         const top = (w?.starters || [])
             .map(p => ({ name: p.name, nfl: p.nfl_team || '', pos: (p.position_in_team || p.position || '').toUpperCase(), pts: parseFloat(p.fantasy_points) || 0 }))
             .sort((x, y) => y.pts - x.pts)[0];
+        const lato = (t, chi) => ({ key: TEAMS[chi] ? chi : '', name: TEAMS[chi]?.name || displayName(t.name), colore: TEAM_PALETTE[chi]?.identity, score: P(t.score) });
         return {
             year: s.year,
             titolo: n === 1 ? 'First title' : `${n}${ordinal(n)} title`,
-            win: { name: TEAMS[k].name, logo: TEAMS[k].logo, scala: TEAM_LOGO_SCALE[k], vars: `--tc:${TEAM_PALETTE[k].identity};--tb:${TEAM_PALETTE[k].bright};--ti:${TEAM_PALETTE[k].ink}`, score: w?.score },
-            lose: l ? { name: displayName(l.name), score: l.score } : null,
+            win: { name: TEAMS[k].name, logo: TEAMS[k].logo, scala: TEAM_LOGO_SCALE[k], vars: `--tc:${TEAM_PALETTE[k].identity};--tb:${TEAM_PALETTE[k].bright};--ti:${TEAM_PALETTE[k].ink}` },
+            lati: l ? [lato(w, k), lato(l, keyOf(l.name))] : null,
             top: top?.pts > 0 ? { ...top, avatar: playerAvatar(top.name, top.nfl, top.pos, s.year) } : null,
         };
     });

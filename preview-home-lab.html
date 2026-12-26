@@ -21,7 +21,8 @@
         guardano la FINESTRA e un div stretto mostrerebbe il layout desktop.
     -->
     <script>
-        try { if (localStorage.getItem('topina-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { }
+        // `?mode=light|dark` vince sul tema scelto nel sito
+        try { if ((new URLSearchParams(location.search).get('mode') || localStorage.getItem('topina-theme')) === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) { }
         if (new URLSearchParams(location.search).has('embed')) document.documentElement.classList.add('lab-embed');
         // Il tema scelto a mano (`?theme=`) si accende subito, prima del primo
         // disegno; "auto" aspetta di sapere la fase (js/lab/home-themes.js).
@@ -41,9 +42,30 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1700">
+    <link rel="stylesheet" href="css/main.css?v=1703">
     <link rel="stylesheet" href="css/home-themes.css?v=16">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=7">
+    <!-- stili delle card provati e salvati: ?cards=glass|blocks|cut|hub|edition.
+         glass = il vetro di prima del 25-12-2026, senza CSS suo; senza `cards` = il sito -->
+    <script>
+        (function () {
+            var l = new URLSearchParams(location.search).get('logo');      // con ?sala=parete: un altro logo della lega
+            if (/^[a-z-]+$/.test(l || '')) document.documentElement.dataset.logoLega = 'images/lega/' + l + '.svg';
+            if (new URLSearchParams(location.search).get('vai') === 'sala') {      // apre la home gia' sulla Hall of champions
+                var fine = Date.now() + 6000, giu = setInterval(function () {
+                    var s = document.querySelector('.sala-card');
+                    if (s) s.scrollIntoView({ block: 'center' });
+                    if (Date.now() > fine) clearInterval(giu);
+                }, 300);
+                ['wheel', 'touchstart'].forEach(function (e) { addEventListener(e, function () { clearInterval(giu); }, { passive: true, once: true }); });
+            }
+            var c = new URLSearchParams(location.search).get('cards');
+            if (['glass', 'blocks', 'cut', 'hub', 'edition'].indexOf(c) < 0) return;
+            document.documentElement.dataset.cards = c;
+            if (c === 'glass') return;
+            document.write(c === 'edition' ? '<link rel="stylesheet" href="css/home-cards-edition.css?v=4">' : '<link rel="stylesheet" href="css/home-cards-lab.css?v=15">');
+        })();
+    </script>
     <style>
         body {
             padding-top: 0;
@@ -307,6 +329,20 @@
             <button type="button" data-theme-pick="playoffs">Playoffs</button>
             <button type="button" data-theme-pick="superbowl">Super Bowl</button>
         </div>
+        <div class="lab-group" data-home-only>
+            <span>Card style</span>
+            <button type="button" data-cards-pick="">On the site</button>
+            <button type="button" data-cards-pick="glass">Glass</button>
+            <button type="button" data-cards-pick="blocks">Blocks</button>
+            <button type="button" data-cards-pick="cut">Cut</button>
+            <button type="button" data-cards-pick="hub">Hub</button>
+            <button type="button" data-cards-pick="edition">Edition</button>
+        </div>
+        <div class="lab-group" data-home-only>
+            <span>Mode</span>
+            <button type="button" data-mode-pick="dark">Dark</button>
+            <button type="button" data-mode-pick="light">Light</button>
+        </div>
         <span id="lab-status">…</span>
     </header>
     <nav class="lab-index" id="lab-index"></nav>
@@ -323,9 +359,9 @@
     </div>
 
     <script type="module">
-        import { initHomeLab } from './js/sections/home-cards.js?v=72';
-        import { initHomeV2 } from './js/sections/home-v2.js?v=131';
-        import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=52';
+        import { initHomeLab } from './js/sections/home-cards.js?v=73';
+        import { initHomeV2 } from './js/sections/home-v2.js?v=132';
+        import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=53';
         import { heroDaTuffo, tuffo } from './js/ui/tuffo-lettera.js?v=5';
 
         // Due viste: "New home" (la struttura proposta: la home vera
@@ -357,6 +393,8 @@
         const themeQ = TEMI[q.get('theme')] || q.get('theme') === 'auto' ? q.get('theme') : 'auto';
         pick('data-phase', 'phase', phaseQ);
         pick('data-theme-pick', 'theme', themeQ);
+        pick('data-cards-pick', 'cards', document.documentElement.dataset.cards || '');
+        pick('data-mode-pick', 'mode', document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
         const loadingQ = q.get('loading') || '';
         pick('data-loading-pick', 'loading', loadingQ);
 
@@ -393,7 +431,11 @@
             scopri();   // lo scheletro si vede subito
             return avvio;
         })()
-            .then((ctx) => {
+            .then(async (ctx) => {
+                if (q.get('sala') === 'parete') import('./js/lab/sala-parete.js?v=1').then(m => m.salaParete());
+                if (document.documentElement.dataset.cards === 'hub') import('./js/lab/home-cards-hub.js?v=3').then(m => m.cardHub());
+                // prima del tema: neve e ornamenti vanno sulle card rifatte
+                if (document.documentElement.dataset.cards === 'edition') await import('./js/lab/home-cards-edition.js?v=4').then(m => m.cardEdition());
                 // SB week sulla stagione in corso prima dei playoff: la finale
                 // non c'è ancora, quindi niente card né pregame. Si ricarica
                 // sulla stagione prima, che le finaliste le ha.
