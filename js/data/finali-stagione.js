@@ -14,11 +14,18 @@ import { probabilita } from './nfl-analysis.js?v=2';
 const CASA = 1.5, GIRI = 3000, SIGLE = Object.keys(NFL_TEAMS), IDX = Object.fromEntries(SIGLE.map((a, i) => [a, i]));
 const DIV = SIGLE.map(a => NFL_TEAMS[a].division), CONF = SIGLE.map(a => NFL_TEAMS[a].conf);
 
-/** { restano, KC: { division, primo, fuori, prima } } in numero di simulazioni, o null se manca il calendario. */
-export function simula(partite, fpi, giri = GIRI) {
+export { SIGLE, CONF, DIV };
+
+/**
+ * La lega pronta da finire. `gare[i].e` e' l'esito (1 casa, 0 ospite, .5 pari): chi simula lo scrive nelle
+ * partite `aperte` e chiama `finale()`, che mette in fila le due conference con gli spareggi. Verificato sul
+ * 2002-2025: 300 squadre ai playoff su 300 e 48 primi posti su 48. Lo usa anche scenari-nfl.js.
+ */
+export function lega(partite, fpi, caso = Math.random) {
     const F = SIGLE.map(a => fpi[a]?.fpi ?? 0), gare = partite.map(g => ({ h: IDX[g.home], a: IDX[g.away], e: g.esito, p: g.esito == null ? probabilita(F[IDX[g.home]] - F[IDX[g.away]] + CASA) : null }));
-    const aperte = gare.filter(g => g.p != null), sue = SIGLE.map((_, i) => gare.filter(g => g.h === i || g.a === i).map(g => ({ g, casa: g.h === i, o: g.h === i ? g.a : g.h })));
-    const n = SIGLE.map(() => ({ division: 0, primo: 0, playoff: 0, fuori: 0, prima: 0 })), W = new Float64Array(32);
+    const aperte = gare.filter(g => g.p != null);
+    const sue = SIGLE.map((_, i) => gare.filter(g => g.h === i || g.a === i).map(g => ({ g, casa: g.h === i, o: g.h === i ? g.a : g.h })));
+    const W = new Float64Array(32);
     const quota = (i, vale) => { let v = 0, t = 0; for (const s of sue[i]) if (vale(s.o)) { v += s.casa ? s.g.e : 1 - s.g.e; t++; } return t ? v / t : null; };
     const sov = (i) => { let v = 0, t = 0; for (const s of sue[i]) if ((s.casa ? s.g.e : 1 - s.g.e) === 1) { v += W[s.o]; t++; } return t ? v / t : 0; };
     const sos = (i) => sue[i].reduce((v, s) => v + W[s.o], 0) / (sue[i].length || 1);
@@ -46,26 +53,39 @@ export function simula(partite, fpi, giri = GIRI) {
             const m = Math.max(...q), su = T.filter((_, k) => q[k] > m - 1e-9);
             if (su.length < T.length) return davanti(su, stessaDiv);
         }
-        return T[Math.floor(Math.random() * T.length)];
+        return T[Math.floor(caso() * T.length)];
     }
     const migliore = (T, stessaDiv) => { const m = Math.max(...T.map(i => W[i])); return davanti(T.filter(i => W[i] > m - 1e-9), stessaDiv); };
     const perDiv = [...new Set(DIV)].map(d => SIGLE.map((_, i) => i).filter(i => DIV[i] === d));
 
+    const inFila = (T, quante) => { const fila = []; let resto = T; while (fila.length < quante) { const i = migliore(resto, false); fila.push(i); resto = resto.filter(x => x !== i); } return fila; };
+    /** I sette posti di ogni conference, dal primo: { AFC: [indici], NFC: [indici], vincenti }. */
+    function finale() {
+        for (let i = 0; i < 32; i++) W[i] = quota(i, () => true) || 0;
+        const vincenti = perDiv.map(T => migliore(T, true)), posti = { vincenti };
+        for (const c of ['AFC', 'NFC']) posti[c] = [...inFila(vincenti.filter(i => CONF[i] === c), 4), ...inFila(SIGLE.map((_, i) => i).filter(i => CONF[i] === c && !vincenti.includes(i)), 3)];
+        return posti;
+    }
+    /** Chi sceglie per primo al draft: il record peggiore fra chi e' fuori, e a pari record il calendario piu' facile. */
+    function primaScelta(dentro) {
+        let peggio = [], m = 2;
+        for (let i = 0; i < 32; i++) { if (dentro.has(i)) continue; if (W[i] < m - 1e-9) { m = W[i]; peggio = [i]; } else if (W[i] < m + 1e-9) peggio.push(i); }
+        const c = peggio.map(sos), basso = Math.min(...c), ult = peggio.filter((_, x) => c[x] < basso + 1e-9);
+        return ult[Math.floor(caso() * ult.length)];
+    }
+    return { F, gare, aperte, finale, primaScelta };
+}
+
+/** { restano, KC: { division, primo, fuori, prima } } in numero di simulazioni, o null se manca il calendario. */
+export function simula(partite, fpi, giri = GIRI) {
+    const { aperte, finale, primaScelta } = lega(partite, fpi), n = SIGLE.map(() => ({ division: 0, primo: 0, playoff: 0, fuori: 0, prima: 0 }));
     for (let k = 0; k < giri; k++) {
         for (const g of aperte) g.e = Math.random() < g.p ? 1 : 0;
-        for (let i = 0; i < 32; i++) W[i] = quota(i, () => true) || 0;
-        const vincenti = perDiv.map(T => migliore(T, true)), dentro = new Set(vincenti);
-        vincenti.forEach(i => n[i].division++);
-        for (const c of ['AFC', 'NFC']) {
-            n[migliore(vincenti.filter(i => CONF[i] === c), false)].primo++;
-            let resto = SIGLE.map((_, i) => i).filter(i => CONF[i] === c && !dentro.has(i));
-            for (let q = 0; q < 3; q++) { const i = migliore(resto, false); dentro.add(i); resto = resto.filter(x => x !== i); }
-        }
-        // prima scelta: record peggiore, e a pari record il calendario piu' facile
-        let peggio = [], m = 2;
-        for (let i = 0; i < 32; i++) { if (dentro.has(i)) { n[i].playoff++; continue; } n[i].fuori++; if (W[i] < m - 1e-9) { m = W[i]; peggio = [i]; } else if (W[i] < m + 1e-9) peggio.push(i); }
-        const c = peggio.map(sos), basso = Math.min(...c), ult = peggio.filter((_, x) => c[x] < basso + 1e-9);
-        n[ult[Math.floor(Math.random() * ult.length)]].prima++;
+        const posti = finale(), dentro = new Set([...posti.AFC, ...posti.NFC]);
+        posti.vincenti.forEach(i => n[i].division++);
+        n[posti.AFC[0]].primo++; n[posti.NFC[0]].primo++;
+        for (let i = 0; i < 32; i++) n[i][dentro.has(i) ? 'playoff' : 'fuori']++;
+        n[primaScelta(dentro)].prima++;
     }
     return { restano: aperte.length, giri, ...Object.fromEntries(SIGLE.map((a, i) => [a, n[i]])) };
 }

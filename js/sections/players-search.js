@@ -16,6 +16,7 @@ import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule
 import { getTeamIdentity, NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { getSeasonStats, getSeasonProjections } from '../data/projections.js?v=730';
 import { logoNfl, testa, partitaClou, partiteHTML, PORTE, frasePlayoff, classificaHTML, legendaClassifica, idrataVolti, podioHTML, nick, fotoHTML, idrataFoto, fraseLeader, leaderHTML, notizieHTML } from '../ui/hub-nfl.js?v=3';
+import { montaGuida } from './nfl-playoffs.js?v=1';
 import { currentNflSeason, squadreDellAnno } from '../data/nfl-team-extras.js?v=1009';
 
 /*
@@ -1005,6 +1006,7 @@ function render(section, year) {
         <div id="ps-corpo">
             <div id="ps-scoreboard"></div>
             ${PORTE}
+            <div id="ps-corsa"></div>
             <div id="ps-divisions"></div>
             <div id="ps-league"><div class="loading-state"><div class="spinner"></div></div></div>
         </div>
@@ -1382,6 +1384,7 @@ export async function initPlayersSearch() {
     const league = section.querySelector('#ps-league');
     const scoreboard = section.querySelector('#ps-scoreboard');
     const divisions = section.querySelector('#ps-divisions');
+    const corsa = section.querySelector('#ps-corsa');
 
     // Ridipinge tabellone + pannello lega per la stagione scelta. Un token
     // scarta le risposte di una richiesta superata da uno switch più recente
@@ -1392,6 +1395,8 @@ export async function initPlayersSearch() {
         const mine = ++paintToken;
         const isCurrent = () => mine === paintToken;
         if (scoreboard) initWeekScoreboard(scoreboard, y, isCurrent); // non blocca la ricerca
+        // solo la stagione in corso, dal giorno dopo il Ringraziamento
+        if (corsa) { corsa.innerHTML = ''; if (y === currentNflSeason()) montaGuida(corsa, isCurrent); }
         if (league) {
             league.innerHTML = spinner;
             if (divisions) divisions.innerHTML = '';

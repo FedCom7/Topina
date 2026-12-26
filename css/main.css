@@ -45040,3 +45040,57 @@ html:not([data-cards]) .mosaic .mosaic-card:not(.mc-hero, .hv2-gc, .env-card, .m
 @media (max-width: 640px) {
     html:not([data-cards]) .mosaic .mosaic-card:not(.mc-hero, .hv2-gc, .env-card, .mc-sb-card, .mc-champion-card, .sk-card)::before { width: 190px; height: 190px; right: -18px; bottom: -20px; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+   LA CORSA AI PLAYOFF NFL (js/ui/corsa-playoff.js): la guida al tifo dell'Hub
+   e la pagina #nfl-playoffs. Verde acqua = dentro, ocra = fuori, come in "How
+   it can end" della pagina squadra.
+   ════════════════════════════════════════════════════════════════════════ */
+.cp { --cp-su: #5fbab1; --cp-giu: #c98b34; --cp-uno: #e0b64a; } [data-theme="light"] .cp { --cp-su: #21897f; --cp-giu: #a86a12; --cp-uno: #b98408; }
+.cp [aria-busy="true"] { cursor: progress; } .cp-comandi { display: flex; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; } .cp .cp-comandi .pick-dd-btn { min-width: 170px; justify-content: space-between; }
+.cp .cl-risposta small { font: 500 .95rem var(--font-body); letter-spacing: 0; color: var(--text-secondary); } [data-cp-guida] > .cl-risposta { margin: 14px 0 8px; } .cp-correnti.sf-finali { min-height: 0; }
+.cp-numeri dd { display: flex; align-items: baseline; gap: 8px; } .cp-mossa { font: 700 .95rem var(--font-body); letter-spacing: 0; font-variant-numeric: tabular-nums; } .cp-mossa.su { color: var(--cp-su); } .cp-mossa.giu { color: var(--cp-giu); }
+.cp-tabella h3 { margin: 10px 0 4px; font: 800 1.35rem/1.25 var(--font-display); letter-spacing: -.01em; color: var(--text-primary); } .cp-tabella ol { list-style: none; margin: 0; padding: 0; }
+.cp-capo, .cp-riga { display: grid; grid-template-columns: 176px minmax(150px, 1fr) minmax(240px, 1.35fr) repeat(var(--altre), 116px); gap: 8px 26px; align-items: center; }
+.cp-capo { padding: 8px 0 6px; font-size: .82rem; color: var(--text-secondary); } .cp-riga { padding: 11px 0; border-top: 1px solid var(--border-subtle); }
+.cp-riga > p { margin: 0; color: var(--text-primary); } .cp-riga > p b { display: block; font-size: 1.02rem; line-height: 1.25; } .cp-riga > p small { display: block; margin-top: 3px; font-size: .84rem; color: var(--text-secondary); }
+.cp-scelta { display: flex; align-items: center; gap: 7px; } .cp-scelta > span { font-size: .8rem; color: var(--text-muted); }
+.cp-chi { display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 72px; min-height: 44px; padding: 4px 8px; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--text-secondary); font: 700 .88rem var(--font-body); cursor: pointer; }
+.cp-chi .nfl-logo { width: 26px; height: 26px; object-fit: contain; } .cp-chi:not(.is-tifo, [aria-pressed="true"]) .nfl-logo { opacity: .62; } .cp-chi.is-tifo { border-color: var(--cp-su); color: var(--text-primary); }
+.cp-chi:hover { background: color-mix(in srgb, var(--text-primary) 7%, transparent); } .cp-chi[aria-pressed="true"] .nfl-logo { content: var(--chiaro); } :root[data-theme="light"] .cp .cp-scelta .cp-chi[aria-pressed="true"] .nfl-logo { content: normal; } .cp-chi[aria-pressed="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--bg-primary); }
+.cp-pista { display: grid; grid-template-columns: 44px minmax(0, 1fr) 48px; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; } .cp-pista span { text-align: right; font-weight: 600; color: var(--cp-giu); } .cp-pista strong { font: 800 1.2rem var(--font-display); color: var(--cp-su); }
+.cp-pista i { position: relative; height: 24px; background: linear-gradient(var(--border-card), var(--border-card)) center / 100% 1px no-repeat; }
+.cp-pista i::before { content: ""; position: absolute; top: 9px; height: 6px; left: calc(var(--no) * 1%); width: max(6px, calc((var(--si) - var(--no)) * 1%)); border-radius: 3px; background: linear-gradient(90deg, var(--cp-giu), var(--cp-su)); }
+.cp-pista i::after { content: ""; position: absolute; top: 4px; left: calc(var(--ora) * 1% - 1px); width: 2px; height: 16px; background: var(--text-primary); }
+.cp-altra { font-size: .95rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; } .cp .cp-altra small { display: none; } .cp-fermo { text-align: center; } .cp-altra em { font-style: normal; color: var(--text-muted); } .cp-altra b { color: var(--text-primary); }
+.cp-dopo { margin-top: 18px; } .cp-dopo summary { padding: 12px 0; font-weight: 700; color: var(--text-primary); cursor: pointer; }
+.cp-tue { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 0 0 26px; } .cp-tue > b { color: var(--text-primary); }
+.cp-barra { position: fixed; z-index: 40; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 16px; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 8px 8px 8px 20px; border-radius: 16px; background: var(--text-primary); color: var(--bg-primary); font-size: .92rem; line-height: 1.3; box-shadow: 0 12px 34px rgba(0, 0, 0, .35); }
+.cp-barra button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--bg-primary); color: var(--text-primary); font: 700 .9rem var(--font-body); cursor: pointer; }
+.cp-ferme { margin: 38px 0 16px; font: 700 1.05rem/1.3 var(--font-body); color: var(--text-primary); } .cp .pick-dd-caret { font-size: 1rem; line-height: 1; } .cp > .pm-note, .cp-tabella .pm-note { font-size: .85rem; line-height: 1.55; } .cp-spiega { margin: 8px 0 18px; color: var(--text-secondary); }
+
+/* le partite: due meta' oblique, ognuna e' il pulsante di chi vince */
+.cp-gare { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 30px 26px; }
+.cp-gara { display: grid; grid-template-columns: 1fr 1fr; gap: 0; align-content: start; } .cp-quando { grid-column: 1 / -1; margin-bottom: 8px; font-size: .84rem; color: var(--text-secondary); } .cp-meta { min-width: 0; }
+.cp-lato { display: flex; align-items: center; gap: 9px; width: calc(100% + 9px); height: 72px; padding: 0 20px 0 14px; border: 0; color: #fff; background: linear-gradient(rgba(150, 150, 150, .2), rgba(0, 0, 0, .28)), var(--a); clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%); border-radius: 14px 0 0 14px; font: inherit; text-align: left; cursor: pointer; transition: filter .15s, opacity .15s; }
+.cp-lato--h { flex-direction: row-reverse; margin-left: -9px; padding: 0 14px 0 20px; text-align: right; background: linear-gradient(rgba(150, 150, 150, .2), rgba(0, 0, 0, .28)), var(--h); clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%); border-radius: 0 14px 14px 0; }
+.cp-lato > span { flex: 1; min-width: 0; } .cp-lato b { display: block; font: 800 1.08rem/1.15 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .cp-lato small { display: block; font-size: .8rem; opacity: .85; } .cp-lato .nfl-logo { width: 38px; height: 38px; object-fit: contain; } :root[data-theme] .na-pagina.cp .cp-lato .nfl-logo { content: normal; }
+.cp-lato:hover { filter: brightness(1.18); } .is-scelta .cp-lato[aria-pressed="false"] { filter: grayscale(1) brightness(.55); opacity: .55; } .cp .cp-lato:focus-visible { outline: 0; box-shadow: inset 0 0 0 3px #fff; }
+.cp-lato[aria-pressed="true"] small::after { content: " · your pick"; }
+.cp-meta p { display: flex; flex-wrap: wrap; gap: 5px 11px; margin: 9px 4px 0; font-size: .92rem; font-weight: 700; color: var(--cp-su); font-variant-numeric: tabular-nums; } .cp-meta:last-child p { justify-content: flex-end; } .cp-meta p span { display: inline-flex; align-items: center; gap: 4px; } .cp-meta p .nfl-logo { width: 20px; height: 20px; object-fit: contain; } .cp-meta p em { font-style: normal; font-weight: 500; color: var(--text-muted); }
+
+/* le 32 squadre */
+.cp-leghe { display: grid; gap: 40px; margin-top: 12px; } .cp-lega { width: 100%; border-collapse: collapse; table-layout: fixed; font-variant-numeric: tabular-nums; }
+.cp-lega th { font-weight: 500; font-size: .84rem; color: var(--text-secondary); text-align: right; padding: 6px 8px; } .cp-lega thead th { vertical-align: bottom; } .cp-lega thead th:first-child { width: 220px; padding-left: 0; text-align: left; font: 800 1.35rem/1 var(--font-display); color: var(--text-primary); }
+.cp-lega td { padding: 0 8px; height: 46px; text-align: right; color: var(--text-primary); font-size: 1rem; border-top: 1px solid var(--border-subtle); } .cp-lega tbody th { padding: 0; text-align: left; border-top: 1px solid var(--border-subtle); } .cp-lega td:nth-child(2) { font-weight: 800; }
+.cp-lega th button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0; border: 0; background: none; color: var(--text-primary); font: 700 1rem var(--font-body); text-align: left; cursor: pointer; } .cp-lega th button:hover b { text-decoration: underline; text-underline-offset: 4px; } .cp-lega th button small { color: var(--text-secondary); font-weight: 500; font-size: .84rem; } .cp-lega th .nfl-logo { width: 28px; height: 28px; object-fit: contain; }
+.cp-lega .cp-posto { width: 5.4%; padding: 0; text-align: center; position: relative; } .cp-lega thead .cp-posto span { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); } .cp-posto i, .cp-legenda i { display: inline-block; width: calc(var(--q) * 36px); height: calc(var(--q) * 36px); border-radius: 50%; vertical-align: middle; }
+.cp i.is-uno { background: var(--cp-uno); } .cp i.is-div { background: var(--cp-su); } .cp i.is-wc { background: none; box-shadow: inset 0 0 0 2px var(--cp-su); } .cp-legenda i { --q: .36; margin: 0 5px 0 10px; } .cp-legenda i:first-child { margin-left: 0; }
+.cp-lega .cp-mossa { display: inline-block; margin-left: 5px; font-size: .82rem; } .cp-lega .is-zero { color: var(--text-muted); } .cp-lega .is-in, .cp-lega .is-won { color: var(--cp-su); font-weight: 800; } .cp-lega .is-out { color: var(--text-muted); font-weight: 500; } .cp-lega .is-fuori button, .cp-lega .is-fuori td { opacity: .55; } .cp-lega .is-io b { box-shadow: 0 2px 0 var(--cp-su); }
+.cp-lega .cp-div th { padding: 18px 0 6px; border: 0; font: 700 1rem var(--font-body); color: var(--text-secondary); }
+@media (max-width: 1000px) { .cp-capo { display: none; } .cp-riga { grid-template-columns: 176px minmax(0, 1fr); padding: 16px 0; } .cp-pista { grid-column: 1 / -1; } .cp .cp-altra small { display: inline; font-size: .85rem; margin: 0 6px 0 0; } }
+@media (max-width: 760px) {
+    .cp-lega .cp-posto { display: none; } .cp-lega thead th:first-child { width: 36%; } .cp-lega th { font-size: .76rem; padding: 6px 4px; line-height: 1.2; } .cp-lega td { padding: 0 4px; font-size: .95rem; } .cp-lega th button { gap: 7px; font-size: .9rem; } .cp-lega th button small { display: none; } .cp-lega th .nfl-logo { width: 24px; height: 24px; } .cp-lega .cp-mossa { display: block; margin: 0; line-height: 1; }
+    .cp-legenda { display: none; } .cp-lega th button { flex-wrap: nowrap; } .cp-lato b { font-size: .98rem; } .cp-lato { padding-left: 10px; gap: 7px; } .cp-lato--h { padding: 0 10px 0 20px; } .cp-lato .nfl-logo { width: 32px; height: 32px; }
+    .cp-gare { grid-template-columns: minmax(0, 1fr); } .cp-riga { grid-template-columns: minmax(0, 1fr); } .cp-riga > p { order: -1; } .cp-barra { padding-left: 14px; font-size: .86rem; }
+}

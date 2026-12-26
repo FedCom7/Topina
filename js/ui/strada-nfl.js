@@ -8,22 +8,22 @@ import { testa, nick } from './hub-nfl.js?v=3';
 import { ttAttr } from './tooltip-ricco.js?v=3';
 import { esc } from '../data/player-search-core.js?v=634';
 import { canonAbbr } from '../data/nfl-schedule.js?v=561';
-import { finaliStagione } from '../data/finali-stagione.js?v=2';
+import { finaliStagione } from '../data/finali-stagione.js?v=3';
 
 const stretto = () => matchMedia('(max-width: 600px)').matches;
 const n1 = (v) => (+v).toFixed(1), meno = (v) => String(v).replace('-', '−');
 const ord = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 const perc = (x) => (x > 0 && x < .5 ? '<1%' : x >= 99.5 && x < 100 ? '>99%' : `${Math.round(x)}%`);
-const numeri = (v) => { const u = v.filter(Boolean); return u.length ? `<dl class="st-numeri">${u.map(([n, t, s]) => `<div><dd>${esc(n)}</dd><dt>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</dt></div>`).join('')}</dl>` : ''; };
+export const numeri = (v) => { const u = v.filter(Boolean); return u.length ? `<dl class="st-numeri">${u.map(([n, t, s]) => `<div><dd>${esc(n)}</dd><dt>${esc(t)}${s ? `<small>${esc(s)}</small>` : ''}</dt></div>`).join('')}</dl>` : ''; };
 
 /** Interi che sommano a 100: le due correnti e i cinque finali devono tornare fra loro. */
-function interi(v) {
+export function interi(v) {
     const t = v.reduce((x, y) => x + y, 0) || 1, q = v.map(x => x / t * 100), b = q.map(Math.floor);
     let manca = 100 - b.reduce((x, y) => x + y, 0);
     q.map((x, i) => [x - b[i], i]).sort((x, y) => y[0] - x[0]).forEach(([, i]) => { if (manca-- > 0) b[i]++; });
     return b;
 }
-const scritta = (vero, n) => (vero > 0 && n < 1 ? '<1%' : vero < 99.99 && n > 99 ? '>99%' : `${n}%`);
+export const scritta = (vero, n) => (vero > 0 && n < 1 ? '<1%' : vero < 99.99 && n > 99 ? '>99%' : `${n}%`);
 
 /** Le quote vere dei cinque finali, dall'alto: totali ESPN, primo posto e prima scelta dalla simulazione. */
 function finali(f, sim) {
@@ -33,7 +33,7 @@ function finali(f, sim) {
 }
 
 /** Dal record di oggi due correnti, playoff e fuori, che si dividono nei cinque finali. */
-function correnti(v, record, anno, n) {
+export function correnti(v, record, anno, n) {
     const N = stretto(), W = N ? 360 : 1100, passo = N ? 74 : 98, H = passo * 5 + (N ? 0 : 6), T = N ? 64 : 88, cy = H / 2 - (N ? 6 : 4);
     const x0 = N ? 52 : 128, xm = N ? 150 : 480, x1 = N ? 246 : 860, d = N ? 24 : 42, i5 = interi(v), dentro = v[0] + v[1] + v[2], iDentro = i5[0] + i5[1] + i5[2];
     const alto = cy - T / 2, h = v.map(x => x / 100 * T), hp = dentro / 100 * T, slot = (i) => passo * (i + .5) - (N ? 8 : 10);
@@ -63,7 +63,7 @@ function correnti(v, record, anno, n) {
 }
 
 /** La frase: cosa e' gia' deciso, e il finale piu' probabile fra quelli aperti. */
-function fraseFinali(v, n) {
+export function fraseFinali(v, n) {
     const [primo, resto, wc, , prima] = v, po = primo + resto + wc, i5 = interi(v), iPo = i5[0] + i5[1] + i5[2];
     // le stesse cifre arrotondate del disegno
     const q = (x, n) => (x >= 99.5 ? 'almost certainly' : `${scritta(x, n)} of the time`);

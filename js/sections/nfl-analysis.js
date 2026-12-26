@@ -8,7 +8,7 @@ import { heroHTML, indiceHTML, fasceHTML, squadraHTML, schedaHTML, mappaHTML, fo
 import { fiduciaHTML, divisioniHTML, stagioneHTML, annoHTML, yardeHTML } from '../ui/analisi-grafici.js?v=2';
 import { vestiTendine } from '../ui/dropdown-pick.js?v=3';
 import { testa } from '../ui/hub-nfl.js?v=3';
-import { confrontoLibero } from './players-search.js?v=1030';
+import { confrontoLibero } from './players-search.js?v=1031';
 import { currentNflSeason, infortunatiOra } from '../data/nfl-team-extras.js?v=1009';
 import { normName } from '../data/projections.js?v=730';
 
