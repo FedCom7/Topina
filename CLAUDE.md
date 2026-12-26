@@ -2349,6 +2349,11 @@ link `#tp-…`**: il router è a hash e un link porterebbe via dalla pagina.
   badge "League record" si decide confrontandoli. Quelli di stagione guardano
   solo le stagioni chiuse.
 
+- **La foto dello stadio apre il capitolo Franchise** (chiesto dall'utente,
+  2026-12-27): `STADI` in team.js, `images/stadi/{key}.webp` (2400px) e `-s.webp`
+  (1200, telefono). Vengono dai modelli 3D, stessa inquadratura all'imbrunire per
+  tutti. Sommo non c'e' ancora: aggiunta la foto, basta la sua voce in `STADI`.
+
 ### Trophy Room — trofei, anelli e lo spazio nero
 
 Chiesto dall'utente (2026-12-24). Nella pagina squadra due teche una sopra l'altra

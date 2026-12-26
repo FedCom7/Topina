@@ -20,7 +20,7 @@ import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 import { tecaHTML, marchioHTML } from '../ui/teca.js?v=6';
 import { MODELLATI } from '../ui/girevole.js?v=10';
 import { cascoSVG } from '../ui/casco-svg.js?v=19';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=901';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=902';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { sbLineup } from '../ui/field-allpro.js?v=25';
 import { lastName } from '../ui/field-formation.js?v=3';
@@ -28,12 +28,12 @@ import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, g
 import { notizieDi, infortunio } from '../data/notizie-giocatori.js?v=2';
 import { ruoloVero } from '../data/scheda-giocatore.js?v=5';
 import { notizieRosa } from '../ui/notizie-giocatore.js?v=1';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=124';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=125';
 import { TEAM_PALETTE, TEAM_KEYS, TEAM_LOGO_SCALE, teamPaletteVars } from '../data/team-config.js?v=539';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
-import { montaFascia } from './locker-room.js?v=12';
+import { montaFascia } from './locker-room.js?v=13';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=183';
 
@@ -41,7 +41,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=183';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=948');
+const loadDraftGrades = () => import('./draftgrades.js?v=949');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -102,6 +102,15 @@ const CHAPTERS = [
     ['rivals', 'Rivalries'],
     ['identity', 'Franchise'],
 ];
+
+/* Gli stadi di casa: la foto viene dai modelli 3D (stessa inquadratura e stessa
+   ora per tutti). Sommo non c'è ancora: senza voce il blocco non esce. */
+const STADI = { capi: 'Planet Dome', lasers: 'The Laser Dome', oscurus: 'Oscurus Arena' };
+const stadioHTML = (key) => !STADI[key] ? '' : `
+            <figure class="fr-stadio">
+                <img src="images/stadi/${key}.webp" srcset="images/stadi/${key}-s.webp 1200w, images/stadi/${key}.webp 2400w" sizes="(max-width: 767px) 100vw, 1300px" width="2400" height="1500" alt="${STADI[key]} at dusk" loading="lazy" decoding="async">
+                <figcaption>${STADI[key]}</figcaption>
+            </figure>`;
 
 const ordinal = (n) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'}`;
 const recordStr = (w, l, t) => `${w}–${l}${t ? `–${t}` : ''}`;
@@ -226,7 +235,7 @@ function pageHTML(team, spinner) {
         </section>
 
         <section class="tp-chapter" id="tp-identity" data-ch="identity">
-            ${chapterHead('identity', 'Franchise', 'Since 2019', 'The colors and the four uniforms.')}
+            ${chapterHead('identity', 'Franchise', 'Since 2019', `${STADI[team.key] ? 'The stadium, the' : 'The'} colors and the four uniforms.`)}${stadioHTML(team.key)}
             <div class="tp-grid">
                 <div class="bento-cell cell-identity" id="team-franchise" style="--cell-i:11"></div>
             </div>
