@@ -35,11 +35,11 @@
 import { fetchDraftData, flattenDraft, displayName, SEASONS } from '../data.js?v=601';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=964';
+import { TEAMS } from './team.js?v=965';
 import { getHonorsBundle } from '../data/honors.js?v=731';
 import { getSeasonProjections, matchProjection } from '../data/projections.js?v=730';
 import { getHistoryIndex, blendValue, riskFlag, trendBadge, historyLine } from '../data/player-history.js?v=599';
-import { initPlayerModal } from '../components/player-modal.js?v=900';
+import { initPlayerModal } from '../components/player-modal.js?v=901';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { predictSeason } from '../data/draft-predictions.js?v=700';
 import { getContextScore, getDraftModel } from '../data/context-score.js?v=689';

@@ -16,7 +16,7 @@ import { getFullPlayer, FIRST_STATS_YEAR } from '../data/player-full.js?v=679';
 import { computeSeasonMetrics, computeEfficiency, snapSharePct, computeProvisionalAdv } from '../data/player-metrics.js?v=530';
 import { getTeamContext, getTeamStats } from '../data/nfl-team-stats.js?v=860';
 import { getCareer, getPlayerAwards, buildCareers } from '../data/careers.js?v=654';
-import { topinaBlock, awardsBlock } from '../components/player-modal.js?v=900';
+import { topinaBlock, awardsBlock } from '../components/player-modal.js?v=901';
 import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=730';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { canonAbbr } from '../data/nfl-schedule.js?v=561';
@@ -2967,9 +2967,9 @@ function logCols(pos) {
             g0(s, 'pass_yd'), g0(s, 'pass_td'), g0(s, 'pass_int'), g1(s, 'pass_rtg')],
     };
     if (pos === 'RB') return {
-        head: ['Att', 'Rush yds', 'TD', 'Rec', 'Rec yds'],
+        head: ['Att', 'Rush yds', 'TD', 'Target', 'Rec', 'Rec yds'],
         cells: s => [g0(s, 'rush_att'), g0(s, 'rush_yd'),
-            fmt0((s.rush_td || 0) + (s.rec_td || 0)), g0(s, 'rec'), g0(s, 'rec_yd')],
+            fmt0((s.rush_td || 0) + (s.rec_td || 0)), g0(s, 'rec_tgt'), g0(s, 'rec'), g0(s, 'rec_yd')],
     };
     if (pos === 'K') return {
         head: ['FG', 'Long', 'XP'],
@@ -2983,6 +2983,18 @@ function logCols(pos) {
         head: ['Target', 'Rec', 'Yds', 'TD'],
         cells: s => [g0(s, 'rec_tgt'), g0(s, 'rec'), g0(s, 'rec_yd'), g0(s, 'rec_td')],
     };
+}
+
+/** Le partite sommate in una sola: il calcio piu' lungo resta il massimo, il rating si rifa' dai conteggi. */
+function sommaPartite(weekly) {
+    const t = {};
+    for (const { stats = {} } of weekly) for (const [k, v] of Object.entries(stats)) {
+        if (typeof v === 'number') t[k] = k === 'fgm_lng' ? Math.max(t[k] || 0, v) : (t[k] || 0) + v;
+    }
+    const a = t.pass_att, tra = (x) => Math.max(0, Math.min(2.375, x));
+    t.pass_rtg = a ? (tra(((t.pass_cmp || 0) / a - .3) * 5) + tra(((t.pass_yd || 0) / a - 3) * .25)
+        + tra((t.pass_td || 0) / a * 20) + tra(2.375 - (t.pass_int || 0) / a * 25)) / 6 * 100 : null;
+    return t;
 }
 
 function gamelogBlock(seasons, pos) {
@@ -3006,6 +3018,16 @@ function gamelogBlock(seasons, pos) {
                 <td>${g.stats.pts_half_ppr != null ? fmt1(g.stats.pts_half_ppr) : ''}</td>
             </tr>`;
         }).join('');
+        const tot = sommaPartite(s.weekly), punti = s.weekly.reduce((a, g) => a + (g.pts || 0), 0);
+        // gli snap contano solo le partite che li hanno, o la quota scende da sola
+        const snap = snapSharePct({ stats: sommaPartite(s.weekly.filter(g => snapSharePct(g) != null)) });
+        const totale = `<tr>
+                <th scope="row" colspan="2">Total</th>
+                ${cols.cells(tot).map(c => `<td>${c}</td>`).join('')}
+                <td>${snap != null ? snap + '%' : ''}</td>
+                <td class="pm-td-strong">${fmt1(punti)}</td>
+                <td>${tot.pts_half_ppr != null ? fmt1(tot.pts_half_ppr) : ''}</td>
+            </tr>`;
         return `
         <details class="pp-gamelog"${i === 0 ? ' open' : ''}>
             <summary>Season ${s.year} <span class="pp-gamelog-meta">${s.weekly.length} games${s.totals?.pts != null ? ` · ${fmt1(s.totals.pts)} league pts` : ''}</span></summary>
@@ -3013,6 +3035,7 @@ function gamelogBlock(seasons, pos) {
                 <table class="pm-table pp-table pp-table--compact">
                     <thead><tr><th>Week</th><th>Opp</th>${cols.head.map(h => `<th>${h}</th>`).join('')}<th>Snap</th><th>League pts</th><th>Half</th></tr></thead>
                     <tbody>${rows}</tbody>
+                    <tfoot>${totale}</tfoot>
                 </table>
             </div>
         </details>`;

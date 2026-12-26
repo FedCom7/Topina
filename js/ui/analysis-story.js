@@ -14,7 +14,7 @@
  * scritte da cinque pixel.
  */
 
-import { TEAMS, montaStagione } from '../sections/team.js?v=964';
+import { TEAMS, montaStagione } from '../sections/team.js?v=965';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { getSeasonConfig, displayName } from '../data.js?v=601';
 import { ttAttr } from './tooltip-ricco.js?v=3';

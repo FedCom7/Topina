@@ -8,7 +8,7 @@
  * `filtri` e' UN oggetto per pagina ({ ruolo, soloLiberi }), passato a tutte le
  * sue viste: scelto "RB" in una scheda, la scheda accanto si apre sugli RB.
  */
-import { TEAMS } from '../sections/team.js?v=964';
+import { TEAMS } from '../sections/team.js?v=965';
 import { pickDropdownHTML } from './dropdown-pick.js?v=3';
 
 export const nuoviFiltri = () => ({ ruolo: 'all', soloLiberi: false });

@@ -7,7 +7,7 @@
 import { testa, nick, logoSvg, logoNfl } from './hub-nfl.js?v=3';
 import { ttAttr, bindTooltipRicco } from './tooltip-ricco.js?v=3';
 import { esc } from '../data/player-search-core.js?v=634';
-import { fantasySquadra, RUOLI, ATTACCO, TITOLARI, PLAYOFF, somma, media } from '../data/fantasy-squadra.js?v=5';
+import { fantasySquadra, RUOLI, ATTACCO, TITOLARI, PLAYOFF, somma, media } from '../data/fantasy-squadra.js?v=6';
 
 const stretto = () => matchMedia('(max-width: 600px)').matches;
 const f1 = (v) => (Math.round(v * 10) / 10).toFixed(1).replace(/^-0\.0$/, '0.0').replace('-', '−');

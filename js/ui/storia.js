@@ -9,7 +9,7 @@ import { playerImageService } from '../services/player-image-service.js?v=538';
 import { cascoSVG } from './casco-svg.js?v=19';
 import { sbEdition, toRoman } from './sb-logo-svg.js?v=15';
 import { logoSB, marchioHTML } from './teca.js?v=6';
-import { contaSu, esc } from './regia-scene.js?v=32';
+import { contaSu, esc } from './regia-scene.js?v=33';
 
 const k = (nome) => TEAM_KEYS[nome];
 const n1 = (v) => v.toFixed(1);

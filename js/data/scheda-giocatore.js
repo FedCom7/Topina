@@ -147,6 +147,42 @@ export async function postoNelRuolo(name, pos, anno) {
     return v?.posRank ? `${v.pos}${v.posRank}` : null;
 }
 
+/** Tentativi e bersagli: in archivio ci sono solo dal 2026, per gli anni prima li mette Sleeper. Non danno punti. */
+const TENTATIVI = ['pass_att', 'pass_comp', 'rush_att', 'targets', 'fg_att', 'fg_made'];
+function conTentativi(stats, g) {
+    const s = statsLega(g?.stats), out = { ...stats };
+    for (const k of TENTATIVI) if (out[k] == null && s[k] != null) out[k] = s[k];
+    return out;
+}
+
+/**
+ * I totali dell'anno, una riga per mestiere: [{ l, voci: [[quanto, che cosa] | null, ...] }].
+ * Con due mestieri o piu' (corse e ricezioni) in fondo c'e' la somma.
+ */
+export function totaliStagione(giocate, pos) {
+    const t = {};
+    for (const r of giocate) for (const k in r.st) t[k] = (t[k] || 0) + n(r.st, k);
+    const q = (k) => tondo(n(t, k)), su = (a, b) => (n(t, b) ? `${q(a)}/${q(b)}` : q(a));
+    if (ruoloVero(pos) === 'DEF' || t.pts_allowed != null) return [
+        { l: 'Defense', voci: [[q('sack'), 'sacks'], [q('pts_allowed'), 'pts allowed'],
+            // dal 2026 `def_td` comprende gia' i ritorni
+            [tondo(giocate.reduce((a, r) => a + n(r.st, 'def_td') + (r.st.yds_allowed != null ? 0 : n(r.st, 'def_ret_td')), 0)), 'TD']] },
+        { l: 'Takeaways', voci: [[q('def_int'), 'INT'], [q('fum_rec'), 'fumbles'], null] }];
+    if (ruoloVero(pos) === 'K') return [{ l: 'Kicking', voci: [[su('fg_made', 'fg_att'), 'field goals'], [q('pat_made'), 'extra points'], null] }];
+    const righe = [], somma = { yds: 0, td: 0 }, qb = ruoloVero(pos) === 'QB';
+    const riga = (l, k, volume, td = null) => {
+        if (!volume[2] && !n(t, `${k}_yds`)) return;
+        somma.yds += n(t, `${k}_yds`); somma.td += n(t, `${k}_td`);
+        righe.push({ l, voci: [volume.slice(0, 2), [q(`${k}_yds`), 'yards'], td || [q(`${k}_td`), 'TD']] });
+    };
+    // il lancio a vuoto di un RB non merita una riga
+    if (qb || n(t, 'pass_yds')) riga('Passing', 'pass', [su('pass_comp', 'pass_att'), 'comp/att', n(t, 'pass_att')], [`${q('pass_td')}/${q('pass_int')}`, 'TD/INT']);
+    riga('Rushing', 'rush', [q('rush_att'), n(t, 'rush_att') === 1 ? 'carry' : 'carries', n(t, 'rush_att')]);
+    riga('Receiving', 'rec', [su('rec', 'targets'), n(t, 'targets') ? 'rec/targets' : 'rec', n(t, 'targets') + n(t, 'rec')]);
+    if (righe.length > 1) righe.push({ l: 'Total', somma: true, voci: [qb ? null : [tondo(n(t, 'rush_att') + n(t, 'rec')), 'touches'], [tondo(somma.yds), 'yards'], [tondo(somma.td), 'TD']] });
+    return righe;
+}
+
 const vuoto = (s) => !Object.values(s || {}).some(Number);
 
 /**
@@ -174,7 +210,7 @@ export async function stagione({ name, pos, nfl, year, game = null, rose }) {
         // la partita guardata: prima del kickoff e' una previsione; a zero e senza statistiche non ha giocato
         if (ora && (game.projected || game.gameState === 'in' || Number(game.pts) || !vuoto(game.stats))) {
             out.push({ ...riga(game.projected ? 'prevista' : 'giocata', game.pts, game.stats, game.opponent), live: game.gameState === 'in' });
-        } else if (daLega) out.push(riga('giocata', r.p.fantasy_points, r.p.stats, r.p.opponent));
+        } else if (daLega) out.push(riga('giocata', r.p.fantasy_points, conTentativi(r.p.stats, g), r.p.opponent));
         else if (g) {
             const st = statsLega(g.stats);
             // Sleeper non manda le voci a zero: una difesa senza punti subiti e' un cappotto

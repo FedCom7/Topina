@@ -28,7 +28,7 @@
  * Non tocca il voto: il Draft Grade resta quello di `draft-grade.js`.
  */
 
-import { buildSeasonModel } from '../sections/analysis.js?v=1013';
+import { buildSeasonModel } from '../sections/analysis.js?v=1014';
 import { flattenDraft, getSeasonConfig, displayName } from '../data.js?v=601';
 import { TEAM_KEYS } from './team-config.js?v=539';
 import { getSeasonProjections, matchProjection } from './projections.js?v=730';
@@ -39,7 +39,7 @@ import {
 import { getByeWeeks, replacementLevels, pickStarters } from './team-eval.js?v=600';
 import { canonAbbr } from './nfl-schedule.js?v=561';
 import { getLeagueSeason } from './league-data.js?v=593';
-import { makeEvaluator, seasonDraftGrade } from '../sections/draftgrades.js?v=947';
+import { makeEvaluator, seasonDraftGrade } from '../sections/draftgrades.js?v=948';
 
 export const POS = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 export const ORIGINS = ['draft', 'waiver', 'trade'];

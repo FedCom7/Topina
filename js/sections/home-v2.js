@@ -27,7 +27,7 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1223';
+import { initHome } from './home.js?v=1224';
 import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { scheletroHome, salvaFormaHome, deriva } from '../ui/skeleton.js?v=11';
@@ -42,14 +42,14 @@ import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=183';
 import { getWinProbCalib } from '../data/win-prob.js?v=2';
 import { CURRENT_SEASON } from '../data.js?v=601';
 import { revealOnScroll } from '../utils/motion.js?v=3';
-import { accorpa } from '../data/waiver-moves.js?v=123';
+import { accorpa } from '../data/waiver-moves.js?v=124';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=593';
 import {
     loadAll, tabelloneNfl, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=73';
+} from './home-cards.js?v=74';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -1146,7 +1146,7 @@ async function monta(root, status) {
         // dall'elicottero sopra lo stadio (sb-pregame-3d.js); sul telefono, o se
         // qualcosa non si carica, la card con la foto (`?campo=foto` la forza)
         if (!/[?&]campo=foto\b/.test(location.search) && !matchMedia('(max-width: 768px)').matches) {
-            import('../ui/sb-pregame-3d.js?v=22').then(m => m.montaPregame3d(sb, o)).catch(e => { console.error('Pregame 3D:', e); montaPregame(sb, o); });
+            import('../ui/sb-pregame-3d.js?v=23').then(m => m.montaPregame3d(sb, o)).catch(e => { console.error('Pregame 3D:', e); montaPregame(sb, o); });
         } else montaPregame(sb, o);
     }
     jumbotron(hero, sb, D);
@@ -1201,7 +1201,7 @@ function temaDiFase(phase, year) {
     }
     if (!tema) return;
     // se il Natale era già partito si smonta: neve, cappello e cumuli
-    Promise.all([import('../lab/home-themes.js?v=53'), import('../ui/natale.js?v=20'), import('../ui/tema-pagina.js?v=8')])
+    Promise.all([import('../lab/home-themes.js?v=54'), import('../ui/natale.js?v=20'), import('../ui/tema-pagina.js?v=8')])
         .then(async ([temi, natale, pagina]) => {
             if (html.classList.contains('natale') && !html.dataset.temaTolto) natale.spegniNatale();
             await temi.avviaTema(tema, { year });

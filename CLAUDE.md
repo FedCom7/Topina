@@ -2657,6 +2657,10 @@ aggiorna e chiude; i conti sono in `js/data/scheda-giocatore.js`, il disegno in
 5. Le filigrane passano da `filigrana()`, con l'indirizzo intero: un `url()` in una
    variabile CSS si risolve dal foglio di stile e non si trova.
 6. `paniniCard`, `topinaBlock` e `awardsBlock` restano esportati: li usano altre pagine.
+7. **Season porta le somme dell'anno** (`totaliStagione`, chiesto dall'utente, 2026-12-26). Target,
+   tentativi e portate nell'archivio della lega ci sono solo dal 2026: prima li mette Sleeper
+   (`conTentativi`). La riga Total del Game Log (`sommaPartite` in player-page.js) rifa' snap e rating
+   dai conteggi, non li somma.
 
 ## Conventions
 

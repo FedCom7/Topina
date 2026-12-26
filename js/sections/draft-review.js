@@ -16,15 +16,15 @@
  */
 
 import { SEASONS_DESC } from '../data.js?v=601';
-import { TEAMS } from './team.js?v=964';
+import { TEAMS } from './team.js?v=965';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { multiLine } from '../ui/charts.js?v=15';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
-import { gradeBand } from './draftgrades.js?v=947';
-import { getDraftHindsight, POS, ORIGINS, OUTCOMES, surname } from '../data/draft-hindsight.js?v=40';
-import { getSeasonMoves } from '../data/season-moves.js?v=36';
-import { playersTab, movesTab, teamsTab } from './draft-review-more.js?v=36';
+import { gradeBand } from './draftgrades.js?v=948';
+import { getDraftHindsight, POS, ORIGINS, OUTCOMES, surname } from '../data/draft-hindsight.js?v=41';
+import { getSeasonMoves } from '../data/season-moves.js?v=37';
+import { playersTab, movesTab, teamsTab } from './draft-review-more.js?v=37';
 
 // Le schede: Overview è il draft col senno di poi (questo file), le altre tre
 // scendono nei giocatori, nel mercato e nelle squadre (draft-review-more.js).

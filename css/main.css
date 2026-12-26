@@ -16708,6 +16708,9 @@ a.pp-id:hover { color: var(--text-primary); border-color: var(--border-card); }
 /* Righe più basse per tabelle lunghe (game log multi-stagione) */
 .pp-table--compact th { padding-top: 2px; padding-bottom: 3px; }
 .pp-table--compact td { padding-top: 2px; padding-bottom: 2px; }
+/* il totale della stagione, sotto una linea */
+.pp-gamelog tfoot :is(th, td) { position: static; padding-top: 9px; padding-bottom: 5px; border-top: 2px solid var(--text-secondary); border-bottom: 0; font-size: inherit; font-weight: 700; color: var(--text-primary); }
+.pp-gamelog tfoot th { text-align: left; text-transform: none; letter-spacing: 0; }
 
 /* Avversario nelle tabelle */
 .pp-opp { white-space: nowrap; }
@@ -44006,6 +44009,13 @@ html.pg-gameday, html.pg-gameday body { overscroll-behavior-x: none; } /* se no 
 .schg-col--anni .loghi { display: flex; justify-content: center; height: 24px; }
 .schg-col--anni .loghi img { width: 28px; height: 28px; margin: -2px; object-fit: contain; }
 /* la riga sotto: la giornata o l'anno scelto */
+/* i totali dell'anno: una riga per mestiere, in fondo la somma */
+.schg-tot { flex: none; margin: 22px 0 0; }
+.schg-tot > div { display: grid; grid-template-columns: 5.6em minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, .9fr); align-items: baseline; gap: 10px; height: 32px; line-height: 32px; font-size: .84rem; color: rgba(255, 255, 255, .78); white-space: nowrap; }
+.schg-tot > div.is-somma { border-top: 1px solid rgba(255, 255, 255, .3); }
+.schg-tot dt { font-weight: 700; color: #fff; }
+.schg-tot dd { margin: 0; }
+.schg-tot b { font: 800 1.08rem/1 var(--font-display); color: #fff; }
 .schg-riga { flex: none; display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: start; height: 54px; padding-top: 14px; overflow: hidden; font-size: .88rem; line-height: 1.35; color: #fff; }
 .schg-riga b { font: 800 1.02rem/1.2 var(--font-display); white-space: nowrap; }
 .schg-riga em { font: 900 1.35rem/1 var(--font-display); }
@@ -44045,6 +44055,9 @@ html.pg-gameday, html.pg-gameday body { overscroll-behavior-x: none; } /* se no 
     .schg-tabs { margin-bottom: 14px; }
     .schg-num { --n: 4.2rem; }
     .schg-voci { margin-top: 16px; --riga: 31px; }
+    .schg-tot { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; column-gap: 6px; margin-top: 14px; }
+    .schg-tot > div { grid-column: 1 / -1; grid-template-columns: subgrid; gap: inherit; height: 27px; line-height: 27px; font-size: clamp(.62rem, 2.95vw, .74rem); letter-spacing: -.01em; }
+    .schg-tot b { font-size: clamp(.82rem, 3.8vw, .94rem); }
     .schg-col { --gap: 3px; }
     .schg-col--anni { --gap: 8px; }
     .schg-mini.is-fitta { display: none; }
@@ -44057,6 +44070,8 @@ html.pg-gameday, html.pg-gameday body { overscroll-behavior-x: none; } /* se no 
     .schg-num { --n: 4rem; }
     .schg-tabs { margin-bottom: 10px; }
     .schg-voci { margin-top: 12px; --riga: 28px; }
+    .schg-tot { margin-top: 10px; }
+    .schg-tot > div { height: 25px; line-height: 25px; }
     .schg-mini { display: none; }
     .schg-maglia { font-size: 2.2rem; }
 }

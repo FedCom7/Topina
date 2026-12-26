@@ -17,12 +17,12 @@
  * forma e legenda accanto.
  */
 
-import { TEAMS } from './team.js?v=964';
+import { TEAMS } from './team.js?v=965';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { niceTicks } from '../ui/charts.js?v=15';
 import { ttAttr } from '../ui/tooltip-ricco.js?v=3';
-import { surname } from '../data/draft-hindsight.js?v=40';
-import { OFFENSE } from '../data/season-moves.js?v=36';
+import { surname } from '../data/draft-hindsight.js?v=41';
+import { OFFENSE } from '../data/season-moves.js?v=37';
 
 const col = (k) => TEAM_PALETTE[k]?.bright || '#888';
 const nome = (k) => TEAMS[k]?.name || k;

@@ -14,7 +14,7 @@
 import {
     loadAll, T, esc, f1, f0, teamVars, keyOf, allGames, xrayData, heroDuels, duelProb, topPerformers,
     seasonLeaders, startersOf, hydrateHeadshots, lastName, reduced,
-} from '../sections/home-cards.js?v=73';
+} from '../sections/home-cards.js?v=74';
 import { getSeasonConfig } from '../data.js?v=601';
 import { TEAM_KEY_LIST as K } from '../data/league-data.js?v=593';
 import { seasonStarted, weeklyStandings, numberSets } from '../data/season-story.js?v=51';
