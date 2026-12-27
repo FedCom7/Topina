@@ -1,11 +1,11 @@
 /**
  * Prova scartata e salvata (preview.html#sala, `?sala=parete`): la Hall of champions come il Locker Room,
- * un armadietto per squadra coi suoi trofei e il logo della lega a sinistra (`&logo=scudo`, images/lega/).
+ * un armadietto per squadra coi suoi trofei e il logo della lega a sinistra.
  * Sostituisce la bacheca del sito dopo che la card e' pronta; i trofei restano comandi di quella vera.
  * `spogliatoio-sala.js` e' una copia dello spogliatoio con la teca nello shader: quello del sito non cambia.
  */
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { montaTrofei, pianta } from './sala-trofei.js?v=1';
+import { montaTrofei, pianta } from './sala-trofei.js?v=3';
 
 export async function salaParete() {
     const parete = document.querySelector('.sala-parete');

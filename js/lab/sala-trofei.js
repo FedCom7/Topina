@@ -1,10 +1,11 @@
 /**
  * La parete della Hall of champions (home, sala-campioni.js): gli armadietti del Locker Room, uno per
  * squadra, col casco nella nicchia e i trofei al posto della maglia; a sinistra la parete della lega col suo
- * stemma (images/lega/stemma.webp, da scripts/logos/build-lega.py). Luci, legno e LED sono quelli di spogliatoio.js (stesso shader, `sala` = 1).
+ * stemma (lo scudo TFL, rosso su bianco come sulle maglie). Luci, legno e LED sono quelli di spogliatoio.js (stesso shader, `sala` = 1).
  *
  * La parete sta ferma: sul telefono e' il contenitore a scorrere. Si ridisegna solo quando una luce cambia.
  */
+import { logoTFL } from '../ui/logo-tfl.js?v=4';
 import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
 import { UNIFORMS } from '../ui/uniform-svg.js?v=6';
 import { fermaDi, MODELLATI } from '../ui/girevole.js?v=10';
@@ -12,7 +13,7 @@ import { W, Z0, Z1, PANN, LED_W, LED_H, VS, FS, FONT, tela, neon, luce, immagine
 
 const BASSO = .395, ALTO = 1.44, LARGO = .83, PX = 900;         // il vano dei trofei (metri, come nello shader) e i punti per metro
 const BIANCA = [.42, .46, .52];                                   // la luce della lega: bianca, le squadre restano le uniche a colori
-const LOGO = 'images/lega/stemma.webp?v=1';
+const LOGO = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(logoTFL({ chiaro: true }))}`;
 const CORTO = { capi: 'Capi' };
 
 /** Dove sta ogni trofeo nel vano: centro x, piede z, altezza. Fino a tre su una fila, poi si aggiungono ripiani. */
@@ -89,7 +90,7 @@ export async function montaTrofei(cv, squadre) {
     await Promise.all([800, 900].map(p => document.fonts?.load(`${p} 20px 'Inter Tight'`))).catch(() => {});
     const [strati, lega, ...armadi] = await Promise.all([
         Promise.all(['luce', 'strati', 'mappa'].map(n => immagine(`images/locker/${n}-1.webp?v=4`))).then(([a, b, c]) => [tex(a, { mip: true }), tex(b), tex(c)]),
-        disegnoLogo('', document.documentElement.dataset.logoLega || LOGO).then(d => ({ w: PANN, lu: BIANCA, logoK: .86, logo: tex(d, nitida), alone: tex(aloneDi(d)), led: tex(ledLega(), { mip: true }) })),
+        disegnoLogo('', LOGO).then(d => ({ w: PANN, lu: BIANCA, logoK: .86, logo: tex(d, nitida), alone: tex(aloneDi(d)), led: tex(ledLega(), { mip: true }) })),
         ...squadre.map(async (s) => {
             const lu = luce(TEAM_PALETTE[s.key].bright), tinta = neon(lu), d = await disegnoLogo(s.key);
             const [casco, trofei, fili] = await Promise.all([disegnoCasco({ ...UNIFORMS[s.key][0].helmet }, s.key, d), disegnaTrofei(s, tinta), immagine(`images/filigrana/${s.key}.webp`)]);

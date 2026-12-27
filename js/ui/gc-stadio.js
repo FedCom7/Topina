@@ -1904,7 +1904,7 @@ function sidelineAlto(sq, vuoto) {
         });
         const out = [];
         const numeri = () => 1 + Math.floor(r() * 98);
-        const gioc = (x, y, o = {}) => out.push([x, y, { maglia: T.maglia, seconda: T.seconda, numero: numeri(), casco: r() < .45 ? T.maglia : null, ...o }]);
+        const gioc = (x, y, o = {}) => out.push([x, y, { maglia: T.maglia, seconda: T.seconda, numero: numeri(), ...T.gara, casco: r() < .45 ? T.gara?.casco || T.maglia : null, ...o }]);
         // seduti in panchina, con dei posti vuoti
         PB.forEach(([a, b]) => { for (let y = a + 30; y < b - 20; y += 58) if (r() > .2) gioc(32, y + tra(-4, 4), { rot: tra(-8, 8), sc: .92 }); });
         // in piedi davanti alla panchina: la sideline di una partita e'
@@ -2416,7 +2416,7 @@ function bordoCampo(sq, { svgs, file }, riemp = 1) {
         // numeri le stesse figure si ripetono (una bitmap per tutte)
         const numeri = [0, 1, 2, 3].map(() => 1 + Math.floor(r() * 98));
         const numero = () => uno(numeri);
-        const gioc = (posa) => ({ tipo: 'giocatore', maglia: T.maglia, seconda: T.seconda, numero: numero(), posa, specchio: r() < .5 });
+        const gioc = (posa) => ({ tipo: 'giocatore', maglia: T.maglia, seconda: T.seconda, ...T.gara, numero: numero(), posa, specchio: r() < .5 });
         // seduti in panchina, con dei posti vuoti
         for (let m = 0; m < PANCA.n; m++) for (let k = 0; k < 4; k++) {
             if (r() < .3) continue;
@@ -3644,12 +3644,19 @@ const lontano = new IntersectionObserver((voci) => voci.forEach(v => {
    browser costruisce un documento intero, e i 314 omini a bordo campo
    pesavano ~85 MB. Gli SVG restano in un elenco (data-om e' l'indice),
    si disegnano a fogli da 40 e nella pagina entra solo la bitmap. */
+/* La divisa della partita (game-center.js): la portano i giocatori a bordo campo.
+   Folla, LED e staff restano nei colori della squadra. */
+function divisaGara(v) {
+    const [maglia, seconda, casco] = (v || '').split(' ');
+    return casco ? { maglia, seconda, casco } : null;
+}
 async function popola(f) {
     const pal = await PAL;
     const nomi = [...f.closest('.matchup-card')?.querySelectorAll('.tbl-t') || []].map(n => n.dataset.nome.toLowerCase());
-    const sq = nomi.map(n => {
+    const card0 = f.closest('.matchup-card');
+    const sq = nomi.map((n, i) => {
         const k = pal && Object.keys(pal).find(k => n.includes(k));
-        return k ? { maglia: pal[k].identity, seconda: pal[k].secondary, terza: pal[k].tertiary, key: k } : null;
+        return k ? { maglia: pal[k].identity, seconda: pal[k].secondary, terza: pal[k].tertiary, key: k, gara: divisaGara(card0?.dataset[`gara${i}`]) } : null;
     });
     const porte = f.querySelector('.gc3d-porte');
     if (!porte || f._pop) return;

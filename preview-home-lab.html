@@ -42,15 +42,13 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1704">
+    <link rel="stylesheet" href="css/main.css?v=1708">
     <link rel="stylesheet" href="css/home-themes.css?v=16">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=7">
     <!-- stili delle card provati e salvati: ?cards=glass|blocks|cut|hub|edition.
          glass = il vetro di prima del 25-12-2026, senza CSS suo; senza `cards` = il sito -->
     <script>
         (function () {
-            var l = new URLSearchParams(location.search).get('logo');      // con ?sala=parete: un altro logo della lega
-            if (/^[a-z-]+$/.test(l || '')) document.documentElement.dataset.logoLega = 'images/lega/' + l + '.svg';
             if (new URLSearchParams(location.search).get('vai') === 'sala') {      // apre la home gia' sulla Hall of champions
                 var fine = Date.now() + 6000, giu = setInterval(function () {
                     var s = document.querySelector('.sala-card');
@@ -359,9 +357,9 @@
     </div>
 
     <script type="module">
-        import { initHomeLab } from './js/sections/home-cards.js?v=75';
-        import { initHomeV2 } from './js/sections/home-v2.js?v=135';
-        import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=55';
+        import { initHomeLab } from './js/sections/home-cards.js?v=76';
+        import { initHomeV2 } from './js/sections/home-v2.js?v=136';
+        import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=56';
         import { heroDaTuffo, tuffo } from './js/ui/tuffo-lettera.js?v=6';
 
         // Due viste: "New home" (la struttura proposta: la home vera
@@ -432,10 +430,10 @@
             return avvio;
         })()
             .then(async (ctx) => {
-                if (q.get('sala') === 'parete') import('./js/lab/sala-parete.js?v=1').then(m => m.salaParete());
+                if (q.get('sala') === 'parete') import('./js/lab/sala-parete.js?v=3').then(m => m.salaParete());
                 if (document.documentElement.dataset.cards === 'hub') import('./js/lab/home-cards-hub.js?v=3').then(m => m.cardHub());
                 // prima del tema: neve e ornamenti vanno sulle card rifatte
-                if (document.documentElement.dataset.cards === 'edition') await import('./js/lab/home-cards-edition.js?v=4').then(m => m.cardEdition());
+                if (document.documentElement.dataset.cards === 'edition') await import('./js/lab/home-cards-edition.js?v=5').then(m => m.cardEdition());
                 // SB week sulla stagione in corso prima dei playoff: la finale
                 // non c'è ancora, quindi niente card né pregame. Si ricarica
                 // sulla stagione prima, che le finaliste le ha.

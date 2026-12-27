@@ -105,7 +105,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Cinzel:wght@700;800&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1707">
+    <link rel="stylesheet" href="css/main.css?v=1720">
     <link rel="stylesheet" href="css/home-themes.css?v=16">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=7">
     <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
@@ -231,6 +231,7 @@
         <div class="nav-dropdown-panel" data-panel="game-center">
             <a href="#game-center" class="nav-dp-item nav-dp-header" data-section="game-center">Game Center</a>
             <div class="nav-dp-sep"></div>
+            <a href="#schedule" class="nav-dp-item" data-section="schedule">Schedule</a>
             <a href="#magazine" class="nav-dp-item" data-section="magazine">Magazine</a>
         </div>
         <div class="nav-dropdown-panel" data-panel="teams">
@@ -341,6 +342,21 @@
                     <p>Loading magazine...</p>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <!-- ====== SCHEDULE: casa, trasferta e divise ====== -->
+    <section class="page-section" id="schedule" data-route="schedule">
+        <div class="section-inner">
+            <div class="section-header">
+                <h1 class="section-title">Schedule</h1>
+                <p class="section-subtitle">Home, away and what they wear</p>
+            </div>
+            <div class="pick-row" id="sch-pick-row"></div>
+            <div class="sch-testa"><h2 id="sch-frase"></h2><p id="sch-sotto"></p></div>
+            <div id="sch-modelli" aria-hidden="true"></div>
+            <div id="sch-rail"></div>
+            <div id="sch-giornata" aria-live="polite"></div>
         </div>
     </section>
 
@@ -827,7 +843,7 @@
             caricaPagina(document.getElementById(sez));
         }
     </script>
-    <script type="module" src="js/app.js?v=1827"></script>
+    <script type="module" src="js/app.js?v=1850"></script>
 
 </body>
 

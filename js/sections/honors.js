@@ -7,8 +7,8 @@
 
 import { CURRENT_SEASON } from '../data.js?v=601';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=731';
-import { TEAMS } from './team.js?v=967';
-import { mostraCerimonia } from '../ui/honors-avvio.js?v=48';
+import { TEAMS } from './team.js?v=968';
+import { mostraCerimonia } from '../ui/honors-avvio.js?v=49';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 
 let initialized = false;

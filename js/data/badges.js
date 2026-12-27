@@ -8,9 +8,10 @@
  *  - exclusive : solo UN team per stagione completata può averlo
  *  - seasonal  : sbloccabile ogni stagione, si resetta l'anno dopo
  */
-import { SEASONS } from '../data.js?v=601';
+import { SEASONS, TEAM_ABBR, getSeasonConfig } from '../data.js?v=601';
 import { TEAM_KEYS } from './team-config.js?v=539';
 import { TEAM_KEY_LIST } from './league-data.js?v=593';
+import { rivaleDi } from './calendario-casa.js?v=1';
 
 // chiave team → nome display
 const KEY_NAMES = Object.fromEntries(Object.entries(TEAM_KEYS).map(([name, key]) => [key, name]));
@@ -117,6 +118,20 @@ export const BADGE_DEFS = [
             });
             return instances;
         },
+    },
+
+    {
+        /* La Rivalry Week (js/data/calendario-casa.js): uno per ogni vittoria, e resta
+           per sempre. E' l'ultimo incrocio di regular season con la rivale dell'anno,
+           quindi sta sempre nelle ultime tre giornate. Vale appena la partita e' chiusa. */
+        id: 'rivalry', name: 'Rivalry Win', category: 'career',
+        sticker: { comp: 'rivalry' }, tilePerInstance: true,
+        description: 'Won the Rivalry Week game, in the rivalry uniform. Kept forever.',
+        compute: (L, k) => L.seasons.flatMap(s => {
+            const rivale = rivaleDi(k, Number(s.year)), fine = getSeasonConfig(s.year).regularSeasonWeeks;
+            const g = (s.perTeam[k]?.games || []).find(x => x.opp === rivale && x.week > fine - 3);
+            return g?.won ? [{ season: s.year, sticker: { word: TEAM_ABBR[keyToName(rivale)] }, detail: `${fmt(g.pts)} to ${fmt(g.oppPts)} vs ${keyToName(rivale)}, W${g.week}` }] : [];
+        }),
     },
 
     // ── Esclusivi annuali (uno solo per stagione) ──────────────

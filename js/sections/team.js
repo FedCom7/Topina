@@ -14,13 +14,13 @@
  */
 
 import { getLeagueData, getLeagueSeason, TEAM_KEY_LIST } from '../data/league-data.js?v=593';
-import { computeTeamBadges } from '../data/badges.js?v=567';
+import { computeTeamBadges } from '../data/badges.js?v=568';
 import { sbEdition } from '../ui/sb-logo-svg.js?v=15';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 import { tecaHTML, marchioHTML } from '../ui/teca.js?v=6';
 import { MODELLATI } from '../ui/girevole.js?v=10';
 import { cascoSVG } from '../ui/casco-svg.js?v=19';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=902';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=903';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { sbLineup } from '../ui/field-allpro.js?v=25';
 import { lastName } from '../ui/field-formation.js?v=3';
@@ -28,12 +28,12 @@ import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, g
 import { notizieDi, infortunio } from '../data/notizie-giocatori.js?v=2';
 import { ruoloVero } from '../data/scheda-giocatore.js?v=5';
 import { notizieRosa } from '../ui/notizie-giocatore.js?v=1';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=125';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=126';
 import { TEAM_PALETTE, TEAM_KEYS, TEAM_LOGO_SCALE, teamPaletteVars } from '../data/team-config.js?v=539';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
-import { montaFascia } from './locker-room.js?v=13';
+import { montaFascia } from './locker-room.js?v=14';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=183';
 
@@ -41,7 +41,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=183';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=949');
+const loadDraftGrades = () => import('./draftgrades.js?v=950');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {
@@ -105,7 +105,7 @@ const CHAPTERS = [
 
 /* Gli stadi di casa: la foto viene dai modelli 3D (stessa inquadratura e stessa
    ora per tutti). Sommo non c'è ancora: senza voce il blocco non esce. */
-const STADI = { capi: 'Planet Dome', lasers: 'The Laser Dome', oscurus: 'Oscurus Arena' };
+export const STADI = { capi: 'Planet Dome', lasers: 'The Laser Dome', oscurus: 'Oscurus Arena' };
 const stadioHTML = (key) => !STADI[key] ? '' : `
             <figure class="fr-stadio">
                 <img src="images/stadi/${key}.webp" srcset="images/stadi/${key}-s.webp 1200w, images/stadi/${key}.webp 2400w" sizes="(max-width: 767px) 100vw, 1300px" width="2400" height="1500" alt="${STADI[key]} at dusk" loading="lazy" decoding="async">
@@ -374,7 +374,7 @@ let _lastStickerArgs = null; // per ricalcolare il layout al resize
 
 /* I disegni (mascotte comprese, 170 KB) si scaricano solo qui: team.js lo
    importa app.js, e le altre pagine non ne hanno bisogno. */
-const _stickerModules = () => Promise.all([import('../ui/badge-svg.js?v=522'), import('../ui/sticker-wall.js?v=3')]);
+const _stickerModules = () => Promise.all([import('../ui/badge-svg.js?v=523'), import('../ui/sticker-wall.js?v=3')]);
 
 // Le misure del titolo sono affidabili solo a layout stabile: rimanda di
 // due frame il primo calcolo (font e reflow del contenuto appena iniettato)

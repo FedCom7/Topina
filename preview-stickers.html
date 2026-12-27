@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Inter+Tight:wght@600;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1704">
+    <link rel="stylesheet" href="css/main.css?v=1708">
     <style>
         body { margin: 0; background: var(--bg-primary); color: var(--text-primary); font-family: var(--font-body); }
         .team-hero { min-height: 0; }
@@ -57,7 +57,7 @@
         <div class="ps-grid" id="spare"></div>
     </main>
     <script type="module">
-        import { stickerSVG, champStickerSVG } from './js/ui/badge-svg.js?v=522';
+        import { stickerSVG, champStickerSVG } from './js/ui/badge-svg.js?v=523';
         import { mountWall } from './js/ui/sticker-wall.js?v=3';
         import { TEAM_KEYS, TEAM_LOGOS, teamPaletteVars } from './js/data/team-config.js?v=539';
 
@@ -76,13 +76,13 @@
             ['Super Bowl Run', { comp: 'flying', word: 'SB RUN' }, [{ sub: '2025' }, { sub: '2021' }], 'Outland Trophy: speed lines over the name.'],
             ['Club 150', { comp: 'parens' }, ['169', '206', '159', '172'], 'The hometown area code, in parentheses.'],
             ['Sweep', { comp: 'wordYear', word: 'SWEEP' }, ['2023'], 'RAMPAGE 2023, for eight straight wins.'],
+            ['Rivalry Win', { comp: 'rivalry' }, [{ word: 'LAS', text: '2025' }, { word: 'SOM', text: '2024' }], 'The Little Brown Jug: the rival beaten in Rivalry Week, and the year.'],
             ['Clutch Gene', { comp: 'record', word: 'CLUTCH' }, [''], 'RECORD: heavy, slanted, almost edge to edge.'],
             ['Hot Start', { comp: 'stacked', top: 'HOT START', word: '3-0' }, ['', ''], 'GUARDIANS OF VICTORY: small line, big line.'],
             ['Century Club', { comp: 'side', top: 'ALL', word: '100+' }, ['', ''], 'ALL B1G: “all” on its side, first character outlined.'],
         ];
         const SPARE = [
             ['Captain', { comp: 'letter' }, 'The captain’s C. Here it is the team initial.'],
-            ['Rivalry jug', { comp: 'markNum', mark: 'jug', text: '4' }, 'The Little Brown Jug: straight wins over one rival.'],
             ['Varsity jacket', { comp: 'mark', mark: 'jacket' }, 'The varsity letter: a full lineup every week.'],
             ['Grinder', { comp: 'markNum', mark: 'hardhat', text: '6' }, 'The hard hat: most wins by less than ten.'],
             ['MVP', { comp: 'italic', word: 'MVP' }, 'Team MVP, wide and slanted.'],

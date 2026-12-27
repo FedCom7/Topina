@@ -5,11 +5,13 @@ import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=561';
 import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=539';
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
-import { TEAMS } from './team.js?v=967';
+import { TEAMS, STADI } from './team.js?v=968';
+import { calendarioCasa } from '../data/calendario-casa.js?v=1';
+import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
 import { tabelloneHTML, confine, quota } from '../ui/tabellone.js?v=2';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
-import { prenotaEsitoPartita } from './week-result.js?v=61';
-import { initPlayerModal } from '../components/player-modal.js?v=902';
+import { prenotaEsitoPartita } from './week-result.js?v=62';
+import { initPlayerModal } from '../components/player-modal.js?v=903';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
@@ -98,7 +100,8 @@ function campoSVG(m, fase) {
 function isSuperBowl(m) {
     if (Number(currentWeek) !== getSeasonConfig(currentYear).superBowlWeek) return false;
     const sb = getSuperBowlMatchup(currentData, currentYear);
-    return !!sb && sb.team1?.name === m.team1?.name && sb.team2?.name === m.team2?.name;
+    // le due squadre possono essere girate (chi gioca in casa sta a destra): conta la coppia
+    return !!sb && [sb.team1?.name, sb.team2?.name].sort().join() === [m.team1?.name, m.team2?.name].sort().join();
 }
 
 /** In che fase siamo: 'sb' | 'playoff' | ''. La settimana dei playoff dipinge
@@ -156,7 +159,7 @@ export async function initGameCenter() {
         return;
     }
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=19')
+    stadio = import('../ui/gc-stadio.js?v=20')
         .then(m => m.montaStadio())
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
@@ -520,6 +523,50 @@ async function preparaFutura(w) {
     currentData.weeks[k] = { matchups: sfide, futura: true };
 }
 
+/**
+ * Casa, trasferta e divise della giornata a schermo (js/data/calendario-casa.js).
+ * La squadra di casa va SEMPRE a destra (`team2`): suoi sono pubblico, logo a meta'
+ * campo e striscia LED. Si gira una copia: l'indice della sfida e i dati restano quelli.
+ */
+function incasa() {
+    const cal = calendarioCasa({
+        settimane: currentData.weeks, anno: Number(currentYear), cfg: getSeasonConfig(currentYear), nome: displayName,
+        classifica: processStandings(currentData, currentYear).map(t => TEAM_KEYS[displayName(t.name)]),
+    });
+    const partite = cal?.find(g => g.w === Number(currentWeek))?.partite || [];
+    const k = (t) => TEAM_KEYS[displayName(t?.name)];
+    return (m) => {
+        const p = partite.find(x => [x.casa, x.ospite].includes(k(m.team1)) && [x.casa, x.ospite].includes(k(m.team2)));
+        if (!p) return m;
+        return k(m.team2) === p.casa ? { ...m, gara: p } : { ...m, team1: m.team2, team2: m.team1, gara: p };
+    };
+}
+
+const divisaDi = (k, id) => uniformsFor(k).find(u => u.id === id);
+/** I colori addosso a chi sta a bordo campo (maglia, numero, casco): li legge gc-stadio.js. */
+function coloriGara(m) {
+    if (!m.gara) return '';
+    return [[m.gara.ospite, m.gara.divisaOspite], [m.gara.casa, m.gara.divisaCasa]].map(([k, id], i) => {
+        const u = divisaDi(k, id);
+        return ` data-gara${i}="${[u.jersey.body, u.jersey.num, u.helmet.shell].join(' ')}"`;
+    }).join('');
+}
+/** La riga sotto il banner: le due maglie, lo stadio e la Rivalry Week. */
+function diviseHTML(m, i) {
+    const p = m.gara;
+    if (!p) return '';
+    const maglia = (k, id, lato) => uniformSVG({ team: k, ...divisaDi(k, id), number: String(currentYear).slice(-2), idPrefix: `gcd${i}${lato}` })
+        .replace('viewBox="70 0 840 2460"', 'viewBox="50 470 880 880"').replace('role="img"', 'aria-hidden="true"');
+    const rivalry = p.tipo === 'rivalry', neutro = faseDi(m) === 'sb';
+    const dove = neutro ? 'Neutral site' : STADI[p.casa] ? `At ${STADI[p.casa]}` : `At the home of ${displayName(m.team2.name)}`;
+    const nome = (k, id) => divisaDi(k, id).label;
+    return `<a class="gc-divise" href="#schedule/${currentYear}/${currentWeek}">
+                <span>${maglia(p.ospite, p.divisaOspite, 'o')}${nome(p.ospite, p.divisaOspite)}</span>
+                <b>${rivalry ? 'Rivalry Week' : dove}${rivalry ? `<small>${dove}</small>` : ''}</b>
+                <span>${nome(p.casa, p.divisaCasa)}${maglia(p.casa, p.divisaCasa, 'c')}</span>
+            </a>`;
+}
+
 /** Scrive le card in `grid`. Torna false se ha scritto uno stato vuoto. */
 function renderMatchups(grid) {
     const weekData = currentData?.weeks?.[String(currentWeek)];
@@ -544,7 +591,8 @@ function renderMatchups(grid) {
 
     // Sort Super Bowl week: Final (highest score?) first — conservando
     // l'indice originale, usato dalla route #game/{year}/{week}/{idx}
-    let matchups = weekData.matchups.map((m, idx) => ({ m, idx }));
+    const gira = incasa();
+    let matchups = weekData.matchups.map((m, idx) => ({ m: gira(m), idx }));
 
     // La partita della squadra del cuore va in cima: e' quella che si apre il
     // Game Center per guardare, e finiva seconda solo per l'ordine in cui
@@ -582,11 +630,12 @@ function renderMatchups(grid) {
         // identico a vedersi, solo non si clicca.
         const apribile = !settimanePendenti.has(String(currentWeek));
         return `
-        <div class="matchup-card" style="animation-delay:${i * 80}ms" data-idx="${idx}">
+        <div class="matchup-card" style="animation-delay:${i * 80}ms" data-idx="${idx}"${coloriGara(m)}>
             ${tabelloneHTML({
                 lati: [lato(m.team1, w2), lato(m.team2, w1 && s1 !== s2)], x: confine(quota(s1, s2), mIsFinal(m)),
                 centro: apribile ? 'Analysis' : 'vs', href: apribile ? `#game/${currentYear}/${currentWeek}/${idx}` : '', titolo: 'Open the game analysis',
             })}
+            ${diviseHTML(m, i)}
             ${recordHTML(m, c1, c2)}
             <div class="matchup-field-horizontal">
                 <span class="field-team-label field-team-label-top">${teamNameHTML(m.team1.name)}</span>
@@ -661,13 +710,15 @@ export function campoFinaleHTML(dati, year, m) {
 function renderFutura(grid, sfide) {
     const mia = squadraPreferita();
     const diMia = (m) => TEAM_KEYS[displayName(m.team1?.name)] === mia || TEAM_KEYS[displayName(m.team2?.name)] === mia;
-    const lista = mia ? [...sfide].sort((a, b) => (diMia(b) ? 1 : 0) - (diMia(a) ? 1 : 0)) : sfide;
+    const gira = incasa();
+    const lista = (mia ? [...sfide].sort((a, b) => (diMia(b) ? 1 : 0) - (diMia(a) ? 1 : 0)) : sfide).map(gira);
     grid.innerHTML = lista.map((m, i) => {
         const nota = m.proiezione ? (m.fase === 'sb' ? 'Final, if the season ended today'
             : m.fase === 'playoff' ? 'If the season ended today' : 'Third place, if the season ended today') : 'Upcoming';
         return `
-        <div class="matchup-card gc-futura" style="animation-delay:${i * 80}ms">
+        <div class="matchup-card gc-futura" style="animation-delay:${i * 80}ms"${coloriGara(m)}>
             ${tabelloneHTML({ lati: [lato({ ...m.team1, score: '–' }), lato({ ...m.team2, score: '–' })], centro: `<small>${nota}</small>` })}
+            ${diviseHTML(m, i)}
             <div class="matchup-field-horizontal">
                 <span class="field-team-label field-team-label-top">${teamNameHTML(m.team1.name)}</span>
                 ${campoSVG(m, m.fase || '')}

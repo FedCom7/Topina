@@ -115,6 +115,9 @@ export const COMPOSITIONS = {
     /** trofeo + 1004, brocca + 995, bus + 1015: un marchio e il suo numero. */
     markNum: (d) => marchio(d.mark, d.team, 30, 28, SCALA[d.mark] || .98)
         + numero(d.text),
+    /** la brocca delle rivalità: accanto, la rivale battuta e l'anno. */
+    rivalry: (d) => marchio('jug', d.team, 28, 28, .98)
+        + numero(d.word, { x: 65, y: 27.5, h: 12.5, maxw: 34 }) + numero(d.text, { x: 65, y: 43, h: 11.5, maxw: 34 }),
     /** maglione, giubbotto: il marchio da solo. */
     mark: (d) => marchio(d.mark, d.team, 48, 28, 1.08),
     /** B1G / 1002: il pallone sui pali, sigla sopra e numero sotto la cintura. */
