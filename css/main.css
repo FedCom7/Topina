@@ -7,6 +7,9 @@
     /* Typography — cambia qui e si aggiorna tutto il sito */
     --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
     --font-display: 'Inter Tight', 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+    /* il carattere da stampa: solo il giornale (#magazine) */
+    --font-testata: 'Manufacturing Consent', Georgia, serif;
+    --font-press: Georgia, 'Iowan Old Style', 'Noto Serif', 'Times New Roman', serif;
 
     /* Colors - PITCH BLACK THEME */
     --bg-primary: #000000;
@@ -6604,551 +6607,320 @@ body.nav-dd-open::after {
 
 
 /* ═══════════════════════════════════════════════
-   MAGAZINE — NEWSPAPER LAYOUT
-   (converted from SCSS — github.com/analizapandac)
+   MAGAZINE — il giornale
+   La carta è sempre chiara, anche col sito scuro. Il carattere da stampa è il
+   token --font-press; tabelle, etichette e numeri restano nei font del sito.
+   Le varianti d'impaginazione (mg-l-*) e di titolo (mg-t-*) le sceglie
+   sections/magazine.js: cambiano la disposizione, mai l'ordine dei blocchi.
    ═══════════════════════════════════════════════ */
 
-#magazine .section-inner {
-    padding-left: 0;
-    padding-right: 0;
-}
+#magazine .section-inner { padding-left: 0; padding-right: 0; }
+.mag-wrapper { padding: 1rem; }
 
-.mag-wrapper {
-    background: #000;
-    padding: 1rem;
-    font-family: var(--font-display);
-}
-
-/* Utility */
-.text--uppercase        { text-transform: uppercase; }
-.display--block         { display: block; }
-.text--vertical         { -webkit-writing-mode: vertical-rl; writing-mode: vertical-rl; }
-.text--lowercase        { text-transform: lowercase; }
-.text_shadow--hot       { text-shadow: 3px 0 0 #fbb03b; }
-.text_shadow--cold      { text-shadow: 3px 0 0 #82d1ff; }
-.text--capitalize-first:first-letter {
-    color: #000;
-    float: left;
-    font-size: 3.75rem;
-    font-weight: bold;
-    line-height: 50px;
-    padding-right: 8px;
-    padding-left: 3px;
-    text-shadow: 3px 0 0 #fbb03b;
-}
-
-/* Reset box-sizing to match CodePen default (content-box) */
-.news-page,
-.news-page * {
-    box-sizing: content-box;
-}
-
-/* news-page wrapper */
 .news-page {
-    display: flex;
-    flex-direction: column;
-    flex-wrap: wrap;
-    align-content: flex-start;
+    --carta: #f7f1e4;
+    --inchiostro: #16130f;
+    --filo: color-mix(in srgb, var(--inchiostro) 45%, transparent);
+    position: relative;
+    max-width: 68rem;
     margin: 0 auto;
-    background: #fff8ed;
-    min-height: 100vh;
-    max-width: 64em;
-    border-radius: var(--radius-lg);
-    padding: 1.4rem 1rem 0.5rem;
-    color: #000;
-    font-family: var(--font-display);
-    line-height: normal;
+    padding: 1.6rem 1.8rem 1.4rem;
+    color: var(--inchiostro);
+    /* grana della carta e piega a metà foglio */
+    background:
+        linear-gradient(transparent 49.4%, rgba(60, 40, 10, .07) 50%, rgba(255, 255, 255, .22) 50.15%, transparent 51%),
+        url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35 0 0 0 0 .27 0 0 0 0 .15 0 0 0 .13 0'/></filter><rect width='180' height='180' filter='url(%23g)'/></svg>"),
+        var(--carta);
+    box-shadow: 0 1px 0 #fff inset, 0 18px 50px rgba(0, 0, 0, .35);
+    font-family: var(--font-press);
+    font-size: .94rem;
+    font-variant-numeric: lining-nums;
+    line-height: 1.42;
 }
-.news-page p {
-    margin: 1em 0;
-}
-.news-page p:first-child { margin-top: 0; }
-.news-page p:last-child  { margin-bottom: 0; }
+.news-page p { margin: 0; }
+.news-page a { color: inherit; }
+.news-page h2, .news-page h3, .news-page h4 { margin: 0; color: inherit; }
 
-/* ── Publisher ── */
+/* ── Testata ── */
 .news-page .publisher {
-    border-top: 3px solid #000;
-    border-bottom: 3px solid #000;
-    min-height: 125px;
-    margin-top: 1.15rem;
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: 9.5rem 1fr 9.5rem;
+    align-items: center;
+    gap: 0 1.2rem;
 }
-.news-page .publisher::before,
-.news-page .publisher::after {
-    content: "";
-    height: 1px;
-    flex-basis: 100%;
-    background: #000;
-    margin-top: 2px;
-}
-.news-page .publisher::after {
-    align-self: flex-end;
-    margin-top: 0;
-    margin-bottom: 2px;
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-}
-.news-page .publisher_name {
-    flex: 4;
-    margin-top: -35px;
+.news-page .publisher_name { container-type: inline-size; }
+/* gotico da quotidiano; --n sono le lettere: "Capi dei Pianeti Weekly" (Super Bowl) deve starci quanto "Topina Weekly" */
+.news-page .publisher_name h1 { margin: 0; color: inherit; font-family: var(--font-testata); font-size: min(7.2rem, calc(100cqi / (var(--n) * .425))); font-weight: 400; line-height: 1.08; letter-spacing: 0; text-align: center; text-transform: none; white-space: nowrap; }
+.news-page .mg-orecchio {
+    padding: .5rem .4rem;
+    border: 1px solid var(--inchiostro);
+    outline: 1px solid var(--inchiostro);
+    outline-offset: 2px;
+    font-size: .78rem;
+    font-style: italic;
+    line-height: 1.3;
     text-align: center;
+}
+.news-page .mg-folio {
+    grid-column: 1 / -1;
     display: flex;
-    flex-direction: column;
-    align-self: center;
-}
-.news-page .publisher_name img {
-    margin: 0 auto 6px;
-    max-width: 100%;
-}
-.news-page .publisher_name .tagline {
-    font-weight: bold;
-    position: relative;
-    margin-top: 5px;
-    margin-bottom: 0.5rem;
-}
-.news-page .publisher_name .tagline::before,
-.news-page .publisher_name .tagline::after {
-    content: "*";
-    margin-right: 5px;
-    margin-left: 5px;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: .8rem;
+    padding: .3rem .1rem;
+    border-top: 3px double var(--inchiostro);
+    border-bottom: 1px solid var(--inchiostro);
+    font-size: .8rem;
 }
 
-/* ── Exclusive story ── */
-.news-page .exclusive-story {
-    display: flex;
-    flex-direction: row;
-    margin-top: 0.5rem;
-    margin-bottom: 0.5rem;
-}
+/* ── La striscia sopra il titolo ── */
+.news-page .exclusive-story { display: flex; gap: .8rem; margin: .7rem 0; }
 .news-page .exclusive-story__marker {
-    flex: 1;
-    background: #000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-right: 1rem;
-    text-transform: uppercase;
-    color: #fff;
-    font-size: 2rem;
-    font-weight: 700;
-    padding: 0 1rem;
+    flex: 0 0 9.5rem;
+    display: grid;
+    place-items: center;
+    padding: .5rem;
+    background: var(--inchiostro);
+    color: var(--carta);
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-align: center;
 }
-.news-page .exclusive-story__preview {
-    flex: 4;
-    border: 1px solid #000;
-    display: flex;
-}
-.news-page .preview-title {
-    flex: 1;
-    align-self: center;
-    font-size: 1.75rem;
-    padding: 0.2rem;
-    font-weight: bold;
-    margin-right: 5px;
-}
-.news-page .preview-content-wrapper {
-    flex: 2;
-    flex-direction: column;
-    display: flex;
-}
-.news-page .preview-content {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    padding: 0.25rem;
-}
-.news-page .preview-content--left,
-.news-page .preview-content--right {
-    flex: 1;
-    font-style: italic;
-    font-size: 0.85rem;
-    padding-right: 0.25rem;
-}
-.news-page .preview-content--left  { margin-right: 1rem; }
-.news-page .preview-content--link  {
+.news-page .exclusive-story__preview { flex: 1; display: flex; border: 1px solid var(--inchiostro); }
+.news-page .preview-title { flex: 0 0 11.5rem; align-self: center; padding: .4rem .8rem; font-size: 1.35rem; font-weight: 700; line-height: 1.12; }
+.news-page .preview-content-wrapper { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.news-page .preview-content { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; padding: .5rem .8rem .5rem 0; font-size: .86rem; line-height: 1.35; }
+.news-page .preview-content--link {
+    padding: .15rem .8rem;
+    background: var(--inchiostro);
+    color: var(--carta);
+    font-family: var(--font-body);
+    font-size: .74rem;
+    font-weight: 600;
     text-align: right;
-    background: #000;
+    text-decoration: none;
+}
+
+/* ── Il pezzo d'apertura ── */
+.news-page .stories { border-top: 1px solid var(--inchiostro); border-bottom: 1px solid var(--inchiostro); }
+.news-page .story--main { display: flex; }
+.news-page .column--left { flex: 1; min-width: 0; padding: .8rem 1.2rem .9rem 0; container-type: inline-size; }
+.news-page .column--right { display: flex; flex-direction: column; flex: 0 0 15rem; min-width: 0; padding: .8rem 0 .9rem 1.2rem; border-left: 1px solid var(--filo); }
+.news-page .column--right.mg-spazi { justify-content: space-between; }
+.news-page.mg-l-col .story--main { flex-direction: row-reverse; }
+.news-page.mg-l-col .column--left { padding: .8rem 0 .9rem 1.2rem; }
+.news-page.mg-l-col .column--right { padding: .8rem 1.2rem .9rem 0; border-left: 0; border-right: 1px solid var(--filo); }
+
+.news-page .mg-occhiello {
+    display: inline-block;
+    padding: .12rem .55rem;
+    background: var(--c1);
     color: #fff;
-    padding: 1px 0.25rem;
+    font-family: var(--font-body);
+    font-size: .74rem;
     font-weight: 700;
-    font-size: 0.85rem;
-    margin-top: 3px;
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    flex-grow: 1;
 }
+.news-page .mg-occhiello::first-letter, .news-page .story-title--third small::first-letter { text-transform: uppercase; }
+/* il titolo riempie la sua colonna: --len è la riga più lunga, in caratteri */
+.news-page .title-text { margin: .35rem 0 .5rem; font-family: var(--font-press); font-size: min(5.6rem, calc(100cqi / (var(--len) * .53))); font-weight: 700; line-height: .98; letter-spacing: -.025em; }
+.news-page .title-text span { display: block; }
+.news-page .title-text.mg-misura span { width: max-content; }
+.news-page.mg-t-caps .title-text { text-transform: uppercase; letter-spacing: -.035em; }
+.news-page.mg-t-italic .title-text { font-style: italic; font-weight: 400; }
+.news-page .mg-sommario { max-width: 46rem; font-size: 1.2rem; line-height: 1.32; }
+.news-page.mg-t-roman .mg-sommario { font-style: italic; }
+.news-page .mg-byline { margin: .55rem 0 .7rem; padding: .22rem 0; border-top: 1px solid var(--filo); border-bottom: 1px solid var(--filo); font-size: .8rem; font-weight: 700; }
 
-/* ── Stories ── */
-.news-page .stories {
-    border: 1px solid #000;
-    display: flex;
-    flex-wrap: wrap;
-    flex-direction: column;
-}
-.news-page .story           { display: flex; }
-.news-page .story--main     { flex-wrap: wrap; }
-.news-page .column          { padding: 0 0.5rem; }
-.news-page .column--left    { flex: 3; }
-.news-page .column--right   { flex: 1; padding: 0.1rem; }
+.news-page .story-content { display: flex; gap: 1.2rem; }
+.news-page .column--first { flex: 1; min-width: 0; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.news-page .column--first p + p { text-indent: 1.1em; }
+.news-page .column--first p:first-child::first-letter { float: left; padding: .06em .07em 0 0; font-size: 3.5em; font-weight: 700; line-height: .78; color: var(--c2); }
+.news-page .mg-dateline { font-size: .84em; font-weight: 700; letter-spacing: .02em; }
+.news-page .mg-dateline::after { content: " —"; }
+.news-page .column--second-third { flex: 1.75; min-width: 0; }
+.news-page.mg-l-foto .story-content { flex-direction: row-reverse; }
+/* foto in testa a tutta larghezza, il pezzo sotto su tre colonne */
+.news-page.mg-l-wide .story-content { display: flex; flex-direction: column; gap: 1rem; }
+.news-page.mg-l-wide .column--second-third { display: contents; }
+.news-page.mg-l-wide .story-featured-photo { order: -1; margin: 0; }
+.news-page.mg-l-wide .column--first { flex: none; columns: 3; column-gap: 1.3rem; column-rule: 1px solid var(--filo); }
 
-/* Story title */
-.news-page .story-title {
-    display: flex;
-    flex-wrap: wrap;
-    text-transform: uppercase;
-    flex-direction: column;
-}
-.news-page .story-title--first-line  { display: flex; }
-.news-page .title-text.text--vertical {
-    -webkit-transform: rotate(-180deg);
-    transform: rotate(-180deg);
-    align-self: center;
-    font-size: 0.5rem;
-}
-.news-page .title-text.text--normal {
-    letter-spacing: -5px;
-    font-size: 4.75rem;
-}
-
-/* Paragraphs */
-.news-page .paragraph            { font-size: 0.9rem; flex-wrap: wrap; }
-.news-page .paragraph p:not(.text--capitalize-first) { text-indent: 1rem; }
-.news-page .paragraph.first      { font-weight: 700; }
-.news-page .paragraph.first p    { text-indent: 0; }
-
-/* Story content */
-.news-page .story-content { display: flex; flex-wrap: wrap; }
-.news-page .story-column.column--first        { flex: 1; margin-right: 10px; }
-.news-page .story-column.column--second-third { flex: 2; }
-.news-page .story-featured-photo              { margin-bottom: 0.5rem; }
-.news-page .story-featured-photo img          { width: 100%; }
-/* Il campo di apertura e' DISEGNATO (js/ui/field-gc-svg.js), non fotografato:
-   non e' un <img>, quindi la regola qui sopra non lo raggiunge. Stessa
-   larghezza e stessa proporzione del wallpaper che ha sostituito. Nessun
-   filtro di scurimento — quello serve al Game Center, dove sopra il campo ci
-   vanno le figurine: qui il campo E' la foto dell'articolo. */
-.news-page .story-featured-photo .mg-field {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 2432 / 1760;
-}
-
-/* Blockquote */
-.news-page .blockquote-title {
-    display: flex;
-    border-top: 3px solid #000;
-    border-bottom: 3px solid #000;
-    position: relative;
-    flex-wrap: wrap;
-    text-transform: uppercase;
-}
-.news-page .blockquote-title::before,
-.news-page .blockquote-title::after {
-    content: "";
-    height: 1px;
-    flex-basis: 100%;
-    background: #000;
-    margin-top: 2px;
-}
-.news-page .blockquote-title::after { align-self: flex-end; margin-top: 0; margin-bottom: 2px; }
-.news-page .text--superscript {
-    background: #000;
-    color: #fff;
-    padding: 0 0.5rem;
-    font-size: 0.75rem;
-    display: flex;
-    align-self: flex-start;
-    align-items: center;
-    justify-content: center;
-    flex: 1;
-}
-.news-page .blockquote-title .text--normal {
-    font-size: 2rem;
-    flex: 4;
-    display: flex;
-    justify-content: center;
-}
-.news-page .blockquote-content {
-    font-style: italic;
-    padding: 0.5rem 0.5rem 0.5rem 1.5rem;
-    font-weight: bold;
-    position: relative;
-}
-.news-page .blockquote-content::before {
-    content: "\201C";
-    position: absolute;
-    left: 5px;
-    top: 5px;
-    font-size: 1.5rem;
-}
-
-/* Inner columns wrapper */
-.news-page .columns-wrapper          { display: flex; flex-direction: row; }
-.news-page .story-content .column   { flex: 1; }
-.news-page .story-content .column.first { margin-right: 10px; }
-
-/* Right author column */
-.news-page .column--right            { flex: 1; padding: 0.1rem; }
-.news-page .author {
-    background: #000;
-    color: #fff;
-    text-align: center;
-    padding: 0.2rem 0.5rem;
-    margin-bottom: 12px;
-    position: relative;
-}
-.news-page .author::after {
-    content: "";
-    height: 1px;
-    background: #000;
-    position: absolute;
-    bottom: -3px;
-    left: 0;
-    right: 0;
-}
-.news-page .author .name     { text-transform: uppercase; font-weight: bold; font-size: 1.75rem; }
-.news-page .author .footnote { font-style: italic; opacity: 0.85; font-size: 0.75rem; }
-.news-page .column--right .paragraph { padding: 0 0.5rem; }
-
-/* Story divider */
-.news-page .story-divider { height: 1px; background: #000; flex-basis: 100%; margin: 0 0.5rem; }
-
-/* Secondary story */
-.news-page .story--secondary                  { margin: 0.5rem 0; }
-.news-page .story--secondary .columns-wrapper { display: flex; flex: 1; flex-direction: row; flex-wrap: wrap; }
-.news-page .story--secondary .column          { flex: 1; }
-.news-page .story--secondary .column.first    { border-right: 1px solid #000; flex: 1; }
-.news-page .story--secondary .column.second   { padding: 0.5rem; }
-.news-page .story-title--secondary {
-    text-transform: uppercase;
-    font-size: 1.45rem;
-    margin-bottom: 0;
-    text-align: justify;
-    font-weight: 700;
-    margin-top: 2px;
-}
-.news-page .story--secondary .story-featured-photo { overflow: hidden; }
-.news-page .story--secondary .story-featured-photo img {
-    object-fit: cover;
-    width: 100%;
-    height: 340px;
-}
-.news-page .caption             { display: flex; flex-direction: row; padding: 0.25rem 0; }
-.news-page .caption_content     { font-weight: 700; text-transform: uppercase; margin-right: 10px; }
-.news-page .page-number {
-    flex: 1;
-    background: #000;
-    color: #fff;
-    text-transform: uppercase;
-    font-weight: 700;
-    font-size: 0.75rem;
-    display: flex;
-    justify-content: flex-end;
-    padding: 0 0.2rem;
-    align-items: center;
-}
-.news-page .story-title--third               { display: flex; flex-direction: row; }
-.news-page .story-title--third .first-part {
-    flex: 1;
-    text-transform: uppercase;
-    font-size: 3.5rem;
-    font-weight: bold;
-    letter-spacing: -3px;
-    margin-right: 15px;
-}
-.news-page .story-title--third .first-part small {
-    font-weight: normal;
-    display: block;
-    font-size: 1rem;
-    letter-spacing: normal;
-}
-.news-page .story-title--third .second-part {
-    flex: 1;
-    font-size: 2rem;
-    font-weight: bold;
-    text-transform: uppercase;
-}
-.news-page .story-title--third .second-part small {
-    display: block;
-    font-weight: bold;
-    font-size: 0.85rem;
-    text-transform: none;
-}
-.news-page .story-content--third img {
-    border-radius: 100%;
-    float: left;
-    margin-right: 20px;
-}
-
-/* ── Weather section ── */
-.news-page_section.weather { margin-top: 1rem; }
-.news-page_section.weather .section-divider {
-    position: relative;
-    text-align: center;
-    height: 3px;
-    background: #000;
-    margin-bottom: 1rem;
-}
-.news-page_section.weather .section-divider::before {
-    content: "";
-    height: 1px;
-    background: #000;
-    margin-top: 5px;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-}
-.news-page_section.weather .section-divider::after {
-    content: "Weather";
-    position: absolute;
-    top: -5px;
-    left: 0;
-    right: 0;
-    background: #fff8ed;
-    padding: 0 0.5rem;
-    text-transform: uppercase;
-    margin: 0 auto;
-    width: fit-content;
-    font-weight: 700;
-    font-size: 0.8rem;
-}
-.news-page_section.weather .column--weathers { display: flex; flex-direction: row; flex-wrap: wrap; }
-.news-page_section.weather .column--weather  { flex: 1; text-align: center; margin: 0 8px; }
-.news-page_section.weather .weather_value {
-    font-size: 3rem;
-    position: relative;
-    display: inline;
-    font-weight: bold;
-}
-.news-page_section.weather .weater_value_measurement {
-    position: absolute;
-    top: 0.5rem;
-    right: -1rem;
-    font-size: 0.75rem;
-}
-.news-page_section.weather .weather_city {
-    text-transform: uppercase;
-    font-weight: bold;
-    border-top: 1px solid #000;
-    border-bottom: 1px solid #000;
-    padding: 0.3rem 0;
-}
-
-/* ── Footer story ── */
-.news-page_section.story--footer {
-    display: flex;
-    flex: 1;
-    flex-direction: row;
-    border-top: 3px solid #000;
-    border-bottom: 3px solid #000;
-    min-height: 80px;
-    background: #fff;
-    position: relative;
-}
-.news-page_section.story--footer .story-title--footer {
-    text-transform: uppercase;
-    font-size: 2.75rem;
-    font-weight: bold;
-    background: #000;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    padding: 0 1rem;
-    padding-right: 3rem;
-}
-.news-page_section.story--footer .story_excerpt_and_number {
-    display: flex;
-    flex-direction: row;
-    position: relative;
-    flex: 2;
-    padding-left: 5em;
-}
-.news-page_section.story--footer .story_excerpt {
-    display: flex;
-    align-items: center;
-    align-content: center;
-    flex-wrap: wrap;
-    font-weight: bold;
-}
-.news-page_section.story--footer .story_excerpt div             { flex-basis: 100%; text-align: left; }
-.news-page_section.story--footer .story_excerpt div:first-of-type {
-    text-transform: uppercase;
-    font-size: 1.5rem;
-}
-.news-page_section.story--footer .story_page_number {
-    border-radius: 100%;
-    border: 2px solid #000;
-    min-width: 90px;
-    min-height: 90px;
-    max-width: 90px;
-    max-height: 90px;
-    display: flex;
-    align-self: center;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    text-transform: uppercase;
-    font-size: 0.75rem;
-    background: #fff;
-    position: absolute;
-    left: -30px;
-    top: -7px;
-}
-.news-page_section.story--footer .story_page_number::before {
+/* ── La foto: bianco e nero a retino, come in rotativa ── */
+.news-page .story-featured-photo { margin: 0 0 .8rem; }
+.news-page .story-featured-photo figcaption { margin-top: .35rem; font-size: .8rem; line-height: 1.35; }
+.news-page .story-featured-photo em { opacity: .65; white-space: nowrap; font-size: .92em; }
+.news-page .mg-print { position: relative; overflow: hidden; aspect-ratio: 16 / 10; background: #cfc6b4; }
+.news-page.mg-l-wide .mg-k-stadium .mg-print, .news-page.mg-l-wide .mg-uomo { aspect-ratio: 21 / 9; }
+.news-page .mg-print img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.25) brightness(1.08); }
+.news-page .mg-k-stadium .mg-print img { filter: grayscale(1) contrast(1.15) brightness(1.5); }
+.news-page .mg-print::after {
     content: "";
     position: absolute;
-    top: 50%;
-    left: 50%;
-    margin-right: -50%;
-    transform: translate(-50%, -50%);
-    border: 1px solid #000;
-    border-radius: 100%;
-    width: 96%;
-    height: 96%;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(22, 19, 15, .5) 0 .7px, transparent 1px) 0 0 / 3px 3px, var(--carta);
+    background-blend-mode: normal;
+    mix-blend-mode: multiply;
+    opacity: .55;
+    pointer-events: none;
 }
-.news-page_section.story--footer .story_page_number .number {
-    font-size: 3rem;
-    font-weight: bold;
-    margin-top: -10px;
-}
+.news-page .mg-uomo { container-type: inline-size; background: linear-gradient(color-mix(in srgb, var(--c1) 62%, #fff), color-mix(in srgb, var(--c1) 28%, #fff)); }
+.news-page .mg-uomo b { position: absolute; left: .06em; bottom: .26em; color: var(--inchiostro); font-size: 16.5cqi; font-weight: 700; letter-spacing: -.05em; line-height: .8; }
+.news-page .mg-uomo img { position: absolute; right: 0; bottom: 0; width: 54%; height: 96%; object-fit: contain; object-position: right bottom; }
+.news-page .mg-duello { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+.news-page .mg-duello .mg-print { aspect-ratio: 4 / 4.4; background: linear-gradient(color-mix(in srgb, var(--c1) 58%, #fff), color-mix(in srgb, var(--c1) 22%, #fff)); }
+.news-page.mg-l-wide .mg-duello .mg-print { aspect-ratio: 4 / 2.9; }
+.news-page .mg-duello img { object-fit: contain; object-position: bottom; height: 84%; }
+.news-page .mg-duello span { position: absolute; inset: auto 0 0; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .3rem .6rem; background: var(--inchiostro); color: var(--carta); }
+.news-page .mg-duello i { font-size: .85rem; }
+.news-page .mg-duello span b { font-size: 1.35rem; }
+.news-page .mg-corsa { display: block; width: 100%; border: 1px solid var(--filo); font-family: var(--font-body); }
+/* il disegno ha un margine largo sopra e sotto: se ne taglia un po' */
+.news-page .mg-k-field { overflow: hidden; }
+.news-page .mg-field { display: block; width: 100%; height: auto; aspect-ratio: 2432 / 1760; margin: -7% 0 -6%; }
+.news-page:not(.mg-l-wide) .mg-field { filter: saturate(.75); }
 
-/* ── Topics ── */
-.news-page_section.news-topics {
-    padding: 0.5rem 0.75rem;
-    border: 2px solid #000;
-    margin: 0.5rem 0;
-}
-.news-page_section.news-topics .columns-wrapper { display: flex; flex-direction: row; flex-wrap: wrap; }
-.news-page_section.news-topics .column_topic {
-    display: flex;
-    flex: 1;
-    flex-direction: row;
-    text-transform: uppercase;
-    font-weight: bold;
-    font-size: 0.8rem;
-    margin: 0 5px;
-    align-items: center;
-}
-.news-page_section.news-topics .topic        { display: flex; align-items: center; margin-right: 1rem; }
-.news-page_section.news-topics .badge_number {
-    width: 20px;
-    height: 20px;
-    background: #000;
-    color: #fff;
-    border-radius: 100%;
-    text-align: center;
-    font-size: 0.75rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.news-page table { width: 100%; border-collapse: collapse; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.news-page .mg-tape { border-top: 2px solid var(--inchiostro); border-bottom: 2px solid var(--inchiostro); font-size: .84rem; table-layout: fixed; }
+.news-page .mg-tape td, .news-page .mg-tape th { padding: .27rem .3rem; }
+.news-page .mg-tape tbody tr, .news-page .mg-tape tfoot tr { border-top: 1px solid var(--filo); }
+.news-page .mg-tape tr > :first-child { text-align: right; }
+.news-page .mg-tape tr > :last-child { text-align: left; }
+.news-page .mg-tape th:nth-child(2) { width: 4.6rem; font-size: .74rem; font-weight: 500; opacity: .7; }
+.news-page .mg-tape thead th { font-size: .95rem; }
+.news-page .mg-tape td { opacity: .62; }
+.news-page .mg-tape td b { display: inline-block; min-width: 2.6rem; font-weight: 500; }
+.news-page .mg-tape .vince, .news-page .mg-tape tfoot td { opacity: 1; font-weight: 700; }
+.news-page .mg-tape .vince b, .news-page .mg-tape tfoot b { font-weight: 800; }
+
+/* ── Intervista e trafiletti ── */
+.news-page .blockquote-title { display: flex; align-items: center; border-top: 3px double var(--inchiostro); border-bottom: 3px double var(--inchiostro); }
+.news-page .text--superscript { align-self: stretch; display: grid; place-items: center; flex: 0 1 auto; padding: .15rem .7rem; background: var(--inchiostro); color: var(--carta); font-family: var(--font-body); font-size: .74rem; font-weight: 600; }
+.news-page .blockquote-title .text--normal { flex: 1; padding: .2rem .5rem; font-size: 1.4rem; text-align: center; line-height: 1.15; }
+.news-page .blockquote-content { padding: .6rem 1rem .7rem 1.9rem; position: relative; font-size: 1.12rem; font-style: italic; line-height: 1.36; }
+.news-page .blockquote-content::before { content: "\201C"; position: absolute; left: .1rem; top: .1rem; font-size: 3.4rem; line-height: 1; color: var(--c2); }
+.news-page .blockquote-content cite { display: block; margin-top: .3rem; font-size: .8rem; font-style: normal; }
+.news-page .blockquote-content cite::before { content: "— "; }
+.news-page .mg-brevi { columns: 2; column-gap: 1.2rem; column-rule: 1px solid var(--filo); padding-top: .6rem; border-top: 1px solid var(--filo); font-size: .87rem; line-height: 1.38; }
+.news-page .mg-brevi p { break-inside: avoid; margin-bottom: .55rem; }
+.news-page.mg-l-wide .mg-brevi { columns: 4; }
+.news-page .mg-run { font-family: var(--font-body); font-size: .92em; font-weight: 700; }
+
+/* ── Colonna stretta ── */
+.news-page .author { padding: .35rem .5rem .4rem; background: var(--inchiostro); color: var(--carta); text-align: center; outline: 1px solid var(--inchiostro); outline-offset: 2px; }
+.news-page .author .name { font-size: 1.5rem; font-weight: 700; line-height: 1.1; }
+.news-page .author .footnote { font-size: .78rem; font-style: italic; }
+.news-page .column--right section { padding: .6rem 0; font-size: .86rem; line-height: 1.4; }
+.news-page .column--right .author + section { padding-top: .9rem; }
+.news-page .column--right section + section { border-top: 1px solid var(--filo); }
+.news-page .column--right h4 { margin-bottom: .25rem; font-family: var(--font-press); font-size: 1rem; font-weight: 700; line-height: 1.2; }
+.news-page .column--right q { font-style: italic; }
+.news-page .mg-firma { display: block; margin-top: .2rem; font-size: .78rem; text-align: right; }
+.news-page .mg-firma::before { content: "— "; }
+.news-page .mg-agate { font-size: .74rem; line-height: 1.3; }
+.news-page .mg-agate th { font-weight: 600; border-bottom: 1px solid var(--inchiostro); }
+.news-page .mg-agate td, .news-page .mg-agate th { padding: .16rem .2rem; text-align: right; }
+.news-page .mg-agate tr > :first-child { padding-left: 0; text-align: left; }
+.news-page .mg-agate tbody tr + tr { border-top: 1px solid color-mix(in srgb, var(--inchiostro) 14%, transparent); }
+
+/* ── La spalla ── */
+.news-page .story--secondary { display: flex; border-top: 1px solid var(--inchiostro); }
+.news-page .story--secondary .column { flex: 1; min-width: 0; padding: .8rem 1.2rem .9rem 0; }
+.news-page .story--secondary .second { padding: .8rem 0 .9rem 1.2rem; border-left: 1px solid var(--filo); }
+.news-page.mg-l-spalla .story--secondary { flex-direction: row-reverse; }
+.news-page.mg-l-spalla .story--secondary .first { padding: .8rem 0 .9rem 1.2rem; border-left: 1px solid var(--filo); }
+.news-page.mg-l-spalla .story--secondary .second { padding: .8rem 1.2rem .9rem 0; border-left: 0; }
+.news-page .story-title--secondary { font-family: var(--font-press); font-size: 1.95rem; font-weight: 700; line-height: 1.06; letter-spacing: -.015em; }
+.news-page .mag-subtitle { display: block; margin: .4rem 0 .6rem; font-size: 1rem; font-weight: 400; font-style: italic; line-height: 1.35; letter-spacing: 0; }
+.news-page .mg-spalla { font-size: .9rem; text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.news-page .mg-spalla p + p { text-indent: 1.1em; }
+.news-page .mg-spalla::after { content: ""; display: block; clear: both; }
+.news-page .mg-spalla img, .news-page .story-content--third > img { float: left; width: 8rem; height: 9rem; margin: .2rem .9rem .3rem 0; object-fit: cover; object-position: top; background: #d9d0be; border: 1px solid var(--inchiostro); filter: grayscale(1) contrast(1.2); }
+.news-page .story-title--third { display: flex; align-items: flex-end; gap: 1.2rem; margin-bottom: .6rem; }
+.news-page .story-title--third small { display: block; font-size: .85rem; font-weight: 400; letter-spacing: 0; line-height: 1.3; }
+.news-page .story-title--third .first-part { font-size: 3rem; font-weight: 700; line-height: .95; letter-spacing: -.03em; }
+.news-page .story-title--third .second-part { font-size: 1.2rem; font-weight: 700; line-height: 1.15; }
+.news-page .story-content--third { font-size: .88rem; }
+.news-page .story-content--third p + p { margin-top: .4rem; }
+.news-page .mg-box { font-size: .84rem; }
+.news-page .mg-box .vince { font-weight: 700; }
+.news-page .mg-box td:not(.vince):not(:first-child) { opacity: .75; }
+.news-page .mg-box .sep { border-left: 1px solid var(--inchiostro); }
+.news-page .mg-box tfoot td { border-top: 1px solid var(--inchiostro); border-bottom: 1px solid var(--inchiostro); opacity: 1 !important; }
+.news-page .mg-giro td { font-size: .84rem; padding: .32rem .2rem; }
+.news-page .mg-giro td:nth-child(2) { text-align: left; }
+.news-page .mg-agate-testo > p { margin-top: .55rem; font-family: var(--font-body); font-size: .74rem; line-height: 1.45; }
+
+/* ── I numeri ── */
+.news-page .weather { margin-top: 1rem; }
+.news-page .section-divider { display: flex; align-items: center; gap: .8rem; font-size: 1.05rem; font-weight: 700; }
+.news-page .section-divider::before, .news-page .section-divider::after { content: ""; flex: 1; height: 4px; border-top: 2px solid var(--inchiostro); border-bottom: 1px solid var(--inchiostro); }
+.news-page .column--weathers { display: grid; grid-template-columns: repeat(6, 1fr); margin: .6rem 0 1rem; }
+.news-page .column--weather { padding: 0 .4rem; text-align: center; }
+.news-page .column--weather + .column--weather { border-left: 1px solid var(--filo); }
+.news-page .weather_value { font-size: 2.9rem; font-weight: 700; line-height: 1.05; letter-spacing: -.03em; }
+.news-page .weather_value sup { margin-left: .1em; font-size: .36em; font-weight: 400; letter-spacing: 0; vertical-align: 1.1em; line-height: 0; }
+.news-page .text_shadow--hot { color: #a3261b; }
+.news-page .text_shadow--cold { color: #1f4e79; }
+.news-page .weather_city { font-family: var(--font-body); font-size: .82rem; font-weight: 700; }
+.news-page .mg-nota { font-size: .78rem; font-style: italic; line-height: 1.25; }
+
+/* ── Fondo pagina e indice ── */
+.news-page .story--footer { display: flex; align-items: center; border-top: 3px solid var(--inchiostro); border-bottom: 3px solid var(--inchiostro); }
+.news-page .story-title--footer { flex: 1.5; align-self: stretch; display: flex; align-items: center; padding: .6rem 3.4rem .6rem 1rem; background: var(--inchiostro); color: var(--carta); font-size: 2.1rem; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; }
+.news-page .story_page_number { flex: 0 0 5.4rem; height: 5.4rem; margin: -.5rem 1rem -.5rem -2.7rem; display: grid; place-content: center; border-radius: 50%; border: 2px solid var(--inchiostro); box-shadow: inset 0 0 0 2px var(--carta), inset 0 0 0 3px var(--inchiostro); background: var(--carta); font-size: .78rem; line-height: 1; text-align: center; }
+.news-page .story_page_number .number { font-size: 2.6rem; font-weight: 700; line-height: .95; }
+.news-page .story_excerpt { flex: 1; }
+.news-page .story_excerpt b { display: block; font-size: 1.3rem; line-height: 1.15; }
+.news-page .story_excerpt span { font-size: .92rem; }
+.news-page .news-topics { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .1rem 1rem; padding-top: .6rem; font-family: var(--font-body); font-size: .78rem; }
+.news-page .news-topics a { display: inline-flex; align-items: center; min-height: 28px; font-weight: 600; text-decoration: none; }
+.news-page .news-topics a:hover { text-decoration: underline; }
+.news-page .news-topics i { margin-left: .35rem; font-family: var(--font-press); font-weight: 700; }
+
+/* Sul telefono il foglio si legge in una colonna sola, nello stesso ordine */
+@media (max-width: 760px) {
+    .mag-wrapper { padding: .5rem; }
+    .news-page { padding: 1rem .95rem; font-size: 1rem; background: var(--carta); }
+    .news-page .publisher { display: block; }
+    .news-page .mg-orecchio { display: none; }
+    .news-page .mg-folio { margin-top: .5rem; font-size: .76rem; }
+    .news-page .mg-folio span:last-child { display: none; }
+    .news-page .exclusive-story { flex-direction: column; gap: 0; }
+    .news-page .exclusive-story__marker { flex: none; padding: .35rem; font-size: 1.05rem; }
+    .news-page .exclusive-story__preview { display: block; }
+    .news-page .preview-title { padding: .5rem .7rem 0; }
+    .news-page .preview-title span { display: inline; }
+    .news-page .preview-content { grid-template-columns: 1fr; gap: .4rem; padding: .3rem .7rem .6rem; font-size: .92rem; }
+    .news-page .preview-content--link { padding: .5rem .7rem; font-size: .8rem; }
+    .news-page .story--main, .news-page .story--secondary, .news-page.mg-l-col .story--main, .news-page.mg-l-spalla .story--secondary { display: block; }
+    .news-page .story-content, .news-page.mg-l-foto .story-content { display: flex; flex-direction: column; gap: 1rem; }
+    .news-page .column--second-third { display: contents; }
+    .news-page .story-featured-photo { order: -1; margin: 0; }
+    .news-page .column--first, .news-page .mg-spalla { text-align: left; }
+    .news-page.mg-l-wide .column--first, .news-page .mg-brevi, .news-page.mg-l-wide .mg-brevi { columns: 1; }
+    .news-page .column.column.column { padding: .9rem 0; border-left: 0; border-right: 0; }
+    .news-page .column--right.column--right, .news-page .story--secondary .column.second { border-top: 1px solid var(--inchiostro); }
+    .news-page.mg-l-wide .mg-duello .mg-print { aspect-ratio: 4 / 4.4; }
+    /* le voci di riempimento servono solo a pareggiare le due colonne */
+    .news-page [data-riempi] { display: none; }
+    .news-page .column--right section, .news-page .mg-brevi, .news-page .mg-spalla { font-size: .97rem; }
+    .news-page .mg-agate, .news-page .mg-box { font-size: .84rem; }
+    .news-page .mg-agate-testo > p { font-size: .82rem; }
+    .news-page .story-title--secondary { font-size: 1.7rem; }
+    .news-page .mg-spalla img { width: 6.6rem; height: 7.6rem; }
+    .news-page .column--weathers { grid-template-columns: repeat(3, 1fr); gap: .9rem 0; }
+    .news-page .column--weather:nth-child(4) { border-left: 0; }
+    .news-page .weather_value { font-size: 2.3rem; }
+    .news-page .story-title--footer { padding: .6rem 2.6rem .6rem .7rem; font-size: 1.3rem; }
+    .news-page .story_page_number { flex-basis: 4.2rem; height: 4.2rem; margin: 0 .6rem 0 -2.1rem; font-size: .7rem; }
+    .news-page .story_page_number .number { font-size: 1.9rem; }
+    .news-page .story_excerpt b { font-size: 1rem; }
+    .news-page .story_excerpt span { font-size: .84rem; }
+    .news-page .news-topics { justify-content: flex-start; gap: 0 1.1rem; font-size: .86rem; }
+    .news-page .news-topics > b { flex-basis: 100%; }
+    .news-page .news-topics a { min-height: 40px; }
 }
 
 /* ========================================
@@ -13465,44 +13237,6 @@ div.gb-out-player:last-of-type .gb-out-meta {
     .gb-out-meta { font-size: 0.56rem; }
 }
 
-/* ================================
-   MAGAZINE — accento dinamico (ADDITIVO: solo colori, zero layout)
-   L'edizione Super Bowl si tinge del colore del campione
-   ================================ */
-
-.news-page.mag-accented {
-    background: color-mix(in srgb, var(--mag-accent, #B8433A) 8%, #fff8ed);
-}
-
-.mag-accented .text_shadow--hot,
-.mag-accented .text--capitalize-first:first-letter {
-    text-shadow: 3px 0 0 color-mix(in srgb, var(--mag-accent, #B8433A) 70%, #fff8ed);
-}
-
-/* Su schermi stretti il giornale mantiene l'impaginazione da broadsheet
-   e scorre nel suo contenitore: la pagina del sito non sborda (additivo) */
-@media (max-width: 700px) {
-    .mag-wrapper {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .mag-wrapper .news-page {
-        min-width: 620px;
-    }
-}
-
-/* Foto giocatore nel giornale: dimensione fissa per il ritratto rotondo
-   già previsto dal template (border-radius/float ereditati) */
-.news-page .story-content--third img.mg-headshot {
-    width: 150px;
-    height: 150px;
-    object-fit: cover;
-    object-position: top;
-    background: #e8e0d2;
-    border: 2px solid #000;
-}
-
 /* ===== ANALYSIS — controlli (media toggle + legenda) ===== */
 .an-controls {
     display: flex;
@@ -13850,79 +13584,6 @@ div.gb-out-player:last-of-type .gb-out-meta {
 .an-ptbl-more-btn:hover {
     color: var(--text-primary);
     background: rgba(255, 255, 255, 0.09);
-}
-
-/* Ritratto tondo nella colonna sinistra della storia secondaria
-   (Super Bowl MVP nell'edizione SB, intervistato nelle edizioni normali):
-   quando l'immagine grande è un giocatore, diventa un cerchio centrato
-   invece del taglio a copertina pensato per la foto del campo (additivo) */
-.news-page .story--secondary .story-featured-photo:has(img.mg-headshot) {
-    /* la foto flotta a sinistra: il trafiletto le gira attorno */
-    float: left;
-    margin: 0.35rem 1rem 0.25rem 0;
-}
-
-.news-page .story--secondary .story-featured-photo img.mg-headshot {
-    border-radius: 100%;
-    width: 138px;
-    height: 138px;
-    object-fit: cover;
-    object-position: top;
-    margin: 0;
-    display: block;
-    border: 3px solid #000;
-    background: #e8e0d2;
-}
-
-/* Sottotitolo attaccato al titolo (span dentro lo stesso <p>) */
-.news-page .story-title--secondary .mag-subtitle {
-    display: block;
-    text-transform: none;
-    font-size: 0.92rem;
-    font-weight: 600;
-    line-height: 1.35;
-    margin-top: 0.35rem;
-    text-align: left;
-}
-
-/* La caption diventa flusso normale così il testo avvolge la foto;
-   il numero pagina scende sotto, allineato a destra */
-.news-page .caption.mag-wrap {
-    display: block;
-}
-
-.news-page .caption.mag-wrap .page-number {
-    display: block;
-    clear: both;
-    text-align: right;
-    padding: 0.2rem 0.6rem;
-    margin-top: 0.5rem;
-}
-
-/* Citazioni sotto il ritratto: corsivo leggibile, niente maiuscolo forzato */
-.news-page .caption_content.mag-quotes {
-    text-transform: none;
-    font-weight: 600;
-    font-style: italic;
-    line-height: 1.45;
-}
-
-/* Score bug broadcast nella colonna destra della storia secondaria:
-   annulla il ritratto tondo flottante previsto dal template (additivo) */
-.news-page .story-content--third img.mg-banner-side {
-    border-radius: 0;
-    float: none;
-    width: 100%;
-    height: auto;
-    margin: 0.4rem 0 0.8rem;
-}
-
-/* Caption usata come corpo testo (sottotitolo + trafiletto):
-   niente maiuscolo forzato, interlinea da articolo */
-.news-page .caption_content.mag-body {
-    text-transform: none;
-    font-weight: normal;
-    line-height: 1.5;
 }
 
 /* ================================

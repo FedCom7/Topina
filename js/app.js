@@ -14,7 +14,7 @@ import { initDraftAnalysis } from './sections/draft-analysis.js?v=5';
 import { initProjections } from './sections/projections.js?v=744';
 import { initManagerDna } from './sections/managerdna.js?v=174';
 import { initManagerDnaTeam } from './sections/managerdna-team.js?v=941';
-import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=944';
+import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=945';
 import { initPlayerPage } from './sections/player-page.js?v=1189';
 import { initNflTeamPage } from './sections/nfl-team-page.js?v=1281';
 import { initNflGames } from './sections/nfl-games.js?v=76';
@@ -32,13 +32,13 @@ import { initLockerRoom } from './sections/locker-room.js?v=14';
 import { initHallOfFame } from './sections/halloffame.js?v=888';
 import { initTeam } from './sections/team.js?v=968';
 import { initTeams } from './sections/teams.js?v=859';
-import { initGame } from './sections/game.js?v=960';
+import { initGame } from './sections/game.js?v=961';
 import { initAnalysis } from './sections/analysis.js?v=1016';
 import { initWaivers } from './sections/waivers.js?v=247';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
 import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=66';
 
-import { initMagazine } from './sections/magazine.js?v=912';
+import { initMagazine } from './sections/magazine.js?v=913';
 import { initLive } from './sections/live.js?v=1309';
 import { avviaNightRecap } from './sections/night-recap.js?v=115';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=62';

@@ -24,7 +24,7 @@ import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=561';
 import {
     slotPairs, weekPosRanks, diffMakers, teamStatTotals, seasonAvg,
     playerComment, playerNotes, recapArticle,
-} from '../data/matchup-analysis.js?v=819';
+} from '../data/matchup-analysis.js?v=820';
 import { dumbbell, dotPlot, multiLine, inkFor } from '../ui/charts.js?v=15';
 import { TEAMS } from './team.js?v=968';
 import { playerImageService } from '../services/player-image-service.js?v=538';

@@ -1,568 +1,388 @@
 /**
- * Magazine Voices — la "voce" del Topina Weekly.
- * Banche di testo per il giornale: dichiarazioni al veleno dei coach,
- * scuse da tabloid per i flop, frasi per la prosa dei pezzi.
- * La scelta è sempre deterministica via seed (anno×37+week): la stessa
- * edizione stampa sempre le stesse parole.
+ * Magazine Voices — la "voce" del Topina Weekly, in inglese come il resto del
+ * sito. Qui ci sono solo frasi: i fatti (e la scelta della notizia) stanno in
+ * magazine-desk.js. La scelta della variante è deterministica: la stessa
+ * edizione stampa sempre le stesse parole, due edizioni di fila mai.
+ *
+ * Le squadre sono sempre al plurale ("Sommo have"). Le frasi fra virgolette
+ * sono degli allenatori della lega, che sono personaggi: ai giocatori NFL
+ * veri non si mettono parole in bocca.
  */
 
 export const pickSeeded = (arr, seed) => arr[Math.abs(seed) % arr.length];
 
-/* ───────────────────────────────────────────────────────────────
-   TRASH TALK — 50 dichiarazioni del coach vincente.
-   ctx: { winner, loser, topName, topPts, margin }
-   ─────────────────────────────────────────────────────────────── */
-export const TRASH_TALK = [
-    // Sfottò diretto
-    (c) => `${c.topName} è di un altro livello, e lo sapevamo solo noi. ${c.loser} lo ha scoperto a sue spese: che si rivedano pure i nostri highlights, i popcorn li offriamo noi.`,
-    (c) => `Con tutto il rispetto per ${c.loser}... anzi no, il rispetto si guadagna sul campo. ${c.margin} punti di scarto parlano da soli, e parlano una lingua che loro evidentemente non studiano.`,
-    (c) => `Ho letto che in casa ${c.loser} erano fiduciosi. Bello l'ottimismo, eh. Peccato che il fantasy si giochi con i giocatori veri e non con le sensazioni.`,
-    (c) => `A un certo punto ho smesso di guardare il punteggio e ho iniziato a guardare le loro facce. Valeva più dei ${c.topPts} punti di ${c.topName}, e ne valevano tanti.`,
-    (c) => `${c.loser}? Squadra simpatica. Davvero. Il problema è che la simpatia non fa punti, e infatti non li ha fatti.`,
-    (c) => `Qualcuno mi ha chiesto se ero preoccupato prima della partita. Preoccupato di cosa, esattamente? Di ${c.loser}? Andiamo, siamo persone serie.`,
-    (c) => `Dicono che il fantasy sia questione di fortuna. Curioso come la fortuna scelga sempre noi e mai ${c.loser}. Forse non è fortuna. Forse siamo semplicemente più bravi.`,
-    (c) => `Ho sentito che a ${c.loser} avevano già preparato i caroselli dal giovedì. Li conservino pure: prima o poi una la vinceranno anche loro.`,
-    (c) => `La cosa più difficile di questa settimana? Scegliere quale highlight di ${c.topName} mandare nel gruppo. Il resto è venuto da sé.`,
-    (c) => `${c.loser} ha giocato la sua migliore partita. Lo dico senza ironia. Ecco, questo dovrebbe preoccuparli parecchio.`,
-    // Falsa modestia
-    (c) => `Non voglio infierire su ${c.loser}, non è nel mio stile. Dico solo che certi punteggi si commentano da soli, e il loro oggi urlava.`,
-    (c) => `Siamo umili, teniamo i piedi per terra. È che quando hai ${c.topName} in squadra, la terra è parecchi metri sopra la testa di ${c.loser}.`,
-    (c) => `Vincere non è mai facile. Contro ${c.loser}, però, diciamo che è meno difficile del solito.`,
-    (c) => `Mi spiace per loro, sinceramente. Poi però guardo il tabellone, vedo ${c.margin} punti di margine, e il dispiacere passa in fretta.`,
-    (c) => `Complimenti a ${c.loser} per l'impegno. L'impegno c'era, si vedeva. Mancava tutto il resto, ma l'impegno c'era.`,
-    (c) => `Il mio staff mi dice di essere diplomatico. E io sono diplomaticissimo: ${c.loser} ha perso con dignità. Tanta dignità, pochissimi punti.`,
-    (c) => `Non mi piace parlare degli avversari. Preferisco lasciar parlare i ${c.topPts} punti di ${c.topName}: sono molto più eloquenti di me.`,
-    (c) => `Partita in equilibrio? Certo, per i primi dieci minuti di domenica. Poi è iniziato il football vero e ${c.loser} è rimasta al bar.`,
-    // Sarcasmo statistico
-    (c) => `Ho controllato tre volte le statistiche di ${c.loser}, pensavo fosse un errore del sito. Invece no: hanno fatto davvero quei punti lì. Tutti veri. Incredibile.`,
-    (c) => `Mi hanno spiegato che ${c.loser} aveva studiato il nostro lineup tutta la settimana. Ottimo lavoro di analisi: peccato che poi bisogna anche giocarla, la partita.`,
-    (c) => `${c.margin} punti di differenza non sono un dettaglio, sono una dichiarazione. E la firma in calce è quella di ${c.topName}.`,
-    (c) => `A ${c.loser} è mancato solo un piccolo particolare questa settimana: i punti. Per il resto, prestazione impeccabile.`,
-    (c) => `La loro difesa ha funzionato benissimo... a proteggere il nostro vantaggio. Da questo punto di vista, collaborativi come pochi.`,
-    (c) => `C'è chi prepara le partite e chi prepara le scuse. Noi avevamo pronto ${c.topName}, loro avranno pronto un comunicato.`,
-    (c) => `Statistica curiosa: quando giochiamo noi, ${c.loser} segna sempre meno del previsto. Sarà l'aria che tira dalle nostre parti.`,
-    (c) => `Il loro miglior giocatore oggi? Il calendario, che prima o poi gli farà incontrare qualcun altro.`,
-    // Mercato & draft
-    (c) => `Al draft ridevano quando abbiamo chiamato certi nomi. Oggi ${c.topName} ha fatto ${c.topPts} punti. Non ridono più, ho controllato.`,
-    (c) => `Consiglio di mercato gratuito per ${c.loser}: le waiver aprono martedì. Vi conviene farvi trovare puntuali, di roba da sistemare ne avete.`,
-    (c) => `Qualcuno in questa lega colleziona giocatori, noi collezioniamo vittorie. Ognuno ha i suoi hobby, per carità.`,
-    (c) => `Mi dicono che ${c.loser} sta già pensando alla prossima stagione. Comprensibile: questa mi pare archiviata da un pezzo.`,
-    (c) => `Il nostro segreto? Guardiamo i giocatori, non i nomi. ${c.loser} invece al draft mi sembrava a un'asta di figurine.`,
-    (c) => `${c.topName} l'avevano sottovalutato tutti, soprattutto ${c.loser}. Il bello è che continuano a sottovalutarci: per me possono continuare pure.`,
-    // Rivalità & storia
-    (c) => `Questa lega ha una gerarchia, e ogni tanto serve una domenica così per ricordarla a tutti. Soprattutto a ${c.loser}.`,
-    (c) => `Le rivalità sono belle quando sono equilibrate. Con ${c.loser}, più che una rivalità, ultimamente è un servizio di consegna punti a domicilio.`,
-    (c) => `Mi piace battere tutti, ma battere ${c.loser} ha sempre quel gusto in più. Tipo il caffè dopo pranzo: non è necessario, però com'è buono.`,
-    (c) => `Dicono che ci temono. Fanno bene. Io al posto loro comincerei a temere anche il prossimo turno, e pure quello dopo.`,
-    (c) => `${c.loser} è una squadra con una grande storia. Ecco, appunto: storia. Il presente, come si è visto, è roba nostra.`,
-    (c) => `C'era una volta l'equilibrio tra noi e ${c.loser}. Bella favola. Come tutte le favole, è finita.`,
-    // Minacce per il futuro
-    (c) => `Il messaggio per le altre squadre è semplice: questa era la versione tranquilla. Quella cattiva la teniamo per i playoff.`,
-    (c) => `Chi ci incontra la prossima settimana ha già visto cosa succede. Se vuole, può ancora chiedere il rinvio: noi capiamo.`,
-    (c) => `Stiamo ancora carburando, e faccio ${c.margin} punti di margine a ${c.loser}. Quando saremo al massimo, servirà un'altra lega.`,
-    (c) => `Segnatevi questa data: è il giorno in cui è finito il campionato degli altri. Il nostro inizia adesso.`,
-    (c) => `${c.topName} mi ha chiesto scusa negli spogliatoi. "Coach, potevo fare di più". CAPITO? Potevo fare di più. Tremate.`,
-    // Teatrali
-    (c) => `Ci sono vittorie e poi ci sono dichiarazioni di intenti. Chiedete a ${c.loser} in quale categoria metterebbero questa.`,
-    (c) => `Il football è poesia. Oggi ${c.topName} ha scritto un sonetto e ${c.loser} l'ha dovuto imparare a memoria.`,
-    (c) => `Domenica alle 19 avevo già capito tutto. Alle 22 l'aveva capito anche ${c.loser}, ma ormai era tardi da un pezzo.`,
-    (c) => `Ho promesso a mia nonna una vittoria senza soffrire. Nonna, questa era per te: non abbiamo sudato nemmeno una maglietta.`,
-    (c) => `Il bello del fantasy è che ogni settimana può succedere di tutto. Il brutto, per ${c.loser}, è che con noi succede sempre la stessa cosa.`,
-    (c) => `Mi hanno chiesto un commento elegante sulla partita. Eccolo: ${c.margin} punti. L'eleganza la lascio a chi perde.`,
-    (c) => `Rigiocarla altre dieci volte? Vinciamo undici volte. La matematica non è un'opinione, chiedete pure al tabellone.`,
-];
-
-/** Frase extra quando il vincitore domina la serie: il coach la rinfaccia */
-export const STREAK_JABS = [
-    (n, loser) => ` E comunque sono ${n} di fila contro ${loser}: a questo punto più che una rivalità è un abbonamento.`,
-    (n, loser) => ` ${n} vittorie consecutive nello scontro diretto: quando ${loser} ci vede in calendario, mi dicono che spegne il telefono.`,
-    (n, loser) => ` Per la cronaca: non ci battono da ${n} partite. Alla prossima porto io la torta per l'anniversario.`,
-    (n, loser) => ` ${n} scontri diretti di fila dalla nostra parte. Non è più una statistica, è una tradizione di famiglia.`,
-];
+/** Genitivo: Lasers' / Capi dei Pianeti's */
+export const poss = (n) => `${n}${/s$/i.test(n) ? "'" : "'s"}`;
+const s = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** I numeri piccoli in lettere, come nei giornali */
+export const inWords = (n) => NUM[n] ?? String(n);
+export const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+export const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th')}`;
 
 /* ───────────────────────────────────────────────────────────────
-   GOSSIP — 50 scuse da tabloid per il flop di giornata.
-   Frasi che completano: "…filtrano indiscrezioni su {scusa}"
+   LE NOTIZIE. Una voce per ogni taglio che la redazione può dare a
+   una partita:
+     heads  titolo in due righe   deck  sommario sotto il titolo
+     lede   attacco del pezzo     body  la stessa notizia detta di passaggio
+            (non contiene il punteggio: lo aggiunge la redazione)
+   c: { w, l, W, L (nomi corti per i titoli), sw, sl, m (margine), n, … }
+   I campi in più di ogni taglio li mette la redazione: vedi `tagli()`.
    ─────────────────────────────────────────────────────────────── */
-export const GOSSIP_EXCUSES = [
-    `una serata karaoke chiusa alle 4 del mattino con una versione molto sentita di "My Heart Will Go On"`,
-    `un all-you-can-eat di sushi sabato sera in cui avrebbe "ampiamente superato la soglia del buonsenso"`,
-    `una maratona notturna di serie TV: pare abbia finito tre stagioni in una notte, "e non delle migliori"`,
-    `una grigliata di compleanno del cugino protrattasi ben oltre l'orario da professionisti`,
-    `una sessione di ranked ai videogiochi durata fino all'alba, chiusa peraltro con cinque sconfitte di fila`,
-    `un trasloco "aiutato malvolentieri" che gli avrebbe lasciato dolori ovunque`,
-    `un avvistamento al centro commerciale, venerdì pomeriggio, intento a comprare candele profumate per due ore`,
-    `un corso di ceramica iniziato per scommessa e preso, a quanto pare, fin troppo sul serio`,
-    `una lite furibonda con il navigatore che l'avrebbe portato a 80 chilometri dallo stadio`,
-    `un tentativo di preparare la carbonara per dodici persone finito con l'intervento della padrona di casa`,
-    `una peperonata delle 23:45 definita dai presenti "una decisione sbagliata sotto ogni punto di vista"`,
-    `una serata trivia al pub in cui avrebbe insistito per giocare "ancora un round" per sei volte`,
-    `un matrimonio di parenti alla lontana con balli di gruppo documentati fino a notte fonda`,
-    `una partita di padel "amichevole" finita 3 ore dopo con due tempi supplementari e un litigio`,
-    `un documentario sui polpi che l'avrebbe "toccato nel profondo" impedendogli di dormire`,
-    `un mercatino dell'antiquariato domenicale in cui avrebbe trattato per ore il prezzo di una lampada`,
-    `una nuova dieta a base di sole zuppe iniziata, per sua stessa ammissione, "nel giorno sbagliato"`,
-    `un pomeriggio passato a montare una libreria svedese con tre viti avanzate e il morale a terra`,
-    `una escape room aziendale in cui sarebbe rimasto chiuso più a lungo del previsto, e non per gioco`,
-    `una serata di degustazione vini in cui i calici "erano piccoli ma tanti"`,
-    `un rewatch integrale della sua peggior partita, consigliato dallo psicologo e sconsigliato da chiunque altro`,
-    `un'asta online vinta alle 3 di notte per un tostapane vintage: la gioia gli avrebbe tolto il sonno`,
-    `una gita fuori porta con sosta imprevista di quattro ore all'outlet`,
-    `un torneo di braccio di ferro al bar del quartiere a cui "non poteva dire di no"`,
-    `una playlist sbagliata in riscaldamento: solo ballad anni '80, concentrazione compromessa`,
-    `un oroscopo particolarmente negativo letto poco prima del kickoff e preso malissimo`,
-    `un barbecue "leggero" da sette portate organizzato dal vicino di casa proprio sabato`,
-    `una nuova poltrona massaggiante da cui non sarebbe più riuscito ad alzarsi`,
-    `un tutorial di magia con le carte provato per tutta la notte senza successo`,
-    `un digiuno intermittente interpretato, secondo fonti vicine, "al contrario"`,
-    `una discussione di tre ore nel gruppo della lega sul regolamento delle waiver, persa pure quella`,
-    `un pomeriggio da paletta e secchiello: castello di sabbia crollato, umore idem`,
-    `una fila di quattro ore per il lancio di uno smartphone che nemmeno gli serviva`,
-    `una lezione di acquagym prenotata per sbaglio e frequentata "per non buttare i soldi"`,
-    `una puntata di un reality di pasticceria che l'avrebbe convinto a tentare un millefoglie alle 2 di notte`,
-    `un karaoke aziendale in cui avrebbe insistito per duettare da solo`,
-    `una passeggiata "digestiva" di 18 chilometri suggerita dallo smartwatch e rimpianta al chilometro 3`,
-    `una serata al planetario conclusa con domande esistenziali e zero ore di sonno`,
-    `un cambio gomme fai-da-te che avrebbe richiesto l'intervento di due amici e un carro attrezzi`,
-    `una challenge di piccante con il fratello: vinta la challenge, persa la domenica`,
-    `un'ora e mezza passata al telefono con il servizio clienti per una friggitrice ad aria mai arrivata`,
-    `una raccolta funghi all'alba finita con zero funghi e una storta`,
-    `un pigiama party dei figli con quattro bambini "tecnicamente suoi ospiti, praticamente suoi capi"`,
-    `una serata di giochi da tavolo degenerata su una regola contestata del Monopoly`,
-    `una visita guidata di sei ore a un museo del prosciutto, "bellissima ma stancante"`,
-    `un abbonamento in palestra riesumato con troppo entusiasmo: leg day il sabato, mai il sabato`,
-    `una diretta notturna per seguire il mercato di un campionato estero di terza fascia`,
-    `una cena etnica "fusion sperimentale" di cui il suo stomaco chiederebbe ancora spiegazioni`,
-    `un pomeriggio intero a cercare il regalo perfetto per la suocera, senza trovarlo`,
-    `una sessione di meditazione guidata in cui si sarebbe semplicemente addormentato fino a sera`,
+export const ANGLES = {
+    title: {
+        heads: [(c) => [`${c.W} win`, `Super Bowl ${c.roman}`], (c) => [`${c.W},`, 'champions'], (c) => ['The trophy goes', `to ${c.W}`], (c) => [`It belongs`, `to ${c.W}`]],
+        deck: [(c) => `${c.titles === 1 ? 'A first title in franchise history' : `Title number ${inWords(c.titles)} for the franchise`}, won by ${c.m} points over ${c.l} in ${c.city}.`,
+            (c) => `${c.l} are beaten by ${c.m} in ${c.city}, and the ${c.year} season has its champion.`],
+        lede: [(c) => `The last game of the ${c.year} season is over, and the trophy is on its way to ${c.w}.`,
+            (c) => `There is nobody left to play. After ${c.weeks} weeks, ${c.w} are the champions of the Topina League.`,
+            (c) => `${cap(c.city)} had been waiting for a champion, and on the final weekend of the season ${c.w} gave it one.`],
+        body: [(c) => `${c.titles === 1 ? 'It is the first championship the franchise has ever won.' : `It is championship number ${inWords(c.titles)} for the franchise.`}`],
+    },
+    playoff: {
+        heads: [(c) => [`${c.W} are going`, 'to the Super Bowl'], (c) => [`${c.W} advance,`, `${c.L} go home`], (c) => ['One win away:', `${c.W} in the final`], (c) => [`End of the road`, `for ${c.L}`]],
+        deck: [(c) => `${c.l} are out after a ${c.m}-point defeat. ${c.w} have one game left to win.`, (c) => `A semifinal decided by ${c.m} points sends ${c.w} to the title game.`],
+        lede: [(c) => `A semifinal offers no second chances, and ${c.l} have used up theirs.`, (c) => `${c.w} will play for the championship.`, (c) => `One of them had to stop here. It is ${c.l}.`],
+        body: [(c) => `${c.w} beat ${c.l} by ${c.m} in the other semifinal and will play for the title.`, (c) => `The other place in the final went to ${c.w}, ${c.m} points better than ${c.l}.`],
+    },
+    third: {
+        heads: [(c) => [`${c.W} take`, 'third place']], deck: [(c) => `${c.l} finish fourth after losing by ${c.m}.`],
+        lede: [(c) => `Nobody dreams of the third-place game, but somebody has to win it.`, (c) => `Before the main event there was the matter of third place.`],
+        body: [(c) => `Third place went to ${c.w}, who beat ${c.l} by ${c.m}.`],
+    },
+    recordHigh: {
+        heads: [(c) => ['A record falls:', `${c.W} score ${c.big}`], (c) => [`${c.big} points.`, 'Nobody ever had more'], (c) => [`${c.W} rewrite`, 'the record book']],
+        deck: [(c) => `${c.sw} is the highest score in the history of the league. The old mark, ${c.old}, had stood since Week ${c.oldW} of ${c.oldY}.`],
+        lede: [(c) => `Pull out the record book and a pencil: no team in this league has ever scored what ${c.w} scored this week.`, (c) => `The number is ${c.sw}, and it goes straight to the top of the all-time list.`],
+        body: [(c) => `${poss(c.w)} ${c.sw} is a new league record, past the ${c.old} of Week ${c.oldW}, ${c.oldY}.`],
+    },
+    recordLow: {
+        heads: [(c) => ['Rock bottom:', `${c.L} manage ${c.low}`], (c) => [`${c.L} sink to`, 'an all-time low'], (c) => [`${c.low} points?`, `${c.L} make history`]],
+        deck: [(c) => `${c.sl} is the lowest score any team has posted since the league began in 2019.`],
+        lede: [(c) => `History comes in two kinds. ${c.l} made the other one.`, (c) => `Somebody has to hold the record nobody wants, and as of this week it is ${c.l}.`],
+        body: [(c) => `${poss(c.l)} ${c.sl} is the lowest total in league history.`],
+    },
+    seasonHigh: {
+        heads: [(c) => [`${c.W} erupt`, `for ${c.big}`], (c) => ['The best score', `of ${c.year}`], (c) => [`${c.big} and counting:`, `${c.W} roll`], (c) => [`${c.W} hit`, 'another gear']],
+        deck: [(c) => `No team has scored more this season. ${c.l}, on the wrong end of it, lost by ${c.m}.`, (c) => `The league's best total of the year so far, ${c.sw}, leaves ${c.l} with nothing to argue about.`],
+        lede: [(c) => `Every season has one week when everything works at once. ${c.w} may just have had theirs.`, (c) => `The bar for the season has been moved, and it was ${c.w} who moved it.`, (c) => `${c.w} did not need all of their points. They scored them anyway.`],
+        body: [(c) => `At ${c.sw}, ${c.w} now own the highest score of the season.`, (c) => `Nobody has scored more in ${c.year} than ${poss(c.w)} ${c.sw}.`],
+    },
+    seasonLow: {
+        heads: [(c) => [`${c.L} go quiet,`, `${c.W} help themselves`], (c) => ['The lights go out', `on ${c.L}`], (c) => [`${c.L} hit`, 'the bottom'], (c) => [`${c.low}: a week`, `${c.L} will bury`]],
+        deck: [(c) => `${c.sl} is the lowest score of the season by anyone, and ${c.w} were there to collect.`],
+        lede: [(c) => `Bad weeks happen to everyone. None this season has been as bad as the one ${c.l} just had.`, (c) => `The offense never arrived. By the time ${c.l} went looking for it, the game was gone.`],
+        body: [(c) => `No one has scored less this season than ${poss(c.l)} ${c.sl}.`, (c) => `For ${c.l}, ${c.sl} is a new low mark for the whole league this year.`],
+    },
+    photo: {
+        heads: [(c) => [`${c.W} by`, `${c.mt}`], (c) => ['By a whisker:', `${c.W} edge ${c.L}`], (c) => ['Too close to call,', `until ${c.W} called it`], (c) => [`${c.W} survive,`, `${c.L} despair`], (c) => ['Photo finish', `falls to ${c.W}`]],
+        deck: [(c) => `${c.m} points: that is all that separated ${c.w} from ${c.l}.`, (c) => `One more catch and this page would carry ${poss(c.l)} name. ${c.w} won by ${c.m}.`, (c) => `${c.l} came up ${c.m} points short, a distance you could cover with a single play.`],
+        lede: [(c) => `They will be adding this one up again in ${poss(c.l)} office, just to be sure.`, (c) => `A game can turn on a dropped pass, a tackle at the one, a kick off the post. This one could have turned on any of them.`, (c) => `Nobody could breathe until the last whistle of the weekend, and then only half the room did.`, (c) => `Some wins are built. This one was stolen by the width of a goal post.`],
+        body: [(c) => `${c.w} got past ${c.l} by just ${c.m} points.`, (c) => `Only ${c.m} points separated ${c.w} and ${c.l} at the end.`],
+    },
+    blowout: {
+        heads: [(c) => [`${c.W} crush`, `${c.L}`], (c) => ['No contest:', `${c.W} by ${c.mi}`], (c) => [`${c.W} run over`, `${c.L}`], (c) => [`${c.L} flattened`, `by ${c.W}`], (c) => [`A rout, signed`, `${c.W}`], (c) => [`${c.W} leave`, 'no survivors']],
+        deck: [(c) => `The gap was ${c.m} points, and it did not feel that close.`, (c) => `${c.l} were beaten in ${inWords(c.slotsW)} of nine lineup spots and by ${c.m} points overall.`, (c) => `A ${c.m}-point beating that was over long before the late games.`],
+        lede: [(c) => `Mercy was not on the menu.`, (c) => `By the middle of the afternoon the only open question was how large the number would get.`, (c) => `${c.l} showed up. That is about the kindest thing to be said for them.`, (c) => `There are defeats that sting and defeats that teach. This one simply went on and on.`],
+        body: [(c) => `${c.w} took ${c.l} apart by ${c.m}.`, (c) => `${c.l} lost by ${c.m}, and were second best nearly everywhere.`],
+    },
+    streakEnd: {
+        heads: [(c) => ['The run is over:', `${c.W} stop ${c.L}`], (c) => [`${c.L} finally`, 'lose'], (c) => [`${c.W} end`, `the ${c.L} streak`], (c) => [`${cap(inWords(c.n))} straight,`, 'and then this']],
+        deck: [(c) => `${c.l} had won ${inWords(c.n)} in a row. ${c.w} made sure there would not be another.`],
+        lede: [(c) => `Every streak ends somewhere. ${poss(c.l)} ended here, at ${inWords(c.n)}.`, (c) => `${c.l} had forgotten what losing felt like. ${c.w} were kind enough to remind them.`],
+        body: [(c) => `The defeat ends a run of ${inWords(c.n)} straight wins for ${c.l}.`],
+    },
+    streak: {
+        heads: [(c) => [`${c.W} make it`, `${inWords(c.n)} straight`], (c) => ['Who is going to', `stop ${c.W}?`], (c) => [`${cap(inWords(c.n))} in a row`, `for ${c.W}`], (c) => [`${c.W} keep`, 'on winning'], (c) => [`Another week,`, `another ${c.W} win`]],
+        deck: [(c) => `${c.l} are the latest to try, and the latest to fail, by ${c.m} points.`, (c) => `The winning run reaches ${inWords(c.n)}. ${c.l} could not get closer than ${c.m}.`],
+        lede: [(c) => `It has become a habit, and nobody in the league seems to know how to break it.`, (c) => `Same story, new victim.`, (c) => `At this point the rest of the league is not chasing ${c.w} so much as watching them.`],
+        body: [(c) => `That is ${inWords(c.n)} wins in a row for ${c.w}.`, (c) => `${c.w} have now won ${inWords(c.n)} straight.`],
+    },
+    skid: {
+        heads: [(c) => [`${c.L} lose again,`, `make it ${inWords(c.n)}`], (c) => [`No way out`, `for ${c.L}`], (c) => [`${c.L} still falling,`, `${c.W} collect`], (c) => ['When will it end', `for ${c.L}?`]],
+        deck: [(c) => `${cap(inWords(c.n))} defeats in a row now, the latest by ${c.m} points to ${c.w}.`],
+        lede: [(c) => `The calendar turned another page and ${c.l} are still looking for a way out.`, (c) => `Losing can become a routine too. ${c.l} have been practicing.`],
+        body: [(c) => `${c.l} have lost ${inWords(c.n)} in a row.`, (c) => `The losing run for ${c.l} stands at ${inWords(c.n)}.`],
+    },
+    firstWin: {
+        heads: [(c) => ['At last:', `${c.W} win one`], (c) => [`${c.W} are off`, 'the mark'], (c) => ['Break out the', `cake for ${c.W}`]],
+        deck: [(c) => `After ${inWords(c.n)} defeats to open the season, ${c.w} finally have something to put in the win column.`],
+        lede: [(c) => `It took until Week ${c.week}, but the zero is gone.`, (c) => `Somewhere in ${poss(c.w)} building a very dusty bottle has been opened.`],
+        body: [(c) => `It is the first win of the season for ${c.w}, after ${inWords(c.n)} defeats.`],
+    },
+    unbeaten: {
+        heads: [(c) => [`${c.L} beaten`, 'for the first time'], (c) => ['Perfect no more:', `${c.L} go down`]],
+        deck: [(c) => `${c.l} had started ${c.n}-0. ${c.w} put the first mark in the other column.`],
+        lede: [(c) => `Perfection lasted ${inWords(c.n)} weeks.`, (c) => `The last unblemished record in the league now has a blemish.`],
+        body: [(c) => `It is the first defeat of the season for ${c.l}, who had opened with ${inWords(c.n)} wins.`],
+    },
+    h2hEnd: {
+        heads: [(c) => [`${c.W} finally`, `beat ${c.L}`], (c) => ['The curse breaks:', `${c.W} get ${c.L}`], (c) => ['Payback', `for ${c.W}`]],
+        deck: [(c) => `${c.w} had lost ${inWords(c.n)} straight meetings with ${c.l}. Not this one.`],
+        lede: [(c) => `Some opponents get into your head. ${c.l} had been living in ${poss(c.w)} for ${inWords(c.n)} meetings, rent free.`, (c) => `The bad dream had a name, and for ${inWords(c.n)} meetings it was ${c.l}.`],
+        body: [(c) => `${c.w} had lost the previous ${inWords(c.n)} meetings with ${c.l}.`],
+    },
+    h2hOwn: {
+        heads: [(c) => [`${c.W} own`, `${c.L}`], (c) => [`${c.L} fall`, `to ${c.W}, again`], (c) => ['Same pair,', `same ending`]],
+        deck: [(c) => `That is ${inWords(c.n)} meetings in a row that have gone ${poss(c.w)} way.`],
+        lede: [(c) => `${c.l} have tried everything against ${c.w} except winning.`, (c) => `A rivalry needs two sides. For ${inWords(c.n)} meetings now, this one has had one.`],
+        body: [(c) => `${c.w} have won the last ${inWords(c.n)} meetings between the two.`],
+    },
+    monster: {
+        heads: [(c) => [`${c.last}: ${c.pb}`, `points, one man`], (c) => [`The ${c.last}`, 'show'], (c) => [`${c.last} carries`, `${c.W} home`], (c) => ['Nobody could', `stop ${c.last}`], (c) => [`${c.last} explodes,`, `${c.W} win`]],
+        deck: [(c) => `${c.p} alone put up ${c.pp} of ${poss(c.w)} ${c.sw} points: ${c.stat}.`, (c) => `${cap(c.stat)}: ${c.p} finished on ${c.pp} and ${c.l} never found an answer.`],
+        lede: [(c) => `Football is a team game, except on the days when ${c.p} decides otherwise.`, (c) => `Everyone in the building knew where the ball was going. It went to ${c.p} anyway.`, (c) => `Start with ${c.p}, because everything did.`],
+        body: [(c) => `${c.p} scored ${c.pp} for ${c.w}: ${c.stat}.`],
+    },
+    wasted: {
+        heads: [(c) => [`${c.last} does it all,`, `${c.L} still lose`], (c) => [`${c.pb} points`, 'for nothing'], (c) => ['A masterpiece', `${c.L} threw away`]],
+        deck: [(c) => `${c.p} gave ${c.l} ${c.pp} points. The rest of the lineup gave them a ${c.m}-point defeat.`],
+        lede: [(c) => `Spare a thought for ${c.p}, who did everything a player can do and still walked off a loser.`, (c) => `One man cannot win it alone. ${c.p} came as close as anyone has.`],
+        body: [(c) => `${c.p} scored ${c.pp} for ${c.l} and it was not enough.`],
+    },
+    bench: {
+        heads: [(c) => [`${c.L} left`, 'the win on the bench'], (c) => ['Wrong nine?', `${c.L} had the points`], (c) => ['The answer was', 'sitting down'], (c) => [`${c.L} beaten`, `by ${c.L}`]],
+        deck: [(c) => `The right lineup would have scored ${c.opt} and beaten ${c.w}. The one ${c.l} picked did not.`],
+        lede: [(c) => `The points were there. They were wearing the right shirt and sitting in the wrong place.`, (c) => `${c.l} did not lose this one on the field. They lost it when the lineup was handed in.`],
+        body: [(c) => `${c.l} left ${c.left} points on the bench; their best lineup, worth ${c.opt}, would have won.`],
+    },
+    unlucky: {
+        heads: [(c) => ['Second best in the', `league, and beaten`], (c) => [`${c.L} score plenty,`, 'go home empty'], (c) => ['Right score,', 'wrong opponent']],
+        deck: [(c) => `${poss(c.l)} ${c.sl} would have beaten either team in the other game. The schedule gave them ${c.w}.`],
+        lede: [(c) => `There is losing, and there is losing with the second-best score of the week.`, (c) => `Any other opponent would have done. ${c.l} got ${c.w}.`],
+        body: [(c) => `${poss(c.l)} ${c.sl} was the second-best score of the week, and worth nothing.`],
+    },
+    lucky: {
+        heads: [(c) => [`${c.W} win ugly.`, 'It still counts'], (c) => [`A small score,`, `a big win`], (c) => [`${c.W} got away`, `with one`]],
+        deck: [(c) => `${c.sw} would have lost to both teams in the other game. Against ${c.l} it was enough.`],
+        lede: [(c) => `Nobody asks how, they only ask how many. That suits ${c.w} just fine.`, (c) => `The standings do not have a column for style.`],
+        body: [(c) => `${c.w} won with ${c.sw}, a score that would have lost the other game.`],
+    },
+    revenge: {
+        heads: [(c) => [`${c.last} comes back`, `to haunt ${c.L}`], (c) => ['Remember me?', `${c.last} does ${c.L} in`], (c) => [`${c.L} let him go.`, `He let them have it`]],
+        deck: [(c) => `${c.p} was on ${poss(c.l)} roster as recently as Week ${c.until}. This week he scored ${c.pp} against them.`],
+        lede: [(c) => `Teams should be careful whom they let out of the door. ${c.l} let out ${c.p}.`, (c) => `Ask ${c.l} about ${c.p}. Actually, do not.`],
+        body: [(c) => `${c.p}, on ${poss(c.l)} roster until Week ${c.until}, scored ${c.pp} against them.`],
+    },
+    first: {
+        heads: [(c) => [`${c.W} go`, 'to the top'], (c) => ['New leaders:', `${c.W} on top`], (c) => [`There is a new`, `name in first`]],
+        deck: [(c) => `The win over ${c.l} makes ${c.w} the leaders of the league at ${c.rec}.`],
+        lede: [(c) => `Turn to the standings and look at the first line. It has changed.`, (c) => `The view from first place now belongs to ${c.w}.`],
+        body: [(c) => `${c.w} move into first place at ${c.rec}.`],
+    },
+    clinch: {
+        heads: [(c) => ['Top seed', `for ${c.W}`], (c) => [`${c.W} lock up`, 'first place'], (c) => ['Nobody can', `catch ${c.W}`]],
+        deck: [(c) => `At ${c.rec}, ${c.w} can no longer be overtaken and will be the No. 1 seed in the playoffs.`],
+        lede: [(c) => `The race for first place is over, with ${c.left ? `${s(c.left, 'week')} to spare` : 'the last whistle of the regular season'}.`],
+        body: [(c) => `${c.w} have clinched the No. 1 seed at ${c.rec}.`],
+    },
+    kicking: {
+        heads: [(c) => ['Won with the foot', `and the defense`], (c) => [`The quiet men`, `win it for ${c.W}`], (c) => ['Defense and kicking', `beat ${c.L}`]],
+        deck: [(c) => `${c.k} and the ${c.d} combined for ${c.kd} points, more than the final margin of ${c.m}.`],
+        lede: [(c) => `Nobody buys the shirt of a kicker. ${c.w} might have to start.`, (c) => `The glamour positions had the weekend off, and ${c.w} won it at the bottom of the lineup card.`],
+        body: [(c) => `${c.k} and the ${c.d} gave ${c.w} ${c.kd} points between them, more than the margin.`],
+    },
+    upset: {
+        heads: [(c) => ['Upset:', `${c.W} topple ${c.L}`], (c) => [`${c.W} rip up`, 'the script'], (c) => ['Nobody saw it', `coming. ${c.W} did`], (c) => [`${c.L} humbled`, `by ${c.W}`]],
+        deck: [(c) => `${c.w} came in at ${c.recW}, ${c.l} at ${c.recL}. The records stayed in the locker room.`],
+        lede: [(c) => `On paper it was not a fair fight. Somebody forgot to show ${c.w} the paper.`, (c) => `The standings said one thing all week. The scoreboard, as usual, had the last word.`],
+        body: [(c) => `${c.w} came in at ${c.recW} and beat a ${c.recL} team.`],
+    },
+    pickup: {
+        heads: [(c) => [`Signed this week,`, `${c.last} wins it`], (c) => [`${c.last} arrives,`, `${c.W} win`], (c) => ['Off the wire', `and into the lineup`]],
+        deck: [(c) => `${c.p} was not on the roster seven days ago. He scored ${c.pp} in his first start for ${c.w}.`],
+        lede: [(c) => `He barely had time to learn the names in the locker room.`, (c) => `The best business of the week was done on a Wednesday.`],
+        body: [(c) => `${c.p}, signed this week, scored ${c.pp} in his first start for ${c.w}.`],
+    },
+    rivalry: {
+        heads: [(c) => ['Rivalry Week', `goes to ${c.W}`], (c) => [`Bragging rights:`, `${c.W}`], (c) => [`${c.W} take the one`, 'that matters']],
+        deck: [(c) => `The one game a year nobody forgets ends with ${c.w} ahead of ${c.l} by ${c.m}.`],
+        lede: [(c) => `The rivalry uniforms come out once a year, and only one set goes back in the closet with a smile.`, (c) => `Twelve months is a long time to hear about it. ${c.l} are about to find out how long.`],
+        body: [(c) => `Rivalry Week bragging rights belong to ${c.w}, who beat ${c.l} by ${c.m}.`],
+    },
+    plain: {
+        heads: [(c) => [`${c.W} get past`, `${c.L}`], (c) => [`${c.W} take care`, 'of business'], (c) => [`${c.L} have`, 'no answer'], (c) => [`${c.W} do`, 'what they had to'], (c) => [`${c.W} pull away`, `from ${c.L}`], (c) => ['Good enough', `for ${c.W}`]],
+        deck: [(c) => `${c.w} win by ${c.m}, with ${c.p} leading the way on ${c.pp} points.`, (c) => `A ${c.m}-point win that ${c.w} controlled more than they enjoyed.`],
+        lede: [(c) => `No fireworks, no drama, one more win.`, (c) => `It was not one for the museum, but ${c.w} will take it.`, (c) => `${c.l} stayed in it for a while. Then ${c.w} did the sensible things, one after another.`],
+        body: [(c) => `${c.w} beat ${c.l} by ${c.m}.`, (c) => `The margin between ${c.w} and ${c.l} was ${c.m}.`],
+    },
+};
+
+/* ── Il resto del pezzo ───────────────────────────────────────── */
+
+export const SCORE_LINES = [
+    (c) => `The final was ${c.sw} to ${c.sl}.`,
+    (c) => `${c.w} beat ${c.l} ${c.sw} to ${c.sl}, a margin of ${c.m}.`,
+    (c) => `It ended ${c.sw} to ${c.sl} for ${c.w}.`,
+    (c) => `When the counting stopped it read ${c.w} ${c.sw}, ${c.l} ${c.sl}.`,
+    (c) => `Final score: ${c.w} ${c.sw}, ${c.l} ${c.sl}.`,
 ];
-
-/* ───────────────────────────────────────────────────────────────
-   PROSE — mattoni per il racconto prolisso.
-   ─────────────────────────────────────────────────────────────── */
-
-export const LEDE_OPENERS = [
-    `Sotto i riflettori di una domenica che prometteva scintille, `,
-    `C'era elettricità nell'aria fin dal giovedì sera, e il campo non ha tradito le attese: `,
-    `Le settimane si somigliano tutte finché non arriva quella che lascia il segno: `,
-    `Il copione sembrava scritto, ma il football americano ha l'abitudine di strappare le pagine: `,
-    `Mettetevi comodi, perché questa è una di quelle partite che verranno raccontate a lungo: `,
-    `Il weekend della Topina League si è acceso quando contava, `,
-    `Ci sono domeniche in cui i numeri raccontano tutto, e questa è una di quelle: `,
-    `Alla vigilia si parlava di equilibrio, di dettagli, di episodi. Poi si è giocato, e `,
-    `La cronaca a volte è un romanzo compresso in tre giorni di partite: `,
-    `Tra sfottò social e formazioni annunciate all'ultimo minuto, `,
+/** Il migliore dei vincitori. c: { p, pp, stat, rank } */
+export const TOP_LINES = [
+    (c) => `${c.p} led the way with ${c.pp} points (${c.stat}).`,
+    (c) => `The damage was done mostly by ${c.p}: ${c.stat}, good for ${c.pp}.`,
+    (c) => `${c.p} set the tone, finishing on ${c.pp} (${c.stat}).`,
+    (c) => `Nobody on the winning side did more than ${c.p}, who had ${c.stat} and ${c.pp} points.`,
+    (c) => `At the center of it was ${c.p}: ${c.stat}, ${c.pp} points in all.`,
 ];
-
-export const MARGIN_THRILLER = [
-    `Un'esecuzione al cardiopalma, decisa da appena {margin} punti: roba da controllare il punteggio col binocolo fino all'ultimo snap del lunedì notte.`,
-    `Solo {margin} punti alla fine separano gioia e disperazione: una partita che ha consumato divani, unghie e amicizie.`,
-    `{margin} punti di margine sono un soffio, e il soffio stavolta ha spettinato {loser} proprio sulla linea del traguardo.`,
-    `Decisa da {margin} punti scarsi: una di quelle partite che si raccontano ai nipoti, sempre che il cuore regga fino ad allora.`,
-    `Il tabellone finale dice {margin} punti di differenza, ma non racconta le dieci volte in cui {loser} ha creduto di averla vinta.`,
-    `Una moneta lanciata in aria per tre giorni e ricaduta dalla parte giusta: {margin} punti, ed è finita solo quando è finita davvero.`,
-    `Partita da ultimo respiro: {margin} punti di margine e {loser} che rigiocherà nella propria testa ogni singola scelta di formazione.`,
-    `C'è chi vince dominando e chi vince così: {margin} punti strappati con le unghie, mentre {loser} già preparava i festeggiamenti.`,
+/** Il secondo. c: { p, pp } */
+export const SECOND_LINES = [
+    (c) => `${c.p} added ${c.pp}.`, (c) => `Behind him came ${c.p} with ${c.pp}.`, (c) => `${c.p} was not far behind on ${c.pp}.`, (c) => `He had help from ${c.p}, who chipped in ${c.pp}.`,
 ];
-
-export const MARGIN_BLOWOUT = [
-    `Non c'è mai stata partita: {margin} punti di scarto sono una sentenza passata in giudicato, senza possibilità d'appello.`,
-    `Una valanga da {margin} punti che ha travolto ogni velleità di {loser} già prima del piatto forte della domenica.`,
-    `{margin} punti di differenza: più che un risultato, un manifesto programmatico affisso in ogni bacheca della lega.`,
-    `Un monologo da {margin} punti: {loser} è rimasto in campo per dovere di cronaca, non per esito in bilico.`,
-    `{margin} punti di scarto sono il tipo di distanza che non si commenta: si archivia in fretta e si cambia argomento a cena.`,
-    `Partita chiusa in fretta e riaperta mai: {margin} punti di margine e la sensazione che {loser} sia rimasto negli spogliatoi.`,
-    `Ci sono sconfitte e poi ci sono lezioni: {margin} punti di divario collocano questa serata decisamente nella seconda categoria.`,
-    `Dominio totale certificato da {margin} punti: l'unico dubbio della domenica era l'entità del passivo.`,
+/** Il migliore degli sconfitti */
+export const LOSER_TOP_LINES = [
+    (c) => `For ${c.l} the best of it was ${c.p}, with ${c.pp}.`, (c) => `${c.p} gave ${c.l} ${c.pp} and little company.`,
+    (c) => `${c.l} got ${c.pp} from ${c.p}, and will wonder about the rest.`, (c) => `On the other side only ${c.p} (${c.pp}) could sleep well.`,
 ];
-
-export const MARGIN_NORMAL = [
-    `Alla fine il tabellone dice {margin} punti di margine: partita vera per un tempo, poi la qualità ha presentato il conto.`,
-    `{margin} punti di scarto maturati con la pazienza di chi sa aspettare il momento giusto per affondare.`,
-    `Un successo da {margin} punti, costruito senza fretta e amministrato con la calma dei forti.`,
-    `{margin} punti di differenza al fischio finale: equilibrio a tratti, ma la direzione del vento non è mai stata davvero in dubbio.`,
-    `Vittoria solida da {margin} punti: niente fuochi d'artificio, solo un compito eseguito dall'inizio alla fine.`,
-    `Il margine finale di {margin} punti fotografa bene la serata: {loser} ha tenuto botta finché ha potuto, poi ha ceduto di schianto.`,
-    `{margin} punti di scarto, guadagnati un possesso alla volta: la classica partita vinta più di testa che di talento.`,
-    `Alla distanza è uscita la differenza: {margin} punti che pesano più di quanto dica il numero.`,
+/** Chi è mancato. c: { p, pp, avg, t } */
+export const FLOP_LINES = [
+    (c) => `The hole in ${poss(c.t)} card had a name: ${c.p}, held to ${c.pp} against a season average of ${c.avg}.`,
+    (c) => `${c.p} went missing. He averages ${c.avg}; this week ${c.t} got ${c.pp}.`,
+    (c) => `${c.t} were counting on ${c.p} for something near his usual ${c.avg}. They received ${c.pp}.`,
+    (c) => `Search parties are still out for ${c.p}, who scored ${c.pp} for ${c.t} (season average: ${c.avg}).`,
+    (c) => `It did not help ${c.t} that ${c.p}, good for ${c.avg} a week, stopped at ${c.pp}.`,
 ];
-
-export const TOP_PLAYER_PHRASES = [
-    `La copertina è tutta per {top}, monumentale: {stat} per un bottino da {pts} punti che vale il titolo a nove colonne.`,
-    `A prendersi la scena è {top}: {stat}, {pts} punti e la sensazione che il campo fosse casa sua.`,
-    `Il nome sulla bocca di tutti è {top}: {pts} punti pesantissimi ({stat}) e avversari ridotti a spettatori paganti.`,
-    `Serviva un protagonista e si è presentato {top}: {stat}, per {pts} punti che hanno indirizzato tutta la contesa.`,
-    `{top} ha giocato una partita a parte: {stat}, {pts} punti e il resto del campo a fare da comparsa.`,
-    `Domenica di grazia per {top}: {pts} punti frutto di {stat}, di quelle prestazioni che spostano una settimana intera.`,
-    `Se cercate la differenza tra le due squadre, si chiama {top}: {stat} e {pts} punti messi a referto senza mai voltarsi.`,
-    `Prestazione da manuale di {top}: {stat}, {pts} punti e la pratica indirizzata già a metà weekend.`,
-    `In un weekend di alti e bassi, {top} ha scelto solo gli alti: {pts} punti con {stat}.`,
-    `{pts} punti di {top} ({stat}): quando il tuo migliore è anche il migliore in campo, di solito finisce bene.`,
+/** Titolare in bye, o senza partita. c: { p, t } */
+export const BYE_LINES = [
+    (c) => `${c.t} also started ${c.p}, whose team had the week off. It is the kind of detail that ends up framed on a wall.`,
+    (c) => `One line of ${poss(c.t)} card read ${c.p}, zero: he was on his bye.`,
 ];
-
-export const NOTE_LEADS = [
-    `Applausi anche per`,
-    `Nel taccuino dei promossi finisce`,
-    `Mezzo voto in più per`,
-    `Menzione d'onore per`,
-    `Sotto traccia, ma decisivo:`,
-    `Il pagellone sorride a`,
+/** Quanti punti dove. c: { slot, d, a, b } */
+export const SLOT_LINES = [
+    (c) => `The widest gap was at ${c.slot}, where ${c.a} outscored ${c.b} by ${c.d}.`,
+    (c) => `The game tilted at ${c.slot}: ${c.a} over ${c.b}, a swing of ${c.d}.`,
+    (c) => `If you want the turning point, look at ${c.slot}. ${c.a} beat ${c.b} there by ${c.d}.`,
 ];
-
-export const CLOSERS = [
-    `La sensazione, netta, è che questa squadra abbia ancora marce da scoprire.`,
-    `E in fondo alla classifica generale, qualcuno ha appena iniziato a fare i conti.`,
-    `Il resto della lega è avvisato: qui nessuno ha intenzione di rallentare.`,
-    `Una domenica che lascia strascichi, e non solo nel punteggio.`,
-    `Gli almanacchi registrano, i rivali rosicano: avanti così.`,
+/** Precedenti. c: { w, l, a, b, sa, sb } — bilancio di regular season, partita compresa */
+export const SERIES_LINES = [
+    (c) => (c.tied ? `The regular-season series between the two is now level at ${c.a}-${c.b}.` : `The all-time regular-season series now reads ${c.a}-${c.b} for ${c.lead}.`),
+    (c) => (c.tied ? `All time, the two are dead even: ${c.a} wins each.` : `${c.lead} lead the all-time regular-season series ${c.a}-${c.b}.`),
+    (c) => (c.tied ? `After all these years, ${c.w} and ${c.l} stand at ${c.a}-${c.b}.` : `Since 2019 ${c.lead} have won ${c.a} of the ${c.a + c.b} regular-season meetings.`),
 ];
-
-/* ───────────────────────────────────────────────────────────────
-   INTERVISTE AI GIOCATORI — riempiono gli spazi vuoti del giornale.
-   ─────────────────────────────────────────────────────────────── */
-
-/** Vincitori che gongolano. c: { name, pts, team, opp } */
-export const PLAYER_QUOTES_WIN = [
-    (c) => `«Sapevamo di poterli battere, l'avevo detto già in settimana. ${c.opp}? Squadra vera, per carità. Ma noi di più.»`,
-    (c) => `«${c.pts} punti? Potevano essere di più, ho lasciato qualcosa là fuori. Il coach lo sa e infatti non mi ha ancora ringraziato abbastanza.»`,
-    (c) => `«Non guardo mai il punteggio durante le partite. Poi però l'ho guardato, e mi sono messo comodo.»`,
-    (c) => `«Dedico la prestazione a chi al draft ha storto il naso quando è uscito il mio nome. Tenetevi il naso storto, io mi tengo i punti.»`,
-    (c) => `«La verità? ${c.opp} ci ha creduto per un quarto. Poi ha conosciuto la realtà, e la realtà eravamo noi.»`,
-    (c) => `«Qui si lavora in silenzio. Poi la domenica parliamo, e mi pare che oggi il discorso sia stato piuttosto chiaro.»`,
-    (c) => `«Il mio segreto? Dormire nove ore e non leggere i pronostici della redazione, che ci davano sotto pure stavolta.»`,
-    (c) => `«${c.team} è una famiglia. Una famiglia che la domenica va a mangiare a casa degli altri, come oggi.»`,
-    (c) => `«Mi hanno chiesto se sono in forma. Guardate il tabellino e rispondetevi da soli, io ho da festeggiare.»`,
-    (c) => `«C'è chi parla tutta la settimana e chi si fa trovare pronto. Oggi si è visto benissimo chi fa cosa.»`,
-    (c) => `«Rispetto per ${c.opp}, sempre. Ma quando entro in campo il rispetto lo lascio negli spogliatoi, insieme alle loro speranze.»`,
-    (c) => `«Il piano partita era semplice: palla a me nei momenti che contano. Come vedete, i piani semplici sono i migliori.»`,
+/** Classifica dopo la partita. c: { w, rec, pos, l, recl, gap } */
+export const TABLE_LINES = [
+    (c) => `${c.w} are ${c.rec} and ${c.pos}; ${c.l} fall to ${c.recl}.`,
+    (c) => `The win leaves ${c.w} ${c.pos} at ${c.rec}. ${c.l} are ${c.recl}.`,
+    (c) => `In the standings that means ${c.rec} for ${c.w}, ${c.recl} for ${c.l}.`,
 ];
-
-/** Sconfitti che masticano amaro. c: { name, pts, team, opp } */
-export const PLAYER_QUOTES_LOSS = [
-    (c) => `«Preferisco non commentare. Anzi no, un commento lo faccio: rivediamoci tra una settimana e poi ne riparliamo.»`,
-    (c) => `«Bruciare così fa male, inutile negarlo. Ma il campionato è lungo e la memoria mia è lunghissima.»`,
-    (c) => `«Complimenti a ${c.opp}, hanno meritato. Ecco, l'ho detto. Non chiedetemi di ripeterlo mai più.»`,
-    (c) => `«I miei ${c.pts} punti non sono bastati e questo mi brucia il doppio. Da soli non si vince, serve che remino tutti.»`,
-    (c) => `«Giornate così capitano. Il problema è quando capitano sempre contro la stessa squadra: qualcosa dovremo pur cambiarla.»`,
-    (c) => `«Non cerco scuse, non è il mio stile. Però qualcuno in questo roster dovrebbe farsi un esame di coscienza, e non faccio nomi.»`,
-    (c) => `«Il coach dice che dobbiamo restare uniti. Giusto. Uniti e possibilmente più svegli dal primo snap, aggiungo io.»`,
-    (c) => `«Ho già cancellato questa partita dalla memoria. Peccato che il tabellone della lega non si cancelli.»`,
-    (c) => `«${c.opp} più forte di noi? Oggi sì. In generale, ho i miei dubbi, e me li tengo stretti per il ritorno.»`,
-    (c) => `«Il mercato di martedì? Non tocca a me deciderlo. Ma se fossi il coach, un pensierino ce lo farei eccome.»`,
-    (c) => `«Chi mi conosce sa che odio perdere pure a carte. Stanotte non dormo, e da domani si torna a fare sul serio.»`,
-    (c) => `«Dicono che il fantasy sia un gioco. Sì, come no. Ditelo alla mia faccia di adesso, che il gioco se lo gode qualcun altro.»`,
+/** Si guarda avanti. c: { w, next, l, lnext } */
+export const NEXT_LINES = [
+    (c) => `Next up for ${c.w}: ${c.next}. ${c.l} get ${c.lnext}.`,
+    (c) => `${c.w} see ${c.next} next week, ${c.l} see ${c.lnext}.`,
+    (c) => `There is little time to dwell on it. ${c.w} have ${c.next} coming, ${c.l} have ${c.lnext}.`,
 ];
+export const LAST_LINES = ['The season ends here. The arguments do not.', 'The lockers are empty now. See you at the draft.', 'That is the last word on this season.'];
 
-/** Panchinari d'oro: tanti punti, zero minuti — e ce l'hanno col coach. c: { name, pts, team } */
-export const BENCH_RAGE = [
-    (c) => `«${c.pts} punti. Dalla PANCHINA. Qualcuno in società mi deve una spiegazione, possibilmente lunga e con le slide.»`,
-    (c) => `«Il coach parla di scelta tecnica. Tecnica de che, con rispetto parlando? Io i punti li ho fatti pure in tuta.»`,
-    (c) => `«Non sono arrabbiato, sono furioso, che è diverso. ${c.pts} punti a guardare gli altri: complimenti a chi fa le formazioni.»`,
-    (c) => `«Ho letto la formazione dieci minuti prima del kickoff e ho dovuto rileggerla tre volte. Poi ho fatto ${c.pts} punti così, per ripicca.»`,
-    (c) => `«Al mio procuratore ho già detto tutto. Se a ${c.team} non serve uno da ${c.pts} punti a settimana, il mercato è grande.»`,
-    (c) => `«Il coach dice che mi "gestisce". Gestita bene, eh: ${c.pts} punti in panchina. Alla prossima gestione cambio sport.»`,
-    (c) => `«Niente polemiche, davvero. Dico solo che il mio divano domenica ha visto più punti della nostra lineup. Poi fate voi.»`,
-    (c) => `«Mi hanno spiegato che era una questione di matchup. Il matchup, capito. Intanto il matchup l'ho vinto io, da seduto.»`,
-    (c) => `«${c.pts} punti fantasma, dicono. Fantasma sarà chi ha compilato la formazione: io ero lì, bello visibile, in panchina.»`,
-    (c) => `«Sorrido perché sono un professionista. Dentro però tengo il conto: e il conto, al momento, dice ${c.pts} punti buttati.»`,
-    (c) => `«Chiedo ufficialmente un incontro con la dirigenza. Ordine del giorno: come si legge una proiezione punti. Porto io i biscotti.»`,
-    (c) => `«Non voglio creare un caso. Il caso si è creato da solo quando qualcuno ha deciso che ${c.pts} punti stavano meglio in panchina.»`,
+/* ── Conferenza stampa: gli allenatori della lega ─────────────── */
+/** c: { me, them, m, p, n } */
+export const QUOTES = {
+    close: [
+        (c) => `I have aged ten years. Ask me about it when I can feel my hands again.`,
+        (c) => `People say luck. I say ${c.m} points, and they all count.`,
+        (c) => `I stopped looking at the score around the fourth quarter. Somebody had to wake me up and tell me.`,
+        (c) => `You win some of these and you lose some. We prefer this version.`,
+        (c) => `Beautiful? No. Do I care? Also no.`,
+    ],
+    rout: [
+        (c) => `We talked all week about starting fast. Nobody said anything about stopping.`,
+        (c) => `I would like to thank ${c.them} for coming. I hope the drive home was pleasant.`,
+        (c) => `I actually checked whether there was a rule against it. There is not.`,
+        (c) => `When ${c.p} plays like that my job is to stand there and look like I planned it.`,
+        (c) => `Keep the tape. It might be worth something one day.`,
+    ],
+    streak: [
+        (c) => `Streak? What streak? We do not talk about it. And now you have made me talk about it.`,
+        (c) => `Everybody has a plan for us until about two in the afternoon.`,
+        (c) => `We are not better than everybody else. We have just beaten everybody else.`,
+        (c) => `I have worn the same socks since this started. I will not be taking further questions.`,
+    ],
+    beaten: [
+        (c) => `I looked at the lineup, I looked at the score, and then I looked for another job. Joking. Mostly.`,
+        (c) => `We were one player short. Unfortunately it was a different player every ten minutes.`,
+        (c) => `Give ${c.them} credit. Not too much, we play them again.`,
+        (c) => `There are positives. Give me until Thursday and I will find one.`,
+        (c) => `I am not going to blame anybody. You can read the box score yourselves.`,
+    ],
+    benched: [
+        (c) => `Yes, I know what was on my bench. My family called to tell me. Twice.`,
+        (c) => `The lineup looked perfect on Saturday night. It is a pity we played on Sunday.`,
+        (c) => `Everyone is a genius on Tuesday. I have to pick them on Sunday.`,
+    ],
+    plain: [
+        (c) => `Nobody hangs a banner for a win like this. Nobody gives it back either.`,
+        (c) => `We did the simple things. The trouble is that the simple things are difficult.`,
+        (c) => `Tell ${c.them} we said hello. We will be here all season.`,
+        (c) => `Good win, bad coffee. Next question.`,
+        (c) => `I enjoyed about an hour of it, which for a coach is a holiday.`,
+        (c) => `${c.p} was terrific. Please do not print that, his agent can read.`,
+    ],
+    playoff: [
+        (c) => `We have one game left. I plan on sleeping after it.`,
+        (c) => `Nobody remembers who won the semifinal. So we had better win the next one.`,
+        (c) => `Tomorrow we prepare. Tonight somebody is going to have to pull me off a table.`,
+    ],
+    title: [
+        (c) => `They told us in September we had overpaid for half this roster. I kept the clipping. It is going in the trophy case.`,
+        (c) => `Look at it. No, do not touch it. Just look at it.`,
+        (c) => `Every bad week, every bye, every Sunday I swore I was done with this. I take it all back.`,
+        (c) => `I had prepared a speech in case we lost. It was a very good speech. I am happy to throw it away.`,
+    ],
+};
+export const QUOTE_HEADS = {
+    win: [(t) => [`${poss(t)} coach`, 'in good humor'], (t) => ['Press room', `${t} speak first`], (t) => [`${poss(t)} coach`, 'has a word'], (t) => ['Overheard', `${t} after the win`], (t) => ['Postgame', `the winning side`]],
+    loss: [(t) => ['Postgame', `the losing side`], (t) => [`${poss(t)} coach`, 'takes the blame'], (t) => ['Press room', `${t} explain themselves`]],
+};
+
+/* ── La colonna di destra ─────────────────────────────────────── */
+/** Arrivi e partenze. c: { t, add, drop } (liste già scritte) */
+export const MOVE_BOTH = [(c) => `${c.t} signed ${c.add} and let go of ${c.drop}.`, (c) => `In at ${c.t}: ${c.add}. Out: ${c.drop}.`, (c) => `${c.t} were busy, bringing in ${c.add} and releasing ${c.drop}.`];
+export const MOVE_ADD = [(c) => `${c.t} added ${c.add}.`, (c) => `New at ${c.t}: ${c.add}.`];
+export const MOVE_DROP = [(c) => `${c.t} parted ways with ${c.drop}.`, (c) => `Leaving ${c.t}: ${c.drop}.`];
+export const NO_MOVES = ['Not one signing all week. The phones at the league office have been checked and they do work.', 'All four front offices stayed quiet. Either everyone is satisfied or everyone is asleep.', 'The wire was silent: no team touched its roster.'];
+
+/* Lettere: firmate da tifosi inventati, su fatti veri */
+export const LETTERS = {
+    bench: [(c) => [`I have had season tickets since 2019 and I could have told them to start ${c.p}. My dog could have told them.`, 'Section 104'], (c) => [`${c.pp} points from ${c.p}, on the bench. I would like a refund, and an explanation, in that order.`, 'Still angry, row F']],
+    flop: [(c) => [`Regarding ${c.p}: I left ${poss(c.t)} game to buy a sandwich and missed nothing.`, 'Hungry and disappointed'], (c) => [`My son asked for a ${c.last} shirt for his birthday. After this week he is getting a book.`, 'A concerned parent']],
+    win: [(c) => [`I would like it on the record that I believed in ${c.t} all along. Please ignore my last four letters.`, 'Loyal again'], (c) => [`I watched the whole ${c.t} game standing up because I was winning when I stood up. My knees are finished. Worth it.`, 'Superstitious, upper deck']],
+    loss: [(c) => [`Is it too late in the season to support somebody else? I am asking for a friend who owns a ${c.t} scarf.`, 'Name withheld by request'], (c) => [`${poss(c.t)} loss ruined a very good lasagna. I hold the coach responsible.`, 'Sunday cook']],
+    paper: [(c) => [`Your paper picked ${c.t} last week. I followed your advice. We are no longer friends.`, 'Former subscriber']],
+};
+/* Annunci: battute sui fatti della settimana */
+export const ADS = {
+    flop: [(c) => `<b>FOR SALE.</b> One ${c.pos}, answers to ${c.last}. Averages ${c.avg}, delivered ${c.pp}. Will consider swaps. Ask for ${c.t}.`, (c) => `<b>LOST.</b> ${c.p}, last seen before kickoff. If found, return to ${c.t}.`],
+    left: [(c) => `<b>FOUND.</b> ${c.left} points on ${poss(c.t)} bench. Owner may collect them, but too late.`, (c) => `<b>STORAGE.</b> ${c.t} have ${c.left} unused points and nowhere to put them. Offers welcome.`],
+    skid: [(c) => `<b>WANTED.</b> A win, any size, any condition. Contact ${c.t}, evenings.`, (c) => `<b>HELP WANTED.</b> Fortune teller, no experience needed. Must like ${c.t}.`],
+    top: [(c) => `<b>PIANO MOVER.</b> Carries anything, carried ${c.t} for ${c.pp} points on Sunday. ${c.p}, references available.`],
+    kick: [(c) => `<b>SHOE REPAIR.</b> Kicking boots, any model. ${c.p} was in on Monday after ${c.pp} points.`],
+    filler: ['<b>LESSONS.</b> Learn to read a waiver wire in ten minutes. First lesson free, second lesson regret.', '<b>FOR RENT.</b> Quiet room, ideal for watching close games alone. Soft walls.', '<b>NOTICE.</b> The person who took the league office stapler is known to us.', '<b>PERSONAL.</b> To whoever offered me two kickers for a receiver: no.', '<b>FOR SALE.</b> Lucky hat. Lost its powers around Week 3. Best offer.', '<b>SERVICES.</b> Excuses written to order, one paragraph or full page. Ask for the Sunday rate.', '<b>LOST.</b> One sense of perspective, somewhere between the early games and the late ones.'],
+};
+
+/** La striscia alta. c: { … } */
+export const PICK_LINES = [
+    (c) => `Our desk takes <b>${c.f}</b> over ${c.u}${c.at}, something like ${c.a}-${c.b}.`,
+    (c) => `${c.f} should have enough for ${c.u}${c.at}. The Weekly says <b>${c.f}, ${c.a}-${c.b}</b>.`,
+    (c) => `<b>${c.f}</b>, because the numbers say so: ${c.a}-${c.b} against ${c.u}${c.at}.`,
+    (c) => `It will be tighter than the standings suggest${c.at}, but the pick is <b>${c.f}</b> over ${c.u}, ${c.a}-${c.b}.`,
 ];
-
-/* ───────────────────────────────────────────────────────────────
-   TOPINA HONORS — citazioni per il box della notte dei premi.
-   c: { name, pts, team } dove pertinente.
-   ─────────────────────────────────────────────────────────────── */
-
-/** Il Super Bowl MVP (miglior giocatore della FINALE, non della stagione) */
-export const SB_MVP_QUOTES = [
-    `Sapevo che sarebbe stata la mia notte. Nelle finali o sei pronto o resti a guardare, e io ero pronto.`,
-    `Il coach mi ha chiesto di essere presente nei momenti che contano. Ho risposto nel modo che preferisco: coi fatti.`,
-    `L'ultima gara dell'anno è anche la più importante: potevo sbagliare tutto tranne questa, e infatti non ho sbagliato niente.`,
-    `Ho sognato questa partita per settimane. La realtà, per una volta, è stata anche meglio del sogno.`,
-    `Un Super Bowl si vince nei dettagli. Io ho pensato ai dettagli, gli altri hanno pensato alle interviste post-partita.`,
-    `Quando sei lì, sotto i riflettori più grandi della stagione, capisci per cosa hai lavorato tutto l'anno.`,
-    `Non gioco per il trofeo del MVP, gioco per vincere. Poi però se arriva anche il trofeo, mica lo rifiuto.`,
-    `Il primo pensiero, appena finito il fischio, è andato ai compagni. Il secondo, sinceramente, a chi non credeva in noi.`,
-    `Le finali si ricordano per una giocata, un nome, un momento. Stanotte quel nome era il mio, e ci ho messo la firma.`,
-    `Mi hanno chiesto se me l'aspettavo. Onestamente sì: ci alleniamo per essere pronti proprio a notti come questa.`,
-    `Quando il gioco si fa duro, qualcuno deve prendersi la responsabilità. Stasera quel qualcuno ero io, con piacere.`,
-    `Un trofeo di squadra, una notte da protagonista. Va bene così: il merito è di tutti, la statistica un po' più mia.`,
+export const CORRECTIONS = [
+    (c) => `Last week this newspaper told its readers that ${c.f} would beat ${c.u}. ${c.u} disagreed, by ${c.m}. We regret the error.`,
+    (c) => `A prediction on last week's front page described ${c.f} as the likely winners over ${c.u}. They lost by ${c.m}. The desk has been spoken to.`,
 ];
+export const VINDICATIONS = [(c) => `We picked both games correctly last week. We mention it only because nobody else has.`, (c) => `Two picks last week, two winners. Readers may send flowers.`];
 
-/** Defensive Player of the Year, dichiarazione a fine stagione */
-export const DPOY_HONORS_QUOTES = [
-    `«Nessuno guarda mai la difesa finché non serve. Poi arriva la stagione dei premi e improvvisamente tutti se ne ricordano.»`,
-    `«Ho sempre detto che le partite si vincono fermando l'attacco avversario. Quest'anno l'ho anche dimostrato con i numeri.»`,
-    `«Il premio è bello, i sack e i turnover forzati sono più belli ancora: quelli restano scritti per sempre.»`,
-    `«In pochi puntano sulla difesa al draft. Chi lo ha fatto quest'anno può ringraziarmi con calma, non c'è fretta.»`,
-    `«Difendere non fa notizia come segnare. Ma alla fine della stagione, guarda un po', il trofeo lo alzo comunque io.»`,
-    `«Ogni settimana mi dicevano che l'attacco avversario era troppo forte per noi. Ogni settimana rispondevamo sul campo.»`,
-    `«Il mio lavoro è rovinare le domeniche degli altri. Quest'anno l'ho fatto meglio di chiunque altro nella lega.»`,
-    `«Chi mi sottovaluta in vista del prossimo draft farebbe bene a rivedersi le statistiche di quest'anno, con calma.»`,
-    `«Le difese vincono i campionati, lo dicono tutti. Io l'ho solo confermato con un trofeo personale.»`,
+/** Le orecchie della testata */
+export const EARS = [
+    ['All the points', 'that are fit to print'], ['Printed on Monday,', 'argued about until Sunday'], ['Four teams,', 'one trophy'], ['Read by winners,', 'blamed by losers'], ['No refunds', 'on bad lineups'], ['Independent since 2019,', 'impartial since never'], ['Set your lineup', 'before you read this'],
 ];
-
-/** Coach of the Year, riflessione a fine stagione */
-export const COACH_HONORS_QUOTES = [
-    `«Gestire un roster è un lavoro di pazienza. Quest'anno la pazienza ha pagato più di ogni singola scelta di lineup.»`,
-    `«Il segreto è semplice: schierare chi deve giocare, senza farsi ingannare dai nomi altisonanti in panchina degli altri.»`,
-    `«Ho passato più ore a studiare le proiezioni che a dormire. Il premio, in fondo, è anche un premio all'insonnia.»`,
-    `«Quando fai le scelte giuste ogni settimana, i punti lasciati in panchina si contano sulle dita di una mano.»`,
-    `«Non sono il manager più fortunato della lega, sono solo quello che guarda i numeri con più attenzione degli altri.»`,
-    `«Il mio lineup ottimale è quasi sempre quello vero in campo. Agli altri manager auguro di arrivarci, prima o poi.»`,
-    `«Dietro ogni buona stagione c'è un roster gestito bene. Dietro questo premio, invece, ci sono ore e ore di tabelle.»`,
-    `«C'è chi festeggia il draft e si addormenta sugli allori. Io le waiver le controllo ogni martedì, senza eccezioni.»`,
-];
-
-/* ───────────────────────────────────────────────────────────────
-   RIVALITÀ / H2H — mainParagraphs P3 (Magazine).
-   ─────────────────────────────────────────────────────────────── */
-
-/** c: { record, w } — record = "14-9" o "14-9 (più 2 pareggi)" già formattato */
-export const RIVALRY_OPENERS = [
-    (c) => `E poi c'è il capitolo rivalità, che da queste parti non passa mai di moda: con il successo di oggi il bilancio all-time dello scontro diretto si aggiorna sul ${c.record} in favore di ${c.w}.`,
-    (c) => `Capitolo a parte merita la rivalità storica tra le due squadre: il conto complessivo dei precedenti dice ora ${c.record} per ${c.w}, e la lavagna continua a pendere sempre dalla stessa parte.`,
-    (c) => `C'è poi la lunga storia dei precedenti, che questa lega non si stanca mai di aggiornare: ${c.record} il bilancio all-time a favore di ${c.w}, numeri che iniziano a pesare.`,
-    (c) => `Chi segue la lega da anni sa quanto conti questo incrocio: il computo storico sale a ${c.record} per ${c.w}, un margine che comincia a fare statistica.`,
-    (c) => `Ogni volta che si incontrano scatta il capitolo rivalità, ed è puntualmente lo stesso ritornello: ${c.record} il bilancio all-time, ${c.w} sempre un passo avanti.`,
-    (c) => `Nel grande libro dei precedenti si aggiunge un'altra pagina a favore di ${c.w}, che porta il conto complessivo sul ${c.record}.`,
-    (c) => `La sfida ha anche un retrogusto di rivincite antiche: il bilancio all-time recita ora ${c.record}, e a comandare resta ${c.w}.`,
-    (c) => `Guardando l'albo dei precedenti, la storia continua a sorridere a ${c.w}: ${c.record} il computo complessivo, aggiornato oggi stesso.`,
-    (c) => `Aggiornato anche il capitolo statistico della rivalità: ${c.record} il bilancio storico, con ${c.w} sempre in controllo del discorso.`,
-    (c) => `Val la pena ricordarlo per chi segue i precedenti: siamo a quota ${c.record} nello scontro diretto, e ${c.w} continua a comandare.`,
-    (c) => `La rivalità tra le due franchigie ha una lunga memoria, e la memoria oggi dice ${c.record} in favore di ${c.w}.`,
-    (c) => `Tra le due squadre non corre buon sangue da anni, e il tabellino storico lo conferma: ${c.record}, sempre a vantaggio di ${c.w}.`,
-];
-
-/** c: { record, w } — record stagionale tipo "2-1" */
-export const SEASON_SERIES_LINES = [
-    (c) => `In stagione la serie dice ora ${c.record} per ${c.w}.`,
-    (c) => `Guardando solo quest'annata, il conto tra le due è ${c.record} a vantaggio di ${c.w}.`,
-    (c) => `Limitandosi alla stagione in corso, la serie interna recita ${c.record} per ${c.w}.`,
-    (c) => `Anche il capitolo stagionale premia ${c.w}, avanti ${c.record} nei precedenti dell'anno.`,
-    (c) => `Nel mini-torneo tra le due squadre di quest'anno, ${c.w} comanda ${c.record}.`,
-    (c) => `Il derby in versione 2024... ops, di quest'anno, dice ${c.record} per ${c.w}.`,
-    (c) => `Restringendo il campo alla sola regular season in corso, ${c.w} è avanti ${c.record}.`,
-    (c) => `Anche i conti dell'annata sorridono a ${c.w}, che sale a ${c.record} nella serie stagionale.`,
-];
-
-/** c: { len, w, l } — len = vittorie consecutive incluso questo risultato */
-export const STREAK_ALIVE_LINES = [
-    (c) => `Soprattutto, con questa fanno ${c.len} vittorie consecutive di ${c.w} nel confronto diretto: dalle parti di ${c.l} questo derby è diventato ufficialmente materia da psicologo sportivo.`,
-    (c) => `E sono ${c.len} di fila per ${c.w} in questo incrocio: a ${c.l} serve una scintilla, perché al momento buio non se ne vede.`,
-    (c) => `Il dato che pesa di più: ${c.len}ª vittoria consecutive di ${c.w} nello scontro diretto. A ${c.l} restano solo i ricordi delle volte in cui andava diversamente.`,
-    (c) => `${c.w} allunga a ${c.len} la striscia di successi in questo derby: per ${c.l} è ormai un tabù conclamato.`,
-    (c) => `Con questa sono ${c.len} vittorie di fila nel confronto diretto: ${c.l} inizia seriamente a chiedersi cosa cambiare.`,
-    (c) => `${c.len} successi consecutivi per ${c.w} in questo incrocio: la striscia si allunga, e con essa la pazienza di ${c.l}.`,
-    (c) => `Fa ${c.len} di fila per ${c.w} in questo confronto diretto. A questo punto meritano un abbonamento speciale contro ${c.l}.`,
-    (c) => `${c.l} non riesce proprio a spezzare l'incantesimo: ${c.len}ª sconfitta consecutiva nello scontro diretto con ${c.w}.`,
-    (c) => `La striscia personale di ${c.w} contro ${c.l} arriva a ${c.len}: numeri da vera e propria bestia nera.`,
-];
-
-/** c: { len, l } — len = successi consecutivi interrotti oggi */
-export const STREAK_BROKEN_LINES = [
-    (c) => `Vittoria che vale doppio anche per la storia recente: si interrompe la serie di ${c.len} successi consecutivi di ${c.l} nello scontro diretto. La maledizione, se mai è esistita, è archiviata.`,
-    (c) => `C'è anche un tabù che cade: erano ${c.len} le vittorie di fila di ${c.l} in questo derby, e da oggi quella striscia è solo un ricordo.`,
-    (c) => `Si ferma a ${c.len} la striscia di ${c.l} nel confronto diretto: una liberazione lunga attesa, arrivata proprio oggi.`,
-    (c) => `${c.l} vedeva questo incrocio come un terreno amico da ${c.len} vittorie di fila. Non più, a partire da adesso.`,
-    (c) => `Cade dopo ${c.len} vittorie consecutive il dominio di ${c.l} in questo derby: pagina voltata, statistica azzerata.`,
-    (c) => `Una striscia da ${c.len} successi di fila per ${c.l} si interrompe proprio qui, nel momento meno atteso.`,
-    (c) => `Finisce a ${c.len} il regno di ${c.l} in questo scontro diretto: un tabù che durava da tempo, e che oggi si è sciolto.`,
-];
-
-/** c: { name, wins } — squadra in testa alla classifica */
-export const STANDINGS_LEADER_LINES = [
-    (c) => `Alla voce classifica, comanda ${c.name} con ${c.wins} vittorie: tutte le altre sono avvisate.`,
-    (c) => `In vetta resta saldamente ${c.name}, a quota ${c.wins} vittorie: il resto della lega insegue.`,
-    (c) => `La classifica generale continua a sorridere a ${c.name}: ${c.wins} vittorie e passo del leader.`,
-    (c) => `${c.name} guarda tutti dall'alto con ${c.wins} vittorie: per detronizzarla servirà ben altro.`,
-    (c) => `Nessun cambiamento al vertice: ${c.name} comanda con ${c.wins} vittorie, e non sembra intenzionata a mollare.`,
-    (c) => `${c.name} incassa e resta in testa a quota ${c.wins}: le inseguitrici prendano pure appunti.`,
-    (c) => `Il trono della classifica resta occupato da ${c.name}, ${c.wins} vittorie e nessuna intenzione di cederlo.`,
-];
-
-/* ───────────────────────────────────────────────────────────────
-   TACCUINO — classifica e mercato.
-   ─────────────────────────────────────────────────────────────── */
-
-/** c: { name, wins, pf } — apertura del Taccuino, stato della classifica */
-export const NOTEBOOK_LEADER_LINES = [
-    (c) => `La classifica, dopo l'ultimo turno, parla chiaro: comanda ${c.name} con ${c.wins} vittorie e ${c.pf} punti totali all'attivo.`,
-    (c) => `Aggiornata la graduatoria: in testa resta ${c.name}, forte di ${c.wins} vittorie e ${c.pf} punti fatti.`,
-    (c) => `Il quadro dopo l'ultimo turno è netto: ${c.name} guida con ${c.wins} vittorie e ${c.pf} punti totalizzati.`,
-    (c) => `Guardando la classifica aggiornata, il trono resta di ${c.name}: ${c.wins} vittorie, ${c.pf} punti fatti.`,
-    (c) => `Poche sorprese in vetta: ${c.name} resta prima con ${c.wins} vittorie e ${c.pf} punti all'attivo.`,
-    (c) => `Il bollettino di classifica dice ${c.name} in testa: ${c.wins} vittorie e ${c.pf} punti fatti finora.`,
-    (c) => `A comandare, dopo questo turno, è sempre ${c.name}: ${c.wins} vittorie e ${c.pf} punti totali sul groppone delle rivali.`,
-    (c) => `Nessun ribaltone in vetta: ${c.name} si conferma prima con ${c.wins} vittorie e ${c.pf} punti fatti.`,
-];
-
-/** c: { chaser } — seconda in classifica appaiata alla prima */
-export const GAP_TIED_LINES = [
-    (c) => `${c.chaser} è lì, appaiata in vetta: la volata è apertissima e ogni singolo punto fatto può diventare oro colato.`,
-    (c) => `A braccetto in testa c'è anche ${c.chaser}: sarà una corsa punto a punto fino in fondo.`,
-    (c) => `${c.chaser} tallona a pari vittorie: da qui alla fine deciderà chi sbaglia meno.`,
-    (c) => `Occhio a ${c.chaser}, appaiata proprio in cima: il vantaggio, di fatto, oggi non esiste.`,
-    (c) => `${c.chaser} viaggia sugli stessi ritmi e resta incollata in vetta: che spettacolo la volata che si prepara.`,
-    (c) => `Nessun distacco: ${c.chaser} condivide la vetta e promette battaglia fino all'ultima giornata.`,
-];
-
-/** c: { chaser, gapTxt } — gapTxt già formattato tipo "3 lunghezze" */
-export const GAP_AHEAD_LINES = [
-    (c) => `${c.chaser} insegue a ${c.gapTxt}: margine vero, ma non ancora un'ipoteca.`,
-    (c) => `Alle spalle scalpita ${c.chaser}, a ${c.gapTxt} di distanza: nulla è ancora scritto.`,
-    (c) => `${c.chaser} resta a contatto, staccata di ${c.gapTxt}: la rincorsa è tutt'altro che impossibile.`,
-    (c) => `A ${c.gapTxt} dalla vetta c'è ${c.chaser}, che aspetta solo un passo falso altrui per riaprire tutto.`,
-    (c) => `${c.chaser} tiene il passo a ${c.gapTxt}: distanza che si accorcia o si allarga in fretta, in questa lega.`,
-    (c) => `Il distacco da ${c.chaser} è di ${c.gapTxt}: comodo, ma tutt'altro che incolmabile da qui alla fine.`,
-];
-
-/* ───────────────────────────────────────────────────────────────
-   FLOP / GOSSIP — wrapper attorno alla scusa pescata da GOSSIP_EXCUSES.
-   ─────────────────────────────────────────────────────────────── */
-
-/** c: { name, pts, avg, team, excuse } — storia principale */
-export const FLOP_WRAP_MAIN = [
-    (c) => `Dall'altra parte della moviola, la serata da incubo porta il nome di ${c.name}: appena ${c.pts} punti a referto contro una media stagionale di ${c.avg}, un buco nel lineup che ${c.team} ha pagato a prezzo pieno e senza sconti. E qui la cronaca sconfina nel gossip, perché dalla redazione filtrano indiscrezioni su ${c.excuse}. Il diretto interessato smentisce con fermezza, l'entourage minimizza, ma i punti — quelli — purtroppo restano a referto.`,
-    (c) => `Sul fronte opposto va in scena il dramma di ${c.name}: solo ${c.pts} punti, lontanissimo dalla sua media di ${c.avg}, in un lineup di ${c.team} che oggi ha fatto acqua da quella casella. Voce di corridoio della redazione: dietro alla prestazione ci sarebbe ${c.excuse}. Comunicato di smentita in arrivo, i numeri però restano quelli.`,
-    (c) => `Capitolo dolori per ${c.team}, con ${c.name} fermo a ${c.pts} punti contro i suoi consueti ${c.avg} di media: un tonfo che pesa. Il pettegolezzo della settimana racconta di ${c.excuse}: prendetelo con le pinze, ma il tabellino no, quello è definitivo.`,
-    (c) => `Non tutte le storie di giornata sono liete, e quella di ${c.name} lo dimostra: ${c.pts} punti, ben sotto la sua media di ${c.avg}, per la disperazione di ${c.team}. Nei corridoi della redazione si parla di ${c.excuse}. Vero o no, il punteggio non cambia.`,
-    (c) => `Da segnalare anche il naufragio di ${c.name}, ${c.pts} punti contro una media di ${c.avg}: una domenica da cancellare per ${c.team}. La versione non ufficiale, raccolta qua e là, parla di ${c.excuse}. Il campo, purtroppo per lui, non fa sconti.`,
-    (c) => `Amarezza invece per ${c.team}, tradita dai ${c.pts} punti di ${c.name}: numeri lontanissimi dalla media di ${c.avg}. Il retroscena che circola in redazione chiama in causa ${c.excuse}. Chi vivrà, vedrà; chi ha letto il tabellino, ha già visto abbastanza.`,
-    (c) => `Nel giorno sbagliato per eccellenza si è imbattuto ${c.name}: ${c.pts} punti, contro una media stagionale di ${c.avg}, in casa ${c.team}. E la solita fonte anonima sussurra di ${c.excuse}: prendetela per quel che vale, cioè poco più di un pettegolezzo.`,
-];
-
-/** c: { name, pts, avg, excuse } — storia secondaria */
-export const FLOP_WRAP_SECONDARY = [
-    (c) => `Serata storta invece per ${c.name}, fermo a ${c.pts} punti contro una media stagionale di ${c.avg}: dalla redazione filtrano indiscrezioni su ${c.excuse}. Smentite di rito dall'entourage, punti veri a referto.`,
-    (c) => `Da segnalare anche il flop di ${c.name}, ${c.pts} punti ben sotto i suoi consueti ${c.avg}: pare ci sia di mezzo ${c.excuse}. Chiacchiericcio da spogliatoio, ma il tabellino è quello.`,
-    (c) => `Non brilla ${c.name}, che si ferma a ${c.pts} punti (media ${c.avg}): tra i corridoi si racconta di ${c.excuse}. Voce non confermata, numero purtroppo sì.`,
-    (c) => `Giornata da dimenticare per ${c.name}: ${c.pts} punti contro una media di ${c.avg}. Il gossip di redazione, stavolta, tira in ballo ${c.excuse}.`,
-    (c) => `Anche qui c'è un naufrago di giornata: ${c.name}, fermo a ${c.pts} punti (media ${c.avg}). Si vocifera di ${c.excuse}, ma restiamo nel campo delle indiscrezioni.`,
-    (c) => `${c.name} chiude a ${c.pts} punti, lontano dalla sua media di ${c.avg}: la solita fonte anonima parla di ${c.excuse}. Prendetela con le pinze.`,
-];
-
-/** c: { l } — nessun flop identificato, storia principale */
-export const NO_FLOP_LINES = [
-    (c) => `In casa ${c.l} non ci sono veri colpevoli, e forse è questa la notizia peggiore: quando perdi senza che nessuno tradisca le attese, il problema è il soffitto, non il pavimento.`,
-    (c) => `${c.l} non ha un vero indiziato per la sconfitta, il che è quasi peggio: significa che il limite è strutturale, non un incidente di percorso.`,
-    (c) => `Nessuno, in casa ${c.l}, ha giocato davvero male: semplicemente, l'avversario era un gradino sopra. Difficile prendersela con qualcuno in particolare.`,
-    (c) => `Non c'è un singolo colpevole nella sconfitta di ${c.l}: a volte si perde così, in modo corale, e fa persino più male.`,
-    (c) => `${c.l} esce sconfitta senza un vero capro espiatorio: la prestazione, nel complesso, era nella norma. Solo che la norma, oggi, non bastava.`,
-    (c) => `Difficile puntare il dito in casa ${c.l}: nessuno ha steccato davvero, semplicemente la giornata non era quella giusta.`,
-];
-
-/* ───────────────────────────────────────────────────────────────
-   MERCATO — waiver, wrapper per squadra (add/drop/entrambi).
-   ─────────────────────────────────────────────────────────────── */
-
-/** c: { team, adds, drops } — entrambi i movimenti nella stessa squadra */
-export const WAIVER_WRAP_BOTH = [
-    (c) => `Colpo di scena in casa ${c.team}: dentro ${c.adds}. Fuori ${c.drops}: la pazienza, evidentemente, era finita.`,
-    (c) => `Rivoluzione, si fa per dire, in casa ${c.team}: arriva ${c.adds}, saluta ${c.drops}. Il mercato non aspetta nessuno.`,
-    (c) => `Non sta ferma ${c.team}, che pesca ${c.adds} e lascia partire ${c.drops}: mossa a costo zero, in attesa di scoprirne il valore.`,
-    (c) => `Cambio della guardia in casa ${c.team}: dentro ${c.adds}, fuori ${c.drops}. Il campo dirà se è stata una mossa astuta o un azzardo.`,
-    (c) => `${c.team} rimescola le carte: firma ${c.adds} e taglia ${c.drops}. Il taccuino registra, il tempo giudicherà.`,
-    (c) => `Non passa inosservata la mossa di ${c.team}: dentro ${c.adds}, fuori ${c.drops}. La lega è avvisata.`,
-    (c) => `${c.team} non si accontenta e cambia pezzi: arriva ${c.adds}, esce ${c.drops}. Scelta rischiosa o mossa vincente? Lo dirà il campo.`,
-];
-
-/** c: { team, adds } — solo entrate */
-export const WAIVER_WRAP_ADD_ONLY = [
-    (c) => `Colpo di scena in casa ${c.team}: firmato ${c.adds}. Il taccuino promuove il coraggio, il campo giudicherà.`,
-    (c) => `${c.team} si rinforza dal mercato dei liberi: dentro ${c.adds}, in cerca di quel qualcosa in più.`,
-    (c) => `Non sta con le mani in mano ${c.team}, che pesca ${c.adds}: mossa a costo zero che potrebbe rivelarsi preziosa.`,
-    (c) => `Piccolo ritocco in casa ${c.team}, che aggiunge ${c.adds} al proprio roster: vedremo se pagherà.`,
-    (c) => `${c.team} allunga la panchina con ${c.adds}: una scommessa che non costa nulla e può rendere parecchio.`,
-    (c) => `Arriva rinforzo per ${c.team}: dentro ${c.adds}, con la speranza che serva nelle settimane decisive.`,
-];
-
-/** c: { team, drops } — solo uscite */
-export const WAIVER_WRAP_DROP_ONLY = [
-    (c) => `Colpo di scena in casa ${c.team}: via ${c.drops}. Roster più corto, idee — si spera — più chiare.`,
-    (c) => `${c.team} fa pulizia e lascia partire ${c.drops}: a volte tagliare fa parte del piano quanto firmare.`,
-    (c) => `Sfoltimento in casa ${c.team}, che si separa da ${c.drops}: si libera spazio per la prossima mossa.`,
-    (c) => `${c.team} taglia ${c.drops} senza troppi rimpianti: il roster ha bisogno di respirare.`,
-    (c) => `Se ne va ${c.drops} dai ranghi di ${c.team}: la pazienza, a quanto pare, ha un limite anche in questa lega.`,
-    (c) => `${c.team} preferisce alleggerire la rosa e saluta ${c.drops}: spazio libero per nuove idee.`,
-];
-
-/** Nessuna mossa di mercato nella week */
-export const WAIVER_NO_MOVES = [
-    `Mercato immobile questa settimana: nessuna mossa in waiver, nessuno squillo. Segno che i roster convincono i rispettivi manager... oppure che qualcuno si è semplicemente dimenticato la scadenza. Ai posteri — e alla prossima week — l'ardua sentenza.`,
-    `Settimana di silenzio sul fronte mercato: zero movimenti in waiver. O sono tutti soddisfatti dei propri roster, o hanno perso il segnavia delle scadenze: la redazione propende per la seconda.`,
-    `Waiver deserte questa volta: nessuna squadra ha sentito il bisogno di muoversi. Calma piatta che, in questa lega, di solito precede la tempesta.`,
-    `Nessun movimento di mercato da segnalare: tutti fermi ai propri roster. Vedremo se la prossima settimana porterà più coraggio.`,
-    `Mercato a zero mosse: possibile che i roster siano davvero a posto, oppure che qualcuno abbia semplicemente scordato di controllare le waiver.`,
-    `Settimana piatta sul fronte trattative: nessun'entrata, nessuna uscita. Il taccuino, per una volta, resta senza notizie di mercato.`,
-];
-
-/* ───────────────────────────────────────────────────────────────
-   STORIA SECONDARIA — apertura e chiusura senza flop/rivalità.
-   ─────────────────────────────────────────────────────────────── */
-
-/** Prefisso breve prima del nome delle due squadre nella storia secondaria */
-export const SECONDARY_LEDE_OPENERS = [
-    `Nell'altra sfida di giornata`,
-    `Sul campo parallelo,`,
-    `Dall'altro incontro della settimana,`,
-    `Nella sfida gemella del turno,`,
-    `Spostandoci sull'altro match della giornata,`,
-    `Nel secondo atto della settimana,`,
-    `Guardando l'altra sfida in cartellone,`,
-    `Nell'altro capitolo della giornata,`,
-];
-
-/** c: { l, rec } — rec può essere null */
-export const SECONDARY_NO_FLOP_LINES = [
-    (c) => c.rec
-        ? `${c.l} scivola così a ${c.rec} in stagione: niente di irreparabile, ma il calendario non aspetta nessuno e il mercato di martedì potrebbe raccontare qualcosa sul suo umore.`
-        : `${c.l} esce ridimensionata dal weekend: la classifica adesso fa meno sorridere e il mercato di martedì potrebbe dire qualcosa sul suo umore.`,
-    (c) => c.rec
-        ? `Per ${c.l} la classifica ora recita ${c.rec}: si può ancora recuperare, ma le prossime settimane pesano già di più.`
-        : `${c.l} incassa un colpo che pesa più del solito: la classifica non sorride e martedì, con le waiver, si vedrà la reazione.`,
-    (c) => c.rec
-        ? `${c.l} cade a ${c.rec}: nulla di drammatico, ma il margine d'errore da qui in avanti si assottiglia.`
-        : `Serata da archiviare in fretta per ${c.l}, che ora dovrà stringere i denti nelle prossime uscite.`,
-    (c) => c.rec
-        ? `Con questa sconfitta ${c.l} scende a ${c.rec}: la corsa resta aperta, ma comincia a farsi ripida.`
-        : `${c.l} si lecca le ferite: il weekend ha lasciato più dubbi che certezze, e il mercato potrebbe risentirne.`,
-];
-
-/* ───────────────────────────────────────────────────────────────
-   POSTA IN PALIO — playoff/SB, usate raramente (poche volte a stagione).
-   ─────────────────────────────────────────────────────────────── */
-
-/** c: { year } */
-export const STAKES_SB_LINES = [
-    (c) => ` E stavolta non era una domenica qualsiasi: in palio c'era il titolo della Topina League ${c.year}.`,
-    (c) => ` Posta in palio più alta non ce n'è: il titolo della Topina League ${c.year}, e con esso un posto nell'albo d'oro.`,
-    (c) => ` Non una gara come le altre: la corona della Topina League ${c.year} aspettava solo di essere consegnata.`,
-    (c) => ` In ballo c'era tutto: il trofeo della stagione ${c.year} e il diritto di sfottere il resto della lega fino a settembre.`,
-];
-
-export const STAKES_PLAYOFF_LINES = [
-    ` Con un posto nel Super Bowl in palio, il peso specifico di ogni snap valeva doppio.`,
-    ` Semifinale vera, di quelle in cui un episodio vale una stagione intera: il Super Bowl aspettava dietro l'angolo.`,
-    ` In palio un biglietto per la finale: niente margine per distrazioni o scelte di lineup avventate.`,
-    ` Posta altissima: chi vinceva si giocava il titolo, chi perdeva chiudeva qui la propria annata.`,
-];
-
-/** c: { titles } */
-export const SB_TITLE_COUNT_LINES = [
-    (c) => `Per il franchise è il titolo numero ${c.titles}: l'albo d'oro si aggiorna e il resto della lega può iniziare il conto alla rovescia verso il prossimo draft, con una missione sola.`,
-    (c) => `Sale a quota ${c.titles} il computo dei titoli per questo franchise: la bacheca si allarga, gli avversari prendono nota.`,
-    (c) => `È il trofeo numero ${c.titles} della storia del club: l'albo d'oro si riscrive, e la caccia al prossimo capitolo parte già da domani.`,
-    (c) => `Titolo numero ${c.titles} in bacheca: la dinastia si allunga, e le rivali sanno già cosa le aspetta la prossima stagione.`,
-];
+export const PRICES = ['Two waiver claims', 'One backup kicker', 'Three points per copy', 'Free to the champions', 'One future excuse', 'Half a bye week'];
+export const BYLINES = ['the Weekly Desk', 'our Sunday correspondent', 'the Night Editor', 'our man in the press box', 'the Statistics Desk'];
 
 /* ───────────────────────────────────────────────────────────────
    PAGINA ANALISI PARTITA — recapArticle() in matchup-analysis.js.
 
    Banche dedicate e IN INGLESE, come tutto quello che il sito mostra.
-   Restano separate da quelle del Magazine — che è in italiano per scelta,
-   è la rivista della lega — anche perché la stessa partita non deve
+   Restano separate da quelle del Magazine perché la stessa partita non deve
    leggersi identica aperta in Analisi e in Magazine.
    ─────────────────────────────────────────────────────────────── */
 
@@ -667,103 +487,45 @@ export const AN_NOTE_BAD = [
     (c) => `One of those weekends when nothing lands: ${c.pts} points against the usual ${c.avg}.${c.statTail}`,
 ];
 
-/** Compagni di squadra che elogiano il protagonista. c: { name } */
-export const TEAMMATE_PRAISE = [
-    (c) => `Giocare accanto a ${c.name} rende tutto più facile: tu fai il tuo, lui fa il doppio.`,
-    (c) => `Ve lo dico da compagno: quello che ha fatto ${c.name} stanotte in allenamento lo vediamo ogni settimana. Non siamo più nemmeno sorpresi.`,
-    (c) => `${c.name} è il primo ad arrivare e l'ultimo ad andarsene. Serate così non sono fortuna, sono la norma.`,
-    (c) => `Quando ${c.name} entra in ritmo noi lo capiamo subito: cambia la faccia. Stanotte aveva QUELLA faccia già dal riscaldamento.`,
-    (c) => `La copertina è sua e se l'è presa trascinandoci tutti: con uno così in squadra, il lavoro degli altri vale il doppio.`,
-    (c) => `Io l'avevo detto a inizio anno che ${c.name} avrebbe fatto una stagione mostruosa. Nessuno mi ascolta mai.`,
-    (c) => `La cosa più impressionante di ${c.name}? Che dopo una partita del genere era già negli spogliatoi a parlare della prossima.`,
-    (c) => `Certe serate ti ricordano perché giochi a questo sport. Vedere ${c.name} così da vicino è un privilegio, punto.`,
-    (c) => `Con ${c.name} in questa forma possiamo battere chiunque, e gli avversari fanno bene a preoccuparsi.`,
-    (c) => `${c.name} in settimana era di un tranquillo sospetto. Ora sappiamo perché: aveva già deciso come sarebbe andata a finire.`,
-];
-
 /* ───────────────────────────────────────────────────────────────
-   EDIZIONE POST-DRAFT — la prima pagina del giorno dopo il draft.
-   Il voto non lo scrivono queste frasi: arriva dal motore
-   (js/data/draft-grade.js) e viene passato dentro il ctx. Qui c'è
-   solo la voce del giornale, che lo racconta.
+   EDIZIONE POST-DRAFT
    ─────────────────────────────────────────────────────────────── */
 
-/** Attacchi del pezzo principale dell'edizione draft */
-export const DRAFT_LEDE_OPENERS = [
-    'Il tabellone si è svuotato, i nomi sono finiti sulle rose:',
-    'Ci sono voluti sedici giri di orologio, ma il quadro è completo:',
-    'Fine delle chiacchiere, dentro le firme:',
-    'Il draft è andato in archivio con il solito carico di sospiri e sorrisi:',
-    'Board ripulito, telefoni spenti, verdetti in prima pagina:',
-    'La notte più lunga della preseason ha finito di sputare nomi:',
-    'Adesso che l\'ultimo cartellino è stato depositato si può dire:',
-    'Nessuno ammetterà mai di aver sbagliato, ma i numeri sono qui:',
-];
+export const DRAFT_LEDES = ['The board is empty and the rosters are full.', 'The clock has stopped, the phones are quiet, and nobody has lost a game yet.', 'It is the one day of the year when all four teams are certain they will win.', 'The last name has been read out.'];
 
 /** c: { team, letter, grade, best, rival } — il GM della pagella migliore */
 export const DRAFT_GM_QUOTES = [
-    (c) => `Ci abbiamo messo mesi a preparare questo board e si è visto. ${c.best} l'avevamo cerchiato in rosso da luglio: se ${c.rival} se n'è accorto solo quando l'abbiamo chiamato, non è un problema nostro.`,
-    (c) => `Un ${c.letter}? Prendiamolo con umiltà, ci mancherebbe. Poi però uno guarda le rose degli altri e capisce che l'umiltà è un lusso che ci possiamo permettere.`,
-    (c) => `Non draftiamo per i complimenti di settembre, draftiamo per gennaio. Detto questo, i complimenti ce li teniamo volentieri.`,
-    (c) => `Mi dicono che qualcuno ha riso di una nostra chiamata. Bene: le risate di agosto sono la mia benzina preferita.`,
-    (c) => `${c.grade} su 100. Il resto della lega ha avuto le stesse informazioni che avevamo noi, gli stessi turni, lo stesso tabellone. Che si guardino allo specchio.`,
-    (c) => `Il segreto? Nessun segreto. Abbiamo preso i giocatori più forti disponibili e resistito alla tentazione di innamorarci dei nomi.`,
-    (c) => `${c.rival} ha draftato con la pancia, noi con il quaderno. A fine stagione ci risentiamo e vediamo chi aveva ragione.`,
-    (c) => `Quando ho visto che ${c.best} era ancora lì al nostro turno ho chiesto conferma tre volte. Poi ho chiamato prima che a qualcuno venisse in mente di svegliarsi.`,
-    (c) => `Ci hanno dato ${c.letter}. Fossi negli altri quattro sarei più preoccupato del mio voto che del nostro.`,
-    (c) => `Abbiamo fatto la nostra parte. Adesso tocca al campo, ed è l'unica cosa che mi toglie il sonno: le pagelle no, quelle dormono benissimo.`,
-    (c) => `Se dovessi rifare questo draft, rifarei tutto uguale. Compresa la scelta che a voi giornalisti non è piaciuta: fra sei mesi mi ringrazierete.`,
-    (c) => `Il draft si vince stando zitti e chiamando i nomi giusti. Gli annunci roboanti li lascio a chi ha finito la stagione a guardare i playoff in TV.`,
+    (c) => `We had ${c.best} circled in red since July. If ${c.rival} only noticed when we called the name, that is hardly our fault.`,
+    (c) => `A grade of ${c.letter}? We accept it with humility. Then you look at the other rosters and humility becomes difficult.`,
+    (c) => `We do not draft for compliments in September. That said, please keep them coming.`,
+    (c) => `Somebody laughed at one of our picks. Good. I run on that.`,
+    (c) => `Everyone had the same board, the same clock and the same information. I will leave it there.`,
+    (c) => `When ${c.best} was still there on our turn I asked for confirmation three times. Then I called it before anybody woke up.`,
+    (c) => `If I had to do this draft again I would do it all the same. Including the pick you people in the press did not like.`,
 ];
 
 /** c: { team, letter, grade, rival } — il GM dell'ultima pagella si difende */
 export const DRAFT_GM_DEFENSE_QUOTES = [
-    (c) => `Le pagelle di agosto le ho viste anche io. Le ho lette, ho sorriso, e sono tornato a lavorare: si gioca a novembre, non su un foglio Excel.`,
-    (c) => `${c.grade} su 100? Molto bene. Segnatevelo, così a fine stagione avrete qualcosa da rileggere in imbarazzo.`,
-    (c) => `Abbiamo preso i giocatori che volevamo. Che l'algoritmo non li ami è un suo problema, non nostro.`,
-    (c) => `Ogni anno la stessa storia: chi vince il draft a settembre e chi vince la lega a gennaio non sono mai la stessa squadra. Statistica, non scuse.`,
-    (c) => `Non mi interessa la lettera. Mi interessa che i miei giocatori arrivino sani alla week 1: quello sì che è un voto che conta.`,
-    (c) => `Ci danno per morti. Perfetto. Da morti si gioca molto più leggeri.`,
-    (c) => `Rispetto il lavoro di chi fa i conti, ma il fantasy non è un foglio di calcolo. Se lo fosse, avremmo già dato i trofei a luglio.`,
-    (c) => `${c.rival} adesso festeggia. Faccia pure: le settimane sono lunghe e la mia rosa non ha ancora giocato un minuto.`,
+    (c) => `I read the grades. I smiled, and I went back to work. We play on Sundays, not on a spreadsheet.`,
+    (c) => `Write that number down, so that in January you have something embarrassing to read.`,
+    (c) => `We got the players we wanted. If the algorithm does not love them, that is between the algorithm and its conscience.`,
+    (c) => `The team that wins the draft and the team that wins the league are never the same. That is not an excuse, it is a hobby.`,
+    (c) => `They say we are already finished. Perfect. It is much more relaxing to play that way.`,
+    (c) => `${c.rival} can celebrate. My roster has not played a single minute yet and is therefore undefeated.`,
 ];
 
-/** c: { player, pos, pick, round, next, pct, team } — il colpo del draft */
+/** c: { player, pos, pick, round, pct, team } — il colpo del draft */
 export const DRAFT_STEAL_LINES = [
-    (c) => `Il colpo grosso della serata è ${c.player}: chiamato al numero ${c.pick}, con appena il ${c.pct}% di probabilità di essere ancora lì al turno successivo di ${c.team}. Tradotto: un attimo di esitazione e lo prendeva qualcun altro.`,
-    (c) => `Se c'è una chiamata che il resto della lega si rimangerà è quella di ${c.player} al numero ${c.pick}: ${c.team} l'ha portato a casa quando il mercato lo dava per sparito (${c.pct}% di sopravvivenza fino al turno dopo).`,
-    (c) => `${c.player} al numero ${c.pick} è il tipo di scelta che si giudica in due secondi: ${c.team} ha visto il buco e ci si è infilato, lasciando gli altri a discutere di chi doveva chiamarlo prima.`,
-    (c) => `Alla chiamata numero ${c.pick} ${c.team} ha messo le mani su ${c.player}, e da lì in poi il giro ${c.round} è diventato una rincorsa: al turno dopo sarebbe rimasto sul tabellone solo nel ${c.pct}% degli scenari.`,
-    (c) => `C'è un momento in cui un draft cambia faccia, e stavolta è stato il numero ${c.pick}: ${c.player} a ${c.team}, con la fila dietro che guardava senza poter fare nulla.`,
+    (c) => `The heist of the night was ${c.player} at No. ${c.pick}. The model gave him a ${c.pct}% chance of lasting until ${poss(c.team)} next turn.`,
+    (c) => `If the rest of the league could have one pick back, it would be No. ${c.pick}: ${c.team} got ${c.player}, who had a ${c.pct}% chance of still being there a round later.`,
+    (c) => `At No. ${c.pick} ${c.team} called ${c.player} and round ${c.round} turned into a chase. He would have survived to their next pick in ${c.pct}% of simulations.`,
 ];
 
-/** c: { player, pos, pick, alt, altPos, team } — la scelta che si poteva rimandare */
+/** c: { player, pick, alt, altPos, team } — la scelta che si poteva rimandare */
 export const DRAFT_REACH_LINES = [
-    (c) => `Il rimpianto porta il numero ${c.pick}: ${c.team} ha chiamato ${c.player} mentre ${c.alt} (${c.altPos}) era ancora lì, in bella vista, a proiettare di più.`,
-    (c) => `Non tutto è filato liscio: alla ${c.pick}ª chiamata ${c.team} ha preferito ${c.player} a ${c.alt}, e il tabellone di quel momento dice che c'era di meglio.`,
-    (c) => `La chiamata che farà discutere è ${c.player} al numero ${c.pick}: ${c.alt} (${c.altPos}) è rimasto sul board ancora per un pezzo, e a ${c.team} quella scelta potrebbe tornare indietro.`,
-    (c) => `Il neo della serata di ${c.team} è il numero ${c.pick}: ${c.player} preso con ${c.alt} ancora disponibile, in un turno in cui c'era spazio per aspettare.`,
-    (c) => `Ogni draft ha la sua scelta prematura, e questa volta è ${c.player} al numero ${c.pick}: ${c.team} ha bruciato il turno mentre ${c.alt} restava lì per chiunque lo volesse.`,
+    (c) => `The one to regret may be No. ${c.pick}: ${c.team} took ${c.player} with ${c.alt} (${c.altPos}) still on the board and projected for more.`,
+    (c) => `Not everything went to plan. At No. ${c.pick} ${c.team} preferred ${c.player} to ${c.alt}, and the board says there was better available.`,
+    (c) => `Every draft has a pick made too soon. This time it was ${c.player} to ${c.team} at No. ${c.pick}, while ${c.alt} waited for anyone who wanted him.`,
 ];
 
-/** Attacchi dei trafiletti squadra per squadra (edizione draft) */
-export const DRAFT_NOTE_LEADS = [
-    'Il quaderno degli appunti su',
-    'La pagella in breve —',
-    'Che cosa dice il tabellone su',
-    'Riassunto della nottata di',
-    'Il verdetto su',
-    'Numeri alla mano per',
-    'La sintesi di',
-    'Il giudizio su',
-];
-
-/** Chiusure del pezzo principale dell'edizione draft */
-export const DRAFT_CLOSERS = [
-    'Il resto lo dirà il campo, che è l\'unico giudice che nessuno può contestare.',
-    'Adesso i fogli si chiudono e si comincia a fare sul serio: appuntamento alla week 1.',
-    'Le pagelle sono di agosto, i trofei di gennaio: chi ha preso il voto più alto è avvisato.',
-    'Da domani nessuno guarderà più il board: conteranno solo i punti veri, come sempre.',
-    'Per ora sono numeri su carta. Bella carta, però.',
-    'Che le rose siano giuste o sbagliate lo scopriremo domenica dopo domenica, con calma.',
-];
+export const DRAFT_CLOSERS = ['The rest is up to the season, the only judge nobody can appeal.', 'Grades are given in September and trophies in January.', 'For now it is all paper. Handsome paper, though.', 'From here on only real points count.'];
