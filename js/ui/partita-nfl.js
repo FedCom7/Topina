@@ -9,7 +9,7 @@ import {
     campoHTML, tracceRecapSVG, titoloGiocata, tipoGiocata, direzioneGiocata, vicini,
     yardCalcio, yardStimate, fgBuono, azioneAnnullata, testoAzione,
 } from './field-strip.js?v=196';
-import { testa, logoNfl } from './hub-nfl.js?v=3';
+import { testa, logoNfl } from './hub-nfl.js?v=4';
 import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';
 import { canonAbbr } from '../data/nfl-schedule.js?v=561';
 import { fetchPlays, headshotUrl } from '../data/nfl-plays.js?v=580';

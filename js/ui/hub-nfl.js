@@ -8,6 +8,7 @@ import { coloriPartita, cascoNfl } from './gameday-scena.js?v=42';
 import { NFL_TEAMS, getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { headshotUrl } from '../data/nfl-plays.js?v=580';
 import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';
+import { rivalita } from '../data/rivalita-nfl.js?v=1';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 
@@ -73,14 +74,27 @@ export const logoNfl = (abbr) => NFL_TEAMS[abbr] ? `<img class="nfl-logo${abbr =
 export const logoSvg = (abbr, x, y, l) => [['scuro', logoScuro(abbr)], ['chiaro', teamLogoUrl(abbr)]].map(([k, u]) => `<image class="lc-logo-${k}" href="${u}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${l.toFixed(1)}" height="${l.toFixed(1)}"/>`).join('');
 const logoScuro = (abbr) => teamLogoUrl(abbr).replace('/500/', '/500-dark/');
 
+/** Il fondo di chi ha vinto. Una tinta quasi nera non si staccherebbe dalla meta' spenta: passa la
+ *  seconda; se e' un argento, Dallas schiarisce il suo blu e i Raiders restano argento. */
+function tintaVinta({ color, color2 }) {
+    const rgb = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mix = (c, q, con) => `color-mix(in srgb, ${c} ${q}%, ${con})`;
+    if (rgb(color).reduce((s, n) => s + n) >= 105) return mix(color, 82, '#000');
+    const due = rgb(color2);
+    if (Math.max(...due) - Math.min(...due) > 30) return mix(color2, 72, '#000');
+    return color === '#000000' ? mix(color2, 62, '#000') : mix(color, 76, '#fff');
+}
+
 /** Le partite della settimana, tutte uguali e in ordine d'orario: due meta' nei colori
- *  delle squadre, logo e record ai lati, ora o punteggio in mezzo. */
+ *  delle squadre, logo e record ai lati, ora o punteggio in mezzo. A partita finita resta
+ *  acceso solo il colore di chi ha vinto; il bollino dice che e' una rivalita' storica. */
 export const partiteHTML = (games, apri) => `<div class="nh-gare">${games.map(g => {
     const via = g.state !== 'pre' && g.home.score != null, d = via && g.completed ? g.away.score - g.home.score : 0;
     const [giorno, ora] = String(oraItaliana(g.date) || '').split(' · ');
     const lato = (t, l) => `<span class="nh-gara-sq nh-gara-sq--${l}">${NFL_TEAMS[t.abbr] ? `<img src="${logoScuro(t.abbr)}" alt="">` : ''}<b>${esc(t.abbr)}</b><small>${esc(t.record || '')}</small></span>`;
-    return `<a class="nh-gara${g.state === 'in' ? ' is-viva' : ''}${d ? ` vince-${d > 0 ? 'a' : 'h'}` : ''}" href="${esc(apri(g))}" style="${coloriPartita(g)}" aria-label="${esc(`${g.away.name} at ${g.home.name}, ${via ? `${g.away.score}-${g.home.score}, ${g.status || ''}` : oraItaliana(g.date) || 'time to be announced'}${g.tv ? `, on ${g.tv}` : ''}`)}">
-        ${lato(g.away, 'a')}<span class="nh-gara-ora">${via ? `<b><i>${g.away.score}</i><i>${g.home.score}</i></b><small>${esc(g.status || (g.completed ? 'Final' : 'Live'))}</small>`
+    const riv = rivalita(g.away.abbr, g.home.abbr), v = d ? NFL_TEAMS[(d > 0 ? g.away : g.home).abbr] : null;
+    const acceso = v ? `;--v:${tintaVinta(v)}` : '';
+    return `<a class="nh-gara${g.state === 'in' ? ' is-viva' : ''}${via && g.completed ? ' is-finita' : ''}${d ? ` vince-${d > 0 ? 'a' : 'h'}` : ''}" href="${esc(apri(g))}" style="${coloriPartita(g)}${acceso}" aria-label="${esc(`${g.away.name} at ${g.home.name}, ${via ? `${g.away.score}-${g.home.score}, ${g.status || ''}` : oraItaliana(g.date) || 'time to be announced'}${g.tv ? `, on ${g.tv}` : ''}`)}">
+        ${riv ? '<em class="nh-gara-riv">Rivalry</em>' : ''}${lato(g.away, 'a')}<span class="nh-gara-ora">${via ? `<b><i>${g.away.score}</i><i>${g.home.score}</i></b><small>${esc(g.status || (g.completed ? 'Final' : 'Live'))}</small>`
         : `<b>${esc(ora || 'TBD')}</b><small>${esc(giorno || '')}</small><small>${esc(g.tv || '')}</small>`}</span>${lato(g.home, 'h')}</a>`;
 }).join('')}</div>`;
 

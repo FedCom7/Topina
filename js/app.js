@@ -11,18 +11,19 @@ import { initDraft } from './sections/draft.js?v=930';
 import { initDraftGrades } from './sections/draftgrades.js?v=950';
 import { initDraftReview } from './sections/draft-review.js?v=43';
 import { initDraftAnalysis } from './sections/draft-analysis.js?v=5';
-import { initProjections } from './sections/projections.js?v=743';
+import { initProjections } from './sections/projections.js?v=744';
 import { initManagerDna } from './sections/managerdna.js?v=174';
 import { initManagerDnaTeam } from './sections/managerdna-team.js?v=941';
 import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=944';
-import { initPlayerPage } from './sections/player-page.js?v=1188';
-import { initNflTeamPage } from './sections/nfl-team-page.js?v=1280';
+import { initPlayerPage } from './sections/player-page.js?v=1189';
+import { initNflTeamPage } from './sections/nfl-team-page.js?v=1281';
 import { initNflGames } from './sections/nfl-games.js?v=76';
-import { initNflTactics } from './sections/nfl-tactics.js?v=65';
+import { initNflTactics } from './sections/nfl-tactics.js?v=66';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
-import { initNflAnalysis } from './sections/nfl-analysis.js?v=5';
-import { initNflPlayoffs } from './sections/nfl-playoffs.js?v=2';
-import { initPlayersSearch } from './sections/players-search.js?v=1032';
+import { initNflAnalysis } from './sections/nfl-analysis.js?v=6';
+import { initNflPlayoffs } from './sections/nfl-playoffs.js?v=3';
+import { initNflRivalries } from './sections/nfl-rivalries.js?v=1';
+import { initPlayersSearch } from './sections/players-search.js?v=1033';
 import { initStats } from './sections/stats.js?v=1058';
 import { initHistory } from './sections/history.js?v=879';
 import { initHonors } from './sections/honors.js?v=869';
@@ -125,6 +126,7 @@ function getSection() {
     if (hash === 'nfl-games' || hash.startsWith('nfl-games/')) return hash; // #nfl-games/{anno}/{tipo}/{week}/{ev?}
     if (hash === 'nfl-tactics' || hash.startsWith('nfl-tactics/')) return hash; // #nfl-tactics/{sigla}/{anno}
     if (hash === 'nfl-playoffs' || hash.startsWith('nfl-playoffs/')) return hash; // #nfl-playoffs/{sigla?}
+    if (hash === 'nfl-rivalries' || hash.startsWith('nfl-rivalries/')) return hash; // #nfl-rivalries/{CHI-GB?}
     if (hash === 'nfl-analysis' || hash.startsWith('nfl-analysis/')) return hash; // #nfl-analysis/{anno?}
     if (hash === 'nfl-honors' || hash.startsWith('nfl-honors/')) return hash; // #nfl-honors/{sigla?}
     const radice = hash.split('/')[0];
@@ -175,6 +177,7 @@ function navigate() {
     const isNflHonors = active.startsWith('nfl-honors');
     const isNflAnalysis = active.startsWith('nfl-analysis');
     const isNflPlayoffs = active.startsWith('nfl-playoffs');
+    const isNflRivalries = active.startsWith('nfl-rivalries');
     // La mappa hash -> sezione sta in js/utils/route.js, non qui: la usa anche
     // il caricamento a pagina piena in index.html, che gira prima di app.js.
     const sezId = sectionIdFor(active);
@@ -191,7 +194,7 @@ function navigate() {
     // Update nav — team pages mantengono "Teams" evidenziato,
     // le voci da dropdown evidenziano la voce madre
     document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
-    const navTarget = isTeam ? 'teams' : isGame ? 'game-center' : (isDGTeam || isDnaTeam) ? 'draft' : (isPlayer || isNflTeam || isNflGames || isNflTactics || isNflHonors || isNflAnalysis || isNflPlayoffs) ? 'players' : (NAV_PARENT[active] || active);
+    const navTarget = isTeam ? 'teams' : isGame ? 'game-center' : (isDGTeam || isDnaTeam) ? 'draft' : (isPlayer || isNflTeam || isNflGames || isNflTactics || isNflHonors || isNflAnalysis || isNflPlayoffs || isNflRivalries) ? 'players' : (NAV_PARENT[active] || active);
     document.querySelector(`.nav-link[data-section="${navTarget}"]`)?.classList.add('active');
 
     // Close mobile menu
@@ -220,6 +223,8 @@ function navigate() {
         initNflAnalysis();
     } else if (isNflPlayoffs) {
         initNflPlayoffs();
+    } else if (isNflRivalries) {
+        initNflRivalries();
     } else {
         SECTIONS[active]?.();
     }

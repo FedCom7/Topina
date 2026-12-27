@@ -15,8 +15,9 @@ import { getLeagueTeamsAdvanced } from '../data/context-score.js?v=689';
 import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=561';
 import { getTeamIdentity, NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { getSeasonStats, getSeasonProjections } from '../data/projections.js?v=730';
-import { logoNfl, testa, partitaClou, partiteHTML, PORTE, frasePlayoff, classificaHTML, legendaClassifica, idrataVolti, podioHTML, nick, fotoHTML, idrataFoto, fraseLeader, leaderHTML, notizieHTML } from '../ui/hub-nfl.js?v=3';
-import { montaGuida } from './nfl-playoffs.js?v=2';
+import { logoNfl, testa, partitaClou, partiteHTML, PORTE, frasePlayoff, classificaHTML, legendaClassifica, idrataVolti, podioHTML, nick, fotoHTML, idrataFoto, fraseLeader, leaderHTML, notizieHTML } from '../ui/hub-nfl.js?v=4';
+import { montaGuida } from './nfl-playoffs.js?v=3';
+import { rivalitaSettimana } from './nfl-rivalries.js?v=1';
 import { currentNflSeason, squadreDellAnno } from '../data/nfl-team-extras.js?v=1009';
 
 /*
@@ -1005,6 +1006,7 @@ function render(section, year) {
              menu delle 32 squadre per division resta com'e'. -->
         <div id="ps-corpo">
             <div id="ps-scoreboard"></div>
+            <div id="ps-rivalita"></div>
             ${PORTE}
             <div id="ps-corsa"></div>
             <div id="ps-divisions"></div>
@@ -1259,6 +1261,7 @@ async function initWeekScoreboard(container, year, isCurrent = () => true) {
         const clou = data?.games?.length ? partitaClou(data.games) : { g: null, frase: 'No scoreboard for this week.' };
         frase.textContent = clou.frase;
         body.innerHTML = sbBodyHtml(data, year, full?.getAttribute('href') || '', sel.seasonType === 3);
+        rivalitaSettimana(document.getElementById('ps-rivalita'), data?.games, () => mine === token && isCurrent());
     };
 
     weeks.addEventListener('click', (e) => {

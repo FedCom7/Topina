@@ -4,7 +4,7 @@
  * frasi che aprono i capitoli. Solo HTML: conti e tabelle stanno in
  * sections/nfl-tactics.js. CSS `.tx-*` in main.css.
  */
-import { testa, nick, vesti, marchio } from './hub-nfl.js?v=3';
+import { testa, nick, vesti, marchio } from './hub-nfl.js?v=4';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { esc } from '../data/player-search-core.js?v=634';
 

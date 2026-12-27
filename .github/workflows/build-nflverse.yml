@@ -131,6 +131,11 @@ jobs:
         run: node scripts/build-nfl-origins.mjs ${{ steps.yrs.outputs.seasons }}
         continue-on-error: true
 
+      # Rivalita' storiche (#nfl-rivalries): i risultati di ogni sfida e le prossime partite.
+      - name: Risultati delle rivalita' NFL
+        run: node scripts/build-nfl-rivalries.mjs
+        continue-on-error: true   # fonte di rete: se nflverse e' giu' resta il file precedente
+
       # Statistiche di squadra (attacco, difesa, fantasy concessi, rank 1-32).
       # Prima non le generava NESSUNA Action: il file della stagione in corso
       # nasceva `scheduleOnly` prima del via e restava tale per tutto l'anno, e
@@ -260,7 +265,7 @@ jobs:
                    data/nfl/player_status_*.json data/nfl/inactives_*.json \
                    data/nfl/availability/*.json data/nfl/origins/*.json data/nfl/depth/*.json data/nfl/tactics/*/*.json data/nfl/plays/*/*.json \
                    data/nfl/advfull/*.json data/nfl/advweek/*.json \
-                   data/nfl/honors.json; do
+                   data/nfl/honors.json data/nfl/rivalries.json; do
             [ -e "$p" ] && git add "$p"
           done
           # Ogni JSON porta dentro `generatedAt`, quindi risulterebbe sempre

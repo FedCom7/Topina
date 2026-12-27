@@ -3,7 +3,7 @@
  * data/nfl-analysis.js, il montaggio in sections/nfl-analysis.js. CSS `.na-*`.
  * Ogni capitolo risponde a una domanda e la sua frase e' la risposta.
  */
-import { testa, nick, logoNfl, logoSvg } from './hub-nfl.js?v=3';
+import { testa, nick, logoNfl, logoSvg } from './hub-nfl.js?v=4';
 import { esc } from '../data/player-search-core.js?v=634';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { FASCE, fasciaDi, REPARTI, pregi, difetti } from '../data/nfl-analysis.js?v=2';
