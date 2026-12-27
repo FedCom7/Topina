@@ -48,7 +48,7 @@ export async function initNflTactics() {
     const sez = document.getElementById('nfl-tactics');
     if (!sez) return;
     const h = leggiHash();
-    const team = NFL_TEAMS[h.team] ? h.team : (stato.team || 'PHI');
+    const team = NFL_TEAMS[h.team] ? h.team : (stato.team || 'NE');
     const anno = h.anno && h.anno >= PRIMO_ANNO && h.anno <= annoCorrente() ? h.anno : (stato.anno || annoCorrente());
     stato = { ...stato, team, anno, vista: h.vista, gid: h.gid };
     sez.innerHTML = `${testataHTML(team, anno)}<div class="tx-wrap">${viste(team, anno)}<div id="tx-body"><div class="loading-state"><div class="spinner"></div></div></div></div>`;

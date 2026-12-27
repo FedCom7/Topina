@@ -10,12 +10,11 @@ import { ttAttr } from './tooltip-ricco.js?v=3';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { esc } from '../data/player-search-core.js?v=634';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { METE } from '../data/scenari-nfl.js?v=1';
+import { METE } from '../data/scenari-nfl.js?v=2';
+import { consigli, perc } from './rami-corsa.js?v=1';
 
 const SIGLE = Object.keys(NFL_TEAMS), DIVISIONI = ['East', 'North', 'South', 'West'];
 const NOMI = { playoff: 'Playoffs', division: 'Division', primo: 'No. 1 seed', titolo: 'Super Bowl' };
-/** 0% e 100% solo se non e' mai (o sempre) successo, come nel disegno; "In" e "Out" li dicono i codici ufficiali. */
-const perc = (x) => (x > 0 && x < .5 ? '<1%' : x > 99.5 && x < 100 ? '>99%' : `${Math.round(x)}%`);
 /** I playoff non si danno per fatti finche' non lo dice l'NFL. */
 const stima = (m, x) => (m === 'playoff' && x >= 99.5 ? '>99%' : perc(x));
 const rec = (e) => (e ? `${e.wins ?? 0}–${e.losses ?? 0}${e.ties ? `–${e.ties}` : ''}` : '');
@@ -30,25 +29,22 @@ const mossa = (ora, prima) => { const d = Math.round(ora) - Math.round(prima); r
 
 /* ─── La guida di una squadra ──────────────────────────────────────────── */
 
-/** Per chi tifare in ogni partita aperta: la meta piu' alta che la partita muove davvero decide da che parte stare. */
-function consigli(D, R, io) {
-    return D.aperte.map(g => {
-        const v = Object.fromEntries(METE.map(m => [m, R.leva(g.id, io, m)])), guida = METE.find(m => v[m]?.vera);
-        if (!guida) return null;
-        const chi = v[guida].h > v[guida].a ? 'h' : 'a', no = chi === 'h' ? 'a' : 'h';
-        return { g, chi, guida, peso: Math.abs(v[guida].h - v[guida].a), v: Object.fromEntries(METE.map(m => [m, v[m] && { si: v[m][chi], no: v[m][no], vera: v[m].vera }])) };
-    }).filter(Boolean).sort((x, y) => METE.indexOf(x.guida) - METE.indexOf(y.guida) || y.peso - x.peso);
-}
-
 const bottone = (g, chi, scelto, tifo) => { const a = squadra(g, chi); return `<button type="button" class="cp-chi${tifo === chi ? ' is-tifo' : ''}" data-cp-gara="${esc(g.id)}" data-cp-chi="${chi}" aria-pressed="${scelto === chi}" aria-label="${esc(`${nick(a)} win against the ${nick(avversaria(g, chi))}`)}">${logoNfl(a)}<b>${esc(a)}</b></button>`; };
 
-function rigaConsiglio(c, io, mete, scelte, attuale) {
-    const { g, chi, v } = c, a = squadra(g, chi), sua = a === io, [prima, ...altre] = mete, p = v[prima];
-    const pista = p?.vera ? `<div class="cp-pista" style="--no:${Math.min(p.no, p.si).toFixed(1)};--si:${Math.max(p.no, p.si).toFixed(1)};--ora:${attuale[prima].toFixed(1)}"${ttAttr({ occhiello: NOMI[prima], titolo: `${perc(p.si)} if the ${nick(a)} win`, righe: [[`If they lose`, perc(p.no)], ['Right now', perc(attuale[prima])]] })}><span>${perc(p.no)}</span><i></i><strong>${perc(p.si)}</strong></div>` : `<span class="cp-altra cp-fermo">No real change</span>`;
-    return `<li class="cp-riga">
-        <div class="cp-scelta">${bottone(g, 'a', scelte.get(g.id), chi)}<span>at</span>${bottone(g, 'h', scelte.get(g.id), chi)}</div>
-        <p><b>${sua ? `Beat the ${esc(nick(avversaria(g, chi)))}` : `${esc(nick(a))} over ${esc(nick(avversaria(g, chi)))}`}</b><small>${g.state === 'in' ? 'Playing now' : esc(oraItaliana(g.date))}</small></p>
-        ${pista}${altre.map(m => `<span class="cp-altra"><small>${NOMI[m]}</small>${v[m]?.vera ? `${perc(v[m].no)} <em>→</em> <b>${perc(v[m].si)}</b>` : '<em>–</em>'}</span>`).join('')}</li>`;
+/** Da dove a dove vanno le barre di una meta: la stessa scala per tutte le partite, cosi' si confrontano e "adesso" sta sempre nello stesso punto. */
+function scala(tutti, m, ora) {
+    const v = tutti.filter(c => c.guida === m).flatMap(c => [c.v[m].no, c.v[m].si]).concat(ora), lo = Math.min(...v), hi = Math.max(...v);
+    return (x) => ((x - lo) / Math.max(hi - lo, 4) * 100).toFixed(1);
+}
+/**
+ * Una partita su una riga sola: le due squadre (il bordo e' su quella da tifare) e la barra della meta che decide il tifo. Sotto, in
+ * piccolo, l'ora (solo per la settimana in corso: dopo spesso l'NFL non l'ha ancora fissata) e le altre mete che si muovono.
+ */
+function rigaConsiglio(c, scelte, attuale, scale, prima, conOra) {
+    const { g, chi, v, guida: m } = c, p = v[m], x = scale[m];
+    const note = [conOra && (g.state === 'in' ? esc(g.nota || 'Playing now') : esc(oraItaliana(g.date))), m !== prima && NOMI[m], ...METE.filter(k => METE.indexOf(k) > METE.indexOf(m) && v[k]?.vera).map(k => `${NOMI[k]} ${perc(v[k].no)} → ${perc(v[k].si)}`)].filter(Boolean);
+    return `<li class="cp-riga"><div class="cp-scelta">${bottone(g, 'a', scelte.get(g.id), chi)}<span>at</span>${bottone(g, 'h', scelte.get(g.id), chi)}</div>
+        <div class="cp-effetto"><div class="cp-pista" style="--no:${x(p.no)};--si:${x(p.si)};--ora:${x(attuale[m])}"${ttAttr({ occhiello: NOMI[m], titolo: `${perc(p.si)} if the ${nick(squadra(g, chi))} win`, righe: [['If they lose', perc(p.no)], ['Right now', perc(attuale[m])]] })}><span>${perc(p.no)}</span><i></i><strong>${perc(p.si)}</strong></div>${note.length ? `<small>${note.map(t => `<span>${t}</span>`).join('')}</small>` : ''}</div></li>`;
 }
 
 export const optionSquadre = (io) => ['AFC', 'NFC'].flatMap(c => DIVISIONI.map(d => `${c} ${d}`)).map(d => `<optgroup label="${d}">${SIGLE.filter(a => NFL_TEAMS[a].division === d).sort((x, y) => nick(x).localeCompare(nick(y))).map(a => `<option value="${a}"${a === io ? ' selected' : ''}>${esc(nick(a))}</option>`).join('')}</optgroup>`).join('');
@@ -59,22 +55,25 @@ export function guidaHTML(D, R, R0, scelte, io) {
     const v = [s.primo, s.division - s.primo, s.playoff - s.division, s.fuori - s.prima, s.prima].map(x => Math.max(0, x));
     const tutti = consigli(D, R, io), mete = METE.filter(m => tutti.some(c => c.v[m]?.vera));
     const settimana = tutti.filter(c => c.g.week === D.week), dopo = tutti.filter(c => c.g.week > D.week), restano = D.aperte.filter(g => g.week === D.week && !scelte.has(g.id)).length - settimana.length;
-    const riga = (c) => rigaConsiglio(c, io, mete, scelte, s);
+    const scale = Object.fromEntries(mete.map(m => [m, scala(tutti, m, s[m])]));
+    const righe = (v, conOra) => `<ol>${v.map(c => rigaConsiglio(c, scelte, s, scale, mete[0], conOra)).join('')}</ol>`;
     const gia = D.aperte.filter(g => scelte.has(g.id));
     const testo = fuori(D, io) ? `The ${n} are out of the playoffs. What is left is the draft order.` : perDivision(D, io) ? `The ${n} have won the division. The No. 1 seed is ${s.primo > 99.5 ? 'all but theirs' : `a ${perc(s.primo)} chance`}.` : dentro(D, io) ? `The ${n} are in the playoffs. They win the division ${perc(s.division)} of the time.` : fraseFinali(v, n);
     return `<p class="cl-risposta">${esc(testo)}${fatte ? ' <small>with your picks</small>' : ''}</p>
         <div class="sf-finali cp-correnti">${correnti(v, rec(e), D.year, n)}</div>
-        <dl class="st-numeri cp-numeri">${METE.map(m => `<div><dd>${m === 'playoff' && dentro(D, io) ? 'In' : m === 'playoff' && fuori(D, io) ? 'Out' : stima(m, s[m])}${fatte ? mossa(s[m], s0[m]) : ''}</dd><dt>${{ playoff: 'Make the playoffs', division: 'Win the division', primo: 'Get the No. 1 seed', titolo: 'Win the Super Bowl' }[m]}</dt></div>`).join('')}</dl>
+        <dl class="st-numeri cp-numeri">${METE.map(m => `<div><dd>${m === 'playoff' && dentro(D, io) ? 'In' : m === 'playoff' && fuori(D, io) ? 'Out' : stima(m, s[m])}${fatte ? mossa(s[m], s0[m]) : ''}</dd><dt>${NOMI[m]}</dt></div>`).join('')}</dl>
         ${gia.length ? `<div class="cp-tue"><b>Your picks</b>${gia.map(g => `<div class="cp-scelta">${bottone(g, 'a', scelte.get(g.id))}<span>at</span>${bottone(g, 'h', scelte.get(g.id))}</div>`).join('')}</div>` : ''}
-        ${tutti.length ? `<div class="cp-tabella" style="--altre:${Math.max(0, mete.length - 1)}">
-            <h3>Week ${D.week}: what the ${esc(n)} need</h3>
-            ${settimana.length ? `<div class="cp-capo" aria-hidden="true"><span></span><span></span><span>${NOMI[mete[0]]}: if it goes wrong, if it goes right</span>${mete.slice(1).map(m => `<span>${NOMI[m]}</span>`).join('')}</div><ol>${settimana.map(riga).join('')}</ol>` : `<p class="pm-note">No game left this week changes much for the ${esc(n)}.</p>`}
+        ${tutti.length ? '<div class="cp-rami" data-cp-rami></div>' : ''}
+        ${tutti.length ? `<div class="cp-tabella">
+            <h3>Week ${D.week}: who to cheer for</h3>
+            <p class="cp-spiega">Cheer for the outlined team. The numbers are the ${esc(n)}’ ${mete[0] === 'playoff' ? 'playoff' : mete[0] === 'division' ? 'division' : NOMI[mete[0]]} chances if it loses and if it wins; the thin line is now.</p>
+            ${settimana.length ? righe(settimana, true) : `<p class="pm-note">No game left this week changes much for the ${esc(n)}.</p>`}
             ${settimana.length && restano > 0 ? `<p class="pm-note">The other ${restano === 1 ? 'game' : `${restano} games`} this week barely move${restano === 1 ? 's' : ''} the ${esc(n)}.</p>` : ''}
-            ${dopo.length ? `<details class="cp-dopo"><summary>After this week: ${dopo.length} more game${dopo.length === 1 ? '' : 's'} that matter</summary><ol>${dopo.map(riga).join('')}</ol></details>` : ''}
+            ${dopo.length ? `<details class="cp-dopo"><summary>After this week: ${dopo.length} more game${dopo.length === 1 ? '' : 's'} that matter</summary>${[...new Set(dopo.map(c => c.g.week))].sort((x, y) => x - y).map(w => `<h4>Week ${w}</h4>${righe(dopo.filter(c => c.g.week === w))}`).join('')}</details>` : ''}
         </div>` : `<p class="pm-note">Nothing left on the schedule changes much for the ${esc(n)}.</p>`}`;
 }
 
-export const notaCorsa = `<p class="pm-note">The games left are played 20,000 times with ESPN’s power ratings and the official tiebreakers, so these numbers can be a few points off ESPN’s own. Tap a team to decide a game yourself; tap it again to undo.</p>`;
+export const notaCorsa = `<p class="pm-note">The games left are played 20,000 times with ESPN’s power ratings and the official tiebreakers; games being played count with ESPN’s live win probability. So these numbers can be a few points off ESPN’s own. Tap a team to decide a game yourself; tap it again to undo.</p>`;
 
 /** La striscia che ricorda i vincitori scelti e li toglie. */
 export const barraHTML = (D, scelte) => (scelte.size ? `<div class="cp-barra"><span>${scelte.size === 1 ? '1 game' : `${scelte.size} games`} decided by you: ${esc(elenco(D.aperte.filter(g => scelte.has(g.id)).slice(0, 4).map(g => nick(squadra(g, scelte.get(g.id))))))}${scelte.size > 4 ? ' and more' : ''}</span><button type="button" data-cp-azzera>Clear all</button></div>` : '');
@@ -100,9 +99,9 @@ export function giornataHTML(D, R, R0, scelte, week) {
             ${scelto || !m ? '' : `<p>${v.length ? `${v.slice(0, SPOSTATE).map(y => `<span${ttAttr({ occhiello: `If the ${nick(a)} win`, titolo: `${nick(y.a)} ${perc(R.sq[y.a][m] + y.d)}`, righe: [[`${NOMI[m]} now`, perc(R.sq[y.a][m])]] })}>${logoNfl(y.a)}+${Math.round(y.d)}</span>`).join('')}${m === 'playoff' ? '' : `<em>${m === 'primo' ? 'No. 1 seed' : 'division'}</em>`}` : '<em>Nobody gains</em>'}</p>`}</div>`;
     };
     const tessera = (x) => `<article class="cp-gara${scelte.has(x.g.id) ? ' is-scelta' : ''}" style="${coloriPartita({ home: { abbr: x.g.home }, away: { abbr: x.g.away } })}">
-        <small class="cp-quando">${x.g.state === 'in' ? 'Playing now' : esc(oraItaliana(x.g.date))}${scelte.has(x.g.id) ? '' : `. ${esc(nick(R.vince(x.g.id) >= 50 ? x.g.home : x.g.away))} win ${Math.round(Math.max(R.vince(x.g.id), 100 - R.vince(x.g.id)))}% of the time`}</small>${meta(x, 'a')}${meta(x, 'h')}</article>`;
+        <small class="cp-quando">${x.g.state === 'in' ? esc(x.g.nota || 'Playing now') : esc(oraItaliana(x.g.date))}${scelte.has(x.g.id) ? '' : `. ${esc(nick(R.vince(x.g.id) >= 50 ? x.g.home : x.g.away))} win ${perc(Math.max(R.vince(x.g.id), 100 - R.vince(x.g.id)))} of the time`}</small>${meta(x, 'a')}${meta(x, 'h')}</article>`;
     const pesano = dati.filter(x => posto[x.g.id].m), altre = dati.filter(x => !pesano.includes(x));
-    return `<div class="cp-gare">${pesano.map(tessera).join('')}</div>${altre.length ? `<h3 class="cp-ferme">${altre.length === 1 ? 'This one barely moves' : `These ${altre.length} barely move`} the race</h3><div class="cp-gare">${altre.map(tessera).join('')}</div>` : ''}`;
+    return `<div class="cp-gare">${pesano.map(tessera).join('')}</div>${altre.length ? `<details class="cp-dopo cp-ferme"><summary>${altre.length === 1 ? 'One more game that barely moves' : `${altre.length} more games that barely move`} the race</summary><div class="cp-gare">${altre.map(tessera).join('')}</div></details>` : ''}`;
 }
 
 /* ─── Le 32 squadre: probabilita' e posti ──────────────────────────────── */
@@ -119,10 +118,11 @@ export function legaHTML(D, R, R0, scelte, vista, io) {
     // dentro la conference: prima chi e' piu' in alto in media, cosi' i pallini scendono in diagonale
     const alto = (a) => R.sq[a].semi.reduce((t, q, i) => t + q * (8 - i), 0);
     const tavola = (c) => {
-        const sue = SIGLE.filter(a => NFL_TEAMS[a].conf === c);
-        const corpo = vista === 'division' ? DIVISIONI.map(d => `<tbody><tr class="cp-div"><th colspan="12" scope="rowgroup">${c} ${d}</th></tr>${sue.filter(a => NFL_TEAMS[a].division === `${c} ${d}`).sort(ordine('division')).map(riga).join('')}</tbody>`).join('')
+        // chi e' fuori sta in una riga sola in fondo: non ha numeri da mostrare
+        const tutte = SIGLE.filter(a => NFL_TEAMS[a].conf === c), sue = tutte.filter(a => !fuori(D, a)), via = tutte.filter(a => fuori(D, a)).sort((x, y) => nick(x).localeCompare(nick(y)));
+        const corpo = vista === 'division' ? DIVISIONI.filter(d => sue.some(a => NFL_TEAMS[a].division === `${c} ${d}`)).map(d => `<tbody><tr class="cp-div"><th colspan="5" scope="rowgroup">${c} ${d}</th></tr>${sue.filter(a => NFL_TEAMS[a].division === `${c} ${d}`).sort(ordine('division')).map(riga).join('')}</tbody>`).join('')
             : `<tbody>${sue.sort((x, y) => alto(y) - alto(x) || ordine('playoff')(x, y)).map(riga).join('')}</tbody>`;
-        return `<table class="cp-lega"><thead><tr><th scope="col">${c}</th>${COLONNE.map(m => `<th scope="col">${NOMI[m]}</th>`).join('')}${[1, 2, 3, 4, 5, 6, 7].map(i => `<th scope="col" class="cp-posto">${i === 1 ? '<span>Seed</span>' : ''}${i}</th>`).join('')}</tr></thead>${corpo}</table>`;
+        return `<div><table class="cp-lega"><thead><tr><th scope="col">${c}</th>${COLONNE.map(m => `<th scope="col">${NOMI[m]}</th>`).join('')}${[1, 2, 3, 4, 5, 6, 7].map(i => `<th scope="col" class="cp-posto">${i === 1 ? '<span>Seed</span>' : ''}${i}</th>`).join('')}</tr></thead>${corpo}</table>${via.length ? `<p class="cp-via"><b>Out</b>${via.map(a => `<button type="button" data-cp-squadra="${a}" class="${a === io ? 'is-io' : ''}">${logoNfl(a)}${esc(nick(a))}</button>`).join('')}</p>` : ''}</div>`;
     };
     return tavola('AFC') + tavola('NFC');
 }

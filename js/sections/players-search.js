@@ -16,7 +16,7 @@ import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule
 import { getTeamIdentity, NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { getSeasonStats, getSeasonProjections } from '../data/projections.js?v=730';
 import { logoNfl, testa, partitaClou, partiteHTML, PORTE, frasePlayoff, classificaHTML, legendaClassifica, idrataVolti, podioHTML, nick, fotoHTML, idrataFoto, fraseLeader, leaderHTML, notizieHTML } from '../ui/hub-nfl.js?v=3';
-import { montaGuida } from './nfl-playoffs.js?v=1';
+import { montaGuida } from './nfl-playoffs.js?v=2';
 import { currentNflSeason, squadreDellAnno } from '../data/nfl-team-extras.js?v=1009';
 
 /*

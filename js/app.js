@@ -18,11 +18,11 @@ import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=944';
 import { initPlayerPage } from './sections/player-page.js?v=1188';
 import { initNflTeamPage } from './sections/nfl-team-page.js?v=1280';
 import { initNflGames } from './sections/nfl-games.js?v=76';
-import { initNflTactics } from './sections/nfl-tactics.js?v=64';
+import { initNflTactics } from './sections/nfl-tactics.js?v=65';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
-import { initNflAnalysis } from './sections/nfl-analysis.js?v=4';
-import { initNflPlayoffs } from './sections/nfl-playoffs.js?v=1';
-import { initPlayersSearch } from './sections/players-search.js?v=1031';
+import { initNflAnalysis } from './sections/nfl-analysis.js?v=5';
+import { initNflPlayoffs } from './sections/nfl-playoffs.js?v=2';
+import { initPlayersSearch } from './sections/players-search.js?v=1032';
 import { initStats } from './sections/stats.js?v=1058';
 import { initHistory } from './sections/history.js?v=879';
 import { initHonors } from './sections/honors.js?v=869';
@@ -35,7 +35,7 @@ import { initGame } from './sections/game.js?v=960';
 import { initAnalysis } from './sections/analysis.js?v=1016';
 import { initWaivers } from './sections/waivers.js?v=247';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
-import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=65';
+import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=66';
 
 import { initMagazine } from './sections/magazine.js?v=912';
 import { initLive } from './sections/live.js?v=1309';
