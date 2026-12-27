@@ -6,6 +6,7 @@ import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { TEAMS, STADI } from './team.js?v=968';
+import { modernTheme } from '../ui/sb-logo-moderno.js?v=5';
 import { calendarioCasa } from '../data/calendario-casa.js?v=1';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
 import { tabelloneHTML, confine, quota } from '../ui/tabellone.js?v=2';
@@ -558,7 +559,7 @@ function diviseHTML(m, i) {
     const maglia = (k, id, lato) => uniformSVG({ team: k, ...divisaDi(k, id), number: String(currentYear).slice(-2), idPrefix: `gcd${i}${lato}` })
         .replace('viewBox="70 0 840 2460"', 'viewBox="50 470 880 880"').replace('role="img"', 'aria-hidden="true"');
     const rivalry = p.tipo === 'rivalry', neutro = faseDi(m) === 'sb';
-    const dove = neutro ? 'Neutral site' : STADI[p.casa] ? `At ${STADI[p.casa]}` : `At the home of ${displayName(m.team2.name)}`;
+    const dove = neutro ? modernTheme(sbEdition(currentYear)).city || 'Neutral site' : STADI[p.casa] ? `At ${STADI[p.casa]}` : `At the home of ${displayName(m.team2.name)}`;
     const nome = (k, id) => divisaDi(k, id).label;
     return `<a class="gc-divise" href="#schedule/${currentYear}/${currentWeek}">
                 <span>${maglia(p.ospite, p.divisaOspite, 'o')}${nome(p.ospite, p.divisaOspite)}</span>

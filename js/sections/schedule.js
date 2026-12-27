@@ -13,6 +13,8 @@ import { disegnaDivisa, disegnaDavanti, disegnaInsegna, coloreLed } from '../ui/
 import { toppeDi, disegnaToppa } from '../ui/toppe.js?v=9';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { STADI } from './team.js?v=968';
+import { modernTheme, modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
+import { sbEdition, toRoman } from '../ui/sb-logo-svg.js?v=15';
 
 const $ = (id) => document.getElementById(id);
 const NOME = Object.fromEntries(Object.entries(TEAM_KEYS).map(([n, k]) => [k, n]));
@@ -25,6 +27,10 @@ const nomeDivisa = (k, id) => (id === 'rush' ? `Rivalry: ${divisa(k, id).label}`
 const etichetta = (g) => ({ playoff: 'PO', superbowl: 'SB' }[g.tipo] || g.w);
 
 let calendario = null, anno = '', giro = 0, pronta = false;
+let classifica = [];        // le chiavi dalla prima all'ultima: il posto e' il seed dei playoff
+/* Sul telefono si vedono TRE giornate, da quella attuale (`prima`) in poi, finche' non si chiedono tutte. */
+const TRE = 3;
+let prima = 0, tutte = false;
 let campione = null;        // promessa: chi ha vinto il Super Bowl dell'anno prima, che porta l'etichetta d'oro
 
 /* Sedici divise disegnate una volta sola: le maglie appese le richiamano con <use>. */
@@ -53,7 +59,16 @@ function rail() {
                 return `<button type="button" class="sch-capo" style="--w:${i + 1};--r:${r + 2}" data-i="${i}"
                     aria-label="${titoloGiornata(g)}: ${CORTO[k]} ${dove} ${CORTO[altro]}, ${nomeDivisa(k, id)} uniform">${maglia(k, id)}<span class="sch-dove">${dove} ${SIGLA[altro]}</span></button>`;
             }).join('')}`).join('')}
-    </div>`;
+    </div>${n > TRE ? '<button type="button" class="sch-tutte"></button>' : ''}`;
+    finestra();
+}
+/** Segna le giornate fuori dalle tre; le nasconde solo il CSS del telefono. */
+function finestra() {
+    const box = $('sch-rail');
+    box.querySelector('.sch-rail').classList.toggle('is-tutte', tutte);
+    box.querySelectorAll('[data-i]').forEach(b => { const v = +b.dataset.i - prima; b.classList.toggle('sch-fuori', v < 0 || v >= TRE); b.style.setProperty('--v', v + 1); });
+    const t = box.querySelector('.sch-tutte');
+    if (t) { t.textContent = tutte ? 'Show fewer weeks' : `Show all ${calendario.length} weeks`; t.setAttribute('aria-expanded', tutte); }
 }
 
 const titoloGiornata = (g) => ({ rivalry: `Week ${g.w}, Rivalry Week`, playoff: 'Playoffs', superbowl: 'Super Bowl week' }[g.tipo] || `Week ${g.w}`);
@@ -119,9 +134,11 @@ function gira(b) {
 
 function partita(p, i) {
     const rivalry = p.tipo === 'rivalry';
-    const luogo = p.neutro ? 'Super Bowl, neutral site'
-        : `${p.tipo === 'third' ? 'Third place game, at ' : 'At '}${STADI[p.casa] || `the home of ${CORTO[p.casa]}`}`;
-    const sfondo = !p.neutro && STADI[p.casa]
+    // semifinali e finalina nello stadio del seed piu' alto; il Super Bowl nella citta' del logo di quell'anno
+    const sb = p.neutro && modernTheme(sbEdition(anno)), casa = STADI[p.casa] || `the home of ${CORTO[p.casa]}`, seed = classifica.indexOf(p.casa) + 1;
+    const luogo = p.neutro ? `Super Bowl ${toRoman(sbEdition(anno))}${sb.city ? `, ${sb.city}` : ''}`
+        : p.tipo === 'playoff' || p.tipo === 'third' ? `${p.tipo === 'third' ? 'Third place game' : 'Semifinal'} at ${casa}${seed ? `<small>${CORTO[p.casa]} host as the No. ${seed} seed</small>` : ''}` : `At ${casa}`;
+    const sfondo = p.neutro ? `<div class="sch-citta" style="--c1:${sb.alto};--c2:${sb.medio};--c3:${sb.basso};--c4:${sb.vicino}">${modernLogoSVG({ year: anno, crop: true, idPrefix: 'sch-sb' })}</div>` : STADI[p.casa]
         ? `<img class="sch-foto" src="images/stadi/${p.casa}-s.webp" alt="">`
         : `<img class="sch-stemma" src="${logo(p.casa, rivalry)}" alt="">`;
     const lato = (k, id, mio, suo, u) => `<div class="sch-lato${p.giocata && mio < suo ? ' perde' : ''}">
@@ -142,6 +159,7 @@ function partita(p, i) {
 
 function giornata(i) {
     const g = calendario[i];
+    if (!tutte && (i < prima || i >= prima + TRE)) { prima = i; finestra(); }
     $('sch-giornata').innerHTML = `<h2 class="sch-giorno">${titoloGiornata(g)}</h2>
         <div class="sch-partite">${g.partite.map((p, n) => partita(p, n)).join('')}</div>`;
     vesti(g).catch(e => console.warn('[schedule]', e));
@@ -180,10 +198,8 @@ async function apri(y, settimana) {
     $('sch-frase').textContent = $('sch-sotto').textContent = '';
     const dati = await fetchFantasyData(anno);
     if (mio !== giro) return;   // nel frattempo si e' scelto un altro anno
-    calendario = dati && calendarioCasa({
-        settimane: weeksWithPending(dati), anno: +anno, cfg: getSeasonConfig(anno), nome: displayName,
-        classifica: processStandings(dati, anno).map(t => TEAM_KEYS[displayName(t.name)]),
-    });
+    classifica = processStandings(dati, anno).map(t => TEAM_KEYS[displayName(t.name)]);
+    calendario = dati && calendarioCasa({ settimane: weeksWithPending(dati), anno: +anno, cfg: getSeasonConfig(anno), nome: displayName, classifica });
     if (calendario) campione = vincitore(+anno - 1);
     if (!calendario) {
         $('sch-rail').innerHTML = `<p class="sch-vuoto">${dati ? 'The schedule appears once the first three weeks are set.' : 'The schedule could not be loaded. Reload the page to try again.'}</p>`;
@@ -193,12 +209,15 @@ async function apri(y, settimana) {
     const giocata = riv.partite.every(p => p.giocata);
     $('sch-frase').textContent = `Rivalry Week ${giocata ? 'was' : 'is'} Week ${riv.w}`;
     $('sch-sotto').textContent = `${riv.partite.map(p => `${CORTO[p.ospite]} at ${CORTO[p.casa]}`).join(' and ')}, all four in their rivalry uniforms. Pick a week to see its games.`;
-    modelli();
-    rail();
-    // la stagione in corso si apre sull'ultima giornata giocata, le altre sulla Rivalry Week
+    // la stagione in corso si apre sulla giornata attuale (la prima non ancora giocata, o l'ultima a stagione finita), le altre sulla Rivalry Week
     const chiesta = calendario.findIndex(g => g.w === Number(settimana));
     const ultima = calendario.findLastIndex(g => g.partite.some(p => p.giocata));
-    giornata(chiesta >= 0 ? chiesta : anno === String(CURRENT_SEASON) ? Math.max(0, ultima) : r);
+    const attuale = anno === String(CURRENT_SEASON) ? Math.min(ultima + 1, calendario.length - 1) : r;
+    prima = attuale;
+    tutte = false;
+    modelli();
+    rail();
+    giornata(chiesta >= 0 ? chiesta : attuale);
     pronta = true;
 }
 
@@ -209,6 +228,14 @@ export function initSchedule() {
     if (!ascolta) {
         ascolta = true;
         $('sch-rail').addEventListener('click', (e) => {
+            const t = e.target.closest('.sch-tutte');
+            if (t) {
+                const su = t.getBoundingClientRect().top;
+                tutte = !tutte;
+                finestra();
+                if (!tutte) { const on = +$('sch-rail').querySelector('.sch-sett[aria-pressed="true"]').dataset.i; if (on < prima || on >= prima + TRE) { prima = on; finestra(); } scrollBy({ top: t.getBoundingClientRect().top - su, behavior: 'instant' }); }
+                return;
+            }
             const b = e.target.closest('[data-i]');
             if (!b) return;
             giornata(+b.dataset.i);
