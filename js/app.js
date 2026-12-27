@@ -2,7 +2,7 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2 } from './sections/home-v2.js?v=134';
+import { initHomeV2, homeAperta, tieniScheletro } from './sections/home-v2.js?v=135';
 import { initGameCenter } from './sections/game-center.js?v=993';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=895';
@@ -37,19 +37,19 @@ import { initWaivers } from './sections/waivers.js?v=246';
 import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=64';
 
 import { initMagazine } from './sections/magazine.js?v=911';
-import { initLive } from './sections/live.js?v=1307';
-import { avviaNightRecap } from './sections/night-recap.js?v=114';
+import { initLive } from './sections/live.js?v=1308';
+import { avviaNightRecap } from './sections/night-recap.js?v=115';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=61';
 import { avviaCerimonia } from './ui/honors-avvio.js?v=48';
 import { temaPerPagina, salaBuia } from './ui/tema-pagina.js?v=8';
 import { initSettings } from './sections/settings.js?v=8';
-import { initNavbar } from './ui/navbar.js?v=796';
+import { initNavbar } from './ui/navbar.js?v=797';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=16';
 import { startPracticeLoaders } from './ui/loading-practice.js?v=4';
 import { marcaCaricamenti, caricaPagina } from './ui/carica-pagina.js?v=13';
 import { tieni as tieniSipario, rilasciaQuandoPronta } from './ui/sipario.js?v=4';
-import { controllaApertura, siGiocaOra } from './utils/apertura-live.js?v=7';
+import { controllaApertura, siGiocaOra, siGiocaTardi } from './utils/apertura-live.js?v=8';
 import { sectionIdFor, activateSection } from './utils/route.js?v=4';
 
 const SECTIONS = {
@@ -176,8 +176,8 @@ function navigate() {
     // il caricamento a pagina piena in index.html, che gira prima di app.js.
     const sezId = sectionIdFor(active);
     activateSection(sezId);
-    // sulla home il sipario non si vede: li' fa da sipario lo scheletro
-    document.documentElement.classList.toggle('sipario-home', sezId === 'home');
+    // sulla home e sul Live il sipario non si vede: li' fa da sipario lo scheletro
+    document.documentElement.classList.toggle('sipario-home', sezId === 'home' || sezId === 'live');
     // Game Day ha una barra sua: titolo della giornata al posto di impostazioni
     // e ricerca (vedi `.pg-gameday` in main.css). Fuori di li' si toglie.
     // Sull'html e non sul body: al caricamento la mette gia' l'head.
@@ -281,8 +281,9 @@ function boot() {
     marcaCaricamenti();
     /*
      * Mentre si gioca, aprendo l'app si va sul Live (utils/apertura-live.js).
-     * Si decide prima di disegnare, o la home lampeggerebbe e partirebbero i
-     * suoi caricamenti per niente. `replaceState` e non `location.hash`: il
+     * La domanda e' partita da index.html, che ha gia' stampato lo scheletro
+     * giusto. Si decide prima di disegnare, o la home lampeggerebbe e
+     * partirebbero i suoi caricamenti per niente. `replaceState` e non `location.hash`: il
      * tasto indietro non deve riportare a una home mai vista. I due sipari
      * sopra sono gia' alzati e non dipendono da questa risposta.
      */
@@ -299,6 +300,10 @@ function boot() {
         if (live) history.replaceState(null, '', '#live');
         navigate();
         rilasciaQuandoPronta('pagina');
+        // ESPN puo' dire tardi che si gioca: al Live si entra dalla scritta
+        // dello scheletro o, a home gia' aperta, dalla card del Game Center
+        if (!live) import('./ui/tuffo-card.js?v=1').then(m => m.portaAlLive(homeAperta, siGiocaTardi(), tieniScheletro))
+            .catch(e => console.warn('[apertura]', e.message));
     });
 }
 

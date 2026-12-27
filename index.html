@@ -74,8 +74,8 @@
          chi ha una squadra del cuore: e' l'unico per cui possono partire Night
          Recap e Final Whistle. Lo tengono loro e la prima pagina, e si abbassa
          una volta sola: vedi js/ui/sipario.js. Fuori dalla home mostra
-         una scena sola, a caso (js/ui/carica-pagina.js); sulla home non si vede
-         (`sipario-home`): li' fa da sipario lo scheletro della home. Per gli
+         una scena sola, a caso (js/ui/carica-pagina.js); su home e Live non si vede
+         (`sipario-home`): li' fa da sipario lo scheletro della pagina. Per gli
          altri il caricamento e' quello della pagina (js/ui/carica-pagina.js). -->
     <script>
         (function () {
@@ -95,6 +95,8 @@
                     setTimeout(function () { c.remove('apertura-nero', 'apertura-luce'); }, 3200);
                 }, 2500);
             }
+            // anche il Live ha il suo scheletro (js/ui/live-scheletro.js)
+            if (h === 'live') c.add('sipario-home');
             if (cuore) c.add('sipario-su');
         })();
     </script>
@@ -110,13 +112,14 @@
          scaricano SUBITO, non quando il parser arriva in fondo al body:
          senza, a cache vuota il sipario restava nero per un secondo. -->
     <link rel="modulepreload" href="js/ui/loading-practice.js?v=4">
-    <link rel="modulepreload" href="js/ui/skeleton.js?v=11">
+    <link rel="modulepreload" href="js/ui/skeleton.js?v=12">
     <link rel="modulepreload" href="js/utils/storage.js?v=22">
     <link rel="modulepreload" href="js/ui/spinner.js?v=16">
     <link rel="modulepreload" href="js/ui/metamorfosi.js?v=1">
     <link rel="modulepreload" href="js/ui/corsa-scritta.js?v=3">
     <link rel="modulepreload" href="js/ui/hero-attesa.js?v=1">
     <link rel="modulepreload" href="js/utils/route.js?v=4">
+    <link rel="modulepreload" href="js/utils/partite-ora.js?v=1">
     <link rel="modulepreload" href="js/ui/carica-pagina.js?v=13">
 </head>
 
@@ -777,8 +780,9 @@
     <script type="module">
         import { startLoadingArt } from './js/ui/spinner.js?v=16';
         import { startPracticeLoaders } from './js/ui/loading-practice.js?v=4';
-        import { scheletroHome } from './js/ui/skeleton.js?v=11';
+        import { scheletroHome } from './js/ui/skeleton.js?v=12';
         import { mettiAzione, marcaCaricamenti, caricaPagina } from './js/ui/carica-pagina.js?v=13';
+        import { controllaApertura, sembraVivo, primaRisposta, partiteConCalma } from './js/utils/partite-ora.js?v=1';
         import { sectionIdFor, activateSection } from './js/utils/route.js?v=4';
         // Si accende SUBITO la sezione giusta. Senza, resta acceso #home —
         // che qui nasce `active` — e per mezzo secondo si vede il "Loading..."
@@ -796,7 +800,26 @@
         // L'allenamento del sipario, e sulla home lo scheletro: subito, non
         // quando arriva app.js (home-v2.js riprende lo scheletro gia' stampato).
         startPracticeLoaders();
-        if (sez === 'home') scheletroHome(document.getElementById('home'));
+        const live = () => {
+            activateSection('live');
+            import('./js/ui/live-scheletro.js?v=1').then(m => m.scheletroLive(document.getElementById('live-root')));
+        };
+        const casa = () => scheletroHome(document.getElementById('home'));
+        if (sez === 'live') live();
+        else if (sez === 'home') {
+            // Mentre si gioca l'app si apre sul Live (js/utils/apertura-live.js):
+            // si chiede PRIMA di scegliere lo scheletro, o si vedrebbe la home
+            // caricare e poi saltare via. Dietro c'e' il nero dell'apertura: se
+            // la risposta tarda si parte con la home, e al Live si entra dopo
+            // dalla sua card (js/ui/tuffo-card.js). Fuori partita non si chiede.
+            const hash = location.hash;
+            if (!controllaApertura()) casa();
+            else if (sembraVivo()) { partiteConCalma(); live(); }
+            else primaRisposta().then(ora => {
+                if (location.hash !== hash || document.querySelector('.hv2-skel, #live-root .lv')) return;   // ha gia' scelto app.js
+                if (ora?.inCorso && ora.type === 2) live(); else casa();
+            });
+        }
         // fuori dalla home: una scena sola, a caso, nel sipario e nella pagina
         else {
             mettiAzione(document.querySelector('#sipario .sipario-azione'));
@@ -804,7 +827,7 @@
             caricaPagina(document.getElementById(sez));
         }
     </script>
-    <script type="module" src="js/app.js?v=1826"></script>
+    <script type="module" src="js/app.js?v=1827"></script>
 
 </body>
 

@@ -297,6 +297,17 @@
     <div class="lab-skel lab-skel-home"><iframe id="skel-home" title="Home with the skeleton"></iframe></div>
     <div class="lab-skel"><div class="section-inner"><div class="matchup-grid" id="skel-gc"></div></div></div>
 
+    <h2 id="live">Il Live · lo scheletro delle tre visioni</h2>
+    <p class="lab-sub">Quello che si vede aprendo il sito mentre si gioca (<code>js/ui/live-scheletro.js</code>): la
+        visione scelta nelle impostazioni, coi posti vuoti. Loghi e colori sono quelli della sfida vista l'ultima volta
+        su questo browser; la prima volta i due lati sono grigi.</p>
+    <div class="lab-bar" style="position:static">
+        <button class="lab-btn" data-live="campo">Campo</button>
+        <button class="lab-btn" data-live="lame">Lame</button>
+        <button class="lab-btn" data-live="zone">Campo dipinto</button>
+    </div>
+    <div class="lab-skel" style="overflow:hidden"><div class="live-page-inner" id="skel-live"></div></div>
+
     <h2>Pagina piena · la lavagna tattica</h2>
     <p class="lab-sub">Per tutte le sezioni. A ogni caricamento ne esce una a caso: qui ci sono tutte.
         Personnel e formazione in alto a sinistra, la difesa col suo fronte e la sua copertura.
@@ -412,6 +423,15 @@
         }
         document.querySelectorAll('[data-ink]').forEach(b => b.addEventListener('click', () => scenaInk(b.dataset.ink)));
         $('ink-wait').addEventListener('input', (e) => { $('ink-waitv').textContent = (e.target.value / 1000).toFixed(1) + ' s'; });
+
+        /* ── lo scheletro del Live ─────────────────────────────────────── */
+        async function scenaLive(vista) {
+            const m = await import('./js/ui/live-scheletro.js?v=1');
+            $('skel-live').innerHTML = '';
+            m.scheletroLive($('skel-live'), { vista });
+        }
+        document.querySelectorAll('[data-live]').forEach(b => b.addEventListener('click', () => scenaLive(b.dataset.live)));
+        scenaLive('campo');
 
         /* ── lo scheletro ──────────────────────────────────────────────── */
         let practice = null, skel = null, timer = 0;

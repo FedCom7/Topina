@@ -234,7 +234,7 @@ export function deriva(hero) {
 /* L'apertura (index.html, `apertura-nero`) parte quando lo scheletro e' a
    schermo: il velo si dirada e la barra si costruisce. Al fotogramma dopo,
    cosi' sotto c'e' gia'. Le classi si tolgono a barra finita. */
-function apriDaNero() {
+export function apriDaNero() {
     const c = document.documentElement.classList;
     if (!c.contains('apertura-nero') || c.contains('apertura-luce')) return;
     requestAnimationFrame(() => {

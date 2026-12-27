@@ -178,6 +178,13 @@ function initDropdowns(navbar) {
     };
     const backToLevel1 = () => navbar.classList.remove('l2-open');
 
+    // Toccata la voce della pagina in cui si e' gia', l'indirizzo non cambia:
+    // niente `hashchange`, e il menu restava aperto. (Chi apre il secondo
+    // livello ha gia' fatto preventDefault.)
+    navbar.addEventListener('click', (e) => {
+        if (!e.defaultPrevented && e.target.closest('a[href^="#"]')) closeMenu();
+    });
+
     // Freccia "indietro" in alto a sinistra (speculare alla X): torna al livello 1
     document.getElementById('nav-back')?.addEventListener('click', backToLevel1);
 

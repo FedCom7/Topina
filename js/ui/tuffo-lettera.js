@@ -117,8 +117,9 @@ function cuoreLettera(parola, quale = '') {
  *
  * @param {Element} hero   la card dello scheletro (`heroDaTuffo()`)
  * @param {Object}  testi  { kicker, titolo, righe: [html], piede }
+ * @param {Function} coperto chiamata appena il colore copre tutto, prima dei titoli
  */
-export async function tuffo(hero, testi = {}) {
+export async function tuffo(hero, testi = {}, coperto = null) {
     hero.classList.remove('hr-attesa');          // si entra dalla scritta: serve
     const wm = hero.querySelector('.mc-wordmark');
     const parole = wm ? [...wm.querySelectorAll('.mc-word')] : [];
@@ -180,6 +181,7 @@ export async function tuffo(hero, testi = {}) {
     const corsa = copia.animate(quadri, { duration: DURATA, easing: 'cubic-bezier(.45,0,.75,.4)', fill: 'forwards' });
     pieno.animate([{ opacity: 0 }, { opacity: 0, offset: 0.72 }, { opacity: 1 }], { duration: DURATA, fill: 'forwards' });
     await corsa.finished.catch(() => { });
+    coperto?.();
 
     // 4. dentro la lettera: i titoli del replay
     const titoli = document.createElement('div');

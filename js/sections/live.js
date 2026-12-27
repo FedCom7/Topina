@@ -40,6 +40,8 @@ import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '.
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
 import { getWinProbCalib, matchupWinProb, puntiAttesi } from '../data/win-prob.js?v=2';
+import { scheletroLive, svanisci, ricordaSfida } from '../ui/live-scheletro.js?v=1';
+import { rilasciato } from '../ui/sipario.js?v=4';
 import { squadraPreferita, vistaLive } from '../utils/preferenze.js?v=2';
 import { creaFx } from '../ui/live-feste.js?v=3';
 import { aggiornaPartita } from '../ui/live-partita.js?v=5';
@@ -862,7 +864,7 @@ async function draftOnFirebase() {
 async function loadData({ silent = false } = {}) {
     const root = document.getElementById('live-root');
     if (!silent) smonta();
-    if (!silent) root.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading live matchups...</p></div>`;
+    if (!silent) scheletroLive(root);   // c'e' gia' se l'ha stampato index.html
 
     // Fonte primaria: la lega ESPN letta direttamente dal browser. Da quando è
     // pubblica non servono cookie, quindi niente Worker di mezzo. A ogni giro si
@@ -916,7 +918,7 @@ async function loadData({ silent = false } = {}) {
     const data = await fetchFantasyData(CURRENT_SEASON);
     if (!data?.weeks) {
         matchups = [];
-        await visionePronta;
+        await pronti();
         render();   // campo a posti vuoti: nessuna fonte ha risposto
         return;
     }
@@ -1131,6 +1133,10 @@ function fillMissingOpponents() {
     return n;
 }
 
+/** La visione scaricata, e all'apertura il sipario lasciato: sul Live non si vede (fa da sipario lo scheletro), e i
+ *  punteggi non devono comparire prima che Night Recap e Final Whistle abbiano deciso. */
+const pronti = () => Promise.all([visionePronta, rilasciato('nr'), rilasciato('wr'), rilasciato('hn')]);
+
 async function hydrateScheduleAndRender(year, week, tabellone = null) {
     try {
         liveSchedule = tabellone || await getWeekSchedule(year, week);
@@ -1158,8 +1164,9 @@ async function hydrateScheduleAndRender(year, week, tabellone = null) {
     // Prima di disegnare: così le giocate già viste in una visita precedente
     // sono nel feed fin dal primo fotogramma, senza aspettare il polling.
     if (!pbpDemo()) loadPlayCache();
-    await visionePronta;
+    await pronti();
     avanza();
+    if (isLiveSource && scena && !scena.vuota) ricordaSfida(statoPrima);
     if (!pbpTimer) startPlayPolling();
     aggiornaRecord(year, week);   // non si aspetta: la pagina e' gia' a posto
 }
@@ -1870,7 +1877,7 @@ function smonta() {
 function render() {
     const root = document.getElementById('live-root');
     if (!root) return;
-    const confronta = !!scena?.confronta;
+    const confronta = !!scena?.confronta, scheletro = root.querySelector('.lv-skel');
     smonta();
     if (teamIdx >= teamEntries().length) teamIdx = 0;
     const s = statoLive(), vuota = !matchups.length || !leagueDrafted;
@@ -1915,7 +1922,9 @@ function render() {
     dipingi(s);
     if (confronta && !vuota && v.nome !== 'lame') confronto(true, false);
     scena.vista.misura();
-    if (!vuota) scena.vista.entra?.();
+    // dallo scheletro i posti sono gia' al loro posto: sfuma e basta. Il campo dipinto si colora comunque
+    if (scheletro) svanisci(root, scheletro);
+    if (!vuota && (!scheletro || v.nome === 'zone')) scena.vista.entra?.();
     disegnaRecord();
     if (vuota) return;
 

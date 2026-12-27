@@ -6,11 +6,12 @@
  * la pagina resta dov'e'; tornare su Home durante la partita, dal menu, e' una
  * scelta e non si tocca — quello e' un cambio di hash, qui non passa nemmeno.
  *
- * `boot()` aspetta la risposta PRIMA di disegnare la home, per non farla
- * lampeggiare: l'attesa e' quella di una richiesta, con il tetto di
- * `getPartiteOra` (1,5 s). Se ESPN non risponde si apre la home:
- * meglio la solita pagina che uno spinner, e niente salto al Live a pagina
- * gia' aperta.
+ * La domanda parte gia' da index.html (utils/partite-ora.js), che con la
+ * risposta sceglie lo scheletro: home o Live. `boot()` legge la stessa risposta
+ * PRIMA di disegnare. Se ESPN non risponde entro 0,7 s si apre la home, e ci
+ * resta: se poi si gioca davvero (`siGiocaTardi`), al Live ci si entra dalla
+ * card del Game Center (ui/tuffo-card.js). A meno che il kickoff sia appena
+ * passato (`sembraVivo`): li' lo scheletro del Live e' gia' a schermo.
  *
  * Fuori partita quell'attesa sarebbe un costo per niente, quindi si ricorda
  * quando vale la pena riguardare: il prossimo kickoff, ma mai oltre 12 ore —
@@ -19,22 +20,12 @@
  * attesa: `controllaApertura` si decide senza rete.
  */
 
-import { cacheGet, cacheSet } from './storage.js?v=22';
-import { getPartiteOra } from '../data/nfl-schedule.js?v=561';
+import { annota, chiediPartite, partiteConCalma, primaRisposta, sembraVivo } from './partite-ora.js?v=1';
 import { CURRENT_SEASON, getSeasonConfig } from '../data.js?v=601';
 
-const CHIAVE = 'topina_apertura_v1';
-const RIVEDI_ENTRO_MS = 12 * 60 * 60 * 1000;
+export { controllaApertura } from './partite-ora.js?v=1';
 
-/** Sincrona e senza rete: vale la pena chiedere a ESPN? */
-export function controllaApertura() {
-    if (location.hash && location.hash !== '#home') return false;
-    // 'reload' e 'back_forward' non sono un'apertura
-    const tipo = performance.getEntriesByType?.('navigation')?.[0]?.type;
-    if (tipo && tipo !== 'navigate') return false;
-    const nota = cacheGet(CHIAVE, Infinity);
-    return !(nota?.rivedi > Date.now());
-}
+const RIVEDI_ENTRO_MS = 12 * 60 * 60 * 1000;
 
 /**
  * Si sta giocando una partita della NOSTRA stagione? Conta qualunque partita
@@ -43,13 +34,24 @@ export function controllaApertura() {
  * il Live non ha sfide da mostrare.
  */
 export async function siGiocaOra() {
-    const ora = await getPartiteOra();
+    if (!sembraVivo()) return valuta(await primaRisposta());
+    const ora = await chiediPartite();
+    return ora ? valuta(ora) : true;
+}
+
+/** La stessa domanda con la risposta aspettata fino in fondo, a home gia' partita. */
+export const siGiocaTardi = async () => valuta(await partiteConCalma());
+
+function valuta(ora) {
     if (!ora) return false;
     if (!ora.inCorso) {
         const adesso = Date.now();
-        cacheSet(CHIAVE, { rivedi: Math.min(ora.prossimoKickoff ?? Infinity, adesso + RIVEDI_ENTRO_MS) });
+        annota({ rivedi: Math.min(ora.prossimoKickoff ?? Infinity, adesso + RIVEDI_ENTRO_MS), kickoff: ora.prossimoKickoff, vivo: 0 });
         return false;
     }
-    return ora.type === 2 && String(ora.year) === String(CURRENT_SEASON)
+    const nostra = ora.type === 2 && String(ora.year) === String(CURRENT_SEASON)
         && ora.week <= getSeasonConfig(ora.year).superBowlWeek;
+    // le partite che non sono nostre non devono far sembrare vivo il Live
+    annota(nostra ? { vivo: Date.now() } : { kickoff: 0, vivo: 0 });
+    return nostra;
 }

@@ -30,7 +30,7 @@
 import { initHome } from './home.js?v=1225';
 import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
-import { scheletroHome, salvaFormaHome, deriva } from '../ui/skeleton.js?v=11';
+import { scheletroHome, salvaFormaHome, deriva } from '../ui/skeleton.js?v=12';
 import { preparaMetamorfosi } from '../ui/metamorfosi.js?v=1';
 import { finisciCorsa } from '../ui/corsa-scritta.js?v=3';
 import { rilasciato } from '../ui/sipario.js?v=4';
@@ -884,6 +884,8 @@ const ORNAMENTI = '.nt-hat, .nt-caps, .th-orn';
 async function scopri(section, sk, { tieni = false } = {}) {
     await Promise.all([rilasciato('nr'), rilasciato('wr'), rilasciato('hn')]);
     await costruito(sk.wrap);
+    while (blocco) await blocco;      // dalla scritta si sta entrando nel Live
+    scoperta = true;
     // (il replay e' entrato dalla lettera: lo scheletro non c'e' piu' da mostrare)
     const tuffata = !!sk.wrap.querySelector('.sk-hero-card.sk-riempi');
     const mosaic = section.querySelector('#home-showcase .mosaic');
@@ -946,6 +948,26 @@ async function scopri(section, sk, { tieni = false } = {}) {
     }, 1800);
 }
 
+let blocco = null, scoperta = false;
+/**
+ * Tiene su lo scheletro della home e si risolve quando ha finito di
+ * disegnarsi, con la funzione che lo lascia andare (ui/tuffo-card.js: da li' si
+ * entra nel Live). Null se la home vera lo sta gia' sostituendo.
+ */
+export async function tieniScheletro() {
+    const wrap = document.querySelector('#home.active > .hv2-skel');
+    if (!wrap || scoperta || blocco) return null;
+    let lascia;
+    blocco = new Promise(ok => { lascia = () => { blocco = null; ok(); }; });
+    await Promise.all([rilasciato('nr'), rilasciato('wr'), rilasciato('hn')]);
+    await costruito(wrap);
+    return lascia;
+}
+
+let apriHome;
+/** Si risolve quando la home vera ha preso il posto dello scheletro. */
+export const homeAperta = new Promise(ok => { apriHome = ok; });
+
 /**
  * `opz.fase` (banco di prova): la forma tipica e la chiave del calco di quella
  * fase. `opz.tieni`: lo scheletro resta a schermo (per guardarlo).
@@ -975,6 +997,7 @@ export async function initHomeV2(root = null, status = null, opz = {}) {
         return null;
     } finally {
         await fine();
+        apriHome();
     }
 }
 
