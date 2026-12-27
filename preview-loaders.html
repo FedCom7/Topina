@@ -196,6 +196,10 @@
         .lab-skel .section-inner { max-width: 1100px; margin: 0 auto; }
         .lab-skel-home { padding: 0; overflow: hidden; }
         .lab-skel-home iframe { display: block; width: 100%; height: 860px; border: 0; }
+        .lab-ink { height: 460px; overflow: hidden; border: 1px dashed var(--lab-border); border-radius: 10px; background: var(--bg-primary); color: var(--text-primary); padding: 24px; box-sizing: border-box; }
+        .lab-ink .loading-state { height: 100%; box-sizing: border-box; }
+        .lab-ink h3 { font: 800 34px 'Inter Tight', system-ui, sans-serif; margin: 0 0 18px; }
+        .lab-ink p { display: flex; justify-content: space-between; margin: 0; padding: 12px 0; border-top: 1px solid var(--lab-border); font-size: 15px; }
         .lab-btn { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--lab-border); background: var(--lab-panel); color: var(--lab-fg); cursor: pointer; }
     </style>
 </head>
@@ -234,6 +238,18 @@
     <div class="lab-row" id="row-zoom2" style="margin-top:16px"></div>
     <div class="lab-row" id="row-zoom4" style="margin-top:16px"></div>
 
+
+    <h2 id="inchiostro">L'omino diventa inchiostro · fuori dal sito</h2>
+    <p class="lab-sub">Il finale tolto dal sito il 26-12-2026, tenuto solo qui (<code>js/ui/inchiostro.js</code>): a
+        caricamento finito la figura si scioglie in rivoli che scrivono le righe della pagina. Il contenuto è finto.
+        Con il movimento ridotto del sistema non parte.</p>
+    <div class="lab-bar" style="position:static">
+        <button class="lab-btn" data-ink="run">Rivedi · corsa</button>
+        <button class="lab-btn" data-ink="pass">Rivedi · lancio</button>
+        <label>attesa <input type="range" id="ink-wait" min="400" max="5000" step="100" value="1600">
+            <code id="ink-waitv">1.6 s</code></label>
+    </div>
+    <div class="lab-ink" id="ink-scena"></div>
 
     <h2>Pagina piena · l'allenamento pregame</h2>
     <p class="lab-sub">Per le sezioni che si aprono vuote e di cui non si conosce ancora la forma. Tutti i reparti
@@ -296,7 +312,7 @@
     <script type="module">
         /* I tre file sorvegliati. Sono gli stessi che carica il sito: se il
            banco ne tenesse una copia, la copia divergerebbe. */
-        const WATCH = ['css/main.css', 'js/ui/spinner.js', 'js/ui/loading-page.js', 'js/ui/loading-practice.js', 'js/ui/loading-game.js', 'js/ui/skeleton.js'];
+        const WATCH = ['css/main.css', 'js/ui/spinner.js', 'js/ui/loading-page.js', 'js/ui/loading-practice.js', 'js/ui/loading-game.js', 'js/ui/skeleton.js', 'js/ui/inchiostro.js'];
 
         const TEAMS = [
             ['Team%20Logo/team_oscurus.svg', '#800020', 'Oscurus'],
@@ -336,6 +352,10 @@
             $('row-page').innerHTML = TEAMS.map(([logo, col, nome]) =>
                 `<div>${page.teamLoader(logo, col, `Opening the ${nome} vault`)}</div>`).join('');
 
+            ink = await import(`./js/ui/inchiostro.js?lab=${t}`);
+            disegnaSpinner = spinner.startLoadingArt;
+            scenaInk('run', false);
+
             // l'allenamento: il modulo vero, montato dal suo osservatore
             practice = await import(`./js/ui/loading-practice.js?lab=${t}`);
             $('practice-screen').innerHTML = practice.practiceLoader('Loading Standings');
@@ -363,6 +383,35 @@
             setTimeout(applica, 60);
         }
 
+
+        /* ── l'omino che diventa inchiostro (solo qui, non sul sito) ───── */
+        let ink = null, disegnaSpinner = null, inkTimer = 0;
+        /** La scena carica; se `scrivi`, dopo l'attesa si scioglie nella pagina finta. */
+        function scenaInk(nome, scrivi = true) {
+            const box = $('ink-scena');
+            clearTimeout(inkTimer);
+            box.innerHTML = `<div class="loading-state ls-pagina"><div class="spinner ls-azione" data-art="${nome}"></div></div>`;
+            disegnaSpinner();
+            if (scrivi) inkTimer = setTimeout(() => sciogliInk(box), Number($('ink-wait').value));
+        }
+        function sciogliInk(box) {
+            const svg = box.querySelector('.ls-azione > svg');
+            if (!svg) return;
+            const r = svg.getBoundingClientRect(), tempi = svg.getAnimations({ subtree: true }).map(a => a.currentTime);
+            box.innerHTML = '<h3>Standings</h3>' + SQUADRE.map(q => `<p><span>${q[1]}</span><span>${q[3]}-${q[4]}</span><span>${q[5]}</span><span>${q[7]}</span></p>`).join('');
+            // la figura torna un attimo dov'era, nella stessa posa: i rivoli escono da li'
+            const posa = document.createElement('div');
+            posa.className = 'inchiostro-posa spinner';
+            posa.dataset.tlArt = '1';
+            posa.style.cssText = `left:${r.x}px;top:${r.y}px;width:${r.width}px;height:${r.height}px`;
+            posa.append(svg);
+            document.body.append(posa);
+            svg.getAnimations({ subtree: true }).forEach((a, i) => { a.pause(); a.currentTime = tempi[i] ?? 0; });
+            ink.inchiostro(svg, { radice: box, sotto: box.getBoundingClientRect().top, blocchi: [...box.children] });
+            posa.remove();
+        }
+        document.querySelectorAll('[data-ink]').forEach(b => b.addEventListener('click', () => scenaInk(b.dataset.ink)));
+        $('ink-wait').addEventListener('input', (e) => { $('ink-waitv').textContent = (e.target.value / 1000).toFixed(1) + ' s'; });
 
         /* ── lo scheletro ──────────────────────────────────────────────── */
         let practice = null, skel = null, timer = 0;

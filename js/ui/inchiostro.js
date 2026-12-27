@@ -1,7 +1,10 @@
 /**
  * Topina League — l'omino del caricamento diventa inchiostro e scrive la pagina.
  *
- * Quando una pagina ha finito di caricare (js/ui/carica-pagina.js) la figura si
+ * FUORI DAL SITO dal 26-12-2026 (chiesto dall'utente): vive solo nel banco
+ * preview-loaders.html, che lo monta sulla sua pagina finta.
+ *
+ * Quando una pagina ha finito di caricare la figura si
  * scioglie in rivoli, uno per riga di testo a schermo: ognuno piega, prende la
  * riga da sinistra e la percorre, e la scritta resta dietro alla sua testa.
  * Il resto (card, foto, grafici) compare sotto con una dissolvenza breve.
