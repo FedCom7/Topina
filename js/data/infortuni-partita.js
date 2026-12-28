@@ -1,6 +1,6 @@
 /**
  * Chi si fa male durante la partita, e se torna: gli episodi fisici di una
- * partita NFL, giocata per giocata. Lo usa il Night Recap.
+ * partita NFL, giocata per giocata. Lo usano il Night Recap e il Live.
  *
  * Nasce il 2026-12-21: St. Brown fuori da metà partita di DET-MIN, e dal
  * replay non si capiva — la sua card restava lì, senza più un punto.
@@ -115,6 +115,9 @@ const GRADO = { ok: 0, hurt: 1, quest: 2, out: 3 };
  *  un "questionable" parla ancora di PRIMA (Lamb, week 5: rientrato e
  *  "questionable" cinque minuti dopo). */
 const RITARDO_NOTIZIE_MS = 10 * 60 * 1000;
+/** Per lo stato FINALE valgono anche le notizie uscite dopo l'ultima giocata, ma
+ *  non oltre queste ore: poi si parla gia' della settimana dopo. */
+const CODA_FINALE_MS = 6 * 3600 * 1000;
 
 /**
  * Gli episodi dei titolari, agganciati alle giocate.
@@ -123,15 +126,17 @@ const RITARDO_NOTIZIE_MS = 10 * 60 * 1000;
  * @param {Array}    titolari  quelli in scena (le difese non hanno episodi)
  * @param {Function} chiE      contributo di `scorePlay` → titolare | null
  * @param {Map}      notizie   nome del titolare → notizie (`fetchNotizie`)
- * @returns {{ perGiocata: Map, lista: Array }} `perGiocata`: id giocata →
+ * @returns {{ perGiocata: Map, lista: Array, stati: Map }} `perGiocata`: id giocata →
  *   { prima: [episodio], dopo: [episodio] }; `lista`: gli stessi, in ordine.
  *   Episodio: { nome, stato: hurt|quest|out|back, parola, parte, periodo, clock }
+ *   `stati`: nome → com'e' ADESSO, { stato: ok|hurt|quest|out, parola, parte,
+ *   mai: nessun episodio, inCampo: ora dell'ultima prova che era in campo }.
  */
 export function episodiFisici({ giocate, titolari, chiE, notizie = new Map() }) {
     const ordinate = [...(giocate || [])].sort((a, b) => (a.seq || 0) - (b.seq || 0));
     const perGiocata = new Map();
     const lista = [];
-    if (!ordinate.length) return { perGiocata, lista };
+    if (!ordinate.length) return { perGiocata, lista, stati: new Map() };
 
     /* Il Coin Toss e qualche altra riga non hanno il `wallclock`, e
        `nfl-plays.js` ci mette l'ora di ADESSO: presa per buona, la partita
@@ -142,7 +147,7 @@ export function episodiFisici({ giocate, titolari, chiE, notizie = new Map() }) 
     for (let i = ore.length - 2; i >= 0; i--) ore[i] = Math.min(ore[i], ore[i + 1]);
     const inizio = ore[0];
     const chi = new Map((titolari || []).map(p => [p.name, {
-        stato: 'ok', parte: '', mai: true, rientro: -Infinity,
+        stato: 'ok', parola: '', parte: '', mai: true, rientro: -Infinity, inCampo: -Infinity,
         // Solo quelle uscite a partita in corso: prima c'è il bollettino della
         // settimana, dopo il riassunto della serata.
         coda: (notizie.get(p.name) || []).filter(n => n.t >= inizio),
@@ -161,6 +166,8 @@ export function episodiFisici({ giocate, titolari, chiE, notizie = new Map() }) 
             s.stato = stato;
         }
         s.mai = false;
+        s.parola = parola;
+        if (!g) return;   // notizia dopo l'ultima giocata: cambia lo stato, non e' un passo del replay
         const ep = { nome, stato, parola, parte: s.parte, periodo: g.period, clock: g.clock };
         const slot = perGiocata.get(g.id) || { prima: [], dopo: [] };
         slot[quando].push(ep);
@@ -168,27 +175,32 @@ export function episodiFisici({ giocate, titolari, chiE, notizie = new Map() }) 
         lista.push(ep);
     };
 
-    for (const [i, g] of ordinate.entries()) {
-        // 1. Le notizie uscite prima di questa giocata.
+    /** Le notizie uscite prima di `fino`, agganciate alla giocata `g` (null = dopo l'ultima). */
+    const leggiFinoA = (fino, g) => {
         for (const [nome, s] of chi) {
-            while (s.coda.length && s.coda[0].t < ore[i]) {
+            while (s.coda.length && s.coda[0].t < fino) {
                 const n = s.coda.shift();
                 const letta = leggiNotizia(n);
                 if (!letta) continue;
                 const vecchia = (letta.stato === 'hurt' || letta.stato === 'quest')
                     && n.t - s.rientro < RITARDO_NOTIZIE_MS;
                 if (vecchia) continue;
-                if (letta.stato === 'back') s.rientro = n.t;
+                if (letta.stato === 'back') s.rientro = s.inCampo = n.t;
                 segna(g, 'prima', nome, letta.stato, { parola: letta.parola, parte: parteDelCorpo(n.titolo) });
             }
         }
+    };
+
+    for (const [i, g] of ordinate.entries()) {
+        // 1. Le notizie uscite prima di questa giocata.
+        leggiFinoA(ore[i], g);
         // 2. Il referto: il rientro vale da questa giocata, l'infortunio dopo.
         const aTerra = [];
         for (const [, sigla, corto, frase] of String(g.text || '').matchAll(REFERTO)) {
             const p = titolareDaReferto(sigla, corto, titolari);
             if (!p || !chi.has(p.name)) continue;
             if (frase.startsWith('has returned')) {
-                chi.get(p.name).rientro = ore[i];
+                chi.get(p.name).rientro = chi.get(p.name).inCampo = ore[i];
                 segna(g, 'prima', p.name, 'back');
             } else aTerra.push(p.name);
         }
@@ -196,6 +208,7 @@ export function episodiFisici({ giocate, titolari, chiE, notizie = new Map() }) 
         for (const c of scorePlay(g)) {
             const p = chiE(c);
             const s = p && chi.get(p.name);
+            if (s) s.inCampo = ore[i];
             if (s && s.stato !== 'ok') segna(g, 'prima', p.name, 'back');
         }
         for (const nome of aTerra) {
@@ -203,5 +216,6 @@ export function episodiFisici({ giocate, titolari, chiE, notizie = new Map() }) 
             segna(g, 'dopo', nome, 'hurt');
         }
     }
-    return { perGiocata, lista };
+    leggiFinoA(ore[ore.length - 1] + CODA_FINALE_MS, null);
+    return { perGiocata, lista, stati: chi };
 }

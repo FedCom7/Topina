@@ -4,7 +4,7 @@
  * Parole in data/rivalita-nfl.js, risultati in data/nfl/rivalries.json, montaggio in
  * sections/nfl-rivalries.js, CSS `.rv-*`. L'Hub usa `sciarpaHTML` e `caricaSfide`.
  */
-import { coloriPartita } from './gameday-scena.js?v=42';
+import { coloriPartita } from './gameday-scena.js?v=43';
 import { ttAttr } from './tooltip-ricco.js?v=3';
 import { logoNfl, nick } from './hub-nfl.js?v=4';
 import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';

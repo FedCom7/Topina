@@ -63,7 +63,7 @@ import {
 import {
     nomiElenco, creaElenco, aggiungiUso, comeTocchi, squadraHTML, elencoHTML, tinteSquadra, segniPartita,
 } from '../ui/elenco-recap.js?v=3';
-import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=3';
+import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=4';
 import { ngsChartHTML, ngsLegendaHTML, ngsFasceHTML, bindNgsChart } from '../ui/ngs-chart.js?v=3';
 import { tieni as tieniSipario, rilascia } from '../ui/sipario.js?v=4';
 import { heroDaTuffo, tuffo } from '../ui/tuffo-lettera.js?v=6';

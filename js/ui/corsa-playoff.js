@@ -4,7 +4,7 @@
  * data/scenari-nfl.js, il montaggio in sections/nfl-playoffs.js. CSS `.cp-*`.
  */
 import { testa, nick, logoNfl } from './hub-nfl.js?v=4';
-import { coloriPartita } from './gameday-scena.js?v=42';
+import { coloriPartita } from './gameday-scena.js?v=43';
 import { correnti, fraseFinali, numeri } from './strada-nfl.js?v=5';
 import { ttAttr } from './tooltip-ricco.js?v=3';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';

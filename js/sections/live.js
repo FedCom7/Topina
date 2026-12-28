@@ -29,7 +29,7 @@ import { fieldStripHTML, yardCalcio } from '../ui/field-strip.js?v=196';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { scorePlay, scoreWeeklyStats } from '../data/scoring.js?v=594';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
-import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=583';
+import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=584';
 import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=183';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
@@ -39,6 +39,7 @@ import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti
 import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=4';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
+import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=4';
 import { getWinProbCalib, matchupWinProb, puntiAttesi } from '../data/win-prob.js?v=2';
 import { scheletroLive, svanisci, ricordaSfida } from '../ui/live-scheletro.js?v=1';
 import { rilasciato } from '../ui/sipario.js?v=4';
@@ -134,13 +135,15 @@ const INJ_LABEL = {
     suspension: ['Susp', 'SUS'],
     'day-to-day': ['Day to day', 'DTD'],
     probable: ['Probable', 'P'],
+    // a terra in questa partita, e ancora nessun verdetto ufficiale
+    hurt: ['Hurt', 'HURT'],
 };
 
 function injuryTagHTML(p, corto = false) {
     // Uno dato per uscito dalla partita e' "Out" adesso, anche se venerdi' era
     // soltanto in dubbio: lo stato di giornata, quando c'e', viene prima.
     const inGara = infortunioDiGiornata(p);
-    const raw = inGara?.status || injuryOf(p);
+    const raw = inGara ? inGara.status : injuryOf(p);
     if (!raw) return '';
     const k = String(raw).toLowerCase().replace(/[^a-z]+/g, '-');
     const [lungo, breve] = INJ_LABEL[k] || [String(raw), String(raw).slice(0, 3)];
@@ -169,15 +172,34 @@ const inPanchina = (p) => matchups.some(m => ['team1', 'team2']
     .some(lato => (m[lato]?.bench || []).some(x => x?.name === p?.name)));
 
 /**
- * L'infortunio di giornata di QUESTO giocatore, dal tabellino della sua
- * partita. Si cerca per squadra + nome: i nomi si ripetono (due Justin
+ * L'infortunio di giornata di QUESTO giocatore: { status, detail }, con
+ * `status` vuoto per chi si e' fatto male ed e' rientrato; null se in questa
+ * partita non gli e' successo niente (vale la designazione della settimana).
+ *
+ * Due fonti: gli episodi (`fisici`: giocate e notizie, immediati) e il
+ * bollettino ESPN dentro il tabellino, che arriva tardi — Lamb, 28/12/2026: a
+ * terra a 3:10 dalla fine, "Questionable" 39 minuti dopo, a partita finita. Del
+ * bollettino contano solo le voci uscite dopo il kickoff e dopo l'ultima volta
+ * che il giocatore era in campo. Fra le due vince la piu' grave.
+ *
+ * Si cerca per squadra + nome: i nomi si ripetono (due Justin
  * Jefferson nella stessa giornata, uno in campo e uno fuori) e col solo nome
  * lo stato finiva addosso all'omonimo.
  */
+const GRAVITA = (s) => ({ ok: 0, hurt: 1, quest: 2, questionable: 2, doubtful: 2 })[String(s).toLowerCase()] ?? 3;
+
 function infortunioDiGiornata(p) {
     const sigla = canonAbbr(p?.nfl_team || '') || teamAbbrFromName(p?.name || '');
     if (!sigla || !p?.name) return null;
-    return boxData?.injuries?.get(`${sigla}|${normName(p.name)}`) || null;
+    const chiave = `${sigla}|${normName(p.name)}`;
+    const ep = fisici.get(chiave), g = partitaDi(p);
+    let voce = boxData?.injuries?.get(chiave) || null;
+    if (voce?.t && voce.t <= Math.max(+g?.start || 0, ep?.inCampo ?? 0)) voce = null;
+    if (!ep || ep.mai) return voce;
+    const parte = ep.parte ? ep.parte.charAt(0).toUpperCase() + ep.parte.slice(1) : '';
+    if (voce && GRAVITA(voce.status) > GRAVITA(ep.stato)) return { ...voce, detail: voce.detail || parte };
+    const status = { hurt: 'Hurt', out: 'Out', quest: ep.parola === 'doubtful' ? 'Doubtful' : 'Questionable' }[ep.stato] || '';
+    return { status, detail: parte || (status && voce?.detail) || '' };
 }
 
 /**
@@ -187,8 +209,11 @@ function infortunioDiGiornata(p) {
  */
 function statoFisico(p) {
     const inGara = infortunioDiGiornata(p);
-    if (inGara?.status) {
-        return `${inGara.status} to return${inGara.detail ? ` · ${inGara.detail}` : ''}`;
+    if (inGara) {
+        if (!inGara.status) return null;   // rientrato
+        // "to return" solo finche' si gioca, e solo per chi puo' ancora rientrare
+        const attesa = partitaDi(p)?.state === 'in' && /^(questionable|doubtful)$/i.test(inGara.status) ? ' to return' : '';
+        return `${inGara.status}${attesa}${inGara.detail ? ` · ${inGara.detail}` : ''}`;
     }
     const settimana = injuryOf(p);
     if (!settimana) return null;
@@ -687,7 +712,7 @@ async function pollPlays() {
             || !pbpFull.has(String(id))
             || !giocateDi.has(String(id))
             || !finaleLetta.has(String(id)));
-    if (!games.length) return;
+    if (!games.length) { aggiornaFisici(); return; }
     pbpBusy = true;
     try {
         const idx = rosterIndex();
@@ -774,10 +799,85 @@ async function pollPlays() {
     } finally {
         pbpFirstRun = false;
         pbpBusy = false;
+        aggiornaFisici();
         // Race, ultime giocate e "Inside the game" seguono il play-by-play, non il giro della lega. Stanno nel
         // `finally` perche' vanno avanti anche quando non succede niente ai nostri.
         aggiornaGiocate();
     }
+}
+
+// ─── Chi si fa male durante la partita ───────────────────────────
+//
+// Lo stesso motore del Night Recap (data/infortuni-partita.js), riletto a ogni
+// giro di giocate. Il referto nel testo delle giocate e' gia' scaricato; le
+// notizie costano ~12 KB a giocatore, quindi si chiedono spesso solo per chi ha
+// un problema aperto e di rado per gli altri titolari in campo, che servono per
+// chi resta negli spogliatoi senza una giocata che lo dica.
+
+let fisici = new Map();         // "SIGLA|nome normalizzato" → stato (vedi `stati` di episodiFisici)
+const notizieDi = new Map();    // stessa chiave → { t: ultima richiesta, lista }
+const NOTIZIE_APERTO_MS = 55000;
+const NOTIZIE_ALTRI_MS = 4 * 60000;
+let notizieInCorso = false;
+
+const chiaveFisica = (p) => `${siglaDi(p)}|${normName(p.name)}`;
+const idEspn = (p) => String(p.espn_id || PLAYER_ID_MAP[p.name] || '');
+
+/** Ricalcola lo stato di tutti e ridisegna se e' cambiato qualcosa. */
+function calcolaFisici() {
+    const perPartita = new Map();
+    for (const { team } of teamEntries()) {
+        for (const p of [...(team?.starters || []), ...(team?.bench || [])]) {
+            const g = p?.name && ruoloDi(p) !== 'DEF' ? partitaDi(p) : null;
+            if (!g?.eventId || !giocateDi.has(String(g.eventId))) continue;
+            const id = String(g.eventId);
+            perPartita.set(id, [...(perPartita.get(id) || []), p]);
+        }
+    }
+    const nuovi = new Map();
+    for (const [id, giocatori] of perPartita) {
+        const perId = new Map(giocatori.map(p => [idEspn(p), p]).filter(([k]) => k));
+        const { stati } = episodiFisici({
+            giocate: giocateDi.get(id), titolari: giocatori,
+            chiE: (c) => (c.espnId ? perId.get(String(c.espnId)) : null) || null,
+            notizie: new Map(giocatori.map(p => [p.name, notizieDi.get(chiaveFisica(p))?.lista || []])),
+        });
+        for (const p of giocatori) if (stati.has(p.name)) nuovi.set(chiaveFisica(p), stati.get(p.name));
+    }
+    const firma = (m) => [...m].filter(([, s]) => !s.mai).map(([k, s]) => `${k}|${s.stato}|${s.parola}|${s.parte}`).sort().join();
+    const cambiato = firma(nuovi) !== firma(fisici);
+    fisici = nuovi;
+    if (cambiato && scena && !scena.vuota) dipingi(statoLive());
+}
+
+async function aggiornaFisici() {
+    if (pbpDemo() || simDemo) return;
+    calcolaFisici();
+    if (notizieInCorso) return;
+    const ora = Date.now(), daChiedere = new Map();
+    for (const { team } of teamEntries()) {
+        const titolari = new Set(team?.starters || []);
+        for (const p of [...titolari, ...(team?.bench || [])]) {
+            const g = p?.name && ruoloDi(p) !== 'DEF' ? partitaDi(p) : null;
+            const inGioco = g?.state === 'in';
+            if (!inGioco && g?.state !== 'post') continue;
+            const k = chiaveFisica(p), s = fisici.get(k), aperto = s && !s.mai && s.stato !== 'ok';
+            // A partita finita solo chi ha un problema aperto.
+            if (!aperto && !(inGioco && titolari.has(p))) continue;
+            const passo = inGioco && aperto && s.stato !== 'out' ? NOTIZIE_APERTO_MS : NOTIZIE_ALTRI_MS;
+            if (idEspn(p) && ora - (notizieDi.get(k)?.t || 0) >= passo) daChiedere.set(k, p);
+        }
+    }
+    if (!daChiedere.size) return;
+    notizieInCorso = true;
+    try {
+        await Promise.all([...daChiedere].map(async ([k, p]) => {
+            const lista = await fetchNotizie(idEspn(p));
+            // vuoto = errore o niente di nuovo: si tengono quelle di prima
+            notizieDi.set(k, { t: ora, lista: lista.length ? lista : notizieDi.get(k)?.lista || [] });
+        }));
+    } finally { notizieInCorso = false; }
+    calcolaFisici();
 }
 
 /** Una giocata scelta dalla timeline o dall'elenco: il campo la disegna. */

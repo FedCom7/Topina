@@ -26,7 +26,7 @@ import { resolveDefAbbrSync } from '../data/player-full.js?v=679';
 import {
     schedaHTML, vestiLega, paginaGame, paginaSeason, paginaCareer, dettaglioGiornata, dettaglioAnno, premiHTML, sigla,
 } from '../ui/scheda-giocatore.js?v=7';
-import { notizieDi } from '../data/notizie-giocatori.js?v=2';
+import { notizieDi } from '../data/notizie-giocatori.js?v=3';
 import { paginaNews } from '../ui/notizie-giocatore.js?v=1';
 import { bindTabSwipe, nextTab } from '../ui/tab-swipe.js?v=1';
 

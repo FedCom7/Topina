@@ -33,7 +33,7 @@ import {
     teamYearPicker, fetchTeamSeasonData, fetchTeamHistory, hydrateCharts,
     } from './player-page.js?v=1189';
 import { preseasonWeek, formationFieldBlock, titolariFermi, hydrateFormationPhotos } from './nfl-team-home.js?v=1215';
-import { avviaHero } from '../ui/gameday-scena.js?v=42';
+import { avviaHero } from '../ui/gameday-scena.js?v=43';
 import { testa } from '../ui/hub-nfl.js?v=4';
 import {
     testataHTML, numeriHTML, fraseStagione, prossimaHTML, divisionHTML,

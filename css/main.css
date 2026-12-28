@@ -12736,6 +12736,7 @@ div.gb-out-player:last-of-type .gb-out-meta {
     background: var(--accent-red);
 }
 
+.gb-out-inj--hurt,
 .gb-out-inj--doubtful {
     background: #e08a3c;
 }

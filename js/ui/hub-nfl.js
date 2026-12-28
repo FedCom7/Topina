@@ -4,7 +4,7 @@
  * power ranking, foto dei giocatori e leader. Solo HTML e frasi: i dati e gli
  * ascoltatori stanno in sections/players-search.js. CSS `.nh-*` in main.css.
  */
-import { coloriPartita, cascoNfl } from './gameday-scena.js?v=42';
+import { coloriPartita, cascoNfl } from './gameday-scena.js?v=43';
 import { NFL_TEAMS, getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { headshotUrl } from '../data/nfl-plays.js?v=580';
 import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';

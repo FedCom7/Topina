@@ -127,6 +127,9 @@ export async function fetchBoxscoreTotals(eventIds = [], finite = new Set()) {
                     // "Not Specified" e' il modo di ESPN per dire che non lo sa
                     detail: dettaglio && dettaglio !== 'Not Specified' ? dettaglio : '',
                     comment: voce.shortComment || '',
+                    // Quando e' uscita: prima del kickoff e' il bollettino della
+                    // settimana, dopo parla di questa partita.
+                    t: Date.parse(voce.date) || null,
                 });
             }
         }

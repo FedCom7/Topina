@@ -3,7 +3,7 @@
  * prende i palloni (coi giocatori delle due rose in evidenza) e il confronto fra le due squadre.
  * I dati li prepara sections/live.js (`datiPartita`).
  */
-import { heroHTML, aggiornaHero, avviaHero, coloriPartita } from './gameday-scena.js?v=42';
+import { heroHTML, aggiornaHero, avviaHero, coloriPartita } from './gameday-scena.js?v=43';
 import { bindFieldStrip, sostituisciStriscia } from './field-strip.js?v=196';
 import { esc, f1, img, logoNfl as LOGO } from './live-scena.js?v=3';
 

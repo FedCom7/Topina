@@ -4,7 +4,7 @@
  * sections/nfl-team-page.js. CSS `.sn-*` in main.css; testate, righe e notizie sono
  * quelle dell'NFL Hub (ui/hub-nfl.js).
  */
-import { heroHTML, coloriPartita, cascoNfl } from './gameday-scena.js?v=42';
+import { heroHTML, coloriPartita, cascoNfl } from './gameday-scena.js?v=43';
 import { testa, nick, vesti, marchio, posto } from './hub-nfl.js?v=4';
 import { NFL_TEAMS, getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';
