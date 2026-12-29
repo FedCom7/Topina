@@ -27149,6 +27149,22 @@ a.dna-ss-panel:hover { border-color: var(--team-color); }
     grid-template-columns: 34px 40px minmax(180px, 1.4fr) 40px 80px 60px minmax(140px, 1fr) 20px;
 }
 
+/* Con la giornata in corso la sua targhetta ha una colonna, accanto a G. */
+.ld-con-giornata .ld-head,
+.ld-con-giornata .an-player-row.ld-row {
+    grid-template-columns: 34px 40px minmax(150px, 1.4fr) 84px 40px 80px 60px minmax(120px, 1fr) 20px;
+}
+/* Tablet: con una colonna in piu' la riga sbordava. Escono le statistiche. */
+@media (min-width: 769px) and (max-width: 960px) {
+    .ld-con-giornata .ld-head,
+    .ld-con-giornata .an-player-row.ld-row { grid-template-columns: 34px 40px minmax(150px, 1fr) 84px 40px 80px 60px 20px; }
+    .ld-con-giornata .an-head-stats,
+    .ld-con-giornata .an-keystats { display: none; }
+}
+/* i numeri sono centrati: le loro intestazioni pure */
+.ld-head > .ld-h { text-align: center; }
+.ld-row .an-player-name > .ld-wk { display: none; }
+
 .ld-rank {
     font-size: 0.78rem;
     font-weight: 700;
@@ -27478,16 +27494,18 @@ a.dna-ss-panel:hover { border-color: var(--team-color); }
        statistiche non ci stavano e finivano schiacciate a larghezza zero,
        cioe' presenti nel markup e invisibili a schermo. */
     .ld-head,
-    .an-player-row.ld-row {
+    .an-player-row.ld-row,
+    .ld-con-giornata .ld-head,
+    .ld-con-giornata .an-player-row.ld-row {
         grid-template-columns: 24px 34px minmax(0, 1fr) 72px 14px;
         gap: 8px;
     }
 
     .ld-head .an-head-stats,
     .an-player-row.ld-row .an-keystats,
-    .ld-head > :nth-child(4),
-    .ld-head > :nth-child(6),
+    .ld-head > .ld-h--via,
     .an-player-row.ld-row > .an-cell:not(.an-pts) { display: none; }
+    .ld-row .an-player-name > .ld-wk { display: inline-block; }
     .an-player-row.ld-row .ld-pts-base { display: block; font-size: 0.64rem; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
 
     /* Sul telefono la riga si stringe su cosa e' successo e a chi: la squadra

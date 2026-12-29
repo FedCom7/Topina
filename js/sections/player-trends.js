@@ -23,7 +23,7 @@ import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegli
 
 import { getWeekStats } from '../data/projections.js?v=730';
 import { fmt, headshotImg, posBadge, hydrateImages, limitedRows, toggleExtraRows } from './analysis.js?v=1017';
-import { roseDellaLega } from './leaders.js?v=259';
+import { roseDellaLega } from './leaders.js?v=260';
 import { costruisciTrend, calendarioPerSquadra, RUOLI_TREND } from '../data/player-trends.js?v=12';
 
 let initialized = false;

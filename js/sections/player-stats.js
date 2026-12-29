@@ -44,7 +44,7 @@ import {
     nuoviFiltri, ruoloValido, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa, pallinoRosa,
 } from '../ui/filtri-giocatori.js?v=58';
 import { sottoTitolo, apriInfo, registraInfo, headshotImg, hydrateImages, fmt } from './analysis.js?v=1017';
-import { roseDellaLega } from './leaders.js?v=259';
+import { roseDellaLega } from './leaders.js?v=260';
 import { finestraStagione } from './player-trends.js?v=116';
 import { caricaSquadreNfl, apriSquadraNfl, chipStato } from './depth-charts.js?v=106';
 import { partite, lineeTitolari } from '../data/player-trends.js?v=12';

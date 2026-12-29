@@ -310,6 +310,8 @@ async function giornataNfl(anno) {
 }
 
 /** La targhetta di giornata: punti fatti, in campo adesso, o quando gioca. */
+// Su desktop ha una colonna sua accanto a G, sul telefono sta sotto il nome: la
+// riga la porta in tutti e due i posti e il CSS ne mostra uno.
 function targhettaGiornata(e) {
     const g = stato?.giornata;
     if (!g || !e.team) return '';
@@ -349,6 +351,7 @@ function rigaLeader(e, i, info) {
         <span class="ld-rank">${i + 1}</span>
         ${headshotImg(rec)}
         <span class="an-player-name">${e.name} ${posBadge(e.pos)}${e.team ? ` <span class="ld-nfl">${e.team}</span>` : ''}${targhettaRosa(info)}${targhettaGiornata(e)}</span>
+        ${stato?.giornata ? `<span class="an-cell ld-wk-cella">${targhettaGiornata(e)}</span>` : ''}
         <span class="an-cell">${gp || '—'}</span>
         ${perPartita ? `
         <span class="an-cell an-pts">${fmt(avg, 2)}<small class="ld-pts-base">${fmt(e.ptsLeague, 1)} / ${gp} G</small></span>
@@ -458,7 +461,7 @@ function listaHTML(lista, roseIdx) {
     const righe = lista.map((e, i) => rigaLeader(e, i, roseIdx.get(chiave(e.name))));
     return `
     <div class="an-list-head ld-head">
-        <span></span><span></span><span>Player</span><span>G</span>${ordine === 'perGame' ? '<span>Avg</span><span>Points</span>' : '<span>Points</span><span>Avg</span>'}<span class="an-head-stats">Stats</span><span></span>
+        <span></span><span></span><span>Player</span>${stato?.giornata ? `<span class="ld-h ld-h--via">Week ${stato.giornata.week}</span>` : ''}<span class="ld-h ld-h--via">G</span>${ordine === 'perGame' ? '<span class="ld-h">Avg</span><span class="ld-h ld-h--via">Points</span>' : '<span class="ld-h">Points</span><span class="ld-h ld-h--via">Avg</span>'}<span class="an-head-stats">Stats</span><span></span>
     </div>
     ${limitedRows(righe, VISIBILI, 'leaders')}`;
 }
@@ -509,7 +512,7 @@ function render() {
     wrap.innerHTML = `
     ${pillsRuolo()}
     ${legendaGiornata()}
-    <div id="ld-list">${inAttesa
+    <div id="ld-list"${stato.giornata ? ' class="ld-con-giornata"' : ''}>${inAttesa
         ? '<div class="loading-state"><div class="spinner"></div><p>Loading game logs...</p></div>'
         : listaHTML(lista, stato.roseIdx)}</div>
     <p class="an-footnote">Every NFL player, scored with the league's own rules — ${lista.length} shown for the
