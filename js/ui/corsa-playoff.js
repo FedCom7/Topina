@@ -3,15 +3,15 @@
  * partite della settimana da decidere a mano e lo stato delle 32 squadre. Solo HTML: i conti sono in
  * data/scenari-nfl.js, il montaggio in sections/nfl-playoffs.js. CSS `.cp-*`.
  */
-import { testa, nick, logoNfl } from './hub-nfl.js?v=4';
+import { testa, nick, logoNfl } from './hub-nfl.js?v=5';
 import { coloriPartita } from './gameday-scena.js?v=43';
-import { correnti, fraseFinali, numeri } from './strada-nfl.js?v=5';
+import { correnti, fraseFinali, numeri } from './strada-nfl.js?v=6';
 import { ttAttr } from './tooltip-ricco.js?v=3';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
-import { esc } from '../data/player-search-core.js?v=634';
+import { esc } from '../data/player-search-core.js?v=635';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { METE } from '../data/scenari-nfl.js?v=2';
-import { consigli, perc } from './rami-corsa.js?v=2';
+import { consigli, perc } from './rami-corsa.js?v=3';
 
 const SIGLE = Object.keys(NFL_TEAMS), DIVISIONI = ['East', 'North', 'South', 'West'];
 const NOMI = { playoff: 'Playoffs', division: 'Division', primo: 'No. 1 seed', titolo: 'Super Bowl' };

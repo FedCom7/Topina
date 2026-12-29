@@ -7,7 +7,7 @@
 import { coloriPartita, cascoNfl } from './gameday-scena.js?v=43';
 import { NFL_TEAMS, getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { headshotUrl } from '../data/nfl-plays.js?v=580';
-import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';
+import { esc, teamLogoUrl } from '../data/player-search-core.js?v=635';
 import { rivalita } from '../data/rivalita-nfl.js?v=1';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { playerImageService } from '../services/player-image-service.js?v=538';

@@ -27,7 +27,7 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1229';
+import { initHome } from './home.js?v=1230';
 import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { scheletroHome, salvaFormaHome, deriva } from '../ui/skeleton.js?v=12';
@@ -37,19 +37,20 @@ import { rilasciato } from '../ui/sipario.js?v=4';
 import { montaPregame } from '../ui/sb-pregame.js?v=27';
 import { montaJumbotron } from '../ui/sb-jumbotron.js?v=5';
 import { vestiHero } from '../ui/hero-reveal.js?v=7';
-import { montaBusta } from '../ui/honors-envelope.js?v=5';
+import { drappoAllPro, montaDrappoAllPro } from '../ui/drappo.js?v=1';
+import { montaBusta, montaSbusta } from '../ui/honors-envelope.js?v=6';
 import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=184';
 import { getWinProbCalib } from '../data/win-prob.js?v=3';
 import { CURRENT_SEASON } from '../data.js?v=601';
 import { revealOnScroll } from '../utils/motion.js?v=3';
-import { accorpa } from '../data/waiver-moves.js?v=128';
+import { accorpa } from '../data/waiver-moves.js?v=129';
 import { TEAM_KEY_LIST } from '../data/league-data.js?v=593';
 import {
     loadAll, tabelloneNfl, heroDuels, heroBugHTML, weekSlots, weekLineHTML, xrayData, xrayRowsHTML,
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=79';
+} from './home-cards.js?v=80';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -1030,7 +1031,7 @@ async function monta(root, status) {
         superBowl: find(/^It all comes down to one night$/i),
         allPro: find(/^(The ideal lineup|The All-Pro Team)/i),
         hof: find(/^Hall of Fame/i),
-        honors: find(/^(This season's award winners|The award winners)$/i),
+        honors: find(/^The award winners$/i),
     };
     // via le card sostituite (se ci sono: dipende dalla fase)
     [/^This week's matchups$/i, /^Latest results$/i, /^Top performances$/i, /^Waiver wire$/i, /^The MVP race$/i,
@@ -1169,16 +1170,26 @@ async function monta(root, status) {
         // dall'elicottero sopra lo stadio (sb-pregame-3d.js); sul telefono, o se
         // qualcosa non si carica, la card con la foto (`?campo=foto` la forza)
         if (!/[?&]campo=foto\b/.test(location.search) && !matchMedia('(max-width: 768px)').matches) {
-            import('../ui/sb-pregame-3d.js?v=28').then(m => m.montaPregame3d(sb, o)).catch(e => { console.error('Pregame 3D:', e); montaPregame(sb, o); });
+            import('../ui/sb-pregame-3d.js?v=29').then(m => m.montaPregame3d(sb, o)).catch(e => { console.error('Pregame 3D:', e); montaPregame(sb, o); });
         } else montaPregame(sb, o);
     }
     jumbotron(hero, sb, D);
     montaBusta(keep.sealed);
+    montaSbusta(keep.honors, D.year);
+    velaAllPro(keep.allPro);
     arrivi(mosaic, D);
     logoDiFase(hero, sb, phase, D, !!status);
     // nel banco (che passa `status`) il tema lo sceglie la pulsantiera
     if (!status) temaDiFase(phase, D.year);
     return { phase, year: D.year };
+}
+
+/** Il drappo copre TUTTA la card, titolo compreso: va messo figlio diretto. */
+function velaAllPro(card) {
+    const { apxAnno, svelata } = card?.dataset || {};
+    if (!apxAnno) return;
+    card.insertAdjacentHTML('beforeend', drappoAllPro(apxAnno, !!svelata));
+    montaDrappoAllPro(card, apxAnno, !!svelata);
 }
 
 /** Il tema della pagina in ogni fase finale. */
@@ -1224,7 +1235,7 @@ function temaDiFase(phase, year) {
     }
     if (!tema) return;
     // se il Natale era già partito si smonta: neve, cappello e cumuli
-    Promise.all([import('../lab/home-themes.js?v=58'), import('../ui/natale.js?v=20'), import('../ui/tema-pagina.js?v=8')])
+    Promise.all([import('../lab/home-themes.js?v=59'), import('../ui/natale.js?v=20'), import('../ui/tema-pagina.js?v=8')])
         .then(async ([temi, natale, pagina]) => {
             if (html.classList.contains('natale') && !html.dataset.temaTolto) natale.spegniNatale();
             await temi.avviaTema(tema, { year });

@@ -12,9 +12,10 @@
         modulo vero). Sul sito c'è solo fra la fine della regular season e la
         serata degli Honors. Mezza card e card intera, perché l'altezza e la
         larghezza le decide chi le sta accanto. Si apre da preview.html#envelope.
-        `?theme=light`, `?open=1` la tiene aperta.
+        `?theme=light`, `?open=1` la tiene aperta, `?reveal=1` la busta della
+        serata, che si apre e diventa la card dei vincitori (quelli del 2025).
     -->
-    <link rel="stylesheet" href="css/main.css?v=1729">
+    <link rel="stylesheet" href="css/main.css?v=1731">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -22,6 +23,7 @@
         #palco { max-width: 1152px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
         #palco .mosaic-card { grid-column: auto; opacity: 1; transform: none; }
         #palco .mosaic-card:nth-child(1) { min-height: 598px; }
+        .rifai { grid-column: 1 / -1; justify-self: center; margin-top: 20px; padding: 10px 22px; border: 0; border-radius: 999px; background: var(--text-primary); color: var(--bg-primary); font: 700 .95rem var(--font-body); cursor: pointer; }
         #palco .mosaic-card:nth-child(3) { grid-column: 1 / -1; }
         @media (max-width: 760px) { #palco { grid-template-columns: minmax(0, 1fr); } #palco .mosaic-card:nth-child(1) { min-height: 360px; } }
     </style>
@@ -29,12 +31,30 @@
 <body>
     <div id="palco"></div>
     <script type="module">
-        import { bustaHTML, montaBusta } from './js/ui/honors-envelope.js?v=5';
+        import { bustaHTML, montaBusta, montaSbusta, premiHTML } from './js/ui/honors-envelope.js?v=6';
         const q = new URLSearchParams(location.search);
         if (q.get('theme') === 'light') document.documentElement.dataset.theme = 'light';
         const palco = document.getElementById('palco');
-        palco.innerHTML = bustaHTML(2026).repeat(3);
-        [...palco.children].forEach(c => q.get('open') ? c.classList.add('is-aperta') : montaBusta(c));
+        if (q.get('reveal')) await sbusta();
+        else {
+            palco.innerHTML = bustaHTML(2026).repeat(3);
+            [...palco.children].forEach(c => q.get('open') ? c.classList.add('is-aperta') : montaBusta(c));
+        }
+
+        /** La card dei vincitori come la stampa home.js (`cardHonors`), coi premi del 2025. */
+        async function sbusta() {
+            const [{ getHonorsBundle }, { TEAMS }] = await Promise.all([import('./js/data/honors.js?v=731'), import('./js/sections/team.js?v=971')]);
+            const premi = (await getHonorsBundle('2025')).awards.filter(a => a.winner)
+                .map(a => ({ premio: a.name, nome: a.kind === 'coach' ? TEAMS[a.winner.teamKey]?.name : a.winner.name }));
+            const stampa = () => {
+                palco.innerHTML = `<div style="grid-column:1/-1;height:250px"></div><article class="mosaic-card mc-half mc-in mc-premi" style="min-height:0">
+                    <span class="mc-kicker">Topina Honors 2025</span><h2 class="mc-title">The award winners</h2><div class="mc-body">${premiHTML(premi)}</div><a class="mc-cta" href="#">The full ceremony →</a></article>
+                    <button type="button" class="rifai">Open it again</button>`;
+                montaSbusta(palco.querySelector('.mc-premi'), '2025', { subito: true });
+                palco.querySelector('.rifai').addEventListener('click', stampa);
+            };
+            stampa();
+        }
     </script>
 </body>
 </html>

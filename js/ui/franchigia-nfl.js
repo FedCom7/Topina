@@ -3,9 +3,9 @@
  * epoche dei quarterback, la mappa delle scelte al draft e gli scambi a due
  * facce. Dati: honors.json (ESPN), draft e scambi nflverse. CSS `.fr-*`.
  */
-import { testa, nick, logoNfl } from './hub-nfl.js?v=4';
+import { testa, nick, logoNfl } from './hub-nfl.js?v=5';
 import { ttAttr, bindTooltipRicco } from './tooltip-ricco.js?v=3';
-import { esc } from '../data/player-search-core.js?v=634';
+import { esc } from '../data/player-search-core.js?v=635';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { canonAbbr } from '../data/nfl-schedule.js?v=561';
 import { getTeamDraftHistory } from '../data/context-score.js?v=689';

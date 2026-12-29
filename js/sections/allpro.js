@@ -6,10 +6,11 @@
 
 import { CURRENT_SEASON } from '../data.js?v=601';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=731';
-import { TEAMS } from './team.js?v=970';
+import { TEAMS } from './team.js?v=971';
 import { teamPaletteVars } from '../data/team-config.js?v=539';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=905';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=906';
 import { playerImageService } from '../services/player-image-service.js?v=538';
+import { drappoAllPro, montaDrappoAllPro, daScoprire } from '../ui/drappo.js?v=1';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 
 let initialized = false;
@@ -58,15 +59,24 @@ async function loadYear(year) {
         wrap.innerHTML = `
         <div class="honors-teaser">
             <h2 class="honors-teaser-title">Selections in progress</h2>
-            <p class="honors-teaser-text">The All-Pro Team is selected once the regular season ends, together with the Topina Honors.</p>
+            <p class="honors-teaser-text">The All-Pro Team is selected once the regular season ends, and unveiled on Topina Honors night.</p>
         </div>`;
         return;
     }
+    // fino alla serata degli Honors c'e' solo il telo, senza nomi nel DOM
+    if (!bundle.revealed) {
+        wrap.innerHTML = `<div class="apx-telo">${drappoAllPro(year, false)}</div>`;
+        montaDrappoAllPro(wrap.firstElementChild, year, false);
+        return;
+    }
 
-    wrap.innerHTML = `
+    const scopri = String(year) === String(CURRENT_SEASON) && daScoprire(year);
+    wrap.innerHTML = `<div class="${scopri ? 'apx-sotto' : ''}">
         ${allProTeamHTML('First Team', bundle.allPro.first, 1)}
         ${allProTeamHTML('Second Team', bundle.allPro.second, 2)}
-    `;
+        ${scopri ? drappoAllPro(year, true) : ''}
+    </div>`;
+    if (scopri) montaDrappoAllPro(wrap.firstElementChild, year, true);
     hydrateImages(wrap);
     hydratePaniniBadges(wrap);
     bindCarousels(wrap);

@@ -1,8 +1,8 @@
 import { fetchFantasyData, displayName, SEASONS, getSuperBowlMatchup, getSeasonConfig } from '../data.js?v=601';
 import { TEAM_LOGOS, TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=970';
+import { TEAMS } from './team.js?v=971';
 import { buildSeasonModel, pointsComparison, marketView,
-    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona, hydrateImages } from './analysis.js?v=1018';
+    sottoTitolo, apriInfo, registraInfo, BASE_RUOLI, curvaMonotona, hydrateImages } from './analysis.js?v=1019';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=731';
 import { recordGiocatori, fieldGoal, tdDifesa, haGiocato, STAT_CATS } from '../data/record-giocatori.js?v=6';
 import { componiRegistro, recordPrima, valoreRecord, chiRecord } from '../data/record-battuti.js?v=4';
@@ -790,7 +790,7 @@ async function riempiAlbo(stats) {
                 { titolo: 'Season awards', principale: true, pannelli: gruppo(false) },
                 { titolo: 'Best at their position', principale: true, pannelli: gruppo(true) },
             ],
-            piede: 'Every team the player won it for is listed. All-Pro teams are picked when the regular season ends, awards and rings with the Super Bowl. A ring counts for everyone on the winning roster, bench included.',
+            piede: 'Every team the player won it for is listed. Awards and All-Pro teams count from Honors night, rings from the Super Bowl. A ring counts for everyone on the winning roster, bench included.',
         };
     } catch (e) {
         console.warn('[stats] riconoscimenti non calcolabili:', e.message);
@@ -811,11 +811,9 @@ function recordTile(value, label, holder, nuovo = '') {
 /**
  * Chi ha vinto piu' volte OGNI riconoscimento, premio per premio.
  *
- * Si contano SOLO le stagioni gia' assegnate, e le due famiglie hanno due
- * soglie diverse perche' nascono in momenti diversi: gli Honors si aprono la
- * vigilia del Super Bowl (`revealed`), l'All-Pro Team si sceglie alla fine
- * della regular season (`rsComplete`). Contare la stagione in corso vorrebbe
- * dire dare l'MVP a chi conduce dopo una giornata.
+ * Si contano SOLO le stagioni gia' svelate (`revealed`): premi e All-Pro Team
+ * si scoprono insieme, la serata dei Topina Honors. Contare la stagione in
+ * corso vorrebbe dire dare l'MVP a chi conduce dopo una giornata.
  *
  * L'elenco dei premi non e' scritto qui: si prende da quello che i bundle
  * contengono davvero, nell'ordine in cui `computeAwards` li mette. Cosi'
@@ -884,7 +882,7 @@ async function alboDoro() {
             }
         }
 
-        if (b.rsComplete) {
+        if (b.revealed) {
             for (const [squadra, primo] of [[b.allPro?.first, true], [b.allPro?.second, false]]) {
                 for (const voce of squadra || []) {
                     const g = voce.player;

@@ -8,7 +8,7 @@
  *    e `draftedBy` (chi lo ha scelto al draft, con pick e round);
  *  - espone `getPlayerAwards` che raccoglie tutti i premi di lega vinti
  *    (MVP, OPOY, premi di posizione, Steal, All-Pro) rispettando i gate
- *    `revealed`/`rsComplete` della stagione in corso (niente spoiler).
+ *    `revealed` della stagione in corso (niente spoiler).
  */
 
 import {
@@ -188,7 +188,7 @@ export async function buildCareers() {
                 }
             }
         }
-        if (bundle.rsComplete) {
+        if (bundle.revealed) {
             for (const { player } of bundle.allPro.first) {
                 const c = player && careers.get(chiaveNome(player.name));
                 if (c) c.firstTeam++;
@@ -220,8 +220,7 @@ export async function getCareer(name) {
 /**
  * Tutti i premi di lega vinti in carriera dal giocatore.
  * → { awards: [{year, id, name}], allProFirst: [anni], allProSecond: [anni] }
- * I premi nominati escono solo a stagione `revealed` (cerimonia fatta),
- * gli All-Pro solo a regular season conclusa — stessa regola della HOF.
+ * Premi e All-Pro escono solo a stagione `revealed` (la serata degli Honors).
  */
 export async function getPlayerAwards(name) {
     const out = { awards: [], allProFirst: [], allProSecond: [] };
@@ -241,7 +240,7 @@ export async function getPlayerAwards(name) {
                 }
             }
         }
-        if (bundle.rsComplete) {
+        if (bundle.revealed) {
             if (bundle.allPro.first.some(x => lui(x.player))) out.allProFirst.push(year);
             if (bundle.allPro.second.some(x => lui(x.player))) out.allProSecond.push(year);
         }

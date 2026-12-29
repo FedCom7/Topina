@@ -3,8 +3,8 @@
  * le statistiche che si aprono al tocco e i finalisti dell'anno dopo. Tutto cio' che non e' teca resta minimo: niente riquadri, niente
  * colori di fondo (chiesto dall'utente). I conti in js/data/hall-of-fame.js (`datiHall`).
  */
-import { FIRST_CLASS_YEAR, MIN_SEASONS, WAIT_YEARS } from '../data/hall-of-fame.js?v=643';
-import { logo, squadra } from './regia-scene.js?v=37';
+import { FIRST_CLASS_YEAR, MIN_SEASONS, WAIT_YEARS } from '../data/hall-of-fame.js?v=644';
+import { logo, squadra } from './regia-scene.js?v=38';
 import { teamPaletteVars } from '../data/team-config.js?v=539';
 import { montaTeche } from './hall-teche.js?v=3';
 import { playerImageService } from '../services/player-image-service.js?v=538';

@@ -15,18 +15,18 @@
 
 import { fetchDraftData, flattenDraft, fetchFantasyData, getSeasonConfig, displayName } from '../data.js?v=601';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=970';
+import { TEAMS } from './team.js?v=971';
 import { decorateTerms } from '../ui/glossary.js?v=4';
 import { getHonorsBundle } from '../data/honors.js?v=731';
 import { getSeasonProjections, getSeasonStats, matchProjection } from '../data/projections.js?v=730';
 import { getHistoryIndex, trendBadge, historyLine, peakNote } from '../data/player-history.js?v=599';
-import { initPlayerModal } from '../components/player-modal.js?v=905';
+import { initPlayerModal } from '../components/player-modal.js?v=906';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { pickSeeded } from '../data/magazine-voices.js?v=520';
 import {
     computeGrades, makeEvaluator, gradeBand, strategyLine,
     outcomeBadge, computeSeasonDelivery,
-} from './draftgrades.js?v=952';
+} from './draftgrades.js?v=953';
 import { getContextScore, getDraftModel, FIXED_WEIGHTS } from '../data/context-score.js?v=689';
 import { evaluateLeague, TSI_WEIGHTS, TSI_LABELS, pickStarters, replacementLevels } from '../data/team-eval.js?v=600';
 import { computeDraftGrade, getAdpDispersion, getDraftGradeCalib, pickWhy } from '../data/draft-grade.js?v=73';

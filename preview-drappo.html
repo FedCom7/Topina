@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Honors drape — Topina League</title>
+    <!--
+        STRUMENTO DI SVILUPPO, non fa parte del sito.
+
+        Il drappo che copre gli All-Pro fino alla serata degli Honors
+        (js/ui/drappo.js, il modulo vero). "Pull it" lo tira giu' e poi lo
+        rimette. Si apre da preview.html#drape. `?theme=light`.
+    -->
+    <link rel="stylesheet" href="css/main.css?v=1731">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { padding: 20px 16px; }
+        #palco { max-width: 1152px; margin: 0 auto; }
+        #palco .mosaic-card { opacity: 1; transform: none; height: clamp(340px, 38vw, 470px); }
+        #palco .sotto { margin: auto; font: 900 clamp(2rem, 7vw, 5rem)/1 var(--font-display); text-align: center; }
+        #tira { display: block; margin: 12px auto; padding: 10px 22px; border: 0; border-radius: 999px; background: var(--text-primary); color: var(--bg-primary); font: 700 0.95rem var(--font-body); cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div id="palco"></div>
+    <button type="button" id="tira">Pull it</button>
+    <script type="module">
+        import { drappoAllPro, montaDrappo } from './js/ui/drappo.js?v=1';
+        const q = new URLSearchParams(location.search), palco = document.getElementById('palco');
+        if (q.get('theme') === 'light') document.documentElement.dataset.theme = 'light';
+        let telo;
+        const stendi = () => {
+            palco.innerHTML = `<article class="mosaic-card mc-wide is-svelando"><p class="sotto">What was hidden</p>${drappoAllPro(2026, false)}</article>`;
+            telo = montaDrappo(palco.querySelector('.drappo'));
+        };
+        stendi();
+        document.getElementById('tira').addEventListener('click', async () => {
+            await telo.cadi();
+            setTimeout(stendi, 900);
+        });
+    </script>
+</body>
+</html>

@@ -12,7 +12,7 @@ import { cascoSVG } from '../ui/casco-svg.js?v=19';
 import { disegnaDivisa, disegnaDavanti, disegnaInsegna, coloreLed } from '../ui/divisa-3d.js?v=15';
 import { toppeDi, disegnaToppa } from '../ui/toppe.js?v=9';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
-import { STADI } from './team.js?v=970';
+import { STADI } from './team.js?v=971';
 import { modernTheme, modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 import { sbEdition, toRoman } from '../ui/sb-logo-svg.js?v=15';
 

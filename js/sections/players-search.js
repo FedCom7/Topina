@@ -9,15 +9,15 @@
 
 import { getLeagueStandings, getLeaguePowerRankings, getNews, getLeagueLeaders } from '../data/nfl-team-live.js?v=652';
 import { CURRENT_SEASON } from '../data.js?v=601';
-import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=634';
+import { esc, teamLogoUrl, buildPlayerIndex, teamResults, playerResults, resultRow } from '../data/player-search-core.js?v=635';
 import { getTeamStats } from '../data/nfl-team-stats.js?v=860';
 import { getLeagueTeamsAdvanced } from '../data/context-score.js?v=689';
 import { canonAbbr, getWeekGames, getCurrentNflWeek } from '../data/nfl-schedule.js?v=561';
 import { getTeamIdentity, NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { getSeasonStats, getSeasonProjections } from '../data/projections.js?v=730';
-import { logoNfl, testa, partitaClou, partiteHTML, PORTE, frasePlayoff, classificaHTML, legendaClassifica, idrataVolti, podioHTML, nick, fotoHTML, idrataFoto, fraseLeader, leaderHTML, notizieHTML } from '../ui/hub-nfl.js?v=4';
-import { montaGuida } from './nfl-playoffs.js?v=3';
-import { rivalitaSettimana } from './nfl-rivalries.js?v=1';
+import { logoNfl, testa, partitaClou, partiteHTML, PORTE, frasePlayoff, classificaHTML, legendaClassifica, idrataVolti, podioHTML, nick, fotoHTML, idrataFoto, fraseLeader, leaderHTML, notizieHTML } from '../ui/hub-nfl.js?v=5';
+import { montaGuida } from './nfl-playoffs.js?v=4';
+import { rivalitaSettimana } from './nfl-rivalries.js?v=2';
 import { currentNflSeason, squadreDellAnno } from '../data/nfl-team-extras.js?v=1009';
 
 /*

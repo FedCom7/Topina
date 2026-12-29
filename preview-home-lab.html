@@ -42,7 +42,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1729">
+    <link rel="stylesheet" href="css/main.css?v=1731">
     <link rel="stylesheet" href="css/home-themes.css?v=16">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=7">
     <!-- stili delle card provati e salvati: ?cards=glass|blocks|cut|hub|edition.
@@ -357,9 +357,9 @@
     </div>
 
     <script type="module">
-        import { initHomeLab } from './js/sections/home-cards.js?v=79';
-        import { initHomeV2 } from './js/sections/home-v2.js?v=140';
-        import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=58';
+        import { initHomeLab } from './js/sections/home-cards.js?v=80';
+        import { initHomeV2 } from './js/sections/home-v2.js?v=141';
+        import { avviaTema, temaAuto, TEMI } from './js/lab/home-themes.js?v=59';
         import { heroDaTuffo, tuffo } from './js/ui/tuffo-lettera.js?v=6';
 
         // Due viste: "New home" (la struttura proposta: la home vera
@@ -433,7 +433,7 @@
                 if (q.get('sala') === 'parete') import('./js/lab/sala-parete.js?v=3').then(m => m.salaParete());
                 if (document.documentElement.dataset.cards === 'hub') import('./js/lab/home-cards-hub.js?v=3').then(m => m.cardHub());
                 // prima del tema: neve e ornamenti vanno sulle card rifatte
-                if (document.documentElement.dataset.cards === 'edition') await import('./js/lab/home-cards-edition.js?v=5').then(m => m.cardEdition());
+                if (document.documentElement.dataset.cards === 'edition') await import('./js/lab/home-cards-edition.js?v=6').then(m => m.cardEdition());
                 // SB week sulla stagione in corso prima dei playoff: la finale
                 // non c'è ancora, quindi niente card né pregame. Si ricarica
                 // sulla stagione prima, che le finaliste le ha.

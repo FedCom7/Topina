@@ -16,12 +16,12 @@
  */
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=601';
 import { creaPagina } from '../ui/viste.js?v=5';
-import { nuoviFiltri } from '../ui/filtri-giocatori.js?v=59';
-import { mostraClassifica, bottoneConfronto, alternaConfronto } from './leaders.js?v=261';
-import { mostraTrend } from './player-trends.js?v=117';
-import { mostraDepth } from './depth-charts.js?v=107';
-import { mostraAttacchi } from './offenses.js?v=103';
-import { mostraStatistiche } from './player-stats.js?v=147';
+import { nuoviFiltri } from '../ui/filtri-giocatori.js?v=60';
+import { mostraClassifica, bottoneConfronto, alternaConfronto } from './leaders.js?v=262';
+import { mostraTrend } from './player-trends.js?v=118';
+import { mostraDepth } from './depth-charts.js?v=108';
+import { mostraAttacchi } from './offenses.js?v=104';
+import { mostraStatistiche } from './player-stats.js?v=148';
 
 const comuni = { anni: SEASONS_DESC, anno: CURRENT_SEASON };
 

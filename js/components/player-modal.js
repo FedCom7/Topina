@@ -15,11 +15,11 @@
  * Conti in js/data/scheda-giocatore.js, disegno in js/ui/scheda-giocatore.js.
  */
 
-import { getCareer, getPlayerAwards } from '../data/careers.js?v=654';
+import { getCareer, getPlayerAwards } from '../data/careers.js?v=655';
 import { CURRENT_SEASON } from '../data.js?v=601';
-import { TEAMS } from '../sections/team.js?v=970';
+import { TEAMS } from '../sections/team.js?v=971';
 import { playerImageService } from '../services/player-image-service.js?v=538';
-import { getHallOfFameYear } from '../data/hall-of-fame.js?v=643';
+import { getHallOfFameYear } from '../data/hall-of-fame.js?v=644';
 import { paniniCard, paniniBadgesHTML } from '../ui/player-card.js?v=6';
 import { roseDi, daQuando, stagione, squadraDiOggi, postoNelRuolo, ruoloVero } from '../data/scheda-giocatore.js?v=5';
 import { resolveDefAbbrSync } from '../data/player-full.js?v=679';

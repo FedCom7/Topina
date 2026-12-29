@@ -31,26 +31,26 @@ import {
     sistemaListe,
     rosterTableDetails, groupInjuryWeeks, rankBadge,
     teamYearPicker, fetchTeamSeasonData, fetchTeamHistory, hydrateCharts,
-    } from './player-page.js?v=1191';
-import { preseasonWeek, formationFieldBlock, titolariFermi, hydrateFormationPhotos } from './nfl-team-home.js?v=1215';
+    } from './player-page.js?v=1192';
+import { preseasonWeek, formationFieldBlock, titolariFermi, hydrateFormationPhotos } from './nfl-team-home.js?v=1216';
 import { avviaHero } from '../ui/gameday-scena.js?v=43';
-import { testa } from '../ui/hub-nfl.js?v=4';
+import { testa } from '../ui/hub-nfl.js?v=5';
 import {
     testataHTML, numeriHTML, fraseStagione, prossimaHTML, divisionHTML,
     leaderSquadraHTML, frasePallone, fraseNumeri, postiLegaHTML, clubHTML,
     vivo,
-} from '../ui/squadra-nfl.js?v=4';
-import { disegnaRosa } from '../ui/rosa-nfl.js?v=4';
-import { partitaHTML, legaPartita } from '../ui/partita-nfl.js?v=4';
-import { disegnaCalendario, disegnaCalendarioHome } from '../ui/calendario-squadra.js?v=4';
-import { disegnaMosse } from '../ui/mosse-squadra.js?v=4';
-import { notizieSquadra, ultimeNotizie } from '../ui/notizie-squadra.js?v=4';
-import { disegnaLinea } from '../ui/linea-infortuni.js?v=4';
-import { disegnaListe } from '../ui/liste-infortuni.js?v=4';
-import { disegnaDepth } from '../ui/depth-nfl.js?v=4';
-import { stradaHTML, legaStrada } from '../ui/strada-nfl.js?v=5';
+} from '../ui/squadra-nfl.js?v=5';
+import { disegnaRosa } from '../ui/rosa-nfl.js?v=5';
+import { partitaHTML, legaPartita } from '../ui/partita-nfl.js?v=5';
+import { disegnaCalendario, disegnaCalendarioHome } from '../ui/calendario-squadra.js?v=5';
+import { disegnaMosse } from '../ui/mosse-squadra.js?v=5';
+import { notizieSquadra, ultimeNotizie } from '../ui/notizie-squadra.js?v=5';
+import { disegnaLinea } from '../ui/linea-infortuni.js?v=5';
+import { disegnaListe } from '../ui/liste-infortuni.js?v=5';
+import { disegnaDepth } from '../ui/depth-nfl.js?v=5';
+import { stradaHTML, legaStrada } from '../ui/strada-nfl.js?v=6';
 import { bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
-import { disegnaStatistiche } from '../ui/statistiche-squadra.js?v=4';
+import { disegnaStatistiche } from '../ui/statistiche-squadra.js?v=5';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 
 export async function initNflTeamPage() {
@@ -260,8 +260,8 @@ function bindTabPigre(section, ctx) {
         if (aperta('stats')) box('#nfl-stats')?._apri?.();
         if (aperta('transactions')) box('#nfl-transactions')?._apri?.();
         const f = box('#nfl-franchise'), a = box('#nfl-fantasy');
-        if (f && aperta('franchigia')) import('../ui/franchigia-nfl.js?v=4').then(m => m.disegnaFranchigia(f, ctx.abbr, ctx)).catch(errore(f));
-        if (a && aperta('analysis')) import('../ui/fantasy-squadra.js?v=12').then(m => m.disegnaFantasy(a, ctx.abbr, +(anno?.value || ctx.year))).catch(errore(a));
+        if (f && aperta('franchigia')) import('../ui/franchigia-nfl.js?v=5').then(m => m.disegnaFranchigia(f, ctx.abbr, ctx)).catch(errore(f));
+        if (a && aperta('analysis')) import('../ui/fantasy-squadra.js?v=13').then(m => m.disegnaFantasy(a, ctx.abbr, +(anno?.value || ctx.year))).catch(errore(a));
     };
     // la sezione resta la stessa da una squadra all'altra: un ascoltatore solo
     section._tabPigre = disegna;
@@ -1720,7 +1720,7 @@ function bindFlipCard(section, ctx) {
             if (openBtn && _flipState?.card) {
                 // Import dinamico, stessa ragione del modulo dati (vedi sopra):
                 // la vista stampa non deve poter spegnere il resto della pagina.
-                import('../ui/flip-card-print.js?v=115').then(m => m.openFlipPrint(_flipState.card, _flipState.abbr)).catch(() => {});
+                import('../ui/flip-card-print.js?v=116').then(m => m.openFlipPrint(_flipState.card, _flipState.abbr)).catch(() => {});
             }
         });
     }

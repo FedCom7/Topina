@@ -5,9 +5,9 @@
  * quelle dell'NFL Hub (ui/hub-nfl.js).
  */
 import { heroHTML, coloriPartita, cascoNfl } from './gameday-scena.js?v=43';
-import { testa, nick, vesti, marchio, posto } from './hub-nfl.js?v=4';
+import { testa, nick, vesti, marchio, posto } from './hub-nfl.js?v=5';
 import { NFL_TEAMS, getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { esc, teamLogoUrl } from '../data/player-search-core.js?v=634';
+import { esc, teamLogoUrl } from '../data/player-search-core.js?v=635';
 
 const ord = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
 const recStr = (e) => `${e.wins ?? 0}–${e.losses ?? 0}${e.ties ? `–${e.ties}` : ''}`;

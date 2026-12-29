@@ -5,9 +5,9 @@
  *  - "Every week": il caso migliore e il peggiore, partita dopo partita, fino all'ultima giornata.
  * A destra il minimo e il massimo ancora possibili e il punto dove siamo. Conti in data/scenari-nfl.js, CSS `.cp-rami` e `.rc-*`.
  */
-import { nick, logoSvg } from './hub-nfl.js?v=4';
+import { nick, logoSvg } from './hub-nfl.js?v=5';
 import { ttAttr } from './tooltip-ricco.js?v=3';
-import { esc } from '../data/player-search-core.js?v=634';
+import { esc } from '../data/player-search-core.js?v=635';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { METE, giocaCorsa, scenariCorsa, quotaCasa, primaDellaSettimana } from '../data/scenari-nfl.js?v=2';
 

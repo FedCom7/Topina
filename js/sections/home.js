@@ -38,23 +38,24 @@
 import { displayName, teamNameHTML, teamAbbr, fetchFantasyData, fetchDraftData, flattenDraft, getPlayoffMatchups, getSuperBowlMatchup, CURRENT_SEASON } from '../data.js?v=601';
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=593';
 import { getHonorsBundle } from '../data/honors.js?v=731';
-import { bustaHTML } from '../ui/honors-envelope.js?v=5';
+import { daScoprire } from '../ui/drappo.js?v=1';
+import { bustaHTML, premiHTML } from '../ui/honors-envelope.js?v=6';
 import { salaHTML, montaSala } from '../ui/sala-campioni.js?v=6';
 import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
-import { electHallOfFame } from '../data/hall-of-fame.js?v=643';
-import { TEAMS } from './team.js?v=970';
+import { electHallOfFame } from '../data/hall-of-fame.js?v=644';
+import { TEAMS } from './team.js?v=971';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=905';
-import { teamsCardsHTML } from './teams.js?v=861';
+import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=906';
+import { teamsCardsHTML } from './teams.js?v=862';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=51';
 import { revealOnScroll, countUpWithin, recountWithin, parallax, spotlight } from '../utils/motion.js?v=3';
 import { coriandoliAttorno, razziDaiLati, FESTA_PIENA } from '../ui/live-fx.js?v=38';
 import { fieldMarker, fieldClipDefs, hydrateFieldPhotos, hydrateFieldJerseys } from '../ui/field-formation.js?v=3';
-import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=25';
+import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=26';
 import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=184';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
-import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=128';
+import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=129';
 import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=561';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=3';
@@ -67,7 +68,7 @@ import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data
 // in un modulo dati: si importa da lì invece di riscriverlo, per non avere
 // due pipeline di voto che possono scollarsi. Unico caso nel file in cui una
 // sezione ne legge un'altra — vedi loadPostDraftGrades().
-import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=952';
+import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=953';
 
 let initialized = false;
 
@@ -329,7 +330,7 @@ const MOSAIC = {
         cardHero(ctx),
         cardLiveMatchups(ctx),
         cardSuperBowl(ctx),
-        railHonors(ctx),
+        honorsSbWeek(ctx),
         cardAllProField(ctx),
         cardTeams(ctx),
         cardNumbers(ctx),
@@ -749,30 +750,24 @@ function cardChampion({ season, league }) {
     });
 }
 
+/**
+ * I vincitori dei Topina Honors: solo premio e nome accanto, tutti in una mezza
+ * card (chiesto dall'utente, al posto della fila di figurine e delle quattro
+ * righe con le foto). E' larga come la busta sigillata, che la sera si apre e
+ * diventa lei (js/ui/honors-envelope.js).
+ */
 function cardHonors({ bundle, season }) {
     if (!bundle?.revealed) return '';
-    const wanted = { mvp: 'MVP', dpoy: 'DPOY', oroy: 'OROY', coach: 'COACH' };
-    const rows = bundle.awards
-        .filter(a => wanted[a.id] && a.winner)
-        .map(a => {
-            const isCoach = a.kind === 'coach';
-            const team = TEAMS[a.winner.teamKey];
-            const media = isCoach
-                ? (team ? `<span class="mc-avatar mc-avatar--logo"><img src="${team.logo}" alt="" onerror="this.parentElement.remove()"></span>` : '')
-                : playerAvatar(a.winner.name, a.winner.nfl, a.winner.pos, season.year);
-            const name = isCoach ? (team?.name || '—') : a.winner.name;
-            return `
-        <div class="mc-row mc-row--tinted" style="--team-color:${team?.color || 'var(--accent-red)'}">
-            <span class="mc-honor-tag">${wanted[a.id]}</span>
-            ${media}
-            <span class="mc-row-name">${name}</span>
-        </div>`;
-        }).join('');
+    const premi = bundle.awards.filter(a => a.winner).map(a => a.kind === 'coach'
+        ? { premio: a.name, nome: TEAMS[a.winner.teamKey]?.name || '—', href: a.winner.teamKey ? `#team-${a.winner.teamKey}` : null }
+        : { premio: a.name, nome: a.winner.name, href: playerHref(a.winner.name, a.winner.pos, season.year) });
     return card({
+        cls: 'mc-premi',
+        glow: '#d4af37',
         kicker: `Topina Honors ${season.year}`,
-        title: "This season's award winners",
-        body: `<div class="mc-rows">${rows}</div>`,
-        cta: 'All the awards', href: '#honors',
+        title: 'The award winners',
+        body: premiHTML(premi),
+        cta: 'The full ceremony', href: '#honors',
     });
 }
 
@@ -803,7 +798,7 @@ function cardHonorsSealed({ season }) {
 }
 
 function cardAllPro({ bundle, season }) {
-    if (!bundle?.allPro) return '';
+    if (!bundle?.allPro || !bundle.revealed) return '';
     const rows = bundle.allPro.first
         .filter(s => ['QB', 'RB', 'WR'].includes(s.slot) && s.player)
         .slice(0, 3)
@@ -839,6 +834,10 @@ function cardAllPro({ bundle, season }) {
  * squadra di LEGA che l'ha avuto di più in rosa. Solo per SB_WEEK: in
  * OFFSEASON resta cardAllPro (righe), che sta meglio in coda a un mosaico
  * più affollato.
+ *
+ * Fino alla serata degli Honors la card è coperta dal drappo e sotto non c'è
+ * niente; dopo, il telo cade la prima volta che la si guarda (js/ui/drappo.js,
+ * lo accende home-v2.js).
  */
 const espnNflLogo = (abbr) => {
     const a = String(abbr || '').toUpperCase();
@@ -880,6 +879,12 @@ function apTile({ slot, player }, year) {
 
 function cardAllProField({ bundle, season }) {
     if (!bundle?.allPro) return '';
+    const anno = String(season.year);
+    if (!bundle.revealed) return card({
+        span: 'wide', cls: 'mc-apx-card is-velata', title: 'The All-Pro Team',
+        data: { 'apx-anno': anno }, body: '<p class="apx-velo">Hidden until Topina Honors night.</p>',
+    });
+    const scopri = anno === String(CURRENT_SEASON) && daScoprire(anno);
     const fila = (list, cls, label) => `
         <section class="apx-team ${cls}">
             <header class="apx-team-head"><span>${label}</span></header>
@@ -893,13 +898,14 @@ function cardAllProField({ bundle, season }) {
         <div class="apx">
             <div class="apx-mast">
                 <span class="apx-mast-year">${season.year}</span>
-                <span class="apx-mast-t">All-Pro<br>Team</span>
+                <span class="apx-mast-t">All-Pro <br>Team</span>
                 <span class="apx-mast-sub">The best at every spot of the lineup, by fantasy points</span>
             </div>
             ${fila(bundle.allPro.first, 'apx-team--first', 'First Team')}
             ${fila(bundle.allPro.second, 'apx-team--second', 'Second Team')}
         </div>`,
         cta: 'First and Second Team', href: '#allpro',
+        data: scopri ? { 'apx-anno': anno, svelata: '1' } : null,
     });
 }
 
@@ -1600,37 +1606,9 @@ function railMvpRace({ bundle, season }) {
     });
 }
 
-function railHonors({ bundle, season }) {
-    // il martedi' le semifinali sono chiuse ma la serata e' domani
-    if (bundle?.playoffsDone && !bundle.revealed) return cardHonorsSealed({ season });
-    if (!bundle?.revealed) return '';
-    const cards = bundle.awards
-        .filter(a => a.winner)
-        .map(a => {
-            const isCoach = a.kind === 'coach';
-            const team = TEAMS[a.winner.teamKey];
-            const media = isCoach
-                ? (team ? `<img class="mc-rail-logo" src="${team.logo}" alt="" onerror="this.style.display='none'">` : '')
-                : playerAvatar(a.winner.name, a.winner.nfl, a.winner.pos, season?.year, 'mc-avatar--rail mc-avatar--gold');
-            return railCard({
-                glow: team?.color,
-                // Il premio di un allenatore porta alla squadra, quello di un
-                // giocatore alla sua pagina.
-                href: isCoach
-                    ? (a.winner.teamKey ? `#team-${a.winner.teamKey}` : null)
-                    : playerHref(a.winner.name, a.winner.pos, season?.year),
-                top: a.abbr ? `${a.abbr} · ${a.name}` : a.name,
-                media,
-                title: isCoach ? esc(team?.name || '—') : esc(a.winner.name),
-                sub: a.kind === 'player' && a.winner.pos ? `${a.winner.pos} · ${fmtPts(a.winner.total)} pt` : '',
-            });
-        });
-    return rail({
-        kicker: 'Topina Honors',
-        title: 'The award winners',
-        cards,
-        cta: 'The full ceremony', href: '#honors',
-    });
+/** Fra le semifinali e la serata la busta sigillata, dopo i vincitori. */
+function honorsSbWeek(ctx) {
+    return ctx.bundle?.playoffsDone && !ctx.bundle.revealed ? cardHonorsSealed(ctx) : cardHonors(ctx);
 }
 
 /**

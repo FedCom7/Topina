@@ -5,7 +5,7 @@
  */
 
 import { playerImageService } from '../services/player-image-service.js?v=538';
-import { esc } from '../data/player-search-core.js?v=634';
+import { esc } from '../data/player-search-core.js?v=635';
 import { fieldMarker, fieldClipDefs, hydrateFieldPhotos } from '../ui/field-formation.js?v=3';
 
 // ─── Preseason ────────────────────────────────────────────────────────────

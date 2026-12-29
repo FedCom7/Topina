@@ -16,17 +16,17 @@
  */
 
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=601';
-import { TEAMS } from './team.js?v=970';
+import { TEAMS } from './team.js?v=971';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { sistemaTendine } from '../ui/viste.js?v=5';
-import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, scegliFiltro } from '../ui/filtri-giocatori.js?v=59';
+import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, scegliFiltro } from '../ui/filtri-giocatori.js?v=60';
 import { getWeekStats } from '../data/projections.js?v=730';
-import { fmt, posBadge } from './analysis.js?v=1018';
-import { roseDellaLega } from './leaders.js?v=261';
-import { finestraStagione } from './player-trends.js?v=117';
+import { fmt, posBadge } from './analysis.js?v=1019';
+import { roseDellaLega } from './leaders.js?v=262';
+import { finestraStagione } from './player-trends.js?v=118';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { canonAbbr } from '../data/nfl-schedule.js?v=561';
-import { teamLogoUrl, esc } from '../data/player-search-core.js?v=634';
+import { teamLogoUrl, esc } from '../data/player-search-core.js?v=635';
 import { attacchiNfl, RUOLI_ATTACCO } from '../data/attacchi-nfl.js?v=1';
 
 let initialized = false;
