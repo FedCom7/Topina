@@ -46,7 +46,7 @@ import { CURRENT_SEASON, displayName } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
 import { getWeekSchedule, getCurrentNflWeek, canonAbbr } from '../data/nfl-schedule.js?v=561';
-import { fetchLeagueWeek, teamAbbrFromName } from '../data/espn-fantasy.js?v=183';
+import { fetchLeagueWeek, teamAbbrFromName } from '../data/espn-fantasy.js?v=184';
 import { fetchPlays } from '../data/nfl-plays.js?v=580';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
@@ -59,7 +59,8 @@ import { raceRecapSVG, secondiGiocati } from '../ui/race-recap.js?v=3';
 import {
     partiteDiNotte, eDiNotte, eFresca, costruisciSequenza, intreccia, giocateDeiMiei, eDecisiva, tempoDiGioco,
     fattoreSupplementari, segnalibro, segnaViste, segnaTentativo, valeTentare, restante, punteggioA, giornoRomano,
-} from '../data/night-recap.js?v=70';
+    ultimaNotte,
+} from '../data/night-recap.js?v=71';
 import {
     nomiElenco, creaElenco, aggiungiUso, comeTocchi, squadraHTML, elencoHTML, tinteSquadra, segniPartita,
 } from '../ui/elenco-recap.js?v=3';
@@ -227,7 +228,9 @@ async function raccogli() {
          */
         for (const g of schedule.values()) {
             if (!g?.eventId || g.state === 'post' || !g.end || !eDiNotte(g.start)) continue;
-            const fine = g.end.getTime();
+            // Oltre la fine stimata ma ancora in campo: si riprova fra un quarto
+            // d'ora, o il replay di stanotte resterebbe senza un appuntamento.
+            const fine = g.state === 'in' ? Math.max(g.end.getTime(), Date.now() + 15 * 60e3) : g.end.getTime();
             if (fine > Date.now() && (!prossimaFine || fine < prossimaFine)) prossimaFine = fine;
         }
 
@@ -241,8 +244,9 @@ async function raccogli() {
          * fa; segnandole si chiude il conto una volta sola e in silenzio.
          */
         const mai = partiteDiNotte(schedule).filter(p => !visti.has(p.eventId));
-        const notturne = mai.filter(p => eFresca(p.end));
-        const stantie = mai.filter(p => !eFresca(p.end));
+        // Fra le fresche, solo l'ultima notte: le altre sono arretrato.
+        const { ultime: notturne, vecchie } = ultimaNotte(mai.filter(p => eFresca(p.end)));
+        const stantie = [...mai.filter(p => !eFresca(p.end)), ...vecchie];
         if (stantie.length) segnaViste(stantie.map(p => p.eventId));
         if (!notturne.length) continue;
 
@@ -457,9 +461,12 @@ export async function risolviNightRecap() {
      * scrivendolo adesso, chi chiude la pagina a metà troverebbe il cancello 3
      * chiuso fino alla prossima partita di notte, e quel replay se lo sarebbe
      * perso in silenzio.
+     *
+     * Se ESPN non ha risposto (`esito` nullo) non si sa se un replay c'era: si
+     * riprova fra mezz'ora invece che domani.
      */
     const niente = !esito?.capitoli?.length;
-    segnaTentativo(niente ? (esito?.prossimaFine || 0) : 0);
+    segnaTentativo(!esito ? Date.now() + 30 * 60e3 : niente ? (esito.prossimaFine || 0) : 0);
 
     if (!sipario) return;                        // già chiuso a mano nel frattempo
     if (niente) {

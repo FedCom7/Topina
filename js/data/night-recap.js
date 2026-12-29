@@ -83,6 +83,19 @@ export function giornoRomano(d = new Date()) {
     return f({ year: 'numeric', month: '2-digit', day: '2-digit' });
 }
 
+/**
+ * Di piu' partite mai viste si tiene solo l'ULTIMA notte: { ultime, vecchie }.
+ * Il martedi' chi non aveva aperto il lunedi' vedeva il Sunday Night mischiato
+ * al Monday Night (o al suo posto): il replay e' "stanotte", non l'arretrato.
+ */
+export function ultimaNotte(partite) {
+    const ultima = partite.map(p => giornoRomano(p.start)).sort().at(-1);
+    return {
+        ultime: partite.filter(p => giornoRomano(p.start) === ultima),
+        vecchie: partite.filter(p => giornoRomano(p.start) !== ultima),
+    };
+}
+
 /** Se il kickoff cade nella fascia notturna italiana. */
 export function eDiNotte(start) {
     const h = oraRomana(start);
@@ -138,10 +151,11 @@ export function segnalibro() {
         return {
             visti: Array.isArray(s?.visti) ? s.visti.map(String) : [],
             tentato: s?.tentato || '',
+            tentatoAl: Number(s?.tentatoAl) || 0,
             prossimaFine: Number(s?.prossimaFine) || 0,
         };
     } catch {
-        return { visti: [], tentato: '', prossimaFine: 0 };
+        return { visti: [], tentato: '', tentatoAl: 0, prossimaFine: 0 };
     }
 }
 
@@ -150,6 +164,7 @@ function scriviSegnalibro(s) {
         localStorage.setItem(CHIAVE, JSON.stringify({
             visti: s.visti.slice(0, MAX_VISTI),
             tentato: s.tentato || '',
+            tentatoAl: s.tentatoAl || 0,
             prossimaFine: s.prossimaFine || 0,
         }));
     } catch { /* storage pieno o bloccato: si rivedra' il replay, pazienza */ }
@@ -180,6 +195,7 @@ export function segnaViste(eventIds, prossimaFine = 0) {
 export function segnaTentativo(prossimaFine = 0) {
     const s = segnalibro();
     s.tentato = giornoRomano();
+    s.tentatoAl = Date.now();
     if (prossimaFine) s.prossimaFine = prossimaFine;
     scriviSegnalibro(s);
 }
@@ -196,7 +212,10 @@ export function segnaTentativo(prossimaFine = 0) {
  * dell'ora fissa:
  *
  *  1. una volta al giorno. Chi apre il sito sei volte in una mattina vede il
- *     replay la prima e poi piu';
+ *     replay la prima e poi piu'. Fa eccezione una partita di notte finita DOPO
+ *     l'ultimo tentativo: aprendo il sito a mezzanotte e mezza di martedi' il
+ *     tentativo del giorno era speso, e il replay del Monday Night, finito alle
+ *     5:30, non partiva piu' (29/12/2026);
  *  2. se `prossimaFine` e' noto, decide lui e basta: partita ancora da
  *     finire → non si apre nulla, qualunque ora sia; partita che per stima
  *     dovrebbe essere gia' finita → si apre, anche alle 6:05. E' il cancello
@@ -210,6 +229,8 @@ export function segnaTentativo(prossimaFine = 0) {
  */
 export function valeTentare(ora = new Date()) {
     const s = segnalibro();
+    const t = ora.getTime();
+    if (s.prossimaFine && t >= s.prossimaFine && s.tentatoAl < s.prossimaFine) return true;
     if (s.tentato === giornoRomano(ora)) return false;
     if (s.prossimaFine) return ora.getTime() >= s.prossimaFine;
     if (oraRomana(ora) < CANCELLO_ORA_FLOOR) return false;

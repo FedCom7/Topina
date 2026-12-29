@@ -25,7 +25,7 @@
  * squadra), e soprattutto la stessa ricostruzione fatta in due posti diverge.
  */
 
-import { fetchTransactions, fetchPlayerNames, fantasyTeamName } from './espn-fantasy.js?v=183';
+import { fetchTransactions, fetchPlayerNames, fantasyTeamName } from './espn-fantasy.js?v=184';
 import { TEAM_KEYS } from './team-config.js?v=539';
 import { fetchFantasyData, displayName } from '../data.js?v=601';
 import { buildSeasonModel } from '../sections/analysis.js?v=1017';

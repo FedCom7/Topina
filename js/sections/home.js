@@ -52,12 +52,12 @@ import { revealOnScroll, countUpWithin, recountWithin, parallax, spotlight } fro
 import { coriandoliAttorno, razziDaiLati, FESTA_PIENA } from '../ui/live-fx.js?v=38';
 import { fieldMarker, fieldClipDefs, hydrateFieldPhotos, hydrateFieldJerseys } from '../ui/field-formation.js?v=3';
 import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=25';
-import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=183';
+import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=184';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=127';
 import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=561';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
-import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=2';
+import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=3';
 import { getSeasonProjections } from '../data/projections.js?v=730';
 import { getHistoryIndex } from '../data/player-history.js?v=599';
 import { predictSeason } from '../data/draft-predictions.js?v=700';
@@ -181,9 +181,10 @@ function detectPhase(season, bundle, preview, kickoffDays, viva) {
     // passa alla settimana dopo appena finisce il Monday Night: in quelle ore
     // l'archivio era fermo alla week 2 mentre ESPN proiettava gia' la 4, e la
     // week 3 — appena finita — non la mostrava nessuno. Se ESPN e' avanti, la
-    // settimana prima della sua e' chiusa.
+    // settimana prima della sua e' chiusa. Fino a martedi' alle 14 `viva` e'
+    // gia' la giornata finita (`trattenuta`): allora e' chiusa lei.
     const archiviata = lastPlayedWeek(season);
-    const daEspn = String(season.year) === String(viva?.anno) && viva?.week ? viva.week - 1 : 0;
+    const daEspn = String(season.year) === String(viva?.anno) && viva?.week ? viva.week - (viva.trattenuta ? 0 : 1) : 0;
     return { type: 'REGULAR_SEASON', week: Math.max(archiviata, daEspn), archiviata };
 }
 
@@ -996,10 +997,10 @@ function liveWeekBugs(season) {
 }
 
 async function leggiSettimanaViva(season) {
-    let week, matchups, drafted;
+    let week, matchups, drafted, trattenuta;
     try {
-        ({ week, matchups, drafted } = await fetchLeagueWeek(
-            season.year, null, (wk) => getWeekSchedule(season.year, wk)));
+        ({ week, matchups, drafted, trattenuta } = await fetchLeagueWeek(
+            season.year, null, (wk) => getWeekSchedule(season.year, wk), { vetrina: true }));
     } catch (e) {
         console.warn('[home] ESPN non raggiungibile per le sfide della settimana:', e.message);
         return null;
@@ -1061,7 +1062,7 @@ async function leggiSettimanaViva(season) {
 
     // `matchups` esce di qui perche' se lo rilegge anche la card delle
     // prestazioni: e' la stessa giornata, tanto vale scaricarla una volta.
-    return { anno: String(season.year), week, bugs, viva, matchups };
+    return { anno: String(season.year), week, bugs, viva, matchups, trattenuta };
 }
 
 /**

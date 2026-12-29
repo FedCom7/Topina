@@ -110,6 +110,23 @@ function attesiDa(calib, pos, proj) {
  *  arriveranno. `DOUBTFUL` non c'è: in dubbio significa che può giocare. */
 const FUORI = new Set(['OUT', 'INJURY_RESERVE', 'SUSPENSION', 'NOT_ACTIVE']);
 
+/**
+ * Chi si fa male a partita in corso: che quota dei suoi punti attesi resta.
+ * Misurata su 133 partite del 2026 (week 8-16): palloni toccati dopo
+ * l'infortunio contro il ritmo di prima, 68 casi. A terra senza verdetto 41%,
+ * dopo un "questionable to return" 6%, dopo un "out" zero.
+ */
+const RESTO_INFORTUNIO = { hurt: 0.41, questionable: 0.06, doubtful: 0.06 };
+
+/** Lo stato di adesso lo mette il Live in `fisico_ora` ('ok' = sta bene o e'
+ *  rientrato); dove manca (la home) vale la designazione della lega. */
+function quotaInCampo(p) {
+    const ora = String(p?.fisico_ora || '').toLowerCase();
+    if (ora === 'ok') return 1;
+    if (ora) return RESTO_INFORTUNIO[ora] ?? 0;
+    return FUORI.has(String(p?.injury_status || '').toUpperCase()) ? 0 : 1;
+}
+
 const REGULATION_MIN = 60;
 const GAME_MIN = 195;   // 3h15m, la stessa durata stimata di nfl-schedule.js
 
@@ -173,6 +190,10 @@ function contributo(p, calib) {
         // sul tempo rimasto. Varianza proporzionale al tempo, non alla media.
         const resto = proj == null ? 0 : attesiDa(calib, pos, proj) * quota;
         const sd = sigmaOf(calib, pos, proj == null ? 0 : proj) * Math.sqrt(quota);
+        // Infortunato: o rientra (con probabilita' r) o ha finito. Media r·resto,
+        // e la varianza porta anche il dubbio se rientra.
+        const r = quotaInCampo(p);
+        if (r < 1) return { fatti, attesi: resto * r, sd: Math.sqrt(r * sd ** 2 + r * (1 - r) * resto ** 2), pos };
         return { fatti, attesi: resto, sd, pos };
     }
 

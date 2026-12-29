@@ -30,7 +30,7 @@ import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { scorePlay, scoreWeeklyStats } from '../data/scoring.js?v=594';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { fetchBoxscoreTotals, normName } from '../data/espn-boxscore.js?v=584';
-import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=183';
+import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProjections } from '../data/espn-fantasy.js?v=184';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statoPartita, drivesDi } from '../data/campo-partita.js?v=57';
@@ -40,9 +40,10 @@ import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '.
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
 import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=4';
-import { getWinProbCalib, matchupWinProb, puntiAttesi } from '../data/win-prob.js?v=2';
-import { scheletroLive, svanisci, ricordaSfida } from '../ui/live-scheletro.js?v=2';
+import { getWinProbCalib, matchupWinProb, puntiAttesi } from '../data/win-prob.js?v=3';
+import { scheletroLive, svanisci, ricordaSfida } from '../ui/live-scheletro.js?v=3';
 import { rilasciato } from '../ui/sipario.js?v=4';
+import { inVetrina } from '../utils/vetrina.js?v=1';
 import { squadraPreferita, vistaLive } from '../utils/preferenze.js?v=2';
 import { creaFx } from '../ui/live-feste.js?v=3';
 import { aggiornaPartita } from '../ui/live-partita.js?v=5';
@@ -58,6 +59,7 @@ const POLL_MS = 30000;
 // Settimana di lega in corso: la dice l'API (status.currentMatchupPeriod) alla
 // prima lettura, poi si riusa per non richiederla a ogni giro.
 let espnWeek = null;
+let settimanaTrattenuta = false;   // la giornata chiusa resta in vetrina fino a martedi' alle 14
 
 /** Gli eventi che contano anche quando non portano punti (`detectEvents`). */
 const BIG_EVENTS = new Set(['pass_td', 'rush_td', 'rec_td', 'ret_td', 'fum_td', 'def_td', 'def_ret_td',
@@ -978,9 +980,13 @@ async function loadData({ silent = false } = {}) {
         // tiene e si passa, invece di riscaricarlo (261 KB) nello stesso giro.
         let tabellone = null;
         const games = async (w) => (tabellone = await getWeekSchedule(CURRENT_SEASON, w));
-        const { week, matchups: live, drafted } = await fetchLeagueWeek(CURRENT_SEASON, espnWeek, games);
+        // Pagina rimasta aperta oltre le 14 di martedi': si richiede la settimana.
+        if (settimanaTrattenuta && !inVetrina()) espnWeek = null;
+        const chiesta = espnWeek;
+        const { week, matchups: live, drafted, trattenuta } = await fetchLeagueWeek(CURRENT_SEASON, espnWeek, games, { vetrina: true });
         if (live.length) {
             espnWeek = week;
+            if (!chiesta) settimanaTrattenuta = trattenuta;
             // Se la lega non ha ancora draftato, le rose che ESPN espone sono
             // segnaposto suoi: si buttano e si usano le scelte del draft, se
             // ci sono. Senza nemmeno quelle il campo resta vuoto.
@@ -1926,6 +1932,11 @@ function statoLive(meno) {
     });
     const tutti = lati.flatMap(l => l.tit), via = !vuota && (giornataCominciata || lati.some(l => l.tot > 0 && !(l.proj != null && !tutti.some(x => !prima(x.f)))));
     const finita = via && !tutti.some(x => x.f === 'pre' || x.f === 'in');
+    // Per la probabilita' e la race: chi e' fuori adesso non porta piu' tutti i suoi punti.
+    for (const t of [m?.team1, m?.team2]) for (const p of t?.starters || []) {
+        const inGara = infortunioDiGiornata(p);
+        p.fisico_ora = inGara ? inGara.status || 'ok' : '';
+    }
     let prob = null;
     if (!vuota && winCalib && !finita) {
         const wp = matchupWinProb(m.team1, m.team2, winCalib);

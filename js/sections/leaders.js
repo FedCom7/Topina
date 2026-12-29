@@ -18,13 +18,15 @@
 
 import { SEASONS_DESC, CURRENT_SEASON, displayName } from '../data.js?v=601';
 import { TEAM_KEYS } from '../data/team-config.js?v=539';
-import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=183';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=184';
 import { TEAMS } from './team.js?v=969';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { sistemaTendine } from '../ui/viste.js?v=5';
 import { nuoviFiltri, ruoloValido, nelRuolo, tendinaRuolo, tendinaMostra, scegliFiltro, targhettaRosa } from '../ui/filtri-giocatori.js?v=58';
 import { getSeasonStats, getWeekStats, sommaGiornate, normName } from '../data/projections.js?v=730';
 import { conPuntiDifese } from '../data/punti-difesa.js?v=1';
+import { getCurrentNflWeek, getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=561';
+import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import {
     buildSeasonModel, fmt, headshotImg, posBadge,
     hydrateImages, limitedRows, toggleExtraRows, playerSeasonDrill,
@@ -52,6 +54,7 @@ let confronto = { attivo: false, a: null, b: null, scegli: null, cerca: '' };
 // anche sommate sulle ultime N partite.
 const RUOLI = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 const VISIBILI = 25;
+const RILEGGI_MS = 5 * 60 * 1000;
 
 // I filtri della pagina Players (ruolo e "Available"): li condivide con la
 // scheda "All stats". L'anno e le schede li tiene ui/viste.js.
@@ -63,7 +66,13 @@ export function mostraClassifica(anno, filtriPagina, barra) {
     filtri = filtriPagina;
     ridisegnaBarra = barra;
     if (!initialized) { initialized = true; bindContent(); }
-    if (stato?.anno === anno && currentYear === anno) { render(); return; }
+    if (stato?.anno === anno && currentYear === anno) {
+        render();
+        // Pagina tenuta aperta: i punti si riprendono, o durante la giornata
+        // resterebbero quelli della prima apertura.
+        if (String(anno) === String(CURRENT_SEASON) && Date.now() - stato.t > RILEGGI_MS) load({ silenzioso: true });
+        return;
+    }
     currentYear = anno;
     if (confronto.attivo) caricaContesto();
     load();
@@ -280,6 +289,50 @@ function statLine(e) {
     }
 }
 
+/**
+ * La giornata NFL in corso: { week, partite, voci, finite, inCorso, totali }, o
+ * null se non e' cominciata (o a stagione chiusa). I totali della lista la
+ * contengono gia' (`getSeasonStats` ci somma le partite appena giocate): qui
+ * serve a DIRLO, riga per riga, e a distinguere chi deve ancora giocare.
+ */
+async function giornataNfl(anno) {
+    if (String(anno) !== String(CURRENT_SEASON)) return null;
+    try {
+        const cur = await getCurrentNflWeek();
+        if (!cur || String(cur.year) !== String(anno)) return null;
+        const [partite, voci] = await Promise.all([getWeekSchedule(anno, cur.week), getWeekStats(anno, cur.week)]);
+        const tutte = [...new Map([...(partite?.values() || [])].map(g => [g.eventId, g])).values()];
+        const inCorso = tutte.filter(g => g.state === 'in').length;
+        const finite = tutte.filter(g => g.state === 'post').length;
+        if (!inCorso && !finite) return null;
+        return { week: cur.week, partite, voci: conPuntiDifese(voci), finite, inCorso, totali: tutte.length };
+    } catch { return null; }
+}
+
+/** La targhetta di giornata: punti fatti, in campo adesso, o quando gioca. */
+function targhettaGiornata(e) {
+    const g = stato?.giornata;
+    if (!g || !e.team) return '';
+    const partita = g.partite.get(canonAbbr(e.team));
+    const tag = (cls, testo, titolo) => ` <span class="ld-wk ld-wk--${cls}" title="${titolo}">${testo}</span>`;
+    if (!partita) return tag('attesa', 'Bye', `No game in week ${g.week}`);
+    if (partita.state === 'pre') return tag('attesa', oraItaliana(partita.start).replace(/ \d\d\/\d\d ·/, ''), `Week ${g.week}: still to play`);
+    const punti = g.voci.get(chiaveVoce(e))?.ptsLeague;
+    if (partita.state === 'in') return tag('vivo', punti == null ? 'Live' : `Live ${fmt(punti, 1)}`, `Week ${g.week}: playing now, points so far`);
+    return punti == null
+        ? tag('attesa', "Didn't play", `Week ${g.week}: his team has played, he has no stats`)
+        : tag('fatto', `✓ ${fmt(punti, 1)}`, `Week ${g.week}: played, already in the points`);
+}
+
+function legendaGiornata() {
+    const g = stato?.giornata;
+    if (!g) return '';
+    const mancano = g.totali - g.finite - g.inCorso;
+    return `<p class="ld-giornata"><span><b>Week ${g.week}</b> · ${g.finite} of ${g.totali} games final${g.inCorso ? `, ${g.inCorso} live` : ''}
+        · points include this week</span>
+        <span class="ld-wk ld-wk--fatto">✓ played</span>${g.inCorso ? '<span class="ld-wk ld-wk--vivo">Live</span>' : ''}${mancano ? '<span class="ld-wk ld-wk--attesa">to play</span>' : ''}</p>`;
+}
+
 function rigaLeader(e, i, info) {
     const rec = { name: e.name, position: e.pos, nflTeam: e.team };
     const gp = e.gp || 0;
@@ -295,7 +348,7 @@ function rigaLeader(e, i, info) {
     <div class="an-player-row ld-row" data-ld-open="${i}">
         <span class="ld-rank">${i + 1}</span>
         ${headshotImg(rec)}
-        <span class="an-player-name">${e.name} ${posBadge(e.pos)}${e.team ? ` <span class="ld-nfl">${e.team}</span>` : ''}${targhettaRosa(info)}</span>
+        <span class="an-player-name">${e.name} ${posBadge(e.pos)}${e.team ? ` <span class="ld-nfl">${e.team}</span>` : ''}${targhettaRosa(info)}${targhettaGiornata(e)}</span>
         <span class="an-cell">${gp || '—'}</span>
         ${perPartita ? `
         <span class="an-cell an-pts">${fmt(avg, 2)}<small class="ld-pts-base">${fmt(e.ptsLeague, 1)} / ${gp} G</small></span>
@@ -416,28 +469,30 @@ function listaHTML(lista, roseIdx) {
 
 let stato = null;   // { stats, model, roseIdx, lista }
 
-async function load() {
+async function load({ silenzioso = false } = {}) {
     const wrap = document.getElementById('leaders-content');
     if (!wrap) return;
-    wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading players...</p></div>`;
+    if (!silenzioso) wrap.innerHTML = `<div class="loading-state"><div class="spinner"></div><p>Loading players...</p></div>`;
     const anno = currentYear;
 
     // Le due fonti sono indipendenti: se il modello manca la lista esce lo
     // stesso, solo senza targhette di rosa.
-    const [stats, model, vive] = await Promise.all([
+    const [stats, model, vive, giornata] = await Promise.all([
         getSeasonStats(anno).catch(() => null),
         buildSeasonModel(anno).catch(() => null),
         roseVive(anno),
+        giornataNfl(anno),
     ]);
     if (String(currentYear) !== String(anno)) return;   // l'utente ha già cambiato anno
 
+    if (!stats && silenzioso) return;   // restano i numeri di prima
     if (!stats) {
         wrap.innerHTML = `<div class="empty-state"><p class="empty-state-text">No player stats for ${anno}</p></div>`;
         return;
     }
     const giornate = await giornateNonArchiviate(anno, model, vive);
     if (String(currentYear) !== String(anno)) return;
-    stato = { anno, stats: conPuntiDifese(stats), model, vive, giornate, roseIdx: indiceRose(model, vive) };
+    stato = { anno, t: Date.now(), giornata, stats: conPuntiDifese(stats), model, vive, giornate, roseIdx: indiceRose(model, vive) };
     render();
 }
 
@@ -453,6 +508,7 @@ function render() {
     stato.lista = lista;   // il data-ld-open della riga e' l'indice qui dentro
     wrap.innerHTML = `
     ${pillsRuolo()}
+    ${legendaGiornata()}
     <div id="ld-list">${inAttesa
         ? '<div class="loading-state"><div class="spinner"></div><p>Loading game logs...</p></div>'
         : listaHTML(lista, stato.roseIdx)}</div>

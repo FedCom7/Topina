@@ -19,6 +19,7 @@
  * l'implementazione mantenuta: se una delle due cambia, allineare l'altra.
  */
 
+import { inVetrina } from '../utils/vetrina.js?v=1';
 import { canonAbbr } from './nfl-schedule.js?v=561';
 
 const HOST = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl';
@@ -470,12 +471,23 @@ export async function fetchPlayerNames(year) {
  * tabellone della week 1, dove ogni partita risulta finita, e finché non
  * arrivava il poll successivo ogni giocatore veniva contato come "ha già
  * giocato" — nessuna proiezione a schermo e totale proiettato a zero.
+ *
+ * `vetrina` (Live e home): fino a martedi' alle 14 la settimana corrente resta
+ * quella appena finita, anche se ESPN e' gia' passata alla dopo (vedi
+ * utils/vetrina.js); in quel caso torna `trattenuta: true`. Chi vuole le rose
+ * di ADESSO (Players, Waivers) non lo passa.
  */
-export async function fetchLeagueWeek(year, week = null, games = new Map()) {
+export async function fetchLeagueWeek(year, week = null, games = new Map(), { vetrina = false } = {}) {
     let data = await readLeague(year, week);
     const current = data.status?.currentMatchupPeriod || 1;
+    let trattenuta = false;
     if (!week) {
-        week = current;
+        // ESPN e' gia' avanti solo se nella sua settimana nessuno ha un punto:
+        // se no il Monday Night non e' ancora chiuso e la corrente e' giusta.
+        trattenuta = vetrina && current > 1 && inVetrina()
+            && !(data.schedule || []).some(m => m.matchupPeriodId === current
+                && ((m.home?.totalPoints || 0) !== 0 || (m.away?.totalPoints || 0) !== 0));
+        week = trattenuta ? current - 1 : current;
         data = await readLeague(year, week);
     }
     if (typeof games === 'function') games = (await games(week)) || new Map();
@@ -499,7 +511,7 @@ export async function fetchLeagueWeek(year, week = null, games = new Map()) {
         });
     }
     // `drafted` falso ⇒ le rose sono segnaposto di ESPN, non squadre vere
-    return { week, matchups, drafted: draftIsDone(data), draftDate: draftDate(data) };
+    return { week, matchups, drafted: draftIsDone(data), draftDate: draftDate(data), trattenuta };
 }
 
 /**

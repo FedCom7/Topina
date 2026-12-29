@@ -27,7 +27,7 @@
  */
 
 // stessa ?v= che usava app.js: con una diversa il modulo si caricherebbe due volte
-import { initHome } from './home.js?v=1227';
+import { initHome } from './home.js?v=1228';
 import { registroLega, notizieDi, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { scheletroHome, salvaFormaHome, deriva } from '../ui/skeleton.js?v=12';
@@ -35,11 +35,11 @@ import { preparaMetamorfosi } from '../ui/metamorfosi.js?v=1';
 import { finisciCorsa } from '../ui/corsa-scritta.js?v=3';
 import { rilasciato } from '../ui/sipario.js?v=4';
 import { montaPregame } from '../ui/sb-pregame.js?v=27';
-import { montaJumbotron } from '../ui/sb-jumbotron.js?v=4';
+import { montaJumbotron } from '../ui/sb-jumbotron.js?v=5';
 import { vestiHero } from '../ui/hero-reveal.js?v=7';
 import { montaBusta } from '../ui/honors-envelope.js?v=5';
-import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=183';
-import { getWinProbCalib } from '../data/win-prob.js?v=2';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=184';
+import { getWinProbCalib } from '../data/win-prob.js?v=3';
 import { CURRENT_SEASON } from '../data.js?v=601';
 import { revealOnScroll } from '../utils/motion.js?v=3';
 import { accorpa } from '../data/waiver-moves.js?v=127';
@@ -49,7 +49,7 @@ import {
     heatHTML, mountHeat, rivalryBodyHTML, formHTML, topPerformers, seasonLeaders, posHTML, mountPos,
     closeHTML, franchiseHTML, dynastyHTML, hydrateHeadshots, allGames, pairsOfWeek, startersOf,
     duelProb, T, keyOf, esc, P, f1, f0, logoImg, teamVars, reduced, lastName,
-} from './home-cards.js?v=77';
+} from './home-cards.js?v=78';
 
 // ─── Scaffolding ─────────────────────────────────────────────────
 
@@ -374,7 +374,7 @@ function liveGC(D, mosaic) {
         if (!visible()) return;   // riparte da visibilitychange / hashchange
         busy = true;
         try {
-            const r = await fetchLeagueWeek(CURRENT_SEASON, D.live?.week ?? null, tabelloneNfl);
+            const r = await fetchLeagueWeek(CURRENT_SEASON, D.live?.week ?? null, tabelloneNfl, { vetrina: true });
             // una risposta senza rose non cancella i giocatori gia' a schermo
             if (r?.drafted && r.matchups?.some(m => m.team1.starters.length)) {
                 if (!D.live) D.calib = await getWinProbCalib().catch(() => null);
@@ -554,7 +554,7 @@ function weekPerformers(D) {
     if (D.live) {
         const out = D.live.matchups.flatMap(m => [m.team1, m.team2].flatMap(t =>
             startersOf(t).map(p => ({ ...p, key: keyOf(t.name) }))));
-        if (out.some(p => p.pts > 0)) return { week: D.live.week, live: true, list: out.filter(p => p.pts > 0).sort((a, b) => b.pts - a.pts) };
+        if (out.some(p => p.pts > 0)) return { week: D.live.week, live: heroDuels(D).some(d => d.state !== 'final'), list: out.filter(p => p.pts > 0).sort((a, b) => b.pts - a.pts) };
     }
     return { week: D.lastWeek, live: false, list: topPerformers(D) };
 }

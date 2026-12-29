@@ -1,5 +1,5 @@
 import { fetchFantasyData, fetchDraftData, getWeekCount, weeksWithPending, displayName, teamNameHTML, SEASONS, SEASONS_DESC, CURRENT_SEASON, getSeasonConfig, getSuperBowlMatchup, processStandings } from '../data.js?v=601';
-import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=183';
+import { fetchLeagueWeek, fillMissingProjections, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=184';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=561';
 import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=539';

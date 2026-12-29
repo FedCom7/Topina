@@ -27164,6 +27164,31 @@ a.dna-ss-panel:hover { border-color: var(--team-color); }
     letter-spacing: 0.04em;
 }
 
+/* La giornata in corso, giocatore per giocatore: pieno = ha giocato, rosso =
+   in campo, solo contorno = deve ancora giocare. */
+.ld-wk {
+    display: inline-block;
+    padding: 1px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+.ld-wk--fatto { color: var(--accent-green); background: color-mix(in srgb, var(--accent-green) 16%, transparent); }
+.ld-wk--vivo { color: #fff; background: var(--accent-red); }
+.ld-wk--attesa { color: var(--text-muted); border-color: var(--border-card); font-weight: 600; }
+.ld-giornata {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
 /* Tre tendine sulla stessa riga, una accanto all'altra, allineate a destra. */
 .ld-controls {
     justify-content: flex-end;

@@ -2,7 +2,7 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2, homeAperta, tieniScheletro } from './sections/home-v2.js?v=138';
+import { initHomeV2, homeAperta, tieniScheletro } from './sections/home-v2.js?v=139';
 import { initGameCenter } from './sections/game-center.js?v=996';
 
 import { initStandings, initPlayoffs } from './sections/standings.js?v=897';
@@ -39,8 +39,8 @@ import { initWaivers } from './sections/waivers.js?v=248';
 import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=67';
 
 import { initMagazine } from './sections/magazine.js?v=914';
-import { initLive } from './sections/live.js?v=1311';
-import { avviaNightRecap } from './sections/night-recap.js?v=116';
+import { initLive } from './sections/live.js?v=1312';
+import { avviaNightRecap } from './sections/night-recap.js?v=117';
 import { avviaEsitoSettimana } from './sections/week-result.js?v=63';
 import { avviaCerimonia } from './ui/honors-avvio.js?v=50';
 import { temaPerPagina, salaBuia } from './ui/tema-pagina.js?v=8';

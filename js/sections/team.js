@@ -36,7 +36,7 @@ import { niceTicks } from '../ui/charts.js?v=15';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
 import { montaFascia } from './locker-room.js?v=15';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
-import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=183';
+import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=184';
 
 // Il motore del Draft Grade si carica solo quando il capitolo Draft entra a
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in

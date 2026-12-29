@@ -17,7 +17,7 @@
 import { SEASONS_DESC, CURRENT_SEASON } from '../data.js?v=601';
 import { creaPagina } from '../ui/viste.js?v=5';
 import { nuoviFiltri } from '../ui/filtri-giocatori.js?v=58';
-import { mostraClassifica, bottoneConfronto, alternaConfronto } from './leaders.js?v=258';
+import { mostraClassifica, bottoneConfronto, alternaConfronto } from './leaders.js?v=259';
 import { mostraTrend } from './player-trends.js?v=116';
 import { mostraDepth } from './depth-charts.js?v=106';
 import { mostraAttacchi } from './offenses.js?v=102';

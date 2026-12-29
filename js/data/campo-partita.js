@@ -11,7 +11,7 @@
 
 import { titoloGiocata, tipoGiocata, direzioneGiocata, yardStimate, yardCalcio, fgBuono, tagDrive, eDiServizio, volodelCalcio, testoAzione, azioneAnnullata, cartelloGiocata } from '../ui/field-strip.js?v=196';
 import { headshotUrl } from './nfl-plays.js?v=580';
-import { teamNameFromAbbr } from './espn-fantasy.js?v=183';
+import { teamNameFromAbbr } from './espn-fantasy.js?v=184';
 import { ESPN_TEAM_IDS } from './player-map.js?v=513';
 
 /** Sigla NFL da id ESPN: la mappa esiste solo nel verso opposto. */

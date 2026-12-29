@@ -36,7 +36,7 @@
  * L'allenatore può aver deciso giorni prima, su una proiezione diversa.
  */
 
-import { matchupWinProb } from './win-prob.js?v=2';
+import { matchupWinProb } from './win-prob.js?v=3';
 
 const RUOLI_SCAMBIO = ['QB', 'RB', 'WR', 'TE', 'K', 'DEF'];
 

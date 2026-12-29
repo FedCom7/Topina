@@ -21,9 +21,9 @@ import { getWaiverMoves } from '../data/waiver-moves.js?v=127';
 import { getLeagueData, TEAM_KEY_LIST } from '../data/league-data.js?v=593';
 import { TEAM_KEYS, TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
 import { seasonStarted, weeklyStandings } from '../data/season-story.js?v=51';
-import { fetchLeagueWeek, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=183';
+import { fetchLeagueWeek, fetchSeasonSchedule } from '../data/espn-fantasy.js?v=184';
 import { getWeekSchedule } from '../data/nfl-schedule.js?v=561';
-import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=2';
+import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=3';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { revealOnScroll } from '../utils/motion.js?v=3';
 
@@ -124,7 +124,7 @@ export async function loadAll() {
     // calendario) e la home aspettava la somma dei tempi invece del piu' lungo.
     // La giornata ESPN in corso (solo stagione corrente). Se non arriva, null.
     const liveP = (String(CURRENT_SEASON) === year || !season.complete)
-        ? withTimeout(fetchLeagueWeek(CURRENT_SEASON, null, tabelloneNfl), 7000)
+        ? withTimeout(fetchLeagueWeek(CURRENT_SEASON, null, tabelloneNfl, { vetrina: true }), 7000)
             .then(r => (r?.drafted && r.matchups?.length) ? r : null)
             .catch(e => { console.warn('[lab] ESPN non raggiungibile:', e.message); return null; })
         : Promise.resolve(null);

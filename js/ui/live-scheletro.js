@@ -16,6 +16,7 @@ import { colori, duoHTML, aggiornaDuo, fermo } from './live-scena.js?v=3';
 import { vistaLive } from '../utils/preferenze.js?v=2';
 import { nota, annota } from '../utils/partite-ora.js?v=1';
 import { apriDaNero } from './skeleton.js?v=12';
+import { prossimoCambio } from '../utils/vetrina.js?v=1';
 
 const CLASSE = { campo: 'lv--campo', lame: 'lv--lame', zone: 'lv--sez' };
 const VISIONI = { lame: () => import('./live-lame.js?v=6'), zone: () => import('./live-sezioni.js?v=4') };
@@ -106,10 +107,7 @@ export function svanisci(root, el) {
     el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => el.remove();
 }
 
-/** La sfida a schermo, per il prossimo scheletro: vale fino al martedi' mattina, quando la giornata cambia. */
+/** La sfida a schermo, per il prossimo scheletro: vale fino a martedi' alle 14, quando la giornata cambia (utils/vetrina.js). */
 export function ricordaSfida(s) {
-    const d = new Date();
-    d.setUTCHours(6, 0, 0, 0);
-    while (d.getUTCDay() !== 2 || d <= Date.now()) d.setUTCDate(d.getUTCDate() + 1);
-    annota({ sfida: { fino: +d, lati: s.lati.map(l => ({ key: l.key, nome: l.nome })), sel: s.sel, round: s.round, panca: s.lati[s.sel].pan.length } });
+    annota({ sfida: { fino: prossimoCambio(), lati: s.lati.map(l => ({ key: l.key, nome: l.nome })), sel: s.sel, round: s.round, panca: s.lati[s.sel].pan.length } });
 }

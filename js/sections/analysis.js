@@ -17,9 +17,9 @@ import { dotPlot, dumbbell, donutSeg, waterfall, scatter, legend, inkFor } from 
 import { getPlayerInjuries, getPlayerInactive, getUnrosteredScores, getBestAvailable, getPlayerStatus, getSeasonAverages, seasonAverageOf } from '../data/nfl-team-extras.js?v=1009';
 import { getSeasonProjections, matchProjection, getSeasonStats, normName } from '../data/projections.js?v=730';
 import { getPlayerWeekly, resolveSleeperId, resolveDefAbbrSync, statsSleeperALega } from '../data/player-full.js?v=679';
-import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=4';
-import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=183';
-import { getWinProbCalib } from '../data/win-prob.js?v=2';
+import { analisiProiezioni, haProiezioni } from '../data/proiezioni-lega.js?v=5';
+import { fetchLeagueWeek } from '../data/espn-fantasy.js?v=184';
+import { getWinProbCalib } from '../data/win-prob.js?v=3';
 import { ttAttr, bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
 import { datiMercato, rispostaMercato, lineaMercatoHTML, legaMercato } from '../ui/market-timeline.js?v=1';
 import {
