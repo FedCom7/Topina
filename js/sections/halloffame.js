@@ -3,8 +3,8 @@
  * js/data/hall-of-fame.js, la galleria la disegna js/ui/hall.js.
  */
 import { datiHall } from '../data/hall-of-fame.js?v=643';
-import { montaHall } from '../ui/hall.js?v=15';
-import { initPlayerModal } from '../components/player-modal.js?v=903';
+import { montaHall } from '../ui/hall.js?v=16';
+import { initPlayerModal } from '../components/player-modal.js?v=904';
 
 let initialized = false;
 

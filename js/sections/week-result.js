@@ -23,13 +23,15 @@ import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.j
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { montaLivello, razziDaiLati, coriandoliAttorno, fermaEffetti } from '../ui/live-fx.js?v=38';
-import { CURRENT_SEASON, fetchFantasyData, displayName } from '../data.js?v=601';
+import { CURRENT_SEASON, fetchFantasyData, displayName, getSeasonConfig, processStandings } from '../data.js?v=601';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
 import {
     esitoSettimana, ultimaGiornataChiusa, segnalibroEsito, segnaEsitoVisto, segnaControllato,
-    valeControllare, primaVoltaMostrabile, chiaveGiornata, piuNuova,
+    valeControllare, primaVoltaMostrabile, chiaveGiornata, piuNuova, etichettaGiornata,
 } from '../data/week-result.js?v=7';
 import { turnoPlayoff } from '../data/playoff-recap.js?v=13';
+import { calendarioCasa } from '../data/calendario-casa.js?v=1';
+import { introStadio } from '../ui/intro-stadio.js?v=3';
 import { tieni as tieniSipario, rilascia, rilasciato } from '../ui/sipario.js?v=4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -498,28 +500,57 @@ async function risolvi() {
         segnaEsitoVisto(anno, week);
         return abbassaSipario();
     }
-    if (turnoPlayoff(anno, week)) {
-        await finitoNightRecap();
-        // se la scena non si carica resta la schermata di sempre
-        const vista = await mostraRecapPlayoff(data, anno, week, chiave, {
-            onMontata: abbassaSipario, onChiudi: () => segnaEsitoVisto(anno, week),
-        }).catch(err => { console.warn('[playoff-recap] saltato:', err?.message || err); return false; });
-        if (vista) return;
-    }
-    const e = esitoSettimana(data, anno, week, chiave, displayName);
-    if (!e) {                       // quella giornata la mia squadra non giocava (bye dei playoff)
-        segnaEsitoVisto(anno, week);
-        return abbassaSipario();
-    }
     await finitoNightRecap();
-    mostraEsito(e, { onChiudi: () => segnaEsitoVisto(anno, week) });
-    abbassaSipario();
+    const vista = await racconta(data, anno, week, chiave, {
+        onMontata: abbassaSipario, onChiudi: () => segnaEsitoVisto(anno, week),
+    });
+    if (!vista) {                   // quella giornata la mia squadra non giocava (bye dei playoff)
+        segnaEsitoVisto(anno, week);
+        abbassaSipario();
+    }
+}
+
+/** La sfida di una squadra in quella giornata e chi gioca in casa: lo dice il
+ *  calendario della lega (data/calendario-casa.js), come nel Game Center. */
+function sfidaDi(data, anno, week, chiave) {
+    const cal = calendarioCasa({
+        settimane: data.weeks, anno: Number(anno), cfg: getSeasonConfig(anno), nome: displayName,
+        classifica: processStandings(data, anno).map(t => TEAM_KEYS[displayName(t.name)]),
+    });
+    const p = cal?.find(g => g.w === Number(week))?.partite.find(x => [x.casa, x.ospite].includes(chiave));
+    const nome = (k) => Object.keys(TEAM_KEYS).find(n => TEAM_KEYS[n] === k);
+    return p ? { casa: p.casa, riga: `${nome(p.ospite)} at ${nome(p.casa)}` } : null;
+}
+
+/**
+ * Tutto il recap di una giornata, come va in onda aprendo il sito: prima lo
+ * stadio di chi gioca in casa (`ui/intro-stadio.js`), poi i punteggi — la scena
+ * dei playoff nelle due settimane che contano, se no quella di sempre. Al Super
+ * Bowl niente intro: si gioca in campo neutro e quella scena ha gia' la sua
+ * apertura. Torna false se la squadra non ha giocato. Lo usano anche i banchi.
+ */
+export async function racconta(data, anno, week, chiave, { onMontata, onChiudi } = {}) {
+    const turno = turnoPlayoff(anno, week);
+    const e = esitoSettimana(data, anno, week, chiave, displayName);
+    const sfida = turno === 'finale' ? null : sfidaDi(data, anno, week, chiave);
+    const intro = sfida && await introStadio({ ...sfida, etichetta: etichettaGiornata(anno, week), onMontata }).catch(() => null);
+    const montata = () => { onMontata?.(); intro?.esci(); };
+    if (turno) {
+        // se la scena non si carica resta la schermata di sempre
+        const vista = await mostraRecapPlayoff(data, anno, week, chiave, { onMontata: montata, onChiudi, attesa: intro?.finita })
+            .catch(err => { console.warn('[playoff-recap] saltato:', err?.message || err); return false; });
+        if (vista) return true;
+    }
+    await intro?.finita;
+    if (e) mostraEsito(e, { onChiudi });
+    if (e) montata(); else intro?.esci();
+    return !!e;
 }
 
 /** Il recap speciale di semifinali e Super Bowl (sections/playoff-recap.js): si
  *  scarica solo in quelle due settimane. */
 export async function mostraRecapPlayoff(data, anno, week, chiave, opz = {}) {
-    const { recapPlayoff } = await import('./playoff-recap.js?v=44');
+    const { recapPlayoff } = await import('./playoff-recap.js?v=45');
     return recapPlayoff(data, anno, week, chiave, { pioggia, ...opz });
 }
 

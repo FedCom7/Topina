@@ -10,10 +10,10 @@ import { POSTI, esc, img, inPiedi, prima, segni, salto, logoSquadra } from './li
 const CSS = `
 .lv.lv--sez > .tbl, .lv .sz { width: min(var(--vw) - 48px, 1480px); margin-inline: calc(50% - min(var(--vw) - 48px, 1480px) / 2); }
 .lv .sz { position: relative; aspect-ratio: 1720 / 780; border-radius: 22px; overflow: hidden; isolation: isolate; touch-action: pan-y; background: #17351f url(images/playoff/campo-h.webp) 0 0 / 100% 100%; color: #fff; }
-.lv .sz-f { position: absolute; inset: 0; } .lv .sz-f i { position: absolute; inset: 0; }
-.lv .sz-f .tinta { background: url(images/playoff/luce-h.webp) 0 0 / 100% 100%; background-color: color-mix(in srgb, var(--i) 90%, #fff 3%); background-blend-mode: hard-light; clip-path: circle(42% at var(--x) var(--y)); transition: clip-path 1s cubic-bezier(.5,0,.15,1), filter .5s; }
-.lv .sz-f.s-pre .tinta { clip-path: circle(0% at var(--x) var(--y)); } .lv .sz-f.s-post .tinta { filter: brightness(.6); } .lv .sz-f.rz .tinta { background-color: #c5200f; }
-.lv .sz-f .velo { inset: auto; left: var(--l); top: var(--t); width: var(--w); height: var(--h); background: linear-gradient(transparent 34%, rgba(0,0,0,.66) 82%); } .lv .sz-f.s-pre .velo { background: linear-gradient(rgba(4,12,7,.3), rgba(4,10,6,.82) 82%); }
+.lv .sz-f { position: absolute; left: var(--l); top: var(--t); width: var(--w); height: var(--h); } .lv .sz-f i { position: absolute; inset: 0; }
+.lv .sz-f .tinta { background: url(images/playoff/luce-h.webp) var(--bx) var(--by) / var(--bw) var(--bh); background-color: color-mix(in srgb, var(--i) 90%, #fff 3%); background-blend-mode: hard-light; clip-path: circle(100%); transition: clip-path 1s cubic-bezier(.5,0,.15,1); }
+.lv .sz-f.s-pre .tinta { clip-path: circle(0%); } .lv .sz-f.rz .tinta { background-color: #c5200f; }
+.lv .sz-f .velo { background: linear-gradient(transparent 34%, rgba(0,0,0,.66) 82%); transition: background-color .5s; } .lv .sz-f.s-post .velo { background-color: rgba(0,0,0,.4); } .lv .sz-f.s-pre .velo { background: linear-gradient(rgba(4,12,7,.3), rgba(4,10,6,.82) 82%); }
 .lv .sz-righe { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; } .lv .sz-righe path { fill: none; stroke: #eceee6; stroke-width: 5px; vector-effect: non-scaling-stroke; opacity: .92; }
 .lv .sz-ez { position: absolute; display: grid; place-items: center; top: 2.5%; bottom: 2.5%; width: 7.9%; } .lv .sz-ez.a { left: 1.4%; } .lv .sz-ez.b { right: 1.4%; } .lv .sz-ez span { writing-mode: vertical-rl; font: 400 clamp(1.5rem, 3.4vw, 3rem)/1 Bevan, serif; text-transform: uppercase; color: #eceee6; opacity: .93; } .lv .sz-ez.a span { transform: rotate(180deg); }
 .lv .sz-c { position: absolute; left: var(--l); top: var(--t); width: var(--w); height: var(--h); container-type: size; overflow: hidden; }
@@ -30,9 +30,9 @@ const CSS = `
 .lv .sz .pop { left: 14px !important; top: auto !important; bottom: 88px; font-size: 1.7rem; }
 .lv.lv--sez .live-compare-btn { color: #fff; right: calc(50% - min(var(--vw) - 48px, 1480px) / 2 + 1.4%); top: 3.2%; width: min(7.9%, 118px); min-width: 0; height: 44px; padding: 0; background: none; border: 0; box-shadow: none; }
 .lv .sz.entra .tinta { animation: szTinta 1s calc(var(--k) * 70ms) cubic-bezier(.5,0,.15,1) backwards; } .lv .sz.entra .sz-c > img { animation: szSu .5s calc(var(--k) * 70ms + .25s) cubic-bezier(.15,.9,.25,1) backwards; } .lv .sz.entra .sz-t { animation: szSu .4s calc(var(--k) * 70ms + .4s) ease-out backwards; }
-@keyframes szTinta { from { clip-path: circle(0% at var(--x) var(--y)); } } @keyframes szSu { from { opacity: 0; transform: translateY(24px); } }
+@keyframes szTinta { from { clip-path: circle(0%); } } @keyframes szSu { from { opacity: 0; transform: translateY(24px); } }
 @media (max-width: 760px), (max-width: 1000px) and (orientation: portrait) {
-  .lv.lv--sez > .tbl, .lv .sz { width: var(--vw); margin-inline: calc(50% - var(--vw) / 2); } .lv .sz { aspect-ratio: 390 / 850; border-radius: 0; background-image: url(images/playoff/campo-v.webp); } .lv .sz-f .tinta { background-image: url(images/playoff/luce-v.webp); clip-path: circle(60% at var(--x) var(--y)); }
+  .lv.lv--sez > .tbl, .lv .sz { width: var(--vw); margin-inline: calc(50% - var(--vw) / 2); } .lv .sz { aspect-ratio: 390 / 850; border-radius: 0; background-image: url(images/playoff/campo-v.webp); } .lv .sz-f .tinta { background-image: url(images/playoff/luce-v.webp); }
   .lv .sz-ez { left: 2.5% !important; right: 2.5% !important; width: auto; height: 7.9%; } .lv .sz-ez.a { top: 1.4%; bottom: auto; } .lv .sz-ez.b { top: auto; bottom: 1.4%; } .lv .sz-ez span, .lv .sz-ez.a span { writing-mode: horizontal-tb; transform: none; font-size: 1.8rem; }
   @media (max-width: 760px) { .lv .sz-ez.a { justify-items: start; padding-left: 14px; } .lv .sz-ez.a span { font-size: min(1.8rem, calc((100vw - 160px) / var(--n) * 1.24)); white-space: nowrap; } }
   .lv .sz-c > img { right: -6px; width: 66cqw; height: 66cqh; bottom: 30cqh; object-position: 100% 100%; } .lv .sz-c > img.is-logo { right: 10px; width: 40cqw; height: 48cqh; bottom: 40cqh; }
@@ -58,10 +58,14 @@ function campoHTML(s, i) {
         if (!solo) riga.push([[a, taglio(a)], [b, taglio(b)]]);
         f.forEach((k, j) => {
             const su = solo || !j ? [SU, SU] : [taglio(a), taglio(b)], giu = solo || j ? [GIU, GIU] : [taglio(a), taglio(b)];
-            const poli = [[a, su[0]], [b, su[1]], [b, giu[1]], [a, giu[0]]].map(q => P(...q).map(x => `${x.toFixed(2)}%`).join(' ')).join(',');
+            /* La zona e' grande quanto il suo riquadro, col ritaglio e la foto della luce riportati li' dentro. Con nove
+               livelli grandi quanto il campo, piu' un filtro, Safari su iPhone ne lasciava dei pezzi senza colore. */
+            const [L0, T0] = P(a, Math.min(...su)), [R0, B0] = P(b, Math.max(...giu)), W = R0 - L0, H = B0 - T0;
+            const poli = [[a, su[0]], [b, su[1]], [b, giu[1]], [a, giu[0]]].map(q => P(...q)).map(([x, y]) => `${((x - L0) / W * 100).toFixed(2)}% ${((y - T0) / H * 100).toFixed(2)}%`).join(',');
+            const zst = `--l:${L0}%;--t:${T0}%;--w:${W}%;--h:${H}%;--bw:${1e4 / W}%;--bh:${1e4 / H}%;--bx:${L0 / (100 - W) * 100}%;--by:${T0 / (100 - H) * 100}%;--k:${c * 2 + j}`;
             const [L, U] = P(a, Math.max(...su)), [L2, U2] = P(b, Math.min(...giu)), x = l.tit[k];
-            const st = `--l:${L}%;--t:${U}%;--w:${L2 - L}%;--h:${U2 - U}%;--x:${(L + L2) / 2}%;--y:${(U + U2) / 2}%;--k:${c * 2 + j}`;
-            zone += `<div class="sz-f" data-zf="${k}" style="${st};clip-path:polygon(${poli})"><i class="tinta"></i><i class="velo" style="${v ? `left:${L - 5}%;width:${L2 - L + 10}%` : `top:${U - 9}%;height:${U2 - U + (j || solo ? 9 : 18)}%`}"></i></div>`;
+            const st = `--l:${L}%;--t:${U}%;--w:${L2 - L}%;--h:${U2 - U}%;--k:${c * 2 + j}`;
+            zone += `<div class="sz-f" data-zf="${k}" style="${zst};clip-path:polygon(${poli})"><i class="tinta"></i><i class="velo"></i></div>`;
             posti += `<div class="sz-c${solo ? ' qb' : ''}" data-z="${k}" style="${st}" ${x.attr}><span class="sz-r">${POSTI[k]}</span>${img(x, x.logo ? 'is-logo' : '')}<span class="inj"></span><div class="sz-t"><b>${esc(x.corto)}<i class="palla"></i></b><span class="p big"></span><div><small></small><em></em></div></div></div>`;
         });
     });
@@ -113,10 +117,11 @@ export function monta({ box, s, vai, idrata }) {
         aggiorna, mostra, entra,
         misura() {},
         bersaglio(i, k) {
-            const z = i === vede && sz.querySelector(`[data-zf="${k}"]`), b = sz.getBoundingClientRect();
+            const z = i === vede && sz.querySelector(`[data-zf="${k}"]`), b = z && z.getBoundingClientRect();
             if (!z || !b.height) return null;
-            const n = z.style.clipPath.match(/[\d.]+%/g).map(parseFloat), poli = [];
+            const n = z.style.clipPath.match(/[\d.]+(?=%)/g).map(parseFloat), poli = [];
             for (let j = 0; j < n.length; j += 2) poli.push([b.left + n[j] * b.width / 100, b.top + n[j + 1] * b.height / 100]);
+            if (inPiedi.matches) poli.push(...poli.splice(1).reverse());   // gli assi sono scambiati: senza, la festa si apriva storta
             return { el: sz.querySelector(`[data-z="${k}"]`), poli };
         },
         palco: () => ({ el: sz, raggio: inPiedi.matches ? '0px' : '22px' }),

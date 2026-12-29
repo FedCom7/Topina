@@ -22,7 +22,7 @@
 
 import { fetchFantasyData, fetchDraftData, displayName, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=968';
+import { TEAMS } from './team.js?v=969';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=561';
 import { fetchPlays, fetchPlaysTail, resolveAthlete, fetchSituation } from '../data/nfl-plays.js?v=580';
 import { fieldStripHTML, yardCalcio } from '../ui/field-strip.js?v=196';
@@ -34,14 +34,14 @@ import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProject
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statoPartita, drivesDi } from '../data/campo-partita.js?v=57';
-import { initPlayerModal } from '../components/player-modal.js?v=903';
+import { initPlayerModal } from '../components/player-modal.js?v=904';
 import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=4';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
 import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=4';
 import { getWinProbCalib, matchupWinProb, puntiAttesi } from '../data/win-prob.js?v=2';
-import { scheletroLive, svanisci, ricordaSfida } from '../ui/live-scheletro.js?v=1';
+import { scheletroLive, svanisci, ricordaSfida } from '../ui/live-scheletro.js?v=2';
 import { rilasciato } from '../ui/sipario.js?v=4';
 import { squadraPreferita, vistaLive } from '../utils/preferenze.js?v=2';
 import { creaFx } from '../ui/live-feste.js?v=3';
@@ -1940,7 +1940,7 @@ function statoLive(meno) {
    ============================================================ */
 
 /** Le visioni che stanno in un file loro: si scarica solo quella scelta. */
-const VISIONI = { lame: () => import('../ui/live-lame.js?v=6'), zone: () => import('../ui/live-sezioni.js?v=3') };
+const VISIONI = { lame: () => import('../ui/live-lame.js?v=6'), zone: () => import('../ui/live-sezioni.js?v=4') };
 const CLASSE = { campo: 'lv--campo', lame: 'lv--lame', zone: 'lv--sez' };
 let visione = { nome: 'campo', monta: vistaCampo }, visionePronta = Promise.resolve();
 function preparaVista() {

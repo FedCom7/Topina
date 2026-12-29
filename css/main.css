@@ -6576,6 +6576,7 @@ body.nav-dd-open::after {
 .fr-stadio { position: relative; margin: 0 0 var(--space-md, 16px); aspect-ratio: 2 / 1; border-radius: var(--radius-xl); overflow: hidden; background: var(--surface-card); }
 .fr-stadio img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
 .fr-stadio figcaption { position: absolute; inset: auto 0 0; padding: 70px 26px 20px; background: linear-gradient(transparent, rgba(0, 0, 0, .72)); color: #fff; font: 900 clamp(1.25rem, 2.4vw, 1.9rem)/1.1 var(--font-display); letter-spacing: -.02em; }
+.fr-stadio figcaption span { display: block; margin-top: 5px; font: 500 .9rem/1.3 var(--font-body); letter-spacing: 0; opacity: .82; }
 .fr-casco svg { display: block; width: 100%; filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .4)); }
 .fr-colori { display: flex; flex-wrap: wrap; gap: 12px 22px; margin-top: 18px; }
 .fr-colori button { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--text-primary); font: 600 .84rem/1.3 var(--font-body); text-align: left; cursor: pointer; }
@@ -32355,6 +32356,99 @@ html.pg-gameday .nav-page-title {
     --wr-cta-ink: #fff;
 }
 body.wr-open { overflow: hidden; }
+/* --- L'intro: lo stadio di casa dall'alto, prima dei punteggi (ui/intro-stadio.js).
+   Buia in tutti e due i temi: e' un video notturno. --- */
+.wr-overlay.ist {
+    z-index: 3996;          /* sopra la scena dei punteggi, che si monta sotto */
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    cursor: pointer;
+    animation: none;
+}
+body.ist-open { overflow: hidden; }
+.ist-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: ist-apre 0.7s ease both;
+}
+.ist::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 46%;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+    pointer-events: none;
+}
+.ist-testo {
+    position: absolute;
+    z-index: 1;
+    left: clamp(20px, 5vw, 72px);
+    right: clamp(20px, 5vw, 72px);
+    bottom: calc(clamp(28px, 7vh, 64px) + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font: 600 clamp(1rem, 1.6vw, 1.35rem)/1.2 var(--font-body);
+    text-shadow: 0 1px 14px rgba(0, 0, 0, 0.6);
+}
+.ist-nome {
+    overflow: hidden;
+    font: 400 clamp(2.6rem, 8.4vw, 7.5rem)/0.98 "Archivo Black", var(--font-display), sans-serif;
+    letter-spacing: -0.025em;
+    padding-bottom: 0.08em;
+}
+.ist-nome span { display: block; }
+.ist.is-va .ist-nome span { animation: ist-sale 0.8s 0.35s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.ist.is-va .ist-sett { animation: ist-apre 0.6s 0.25s ease both; }
+.ist.is-va .ist-riga { animation: ist-apre 0.6s 0.75s ease both; }
+.ist-salta {
+    position: absolute;
+    z-index: 1;
+    top: calc(14px + env(safe-area-inset-top, 0px));
+    right: 16px;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: 600 0.95rem/1 var(--font-body);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
+    cursor: pointer;
+}
+.ist-salta:focus:not(:focus-visible) { outline: none; }
+/* l'uscita: si scende verso il campo mentre lo schermo va a nero */
+.ist.is-esce .ist-video { animation: ist-entra 0.9s cubic-bezier(0.5, 0, 0.9, 0.6) both; }
+.ist.is-esce .ist-testo, .ist.is-esce .ist-salta, .ist.is-esce::after { opacity: 0; transition: opacity 0.35s ease; }
+@keyframes ist-apre { from { opacity: 0; } }
+@keyframes ist-sale { from { transform: translateY(105%); } }
+@keyframes ist-entra { to { transform: scale(1.9); opacity: 0; } }
+/* --- Il volo d'ingresso del Game Center (ui/volo-stadio.js): il video, il nero al
+   contatto, e il campo che si apre dal nero. Sotto al sipario e ai recap. --- */
+@property --vb { syntax: "<number>"; inherits: false; initial-value: 0; }
+.volo {
+    position: fixed;
+    inset: 0;
+    z-index: 3970;
+    background: #000;
+    cursor: pointer;
+}
+body.volo-open { overflow: hidden; }
+.volo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.volo.is-va video { opacity: 1; transition: opacity .35s ease; }
+.volo .ist-salta { opacity: 0; }
+.volo.is-va .ist-salta { opacity: 1; transition: opacity .4s .3s ease; }
+.volo.is-nero video, .volo.is-nero .ist-salta { opacity: 0; transition: none; }
+.volo.is-apre {
+    pointer-events: none;
+    background: radial-gradient(ellipse 100vmax 62vmax at var(--vx, 50%) var(--vy, 50%), transparent calc((var(--vb) - .55) * 100%), #000 calc(var(--vb) * 100%));
+    animation: volo-apre 1.25s cubic-bezier(.3, .1, .4, 1) both;
+}
+@keyframes volo-apre { from { --vb: .32; } to { --vb: 2.1; } }
+@media (prefers-reduced-motion: reduce) { .volo.is-apre { animation-duration: .3s; } }
 .wr-overlay::-webkit-scrollbar { width: 8px; }
 .wr-overlay::-webkit-scrollbar-track { background: transparent; }
 .wr-overlay::-webkit-scrollbar-thumb { background: #000; border: 1px solid var(--wr-line); border-radius: 4px; }
@@ -39939,11 +40033,17 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
    casa; rosso quando la squadra perde e il tifo diventa protesta. Mentre
    i cartelli sono su dice quale disegno si vede e la barra in fondo
    avanza. */
-.g3-tifo {
+/* I tasti dello stadio, in basso a destra: il volo da fuori e la coreografia */
+.g3-tasti {
     position: fixed;
     right: 22px;
-    bottom: 22px;
+    bottom: calc(22px + env(safe-area-inset-bottom, 0px));
     z-index: 80;
+    display: flex;
+    gap: 10px;
+}
+.g3-tifo {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 10px;
@@ -39967,6 +40067,9 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
 .g3-tifo:active { transform: scale(.97); }
 .g3-tifo:focus-visible { outline: 2px solid var(--g3t, #ffb020); outline-offset: 3px; }
 .g3-tifo.is-protesta { --g3t: #ff453a; }
+.g3-volo { min-width: 0; }
+.g3-volo[aria-busy="true"] svg { animation: volo-carica .7s ease-in-out infinite alternate; }
+@keyframes volo-carica { to { opacity: .3; } }
 /* durante la coreografia il tabellone sfuma: la tribuna di fronte e'
    tutta li' sotto. Lo spazio resta, cosi' il campo non si sposta */
 /* col tabellone se ne va anche il cumulo di neve del tema di Natale, che
@@ -39991,7 +40094,7 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
 .g3-tifo:not(.is-via) .g3-tifo-bar { display: none; }
 @keyframes g3Megafono { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
 @media (prefers-reduced-motion: reduce) { .g3-tifo.is-via svg { animation: none; } }
-@media (max-width: 768px) { .g3-tifo { display: none; } }
+@media (max-width: 768px) { .g3-tifo:not(.g3-volo) { display: none; } .g3-tasti { right: 14px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); } .g3-volo { width: 48px; height: 48px; padding: 0; justify-content: center; } .g3-volo span { display: none; } }
 
 /* Tema chiaro: le capsule delle partite e il tasto della coreografia erano
    rimasti scuri, col testo del tema (scuro) sopra: non si leggevano. Prendono

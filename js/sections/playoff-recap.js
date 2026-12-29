@@ -17,8 +17,8 @@ import { SEASONS } from '../data.js?v=601';
 import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { montaLivello, razziDaiLati, coriandoliAttorno } from '../ui/live-fx.js?v=38';
-import { _sbRoman } from './team.js?v=968';
-import { ORO, esc, ridotto, colore, squadra, logo, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=35';
+import { _sbRoman } from './team.js?v=969';
+import { ORO, esc, ridotto, colore, squadra, logo, chip, cognome, preparaFoto, contaSu, ecoHTML, esplode, inOnda, vaInOnda } from '../ui/regia-scene.js?v=36';
 
 const f1 = (n) => (+n).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const ORDINALI = ['', '1st', '2nd', '3rd', '4th'];
@@ -411,7 +411,7 @@ async function titoli(anno, k) {
  * alla chiusura, false se non c'e' niente di speciale da raccontare (giornata
  * qualunque, o risultati che mancano): allora tocca alla schermata di sempre.
  */
-export async function recapPlayoff(data, year, week, k, { onMontata, onChiudi, pioggia, pulsante } = {}) {
+export async function recapPlayoff(data, year, week, k, { onMontata, onChiudi, pioggia, pulsante, attesa } = {}) {
     const turno = turnoPlayoff(year, week);
     if (!turno || inOnda()) return false;
     const r = turno === 'semi' ? raccontoSemifinale(data, year, k) : raccontoFinale(data, year, k);
@@ -421,6 +421,7 @@ export async function recapPlayoff(data, year, week, k, { onMontata, onChiudi, p
         turno === 'finale' ? titoli(year, r.campione) : null,
     ]);
     foto = f;
+    await attesa;          // il video dello stadio: intanto qui si e' preparato tutto
     const opz = { pioggia, pulsante, titoli: vinti };
     return vaInOnda(turno === 'semi' ? semifinale(r, opz) : finale(r, opz), {
         titolo: turno === 'semi' ? `${year} semifinal recap` : `Super Bowl ${_sbRoman(year)} recap`, classe: 'pf-overlay', onMontata, onChiudi,

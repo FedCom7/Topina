@@ -5,18 +5,19 @@ import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=561';
 import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=539';
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
-import { TEAMS, STADI } from './team.js?v=968';
+import { TEAMS, STADI } from './team.js?v=969';
 import { modernTheme } from '../ui/sb-logo-moderno.js?v=5';
 import { calendarioCasa } from '../data/calendario-casa.js?v=1';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
 import { tabelloneHTML, confine, quota } from '../ui/tabellone.js?v=2';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
-import { prenotaEsitoPartita } from './week-result.js?v=62';
-import { initPlayerModal } from '../components/player-modal.js?v=903';
+import { prenotaEsitoPartita } from './week-result.js?v=63';
+import { initPlayerModal } from '../components/player-modal.js?v=904';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
 import { markSVG, leagueShieldSVG, LEAGUE_MARK, PLAYOFF_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
+import { preparaVolo, voloDaSolo } from '../ui/volo-stadio.js?v=3';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 
 let currentData = null;
@@ -33,6 +34,7 @@ let loaded = false;
 // le card non compaiono piatte per poi diventare 3D.
 let stadio = null;
 const STADIO_TIMEOUT_MS = 3000;
+const VOLO_TIMEOUT_MS = 4000;      // oltre, si entra direttamente
 // Prima del draft ESPN riempie le squadre di rose segnaposto: giocatori che non
 // sono di nessuno. Con questo a falso non se ne mostra nessuno.
 let leagueDrafted = true;
@@ -140,17 +142,36 @@ function lato(t, perde = false) {
 }
 
 /* #game-center/{anno}/{week}: ci arriva "See the game" di League History. Tornando poi al Game Center dal menu si riparte
-   dalla stagione in corso (`daLink`); se invece chi guarda ha scelto da se' anno o giornata, resta la sua scelta. */
+   dalla stagione in corso (`daLink`); se invece chi guarda ha scelto da se' anno o giornata, resta la sua scelta finche' non ripreme Game Center. */
 let daLink = false;
 function daIndirizzo() {
     const m = /^#game-center\/(\d{4})\/(\d+)$/.exec(location.hash);
     return m && SEASONS_DESC.includes(m[1]) ? { anno: m[1], week: Number(m[2]) } : null;
 }
 
+/* Premere "Game Center" (menu, card della home) riporta sempre all'ultima giornata, sulla partita della propria squadra, e
+   ci si entra col volo sullo stadio (chiesto dall'utente, 2026-12-28). Cambiando settimana o partita si e' gia' dentro: il
+   volo si rivede dal tasto. Tornando dall'analisi di una partita resta tutto com'era. */
+let premuto = false, daVolare = false;
+document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href="#game-center"]');
+    if (!a || a.classList.contains('gb-back') || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+    premuto = true;
+    // ci si e' gia': l'indirizzo non cambia, il router non chiama nessuno
+    if (location.hash === '#game-center') initGameCenter();
+});
+
 export async function initGameCenter() {
     const voluta = daIndirizzo();
+    const daMenu = premuto;
+    premuto = false;
     if (loaded) {
-        if (voluta && (voluta.anno !== String(currentYear) || voluta.week !== Number(currentWeek))) {
+        if (daMenu && !voluta) {
+            daLink = false;
+            daVolare = true;
+            (await stadio)?.daCapo?.();
+            await loadYear(CURRENT_SEASON);
+        } else if (voluta && (voluta.anno !== String(currentYear) || voluta.week !== Number(currentWeek))) {
             daLink = true;
             await loadYear(voluta.anno, voluta.week);
         } else if (!voluta && daLink) {
@@ -160,8 +181,8 @@ export async function initGameCenter() {
         return;
     }
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=20')
-        .then(m => m.montaStadio())
+    stadio = import('../ui/gc-stadio.js?v=21')
+        .then(m => { m.montaStadio(); return m; })
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
     renderPickRow();
@@ -175,6 +196,7 @@ export async function initGameCenter() {
         prenotaEsitoPartita(anno, Number(week), Number(idx));
     });
     daLink = !!voluta;
+    daVolare = !voluta;
     await loadYear(voluta?.anno || CURRENT_SEASON, voluta?.week);
 }
 
@@ -396,6 +418,8 @@ async function showMatchups({ refresh = true } = {}) {
     const grid = document.getElementById('gc-matchup-grid');
     if (!grid) return;
     const giro = ++giroGiornata;
+    const conVolo = daVolare;
+    daVolare = false;
 
     // I punti veri PRIMA di disegnare: così non si vede la giornata a zero e
     // poi di colpo con i punteggi. Sulle settimane chiuse non parte nulla.
@@ -419,14 +443,32 @@ async function showMatchups({ refresh = true } = {}) {
 
     idrataNotizie(holder);
 
+    // il volo sullo stadio di chi gioca in casa nella prima partita: si scarica
+    // mentre si prepara il resto. Al Super Bowl no, il campo e' neutro
+    const prima = holder.querySelector('.matchup-card');
+    const casa = prima && !prima.querySelector('[data-neutro]') && TEAM_KEYS[prima.querySelectorAll('.tbl-t')[1]?.dataset.nome];
+    const volo = conVolo && casa && voloDaSolo() ? preparaVolo(casa) : null;
+    const pronto = volo?.pronto(VOLO_TIMEOUT_MS);
+
     // Le immagini partono anche fuori dal documento: si aspetta che siano
     // davvero dipinte, ma non oltre il tetto.
     await Promise.race([
         hydrateSlotPhotos(holder),
         attendi(READY_TIMEOUT_MS),
     ]);
-    if (stadio) await Promise.race([stadio, attendi(STADIO_TIMEOUT_MS)]);
-    if (giro !== giroGiornata) return;
+    const mod = stadio && await Promise.race([stadio, attendi(STADIO_TIMEOUT_MS)]);
+    const siVola = !!(volo && await pronto && mod?.apriColVolo && grid.getClientRects().length);
+    if (giro !== giroGiornata) { volo?.via(); return; }
+    if (siVola) {
+        // prima il video a schermo, poi lo stadio: costruirlo ferma la pagina per un attimo.
+        // La griglia si svuota subito, o il sipario aspetterebbe la fine del caricamento
+        volo.copri();
+        grid.replaceChildren();
+        volo.vola();
+        await volo.visto;
+        if (giro !== giroGiornata) { volo.via(); return; }
+        mod.apriColVolo(volo);
+    } else volo?.via();
     grid.dataset.kickoff = kickoff || '';
     grid.replaceChildren(...holder.childNodes);
 }
@@ -595,18 +637,6 @@ function renderMatchups(grid) {
     const gira = incasa();
     let matchups = weekData.matchups.map((m, idx) => ({ m: gira(m), idx }));
 
-    // La partita della squadra del cuore va in cima: e' quella che si apre il
-    // Game Center per guardare, e finiva seconda solo per l'ordine in cui
-    // Firebase scrive le sfide. L'INDICE originale se lo porta dietro
-    // (`idx`), perche' e' quello della rotta #game/{anno}/{week}/{idx}: se si
-    // usasse la posizione a schermo, cliccando si aprirebbe un'altra partita.
-    const mia = squadraPreferita();
-    if (mia) {
-        const diMia = ({ m }) => TEAM_KEYS[displayName(m.team1?.name)] === mia
-            || TEAM_KEYS[displayName(m.team2?.name)] === mia;
-        matchups.sort((a, b) => (diMia(b) ? 1 : 0) - (diMia(a) ? 1 : 0));
-    }
-
     if (currentWeek === getSeasonConfig(currentYear).superBowlWeek) {
         matchups.sort((a, b) => {
             const totalA = parseFloat(a.m.team1.score) + parseFloat(a.m.team2.score);
@@ -614,6 +644,18 @@ function renderMatchups(grid) {
             // la finale prima di quella per il 3° posto, che puo' avere piu' punti
             return (isSuperBowl(b.m) ? 1 : 0) - (isSuperBowl(a.m) ? 1 : 0) || totalB - totalA;
         });
+    }
+
+    // La partita della squadra del cuore va in cima: e' quella che si apre il
+    // Game Center per guardare, e finiva seconda solo per l'ordine in cui
+    // Firebase scrive le sfide. L'INDICE originale se lo porta dietro
+    // (`idx`), perche' e' quello della rotta #game/{anno}/{week}/{idx}: se si
+    // usasse la posizione a schermo, cliccando si aprirebbe un'altra partita.
+    const mia = squadraPreferita();
+    if (mia && !(daLink && Number(currentWeek) === getSeasonConfig(currentYear).superBowlWeek)) {     // "See the game" apre la finale
+        const diMia = ({ m }) => TEAM_KEYS[displayName(m.team1?.name)] === mia
+            || TEAM_KEYS[displayName(m.team2?.name)] === mia;
+        matchups.sort((a, b) => (diMia(b) ? 1 : 0) - (diMia(a) ? 1 : 0));
     }
 
     grid.innerHTML = matchups.map(({ m, idx }, i) => {
@@ -638,7 +680,7 @@ function renderMatchups(grid) {
             })}
             ${diviseHTML(m, i)}
             ${recordHTML(m, c1, c2)}
-            <div class="matchup-field-horizontal">
+            <div class="matchup-field-horizontal"${faseDi(m) === 'sb' ? ' data-neutro' : ''}>
                 <span class="field-team-label field-team-label-top">${teamNameHTML(m.team1.name)}</span>
                 ${campo}
                 <div class="field-overlay">
@@ -687,7 +729,7 @@ export function campoFinaleHTML(dati, year, m) {
         return `
         <div class="matchup-card">
             <div class="sb3-nomi" hidden><span class="gc-banner-name">${teamNameHTML(m.team1.name)}</span><span class="gc-banner-name">${teamNameHTML(m.team2.name)}</span></div>
-            <div class="matchup-field-horizontal">
+            <div class="matchup-field-horizontal" data-neutro>
                 ${campoSVG(m, 'sb')}
                 <div class="field-overlay">
                     <div class="formations-area">
@@ -720,7 +762,7 @@ function renderFutura(grid, sfide) {
         <div class="matchup-card gc-futura" style="animation-delay:${i * 80}ms"${coloriGara(m)}>
             ${tabelloneHTML({ lati: [lato({ ...m.team1, score: '–' }), lato({ ...m.team2, score: '–' })], centro: `<small>${nota}</small>` })}
             ${diviseHTML(m, i)}
-            <div class="matchup-field-horizontal">
+            <div class="matchup-field-horizontal"${m.fase === 'sb' ? ' data-neutro' : ''}>
                 <span class="field-team-label field-team-label-top">${teamNameHTML(m.team1.name)}</span>
                 ${campoSVG(m, m.fase || '')}
                 <div class="field-overlay"><div class="formations-area"></div></div>

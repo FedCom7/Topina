@@ -1231,6 +1231,16 @@ Fuochi per chi vince, pioggia sul vetro per chi perde. Due file: i conti in
    the site". Alla prima apertura in assoluto si mostra solo di martedi' o
    mercoledi', se no la giornata si segna vista in silenzio.
 
+4. **Si apre con lo stadio di chi gioca in casa** (`js/ui/intro-stadio.js`, chiesto
+   dall'utente, 2026-12-27): cinque secondi dall'alto col passaggio degli aerei,
+   poi i punteggi. Vale anche per il recap delle semifinali, non per il Super Bowl
+   (campo neutro). Chi e' in casa lo dice `js/data/calendario-casa.js`, qui come nel Game
+   Center. Video in `videos/stadi/`: `{key}.mp4` orizzontale, `{key}-v.mp4`
+   in piedi per il telefono (lo stesso girato di 90 gradi, aerei che salgono).
+   Vengono dai modelli 3D, non dal repo. L'elenco e' `js/data/stadi.js` (lo
+   stesso della foto in Teams): senza voce si va dritti ai punteggi. Se il video non parte entro sei
+   secondi, dietro al sipario, l'intro salta. Il tutto sta in `racconta()`.
+
 Il banco di prova e' `preview-week-result.html`, **locale e nel .gitignore**:
 importa i moduli veri e manda in onda le giornate chiuse vere, per squadra,
 dispositivo e tema.
@@ -1397,6 +1407,24 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    telefono si raddrizza (`.gc-mid`).
 9. **L'intro riparte a ogni partita che si apre**, anche tornando sulla stessa (`fermaIntro`
    ferma quella lasciata a meta'); il ridisegno della stessa giornata non la fa ripartire.
+9-bis. **Ogni squadra ha i suoi spalti** (`PROFILI` in gc-stadio.js, chiesto dall'utente,
+   2026-12-28), presi dai modelli 3D: Capi tre gradoni in un ovale, Lasers tre sui lati lunghi e
+   due dietro le porte con la vetrata, Oscurus cinque piani ad angoli tagliati coi palchi rossi,
+   Sommo gradinata, club e due piani di box chiari. Comanda la squadra di casa; al Super Bowl
+   (`data-neutro`) resta lo stadio generico. Le file sono sempre 38 con uno stacco dopo la 24a:
+   li' c'e' la striscia col punteggio e il vuoto nel disegno dei cartelli. Le altre strisce
+   portano il nome. Il bordo interno non cambia, la pianta viene fuori allontanandosi dal campo
+   (`puntoU`). Lo stadio CSS senza WebGL2 e' uguale per tutti.
+9-ter. **Premendo Game Center si entra col volo sullo stadio** (spento finche' `VOLI` in stadi.js e' vuoto; `js/ui/volo-stadio.js`, video in
+   `videos/volo/`, elenco `VOLI` in js/data/stadi.js; chiesto dall'utente, 2026-12-28): ultima
+   giornata, partita della propria squadra per prima (anche se al Super Bowl gioca per il 3° posto),
+   stadio di chi gioca in casa, nero al contatto, poi il campo si apre dalla bandiera e parte
+   l'intro di sempre. Cambiando settimana o partita niente video: c'e' il tasto Flyover accanto a
+   Choreography (sul telefono solo l'icona). Tornando dall'analisi resta tutto com'era; un link a una
+   giornata precisa non vola. Video e campo disegnato **non si sfumano mai uno nell'altro** (provato
+   e scartato: si vede che sono due stili), e nemmeno le schegge di vetro. Lo stadio si costruisce
+   DOPO che il video e' a schermo (`visto`): costruirlo blocca la pagina. Se il video non arriva in
+   4 s, o c'e' riduzione di movimento o di dati, si entra direttamente. Aspetta sipario e recap.
 10. **`#game-center/{anno}/{week}`** apre quella giornata: ci porta "See the game" di League
    History. Tornando dal menu si riparte dalla stagione in corso.
 
@@ -2350,9 +2378,9 @@ link `#tp-…`**: il router è a hash e un link porterebbe via dalla pagina.
   solo le stagioni chiuse.
 
 - **La foto dello stadio apre il capitolo Franchise** (chiesto dall'utente,
-  2026-12-27): `STADI` in team.js, `images/stadi/{key}.webp` (2400px) e `-s.webp`
+  2026-12-27): `STADI` in js/data/stadi.js, `images/stadi/{key}.webp` (2400px) e `-s.webp`
   (1200, telefono). Vengono dai modelli 3D, stessa inquadratura all'imbrunire per
-  tutti. Sommo non c'e' ancora: aggiunta la foto, basta la sua voce in `STADI`.
+  tutti e quattro.
 
 ### Trophy Room — trofei, anelli e lo spazio nero
 

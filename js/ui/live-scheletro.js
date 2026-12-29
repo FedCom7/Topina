@@ -18,7 +18,7 @@ import { nota, annota } from '../utils/partite-ora.js?v=1';
 import { apriDaNero } from './skeleton.js?v=12';
 
 const CLASSE = { campo: 'lv--campo', lame: 'lv--lame', zone: 'lv--sez' };
-const VISIONI = { lame: () => import('./live-lame.js?v=6'), zone: () => import('./live-sezioni.js?v=3') };
+const VISIONI = { lame: () => import('./live-lame.js?v=6'), zone: () => import('./live-sezioni.js?v=4') };
 const VUOTO = { nome: '–', corto: '–', breve: '–', pos: '', nfl: '', f: 'vuoto', pts: 0, proj: null, testo: '', dove: '', avv: '', inj: '', foto: 'images/fallback-player.svg', attr: '', dati: {} };
 
 const CSS = `
