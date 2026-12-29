@@ -1415,7 +1415,7 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    li' c'e' la striscia col punteggio e il vuoto nel disegno dei cartelli. Le altre strisce
    portano il nome. Il bordo interno non cambia, la pianta viene fuori allontanandosi dal campo
    (`puntoU`). Lo stadio CSS senza WebGL2 e' uguale per tutti.
-9-ter. **Premendo Game Center si entra col volo sullo stadio** (spento finche' `VOLI` in stadi.js e' vuoto; `js/ui/volo-stadio.js`, video in
+9-ter. **Premendo Game Center si entra col volo sullo stadio** (`js/ui/volo-stadio.js`, video in
    `videos/volo/`, elenco `VOLI` in js/data/stadi.js; chiesto dall'utente, 2026-12-28): ultima
    giornata, partita della propria squadra per prima (anche se al Super Bowl gioca per il 3° posto),
    stadio di chi gioca in casa, nero al contatto, poi il campo si apre dalla bandiera e parte
@@ -1425,6 +1425,12 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    e scartato: si vede che sono due stili), e nemmeno le schegge di vetro. Lo stadio si costruisce
    DOPO che il video e' a schermo (`visto`): costruirlo blocca la pagina. Se il video non arriva in
    4 s, o c'e' riduzione di movimento o di dati, si entra direttamente. Aspetta sipario e recap.
+   Sul telefono il volo e' un altro (`{key}-v.mp4`): sale sopra lo stadio ed entra dal TETTO, fino alla
+   bandiera col cantone in alto a destra, come nel campo in piedi. Oscurus arriva dal lato opposto agli
+   altri, o il logo sul tetto si vedrebbe capovolto (scelto dall'utente, 2026-12-29).
+9-quater. **Cambiando giornata** la partita di prima si spegne al clic (`gc-cambia`) e sul pulsante della
+   settimana gira un anello (chiesto dall'utente, 2026-12-29). Le foto si aspettano fuori dal documento:
+   mai `loading="lazy"` li', non partono e si aspetta sempre il tetto di 2,5 s.
 10. **`#game-center/{anno}/{week}`** apre quella giornata: ci porta "See the game" di League
    History. Tornando dal menu si riparte dalla stagione in corso.
 

@@ -5,19 +5,19 @@ import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=561';
 import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=539';
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
-import { TEAMS, STADI } from './team.js?v=969';
+import { TEAMS, STADI } from './team.js?v=970';
 import { modernTheme } from '../ui/sb-logo-moderno.js?v=5';
 import { calendarioCasa } from '../data/calendario-casa.js?v=1';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
 import { tabelloneHTML, confine, quota } from '../ui/tabellone.js?v=2';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
-import { prenotaEsitoPartita } from './week-result.js?v=63';
-import { initPlayerModal } from '../components/player-modal.js?v=904';
+import { prenotaEsitoPartita } from './week-result.js?v=64';
+import { initPlayerModal } from '../components/player-modal.js?v=905';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
 import { markSVG, leagueShieldSVG, LEAGUE_MARK, PLAYOFF_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
-import { preparaVolo, voloDaSolo } from '../ui/volo-stadio.js?v=3';
+import { preparaVolo, voloDaSolo } from '../ui/volo-stadio.js?v=4';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 
 let currentData = null;
@@ -181,7 +181,7 @@ export async function initGameCenter() {
         return;
     }
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=21')
+    stadio = import('../ui/gc-stadio.js?v=22')
         .then(m => { m.montaStadio(); return m; })
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
@@ -420,6 +420,8 @@ async function showMatchups({ refresh = true } = {}) {
     const giro = ++giroGiornata;
     const conVolo = daVolare;
     daVolare = false;
+    // subito, al clic: la giornata di prima si spegne finche' arriva la nuova
+    if (grid.querySelector('.matchup-card')) grid.classList.add('gc-cambia');
 
     // I punti veri PRIMA di disegnare: così non si vede la giornata a zero e
     // poi di colpo con i punteggi. Sulle settimane chiuse non parte nulla.
@@ -438,6 +440,7 @@ async function showMatchups({ refresh = true } = {}) {
     if (!renderMatchups(holder)) {           // stato vuoto: niente da attendere
         grid.dataset.kickoff = kickoff || '';
         grid.replaceChildren(...holder.childNodes);
+        grid.classList.remove('gc-cambia');
         return;
     }
 
@@ -471,6 +474,7 @@ async function showMatchups({ refresh = true } = {}) {
     } else volo?.via();
     grid.dataset.kickoff = kickoff || '';
     grid.replaceChildren(...holder.childNodes);
+    grid.classList.remove('gc-cambia');
 }
 
 /**
@@ -894,6 +898,9 @@ function slotContent(p) {
 export function hydrateSlotPhotos(grid) {
     const imgs = [...grid.querySelectorAll('img[data-headshot]')];
     return Promise.all(imgs.map(async (img) => {
+        // `lazy` fuori dal documento non parte mai: la giornata aspettava sempre
+        // il tetto intero (2,5 s) prima di cambiare
+        img.loading = 'eager';
         img.onerror = () => {
             if (!img.src.endsWith('fallback-player.svg')) img.src = 'images/fallback-player.svg';
         };

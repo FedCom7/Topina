@@ -10,7 +10,7 @@
  * browser non lo fa partire da solo (iPhone in risparmio energetico) l'intro
  * salta e si va dritti ai punteggi.
  */
-import { STADI } from '../data/stadi.js?v=3';
+import { STADI } from '../data/stadi.js?v=4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ATTESA = 6000;      // quanto si aspetta il video, dietro al sipario (chi chiama puo' darsi meno)

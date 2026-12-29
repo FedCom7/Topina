@@ -10,7 +10,7 @@
  *   if (await v.pronto(4000)) { v.copri(); v.vola(); await v.visto; ...costruisci...; await v.vola(); v.apri(campo); }
  *   else v.via();
  */
-import { STADI, VOLI, VOLO_IN_PIEDI } from '../data/stadi.js?v=3';
+import { STADI, VOLI, VOLO_IN_PIEDI } from '../data/stadi.js?v=4';
 
 const NERO = 0.09;        // secondi prima della fine: l'ultimo fotogramma e' il contatto
 const TETTO = 15000;      // se la rete si inchioda a meta' volo

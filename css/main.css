@@ -45093,3 +45093,9 @@ html:not([data-cards]) .mosaic .mosaic-card:not(.mc-hero, .hv2-gc, .env-card, .m
     .rv-storia { grid-template-columns: minmax(0, 1fr); } .rv-meta { flex-direction: column-reverse; justify-content: center; gap: 6px; height: 118px; padding: 0 8px 0 44px; } .rv-meta--b { flex-direction: column; padding: 0 44px 0 8px; } .rv-meta img { width: 54px; } .rv-meta b { font-size: 1.05rem; }
 }
 @media (prefers-reduced-motion: reduce) { .rv-sciarpa { transition: none; } .rv-voce:hover .rv-sciarpa { transform: none; } }
+
+/* Game Center, cambio di giornata: al clic la partita di prima si spegne subito e
+   sul pulsante della settimana gira un anello finche' la nuova non e' pronta */
+#gc-matchup-grid { transition: opacity .3s ease; }
+#gc-matchup-grid.gc-cambia { opacity: .1; pointer-events: none; transition: opacity .16s ease; }
+#game-center:has(.gc-cambia) [data-pick-id="week"] .pick-dd-caret { width: 11px; height: 11px; font-size: 0; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; opacity: 1; animation: spin .7s linear infinite; }

@@ -23,7 +23,7 @@ import {
     displayName, SEASONS_DESC, CURRENT_SEASON, getSeasonConfig, getWeekCount,
 } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS, STADI } from './team.js?v=969';
+import { TEAMS, STADI } from './team.js?v=970';
 import { getLeagueData } from '../data/league-data.js?v=593';
 import { getHonorsBundle } from '../data/honors.js?v=731';
 import { calendarioCasa } from '../data/calendario-casa.js?v=1';
@@ -44,7 +44,7 @@ import { getHistoryIndex } from '../data/player-history.js?v=599';
 import { predictSeason } from '../data/draft-predictions.js?v=700';
 import { evaluateLeague } from '../data/team-eval.js?v=600';
 import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data/draft-grade.js?v=73';
-import { computeGrades, makeEvaluator } from './draftgrades.js?v=951';
+import { computeGrades, makeEvaluator } from './draftgrades.js?v=952';
 
 let initialized = false;
 let currentYear = CURRENT_SEASON;
