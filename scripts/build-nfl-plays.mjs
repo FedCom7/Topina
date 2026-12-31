@@ -1,5 +1,5 @@
 /**
- * Genera la sala video: data/nfl/plays/{Y}/index.json + {Y}/{game_id}.json,
+ * Genera la sala video: data/nfl/plays/{Y}/index.json + {Y}/{game_id}.json.gz,
  * una partita per file, OGNI giocata con OGNI campo delle tre fonti nflverse
  * che lavorano giocata per giocata:
  *   play-by-play   tutte le 372 colonne, coi loro nomi
@@ -20,12 +20,18 @@
  * Una colonna sempre vuota in quella partita non si scrive. I numeri escono
  * come numeri, con al massimo 4 decimali (EPA e probabilità ne hanno 15).
  *
+ * Ogni partita è compressa (gzip) e la apre il browser: 425 MB → 50 per quattro
+ * stagioni, col sito che ha un tetto di 1 GB (deciso con l'utente, 2026-12-30).
+ * Si riscrive solo se il contenuto cambia: un'altra versione di Node comprime
+ * in byte diversi, e sarebbero commit a vuoto.
+ *
  * Uso:  node scripts/build-nfl-plays.mjs            # stagione in corso
  *       node scripts/build-nfl-plays.mjs 2023 2024 2025 2026
  */
 
-import { writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { ROOT, fetchAsset } from './lib/nflverse.mjs';
 
 const OUT = path.join(ROOT, 'data', 'nfl', 'plays');
@@ -81,6 +87,11 @@ function codifica(valori) {
     return { a: valori };
 }
 
+async function scriviGz(file, testo) {
+    const prima = await readFile(file).then(b => gunzipSync(b).toString('utf8')).catch(() => null);
+    if (prima !== testo) await writeFile(file, gzipSync(testo, { level: 9 }));
+}
+
 async function buildSeason(Y) {
     if (+Y < PRIMA) { console.log(`  ${Y}: la sala video parte dal ${PRIMA}.`); return; }
     const corrente = +Y === currentNflSeason();
@@ -117,7 +128,7 @@ async function buildSeason(Y) {
 
     const dir = path.join(OUT, String(Y));
     await mkdir(dir, { recursive: true });
-    // File di partite che non esistono più (rinvii, id cambiati) via.
+    // File di partite che non esistono più (rinvii, id cambiati) via, e i .json non compressi di prima.
     const vecchi = new Set((await readdir(dir).catch(() => [])).filter(f => f !== 'index.json'));
     const indice = [];
     let byte = 0;
@@ -136,9 +147,9 @@ async function buildSeason(Y) {
         colonne.forEach((vals, idx) => { const e = codifica(vals); if (e) c[idx] = e; });
         const testo = JSON.stringify({ g, n, c });
         byte += testo.length;
-        const file = `${g}.json`;
+        const file = `${g}.json.gz`;
         vecchi.delete(file);
-        await writeFile(path.join(dir, file), testo);
+        await scriviGz(path.join(dir, file), testo);
         const r0 = plays[0], rN = plays[n - 1];
         indice.push({
             id: g, week: +r0[H.week], type: r0[H.season_type], date: r0[H.game_date],
@@ -150,7 +161,7 @@ async function buildSeason(Y) {
     for (const f of vecchi) await unlink(path.join(dir, f));
     indice.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id.localeCompare(b.id)));
     await writeFile(path.join(dir, 'index.json'), JSON.stringify({ generatedAt: new Date().toISOString(), season: +Y, cols, fonti, games: indice }));
-    console.log(`  ${Y}: ${indice.length} partite, ${(byte / 1e6).toFixed(1)} MB (media ${(byte / indice.length / 1e3).toFixed(0)} KB)`);
+    console.log(`  ${Y}: ${indice.length} partite, ${(byte / 1e6).toFixed(1)} MB prima di comprimere (media ${(byte / indice.length / 1e3).toFixed(0)} KB)`);
 }
 
 const args = process.argv.slice(2);

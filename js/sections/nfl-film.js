@@ -37,7 +37,15 @@ const sito = (a) => (a === 'LA' ? 'LAR' : a);
 const nflv = (a) => (a === 'LAR' ? 'LA' : a);
 
 const _cache = {};
-const carica = (url) => (_cache[url] ??= fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null));
+const carica = (url) => (_cache[url] ??= fetch(url).then(r => (r.ok ? (url.endsWith('.gz') ? apriGz(r) : r.json()) : null)).catch(() => null));
+
+/** Le partite sono file .gz (425 MB → 50). GitHub Pages li manda così come sono; un server che
+ *  li dichiara già compressi li fa aprire al browser da solo: lo dicono i primi due byte. */
+async function apriGz(r) {
+    const b = await r.arrayBuffer(), t = new Uint8Array(b, 0, 2);
+    if (t[0] !== 0x1f || t[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(b));
+    return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+}
 
 /** File compatto → array di righe { colonna: 'valore' } (solo i campi pieni). */
 function decodifica(file, cols) {
@@ -114,7 +122,7 @@ async function caricaPartita(corpo) {
     const box = corpo.querySelector('#fr-game');
     const { anno, gid } = S;
     box.innerHTML = '<div class="loading-state"><div class="spinner"></div></div>';
-    const file = await carica(`data/nfl/plays/${anno}/${gid}.json`);
+    const file = await carica(`data/nfl/plays/${anno}/${gid}.json.gz`);
     if (S?.gid !== gid) return;
     if (!file) { box.innerHTML = '<p class="pm-note">This game could not be loaded.</p>'; return; }
     S.rows = decodifica(file, S.idx.cols);
