@@ -4123,7 +4123,10 @@ tastoVolo.addEventListener('click', async () => {
 async function entraDalVolo(v, f) {
     if (!await v.vola()) return;
     if (!f.isConnected || !f.getClientRects().length) { v.via(); return; }
-    scrollTo({ top: 0, behavior: 'instant' });
+    // sul telefono il video finisce col campo in mezzo allo schermo: la pagina si apre gia'
+    // li', o il campo ricompare piu' in basso (chiesto dall'utente, 2026-12-31)
+    const r = telefono.matches && f.getBoundingClientRect();
+    scrollTo({ top: r ? Math.max(0, scrollY + r.top + r.height / 2 - innerHeight / 2) : 0, behavior: 'instant' });
     fermaIntro(f);
     intro(f, 650);
     requestAnimationFrame(() => setTimeout(() => v.apri(f.querySelector('.g3-bandiera') || f), 60));
@@ -4209,7 +4212,7 @@ function barraPartite() {
     const grid = document.getElementById('gc-matchup-grid');
     const carte = [...grid.querySelectorAll(':scope > .matchup-card')];
     let bar = document.querySelector('.g3-partite');
-    if (carte.length < 2) { bar?.remove(); grid.classList.remove('g3-sola'); aggiornaTasto(); return; }
+    if (carte.length < 2) { bar?.remove(); grid.classList.remove('g3-sola'); aggiornaTasto(); grid.dispatchEvent(new Event('g3-partita')); return; }
     // la riga di settimana e anno si riscrive a ogni giornata: si rimette
     if (!bar) {
         bar = document.createElement('nav');
@@ -4252,6 +4255,7 @@ function barraPartite() {
     grid.classList.add('g3-sola');
     carte.forEach((c, i) => c.classList.toggle('g3-scelta', i === sceltaIdx));
     aggiornaTasto();
+    grid.dispatchEvent(new Event('g3-partita'));      // il cassetto dei record segue la partita
 }
 function mostraPartita(i) {
     if (i === sceltaIdx) return;

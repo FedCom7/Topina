@@ -4,7 +4,7 @@ import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=561';
 import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=539';
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=4';
-import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
+import { riempiCassetto } from '../ui/cassetto-record.js?v=1';
 import { TEAMS, STADI } from './team.js?v=972';
 import { modernTheme } from '../ui/sb-logo-moderno.js?v=5';
 import { calendarioCasa } from '../data/calendario-casa.js?v=1';
@@ -181,7 +181,7 @@ export async function initGameCenter() {
         return;
     }
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=23')
+    stadio = import('../ui/gc-stadio.js?v=24')
         .then(m => { m.montaStadio(); return m; })
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
@@ -420,6 +420,8 @@ async function showMatchups({ refresh = true } = {}) {
     const giro = ++giroGiornata;
     const conVolo = daVolare;
     daVolare = false;
+    recordGiornata = [];
+    mostraRecord();
     // subito, al clic: la giornata di prima si spegne finche' arriva la nuova
     if (grid.querySelector('.matchup-card')) grid.classList.add('gc-cambia');
 
@@ -433,8 +435,6 @@ async function showMatchups({ refresh = true } = {}) {
     // prepara il campo nei giorni prima e lo apre piano piano nelle ultime ore
     const kickoff = await primoKickoff(currentWeek);
 
-    recordGiornata = await leggiRecord();
-
     if (giro !== giroGiornata) return;
     const holder = document.createElement('div');
     if (!renderMatchups(holder)) {           // stato vuoto: niente da attendere
@@ -444,7 +444,7 @@ async function showMatchups({ refresh = true } = {}) {
         return;
     }
 
-    idrataNotizie(holder);
+    const record = leggiRecord();
 
     // il volo sullo stadio di chi gioca in casa nella prima partita: si scarica
     // mentre si prepara il resto. Al Super Bowl no, il campo e' neutro
@@ -475,17 +475,21 @@ async function showMatchups({ refresh = true } = {}) {
     grid.dataset.kickoff = kickoff || '';
     grid.replaceChildren(...holder.childNodes);
     grid.classList.remove('gc-cambia');
+    // la partita scelta la dice lo stadio (g3-partita)
+    grid.addEventListener('g3-partita', mostraRecord);
+    const caduti = await record;
+    if (giro !== giroGiornata) return;
+    recordGiornata = caduti;
+    mostraRecord();
 }
 
 /**
- * I record della lega caduti nella giornata a schermo (js/data/record-battuti.js):
- * ognuno va sotto il banner della partita in cui e' successo. Si leggono PRIMA di
- * disegnare, perche' la riga sposta il campo e lo stadio si misura una volta
- * sola: se l'archivio tarda oltre il tetto la riga manca, e c'e' al cambio di
- * giornata dopo. Il 2019 no: i record nascevano, cadevano tutti ogni domenica.
+ * I record della lega caduti nella giornata a schermo (js/data/record-battuti.js), nel
+ * cassetto a sinistra: quelli della partita che si guarda. Non spostano il campo, quindi
+ * la giornata non li aspetta. Il 2019 no: i record nascevano, cadevano tutti ogni domenica.
  */
 let recordGiornata = [];
-const RECORD_TIMEOUT_MS = 2500;
+const RECORD_TIMEOUT_MS = 10000;
 async function leggiRecord() {
     const anno = Number(currentYear), w = Number(currentWeek);
     if (anno === Number(SEASONS[0]) || futura(currentWeek)) return [];
@@ -502,17 +506,13 @@ async function leggiRecord() {
     }
 }
 
-const MAX_RECORD = 2;
-function recordHTML(m, c1, c2) {
-    const chiavi = [m.team1, m.team2].map(t => TEAM_KEYS[displayName(t?.name)]);
-    const N = recordGiornata.filter(e => chiavi.includes(squadreRecord(e)[0]));
-    if (!N.length) return '';
-    const altri = N.length - MAX_RECORD;
-    return `
-            <section class="gc-record" style="--tc1:${c1};--tc2:${c2}">
-                ${targaHTML(altri > 0 ? `${altri} more this week` : '')}
-                <div class="bk-list">${N.slice(0, MAX_RECORD).map(e => notiziaHTML(e)).join('')}</div>
-            </section>`;
+function mostraRecord() {
+    const grid = document.getElementById('gc-matchup-grid');
+    const carte = [...grid.querySelectorAll(':scope > .matchup-card[data-idx]')];
+    // con lo stadio 3D si vede una partita alla volta, senza sono tutte in pagina
+    const viste = grid.classList.contains('g3-sola') ? carte.filter(c => c.classList.contains('g3-scelta')) : carte;
+    const chiavi = viste.flatMap(c => [...c.querySelectorAll('.tbl-t')].map(t => TEAM_KEYS[t.dataset.nome]));
+    riempiCassetto(recordGiornata.filter(e => chiavi.includes(squadreRecord(e)[0])));
 }
 
 /**
@@ -668,8 +668,6 @@ function renderMatchups(grid) {
         const w1 = mIsFinal(m) && s1 >= s2;
         const w2 = mIsFinal(m) && s2 > s1;
 
-        const c1 = TEAMS[TEAM_KEYS[displayName(m.team1.name)]]?.color || 'var(--accent-red)';
-        const c2 = TEAMS[TEAM_KEYS[displayName(m.team2.name)]]?.color || 'var(--accent-blue)';
         const campo = campoSVG(m, faseDi(m));
 
         // Giornata senza archivio: niente link e niente "Analysis", perche' la
@@ -683,7 +681,6 @@ function renderMatchups(grid) {
                 centro: apribile ? 'Analysis' : 'vs', href: apribile ? `#game/${currentYear}/${currentWeek}/${idx}` : '', titolo: 'Open the game analysis',
             })}
             ${diviseHTML(m, i)}
-            ${recordHTML(m, c1, c2)}
             <div class="matchup-field-horizontal"${faseDi(m) === 'sb' ? ' data-neutro' : ''}>
                 <span class="field-team-label field-team-label-top">${teamNameHTML(m.team1.name)}</span>
                 ${campo}

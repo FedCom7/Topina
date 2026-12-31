@@ -40101,10 +40101,8 @@ a.apx-tile:hover { transform: translateY(-3px); border-color: rgba(212,175,55,0.
 /* col tabellone se ne va anche il cumulo di neve del tema di Natale, che
    sta sull'angolo della card proprio sopra di lui (natale.js) */
 .matchup-card .tbl,
-.matchup-card .gc-record,
 .matchup-card > .nt-drift { transition: opacity .6s ease; }
 .matchup-card.g3-coreo .tbl,
-.matchup-card.g3-coreo .gc-record,
 .matchup-card.g3-coreo > .nt-drift { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .matchup-card .tbl, .matchup-card > .nt-drift { transition: none; } }
 .g3-tifo.is-via { cursor: default; }
@@ -41855,7 +41853,7 @@ html.apertura-nero:not(.apertura-luce).natale body::before { visibility: hidden;
 /* Il vetro alla Apple, per cio' che sta SOPRA la pagina: sfoca e satura quello
    che c'e' dietro, con la luce che prende i bordi. Sulle card ferme no: dietro
    non hanno niente da far vedere. */
-.bk-onda, .gc-record, .rec-old {
+.bk-onda, .rec-old {
     background: var(--bk-vetro);
     -webkit-backdrop-filter: blur(16px) saturate(180%) brightness(1.06);
     backdrop-filter: blur(16px) saturate(180%) brightness(1.06);
@@ -41863,10 +41861,10 @@ html.apertura-nero:not(.apertura-luce).natale body::before { visibility: hidden;
     border-radius: 20px;
     box-shadow: var(--bk-luce), var(--bk-ombra);
 }
-:is(.bk-onda, .gc-record, .rec-old) :is(.bk-tit, .bk-old, .bk-old b, .bk-targa span, small, b, em) { color: var(--text-primary); }
-:is(.bk-onda, .gc-record) .bk-targa b { color: #fff; }
+:is(.bk-onda, .rec-old) :is(.bk-tit, .bk-old, .bk-old b, .bk-targa span, small, b, em) { color: var(--text-primary); }
+.bk-onda .bk-targa b { color: #fff; }
 @media (prefers-reduced-transparency: reduce) {
-    .bk-onda, .gc-record, .rec-old { background: var(--bg-primary); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .bk-onda, .rec-old { background: var(--bg-primary); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 .bk-targa {
@@ -41968,43 +41966,69 @@ html.apertura-nero:not(.apertura-luce).natale body::before { visibility: hidden;
 .wr-overlay.is-details .wr-breaking { opacity: 1; transform: none; }
 .wr-breaking .bk-list { padding: 14px; }
 
-/* Game Center: sotto il banner della partita in cui il record e' caduto */
-.gc-record {
-    /* davanti alle tribune dello stadio 3D, come il banner */
-    position: relative;
-    z-index: 6;
-    margin-top: 12px;
-    overflow: hidden;
-    /* vetro colorato: la folla sfocata fa un grigio unito e sul telefono dietro
-       non c'e' niente, quindi la tinta la danno le due squadre */
-    --gr-t: 62%;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05) 34%, transparent 60%, rgba(255, 255, 255, 0.12)),
-        radial-gradient(60% 170% at 14% 100%, color-mix(in srgb, var(--tc1) var(--gr-t), transparent), transparent),
-        radial-gradient(60% 170% at 92% 0%, color-mix(in srgb, var(--tc2) var(--gr-t), transparent), transparent),
-        rgba(10, 10, 14, 0.34);
-    -webkit-backdrop-filter: blur(7px) saturate(220%) brightness(var(--gr-l, 0.6));
-    backdrop-filter: blur(7px) saturate(220%) brightness(var(--gr-l, 0.6));
+/* Game Center: il cassetto fuori dallo schermo (js/ui/cassetto-record.js). La linguetta
+   sporge dal bordo sinistro; aperto sta sopra tutto, barra del sito compresa */
+.gc-cassetto {
+    position: fixed;
+    left: 0;
+    top: 50%;
+    z-index: 1300;
+    display: none;
+    width: min(430px, 100vw - 58px);
+    transform: translate(var(--tira, -100%), -50%);
+    transition: transform .38s cubic-bezier(.2, .9, .25, 1);
+    touch-action: pan-y;
 }
-:root[data-theme="light"] .gc-record {
-    --gr-t: 42%;
-    --gr-l: 1.1;
-    background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.15) 36%, transparent 60%, rgba(255, 255, 255, 0.45)),
-        radial-gradient(60% 170% at 14% 100%, color-mix(in srgb, var(--tc1) var(--gr-t), transparent), transparent),
-        radial-gradient(60% 170% at 92% 0%, color-mix(in srgb, var(--tc2) var(--gr-t), transparent), transparent),
-        rgba(255, 255, 255, 0.4);
+.gc-cassetto.is-aperto { transform: translate(var(--tira, 0px), -50%); }
+.gc-cassetto.is-tirato { transition: none; user-select: none; -webkit-user-select: none; }
+body:has(#game-center.active) .gc-cassetto.ha-record { display: block; }
+/* sfogliando le partite verso destra Chrome tornava alla pagina di prima */
+html:has(#game-center.active), body:has(#game-center.active) { overscroll-behavior-x: none; }
+.gc-cassetto-pan {
+    touch-action: pan-y;
+    max-height: calc(100svh - 48px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--bk-filo);
+    border-left: 0;
+    border-radius: 0 20px 20px 0;
+    background: rgba(14, 14, 18, .8);
+    -webkit-backdrop-filter: blur(18px) saturate(180%);
+    backdrop-filter: blur(18px) saturate(180%);
 }
-@media (prefers-reduced-transparency: reduce) { .gc-record { background: var(--bg-primary) !important; } }
-.gc-record .bk-list { padding: 12px 14px; }
-@media (min-width: 901px) {
-    /* targa a sinistra e notizie in riga: piu' basso possibile, sotto c'e' il campo */
-    .gc-record { display: flex; align-items: center; }
-    .gc-record .bk-targa { flex: none; align-self: stretch; }
-    .gc-record .bk-targa b { display: grid; place-items: center; }
-    .gc-record .bk-list { flex: 1; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; padding: 8px 14px; }
-    .gc-record .bk-list .bk-item + .bk-item { padding: 0 0 0 24px; border-top: 0; border-left: 1px solid var(--border-subtle); }
+.gc-cassetto.is-aperto .gc-cassetto-pan { box-shadow: var(--bk-ombra); }
+:root[data-theme="light"] .gc-cassetto-pan { background: rgba(255, 255, 255, .84); }
+.gc-cassetto-pan .bk-list { padding: 16px; }
+.gc-cassetto-pan :is(.bk-tit, .bk-old, .bk-old b, .bk-targa span) { color: var(--text-primary); }
+/* il rosso e' stretto, l'area che si prende col dito no */
+.gc-cassetto-ling {
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    width: 46px;
+    padding: 12px 0;
+    border: 0;
+    background: none;
+    transform: translateY(-50%);
+    cursor: grab;
+    touch-action: none;
 }
+.gc-cassetto-ling span {
+    display: block;
+    width: 30px;
+    padding: 14px 0;
+    border-radius: 0 10px 10px 0;
+    background: var(--bk-red);
+    color: #fff;
+    font: 800 .86rem/30px var(--font-display);
+    writing-mode: vertical-rl;
+    text-align: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .4);
+}
+.gc-cassetto-ling:focus-visible { outline: none; }
+.gc-cassetto-ling:focus-visible span { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+@media (prefers-reduced-transparency: reduce) { .gc-cassetto-pan { background: var(--bg-primary) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-reduced-motion: reduce) { .gc-cassetto { transition: none; } }
 
 /* Live: la striscia sotto il campo */
 .bk-live:empty { display: none; }

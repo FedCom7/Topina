@@ -1170,7 +1170,7 @@ async function monta(root, status) {
         // dall'elicottero sopra lo stadio (sb-pregame-3d.js); sul telefono, o se
         // qualcosa non si carica, la card con la foto (`?campo=foto` la forza)
         if (!/[?&]campo=foto\b/.test(location.search) && !matchMedia('(max-width: 768px)').matches) {
-            import('../ui/sb-pregame-3d.js?v=30').then(m => m.montaPregame3d(sb, o)).catch(e => { console.error('Pregame 3D:', e); montaPregame(sb, o); });
+            import('../ui/sb-pregame-3d.js?v=31').then(m => m.montaPregame3d(sb, o)).catch(e => { console.error('Pregame 3D:', e); montaPregame(sb, o); });
         } else montaPregame(sb, o);
     }
     jumbotron(hero, sb, D);
