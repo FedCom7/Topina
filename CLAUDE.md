@@ -946,7 +946,7 @@ si tocca**.
 6. **Sala video** (`#nfl-tactics/{SIGLA}/{ANNO}/film/{game_id}`,
    `js/sections/nfl-film.js`, caricato solo quando la si apre): ogni snap con
    OGNI campo di pbp (372), participation (`part_*`) e FTN (`ftn_*`), da
-   `scripts/build-nfl-plays.mjs` → `data/nfl/plays/{Y}/{game_id}.json` +
+   `scripts/build-nfl-plays.mjs` → `data/nfl/plays/{Y}/{game_id}.json.gz` +
    `index.json` coi nomi di colonna. **Solo dal 2023** (deciso con l'utente:
    prima la participation non ha i 22 per nome, e il peso raddoppia). Formato
    a colonne `{k}` costante / `{s}` sparsa / `{a}` piena, decimali a 4: ~420 KB
@@ -1235,7 +1235,8 @@ Fuochi per chi vince, pioggia sul vetro per chi perde. Due file: i conti in
    dall'utente, 2026-12-27): cinque secondi dall'alto col passaggio degli aerei,
    poi i punteggi. Vale anche per il recap delle semifinali, non per il Super Bowl
    (campo neutro). Chi e' in casa lo dice `js/data/calendario-casa.js`, qui come nel Game
-   Center. Video in `videos/stadi/`: `{key}.mp4` orizzontale, `{key}-v.mp4`
+   Center. Video in `videos/stadi/`: `{key}.mp4` orizzontale, `{key}-4k.mp4`
+   per gli schermi grandi (`js/ui/video-stadio.js`), `{key}-v.mp4`
    in piedi per il telefono (lo stesso girato di 90 gradi, aerei che salgono).
    Vengono dai modelli 3D, non dal repo. L'elenco e' `js/data/stadi.js` (lo
    stesso della foto in Teams): senza voce si va dritti ai punteggi. Se il video non parte entro sei
@@ -1425,6 +1426,8 @@ cambiava misura e riallocava i buffer sessanta volte al secondo. Misurato:
    e scartato: si vede che sono due stili), e nemmeno le schegge di vetro. Lo stadio si costruisce
    DOPO che il video e' a schermo (`visto`): costruirlo blocca la pagina. Se il video non arriva in
    4 s, o c'e' riduzione di movimento o di dati, si entra direttamente. Aspetta sipario e recap.
+   Sugli schermi con almeno 2400 punti veri di larghezza si scarica `{key}-4k.mp4` (chiesto dall'utente,
+   2026-12-29); se non e' pronto in 2,4 s si ripiega sul 1920. Sceglie `js/ui/video-stadio.js`, anche per i recap.
    Sul telefono il volo e' un altro (`{key}-v.mp4`): sale sopra lo stadio ed entra dal TETTO, fino alla
    bandiera col cantone in alto a destra, come nel campo in piedi. Oscurus arriva dal lato opposto agli
    altri, o il logo sul tetto si vedrebbe capovolto (scelto dall'utente, 2026-12-29).
@@ -1468,6 +1471,11 @@ Day. Icona, manifesto (`manifest-gameday.webmanifest`) e
    **Niente temi della lega**: solo il classico o il Natale. Il tema playoff o
    Super Bowl si toglie entrando e torna uscendo (`js/ui/tema-pagina.js`, e il
    `<head>` per chi apre il sito direttamente li').
+
+   **Niente recap** (chiesto dall'utente, 2026-12-30): Night Recap, Final
+   Whistle e Honors non partono su Game Day, ne' aprendola ne' tornando sulla
+   scheda, e il sipario non si alza. Restano in attesa (`recapInAttesa` in
+   app.js) e partono passando al resto del sito, come se lo si aprisse allora.
 
 5. **Il tabellone di destra** (`latoHTML` in `nfl-games.js`): tutte le
    partite della giornata in colonna, compatte, divise per fascia oraria

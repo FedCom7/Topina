@@ -97,7 +97,8 @@
             }
             // anche il Live ha il suo scheletro (js/ui/live-scheletro.js)
             if (h === 'live') c.add('sipario-home');
-            if (cuore) c.add('sipario-su');
+            // su Game Day i recap non partono (js/app.js): niente sipario
+            if (cuore && !/^nfl-games/.test(h)) c.add('sipario-su');
         })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,7 +106,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Cinzel:wght@700;800&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&family=Manufacturing+Consent&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1731">
+    <link rel="stylesheet" href="css/main.css?v=1732">
     <link rel="stylesheet" href="css/home-themes.css?v=16">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=7">
     <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
@@ -848,7 +849,7 @@
             caricaPagina(document.getElementById(sez));
         }
     </script>
-    <script type="module" src="js/app.js?v=1860"></script>
+    <script type="module" src="js/app.js?v=1861"></script>
 
 </body>
 

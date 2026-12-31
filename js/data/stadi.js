@@ -11,8 +11,7 @@ export const POSTI = { capi: 67900, lasers: 57600, oscurus: 80900, sommo: 78600 
 /**
  * I voli d'ingresso del Game Center (`videos/volo/{key}.mp4`): l'elicottero arriva
  * sullo stadio e ci finisce addosso. Senza voce qui il Game Center si apre
- * direttamente dentro e il tasto Flyover non c'e'. `VOLO_IN_PIEDI`: ci sono anche
- * i `{key}-v.mp4` per il telefono, un volo a parte che entra dal tetto.
+ * direttamente dentro e il tasto Flyover non c'e'. Per il telefono c'e' un volo a
+ * parte, `{key}-v.mp4`, che entra dal tetto; `{key}-4k.mp4` per gli schermi grandi.
  */
 export const VOLI = new Set(['capi', 'lasers', 'oscurus', 'sommo']);
-export const VOLO_IN_PIEDI = true;

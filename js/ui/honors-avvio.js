@@ -33,7 +33,7 @@ const playoffChiusi = (data, anno) =>
 
 /** Manda in onda la cerimonia di un anno. Torna false se non e' il momento. */
 export async function mostraCerimonia(anno, opz) {
-    const m = await import('../sections/honors-ceremony.js?v=51');
+    const m = await import('../sections/honors-ceremony.js?v=52');
     return m.cerimonia(anno, opz);
 }
 
@@ -85,7 +85,8 @@ export function avviaCerimonia() {
     const daPrima = !neiGiorniGiusti(CURRENT_SEASON);
     const tocca = () => vista() !== String(CURRENT_SEASON) && neiGiorniGiusti(CURRENT_SEASON);
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState !== 'visible' || !tocca()) return;
+        // su Game Day i recap non partono (js/app.js)
+        if (document.visibilityState !== 'visible' || document.documentElement.classList.contains('pg-gameday') || !tocca()) return;
         if (daPrima) { location.reload(); return; }
         if (Date.now() - ultimo > 10 * 60 * 1000) controlla();
     });

@@ -10,7 +10,8 @@
  *   if (await v.pronto(4000)) { v.copri(); v.vola(); await v.visto; ...costruisci...; await v.vola(); v.apri(campo); }
  *   else v.via();
  */
-import { STADI, VOLI, VOLO_IN_PIEDI } from '../data/stadi.js?v=4';
+import { STADI, VOLI } from '../data/stadi.js?v=5';
+import { caricaVideo } from './video-stadio.js?v=1';
 
 const NERO = 0.09;        // secondi prima della fine: l'ultimo fotogramma e' il contatto
 const TETTO = 15000;      // se la rete si inchioda a meta' volo
@@ -25,27 +26,23 @@ export const haVolo = (casa) => VOLI.has(casa);
 
 export function preparaVolo(casa) {
     if (!haVolo(casa)) return null;
-    const inPiedi = VOLO_IN_PIEDI && matchMedia('(orientation: portrait)').matches;
     const el = document.createElement('div');
     el.className = 'volo';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', `Flying into ${STADI[casa]}`);
     el.innerHTML = `
-        <video muted playsinline preload="auto" disablepictureinpicture aria-hidden="true" src="videos/volo/${casa}${inPiedi ? '-v' : ''}.mp4"></video>
+        <video muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
         <button type="button" class="ist-salta">Skip</button>`;
     const v = el.querySelector('video');
     v.muted = true;                       // l'attributo da solo non basta a Safari
-    const carico = new Promise(ok => {
-        v.addEventListener('canplaythrough', () => ok(true), { once: true });
-        v.addEventListener('error', () => ok(false), { once: true });
-    });
-    v.load();
+    const carico = caricaVideo(v, `videos/volo/${casa}`);
 
     let tolto = false, corsa = null, siVede;
     const visto = new Promise(ok => { siVede = ok; });
     const via = () => {
         if (tolto) return;
         tolto = true;
+        carico.ferma();
         siVede();
         document.body.classList.remove('volo-open');
         v.pause(); v.removeAttribute('src'); v.load();
@@ -53,7 +50,7 @@ export function preparaVolo(casa) {
         window.removeEventListener('hashchange', via);
     };
     return {
-        pronto: (ms) => Promise.race([carico, attendi(ms).then(() => false)]),
+        pronto: (ms) => carico.entro(ms),
         via,
         /** Il video e' a schermo (o non ci sara'): da qui la pagina puo' anche bloccarsi per
          *  costruire lo stadio, il video va avanti da solo. */

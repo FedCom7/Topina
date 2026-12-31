@@ -22,7 +22,7 @@
    .gitignore). Il CSS sta in fondo a main.css ("Game Center 3D").
    Si carica solo entrando nel Game Center (import dinamico da
    game-center.js): sono parecchi KB che il resto del sito non usa. */
-import { haVolo, preparaVolo } from './volo-stadio.js?v=4';
+import { haVolo, preparaVolo } from './volo-stadio.js?v=5';
 import { telo } from './bandiera-telo.js?v=1';
 
 const root = document.documentElement;

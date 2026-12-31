@@ -4,27 +4,22 @@
  * 2026-12-27). Vale per Final Whistle e per il recap delle semifinali; chi la
  * chiama e' `racconta` in sections/week-result.js.
  *
- * Due file per stadio: orizzontale, e in piedi per il telefono (lo stesso
+ * Il file lo sceglie `video-stadio.js`: orizzontale, in 4K sugli schermi grandi, e in piedi per il telefono (lo stesso
  * passaggio girato, con gli aerei che salgono). Si scarica solo quello che serve
  * e solo quando il recap va davvero in onda. Se il video tarda, manca, o il
  * browser non lo fa partire da solo (iPhone in risparmio energetico) l'intro
  * salta e si va dritti ai punteggi.
  */
-import { STADI } from '../data/stadi.js?v=4';
+import { STADI } from '../data/stadi.js?v=5';
+import { caricaVideo } from './video-stadio.js?v=1';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ATTESA = 6000;      // quanto si aspetta il video, dietro al sipario (chi chiama puo' darsi meno)
 const CODA = 900;         // l'uscita: si entra nello stadio mentre va a nero
 
 /** Risolve true appena il video sta andando, false se non parte. */
-function parte(v, attesa) {
-    return new Promise(ok => {
-        const fine = (x) => { clearTimeout(t); ok(x); };
-        const t = setTimeout(() => fine(false), attesa);
-        v.addEventListener('error', () => fine(false), { once: true });
-        v.addEventListener('canplaythrough', () => v.play().then(() => fine(true), () => fine(false)), { once: true });
-        v.load();
-    });
+async function parte(v, base, attesa) {
+    return await caricaVideo(v, base).entro(attesa) && v.play().then(() => true, () => false);
 }
 
 /**
@@ -39,7 +34,6 @@ function parte(v, attesa) {
  */
 export async function introStadio({ casa, riga, etichetta, onMontata, attesa = ATTESA, valida = () => true } = {}) {
     if (!STADI[casa] || matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return null;
-    const inPiedi = matchMedia('(orientation: portrait)').matches;
     const el = document.createElement('div');
     // `wr-overlay`: per il resto del sito e' il recap gia' aperto (la cerimonia
     // degli Honors e il pregame aspettano che non ci sia piu')
@@ -47,7 +41,7 @@ export async function introStadio({ casa, riga, etichetta, onMontata, attesa = A
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', `${STADI[casa]}, ${riga}`);
     el.innerHTML = `
-        <video class="ist-video" src="videos/stadi/${casa}${inPiedi ? '-v' : ''}.mp4" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+        <video class="ist-video" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
         <div class="ist-testo">
             <span class="ist-sett">${esc(etichetta)}</span>
             <b class="ist-nome"><span>${esc(STADI[casa])}</span></b>
@@ -58,7 +52,7 @@ export async function introStadio({ casa, riga, etichetta, onMontata, attesa = A
     v.muted = true;                       // l'attributo da solo non basta a Safari
     el.style.visibility = 'hidden';
     document.body.appendChild(el);
-    if (!await parte(v, attesa) || !valida()) { el.remove(); return null; }
+    if (!await parte(v, `videos/stadi/${casa}`, attesa) || !valida()) { el.remove(); return null; }
     v.currentTime = 0;
     el.style.visibility = '';
     el.classList.add('is-va');

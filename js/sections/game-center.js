@@ -5,19 +5,19 @@ import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=561';
 import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=539';
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=4';
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
-import { TEAMS, STADI } from './team.js?v=971';
+import { TEAMS, STADI } from './team.js?v=972';
 import { modernTheme } from '../ui/sb-logo-moderno.js?v=5';
 import { calendarioCasa } from '../data/calendario-casa.js?v=1';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
 import { tabelloneHTML, confine, quota } from '../ui/tabellone.js?v=2';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
-import { prenotaEsitoPartita } from './week-result.js?v=65';
-import { initPlayerModal } from '../components/player-modal.js?v=906';
+import { prenotaEsitoPartita } from './week-result.js?v=66';
+import { initPlayerModal } from '../components/player-modal.js?v=907';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
 import { markSVG, leagueShieldSVG, LEAGUE_MARK, PLAYOFF_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
-import { preparaVolo, voloDaSolo } from '../ui/volo-stadio.js?v=4';
+import { preparaVolo, voloDaSolo } from '../ui/volo-stadio.js?v=5';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 
 let currentData = null;
@@ -181,7 +181,7 @@ export async function initGameCenter() {
         return;
     }
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=22')
+    stadio = import('../ui/gc-stadio.js?v=23')
         .then(m => { m.montaStadio(); return m; })
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();

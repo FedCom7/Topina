@@ -17,7 +17,7 @@
 
 import { getCareer, getPlayerAwards } from '../data/careers.js?v=655';
 import { CURRENT_SEASON } from '../data.js?v=601';
-import { TEAMS } from '../sections/team.js?v=971';
+import { TEAMS } from '../sections/team.js?v=972';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { getHallOfFameYear } from '../data/hall-of-fame.js?v=644';
 import { paniniCard, paniniBadgesHTML } from '../ui/player-card.js?v=6';

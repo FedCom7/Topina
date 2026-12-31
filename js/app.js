@@ -2,49 +2,49 @@
  * Topina League — SPA Router & Init
  */
 // la home: home.js costruisce il mosaico, home-v2.js lo rimaneggia
-import { initHomeV2, homeAperta, tieniScheletro } from './sections/home-v2.js?v=141';
-import { initGameCenter } from './sections/game-center.js?v=998';
+import { initHomeV2, homeAperta, tieniScheletro } from './sections/home-v2.js?v=142';
+import { initGameCenter } from './sections/game-center.js?v=999';
 
-import { initStandings, initPlayoffs } from './sections/standings.js?v=899';
-import { initSchedule } from './sections/schedule.js?v=28';
-import { initDraft } from './sections/draft.js?v=933';
-import { initDraftGrades } from './sections/draftgrades.js?v=953';
-import { initDraftReview } from './sections/draft-review.js?v=46';
+import { initStandings, initPlayoffs } from './sections/standings.js?v=900';
+import { initSchedule } from './sections/schedule.js?v=29';
+import { initDraft } from './sections/draft.js?v=934';
+import { initDraftGrades } from './sections/draftgrades.js?v=954';
+import { initDraftReview } from './sections/draft-review.js?v=47';
 import { initDraftAnalysis } from './sections/draft-analysis.js?v=5';
-import { initProjections } from './sections/projections.js?v=747';
-import { initManagerDna } from './sections/managerdna.js?v=177';
-import { initManagerDnaTeam } from './sections/managerdna-team.js?v=944';
-import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=948';
-import { initPlayerPage } from './sections/player-page.js?v=1192';
-import { initNflTeamPage } from './sections/nfl-team-page.js?v=1284';
+import { initProjections } from './sections/projections.js?v=748';
+import { initManagerDna } from './sections/managerdna.js?v=178';
+import { initManagerDnaTeam } from './sections/managerdna-team.js?v=945';
+import { initDraftGradeTeam } from './sections/draftgrade-team.js?v=949';
+import { initPlayerPage } from './sections/player-page.js?v=1193';
+import { initNflTeamPage } from './sections/nfl-team-page.js?v=1285';
 import { initNflGames } from './sections/nfl-games.js?v=77';
-import { initNflTactics } from './sections/nfl-tactics.js?v=67';
+import { initNflTactics } from './sections/nfl-tactics.js?v=68';
 import { initNflHonors } from './sections/nfl-honors.js?v=21';
 import { initNflAnalysis } from './sections/nfl-analysis.js?v=7';
 import { initNflPlayoffs } from './sections/nfl-playoffs.js?v=4';
 import { initNflRivalries } from './sections/nfl-rivalries.js?v=2';
 import { initPlayersSearch } from './sections/players-search.js?v=1034';
-import { initStats } from './sections/stats.js?v=1061';
-import { initHistory } from './sections/history.js?v=882';
-import { initHonors } from './sections/honors.js?v=872';
-import { initAllPro } from './sections/allpro.js?v=877';
-import { initLockerRoom } from './sections/locker-room.js?v=17';
-import { initHallOfFame } from './sections/halloffame.js?v=891';
-import { initTeam } from './sections/team.js?v=971';
-import { initTeams } from './sections/teams.js?v=862';
-import { initGame } from './sections/game.js?v=964';
-import { initAnalysis } from './sections/analysis.js?v=1019';
-import { initWaivers } from './sections/waivers.js?v=250';
+import { initStats } from './sections/stats.js?v=1062';
+import { initHistory } from './sections/history.js?v=883';
+import { initHonors } from './sections/honors.js?v=873';
+import { initAllPro } from './sections/allpro.js?v=878';
+import { initLockerRoom } from './sections/locker-room.js?v=18';
+import { initHallOfFame } from './sections/halloffame.js?v=892';
+import { initTeam } from './sections/team.js?v=972';
+import { initTeams } from './sections/teams.js?v=863';
+import { initGame } from './sections/game.js?v=965';
+import { initAnalysis } from './sections/analysis.js?v=1020';
+import { initWaivers } from './sections/waivers.js?v=251';
 // Players, Trends e NFL Teams: ognuna raccoglie piu' viste (ui/viste.js)
-import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=70';
+import { initPlayers, initTrends, initNflTeams } from './sections/players-hub.js?v=71';
 
-import { initMagazine } from './sections/magazine.js?v=916';
-import { initLive } from './sections/live.js?v=1314';
+import { initMagazine } from './sections/magazine.js?v=917';
+import { initLive } from './sections/live.js?v=1315';
 import { avviaNightRecap } from './sections/night-recap.js?v=117';
-import { avviaEsitoSettimana } from './sections/week-result.js?v=65';
-import { avviaCerimonia } from './ui/honors-avvio.js?v=52';
+import { avviaEsitoSettimana } from './sections/week-result.js?v=66';
+import { avviaCerimonia } from './ui/honors-avvio.js?v=53';
 import { temaPerPagina, salaBuia } from './ui/tema-pagina.js?v=8';
-import { initSettings } from './sections/settings.js?v=12';
+import { initSettings } from './sections/settings.js?v=13';
 import { initNavbar } from './ui/navbar.js?v=798';
 import { startAutoAbbr } from './utils/team-abbr.js?v=502';
 import { startLoadingArt } from './ui/spinner.js?v=16';
@@ -242,15 +242,22 @@ document.getElementById('nav-hamburger')?.addEventListener('click', () => {
 });
 
 // Route on hash change and initial load
-window.addEventListener('hashchange', navigate);
+window.addEventListener('hashchange', () => {
+    if (!recapInAttesa || suGameDay()) return navigate();
+    // si passa da Game Day al resto del sito: e' come aprirlo adesso
+    recapInAttesa = false;
+    avviaRecap();
+    navigate();
+    rilasciaQuandoPronta('pagina');
+});
 
-/**
- * Avvio. Non basta ascoltare DOMContentLoaded: data.js risolve le stagioni da
- * Firebase con un top-level await, quindi questo modulo può essere eseguito
- * quando l'evento è GIÀ scattato — in quel caso il listener non partirebbe mai
- * e la pagina iniziale resterebbe in "Loading...".
- */
-function boot() {
+/** Game Day e' una pagina a parte: li' Night Recap, Final Whistle e Honors non
+ *  partono, aspettano che si passi al resto del sito (chiesto dall'utente, 2026-12-30). */
+const suGameDay = () => getSection().startsWith('nfl-games');
+let recapInAttesa = false;
+
+/** Le scene che partono da sole aprendo il sito, in quest'ordine. */
+function avviaRecap() {
     /*
      * Il Night Recap PRIMA di tutto il resto.
      *
@@ -282,6 +289,17 @@ function boot() {
      * pagina e basta.
      */
     tieniSipario('pagina');
+}
+
+/**
+ * Avvio. Non basta ascoltare DOMContentLoaded: data.js risolve le stagioni da
+ * Firebase con un top-level await, quindi questo modulo può essere eseguito
+ * quando l'evento è GIÀ scattato — in quel caso il listener non partirebbe mai
+ * e la pagina iniziale resterebbe in "Loading...".
+ */
+function boot() {
+    if (suGameDay()) recapInAttesa = true;
+    else avviaRecap();
     initNavbar();
     startAutoAbbr();
     startLoadingArt();
