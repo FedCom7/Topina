@@ -7998,174 +7998,161 @@ body.nav-dd-open::after {
    TOPINA HONORS (pagina #honors)
    ================================ */
 
-.honors-stage {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    gap: 20px;
-}
+#honors { --nero: #0b0a0d; }
+.ho-testa { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.ho-testa .hc-rivedi-riga, .ho-testa .pick-row { margin: 0; }
+#honors .ho-capo { margin: 72px 0 20px; }
+#honors h2.ho-h { margin: 0; font: 900 2.1rem/1.05 'Archivo Black', var(--font-display), sans-serif; letter-spacing: -.035em; color: var(--text-primary); }
+.ho-capo p { margin: 8px 0 0; font-size: 1rem; line-height: 1.4; color: var(--text-secondary); }
+/* chi apre la scheda giocatore e' un bottone, ma si legge come testo */
+#honors :is(.ho-mvp, .ho-lama) { width: 100%; padding: 0; border: 0; font: inherit; text-align: left; color: #fff; cursor: pointer; }
+#honors :is(.ho-mvp, .ho-lama):not([data-player-modal]) { cursor: default; }
+#honors :is(.ho-mvp, .ho-lama):focus-visible { outline: 3px solid var(--text-primary); outline-offset: 3px; }
+.ho-foto { display: block; max-width: none; object-fit: contain; object-position: 50% 100%; transition: transform .3s cubic-bezier(.2, .8, .2, 1); transform-origin: 50% 100%; }
+[data-player-modal]:hover > .ho-foto { transform: scale(1.04); }
 
-.honors-card {
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    padding: 26px;
-    border-radius: var(--radius-xl);
-    border: 1px solid var(--border-subtle);
-    background: var(--tinta, none), var(--lastra), var(--surface-card);
-    animation: cell-rise var(--dur-slow) var(--ease) both;
-    animation-delay: calc(var(--card-i, 0) * 70ms);
-    box-shadow: var(--lastra-luce);
-}
+/* ── l'MVP ── */
+.ho-mvp { position: relative; display: block; min-height: 420px; overflow: hidden; border-radius: var(--radius-xl); background: linear-gradient(100deg, var(--nero) 8%, color-mix(in srgb, var(--c) 82%, var(--nero)) 78%); }
+.ho-mvp-eco { position: absolute; right: 1.4rem; top: -.1em; font: 400 20rem/1 'Archivo Black', sans-serif; letter-spacing: -.01em; color: transparent; -webkit-text-stroke: 2px rgba(255, 255, 255, .34); }
+/* solo il bordo: le lettere non si toccano, o i contorni si incrociano */
+.ho-mvp > .ho-foto { position: absolute; right: 2%; bottom: 0; width: 52%; height: 94%; }
+.ho-mvp-testo { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 420px; max-width: 62%; padding: 34px 36px; }
+.ho-premio { font: 600 1rem/1.2 var(--font-body); color: rgba(255, 255, 255, .8); }
+.ho-mvp-nome { margin: 8px 0 18px; font: 900 clamp(2.4rem, 5.6vw, 4.9rem)/.92 'Archivo Black', var(--font-display), sans-serif; letter-spacing: -.045em; text-wrap: balance; }
+.ho-mvp-num { font: 800 1.5rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+.ho-mvp-poi { margin-top: 6px; font-size: .95rem; line-height: 1.45; color: rgba(255, 255, 255, .78); }
+.ho-sq { display: inline-flex; align-items: center; gap: 7px; font: 600 .84rem/1 var(--font-body); }
+.ho-sq img { width: 22px; height: 22px; object-fit: contain; }
+.ho-mvp .ho-sq { margin-top: 20px; font-size: 1rem; }
+.ho-mvp .ho-sq img { width: 34px; height: 34px; }
 
-.honors-card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(ellipse 100% 90% at 50% -20%,
-            color-mix(in srgb, var(--award-color) 22%, transparent) 0%,
-            transparent 60%);
-    pointer-events: none;
-}
+/* ── quanti premi a squadra ── */
+.ho-conto { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; border-block: 1px solid var(--border-subtle); }
+.ho-conto li { display: flex; align-items: center; gap: 12px; padding: 22px 0; color: var(--text-primary); }
+.ho-conto img { width: 44px; height: 44px; object-fit: contain; }
+.ho-conto b { font: 900 2.5rem/1 'Archivo Black', var(--font-display), sans-serif; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.ho-conto span { font: 600 .9rem/1.2 var(--font-body); color: var(--text-secondary); }
+.ho-conto li.is-zero { opacity: .45; }
 
-.honors-card--mvp {
-    grid-column: 1 / -1;
-}
+/* ── gli altri sei: come l'MVP, due per riga; la sigla riempie la larghezza (--k = quanto e' lunga, in em) ── */
+.ho-premi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ho-premi > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ho-due.ho-mvp, .ho-due .ho-mvp-testo { min-height: 350px; }
+.ho-due { container-type: inline-size; }
+.ho-due .ho-mvp-eco { right: auto; left: 0; width: 100%; top: .04em; text-align: center; font-size: min(15rem, calc(86cqi / var(--k))); line-height: .9; -webkit-text-stroke-width: 1.5px; }
+.ho-due > .ho-foto { right: -9%; width: 72%; height: 84%; }
+.ho-due > .ho-foto.is-logo { right: 7%; bottom: 11%; width: 38%; height: 50%; object-position: 50% 50%; transform-origin: 50% 50%; }
+.ho-due .ho-mvp-testo { max-width: 58%; padding: 22px 24px; }
+.ho-due .ho-premio { font-size: .92rem; white-space: nowrap; }
+.ho-due .ho-mvp-nome { margin: 6px 0 12px; font-size: clamp(1.7rem, 7.4cqi, 2.6rem); line-height: .96; }
+.ho-due .ho-mvp-num { font-size: 1.2rem; }
+.ho-due .ho-mvp-poi { font-size: .88rem; }
+.ho-due.ho-mvp .ho-sq { margin-top: 12px; font-size: .9rem; }
+.ho-due.ho-mvp .ho-sq img { width: 28px; height: 28px; }
 
-.honors-card-head {
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    position: relative;
-}
+/* ── sotto ogni premio il secondo e il terzo, solo coi loro numeri: i conti li fa chi guarda (scelta dell'utente) ── */
+.ho-cassa { display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius-xl); background: #141318; color: #fff; }
+#honors .ho-cassa > .ho-mvp { flex: 1 0 auto; border-radius: 0; }
+.ho-conf { padding: 18px 24px 16px; }
+.ho-conf table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ho-conf th, .ho-conf td { padding: 7px 0; text-align: right; font: 600 .95rem/1.2 var(--font-body); color: rgba(255, 255, 255, .62); }
+.ho-conf thead th { padding: 0 0 4px; font-size: .8rem; font-weight: 500; }
+.ho-conf thead th:first-child { text-align: left; }
+.ho-conf :is(th, td) + :is(th, td) { padding-left: 14px; white-space: nowrap; }
+.ho-conf tbody tr + tr :is(th, td) { border-top: 1px solid rgba(255, 255, 255, .12); }
+.ho-conf tbody th { width: 99%; text-align: left; color: #fff; }
+.ho-conf td:nth-child(2) { color: #fff; font-weight: 800; }
+.ho-chi { display: flex; align-items: center; gap: 10px; }
+.ho-chi > img { flex: none; width: 38px; height: 38px; border-radius: 50%; object-fit: cover; object-position: 50% 0; background: rgba(255, 255, 255, .1); }
+.ho-chi > img.is-logo { object-fit: contain; object-position: 50% 50%; padding: 4px; }
+#honors .ho-nome2 { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#honors .ho-nome2:hover { text-decoration: underline; text-underline-offset: 3px; }
+#honors .ho-nome2:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+#honors-content > .ho-cassa .ho-conf { padding-inline: 36px; }
 
-.honors-card-title {
-    font-family: var(--font-display);
-    font-size: 1.15rem;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-}
+/* il secondo e il terzo di ogni ruolo, sotto la sua lama */
+.ho-dietro { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 14px; margin-top: 14px; }
+.ho-dietro p { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px; margin: 0; padding: 9px 0; font-size: .88rem; line-height: 1.2; color: var(--text-primary); }
+.ho-dietro p + p { border-top: 1px solid var(--border-subtle); }
+.ho-dietro small { display: block; padding-top: 4px; font: 500 .8rem/1.2 var(--font-body); color: var(--text-secondary); }
+.ho-dietro .ho-nome2 { font-weight: 600 !important; }
+.ho-dietro em { font: 700 .9rem/1.2 var(--font-display); font-style: normal; font-variant-numeric: tabular-nums; }
 
-.honors-card-abbr {
-    color: var(--award-color, var(--accent-red));
-    font-weight: 900;
-}
+/* ── i cinque ruoli, le lame della cerimonia ── */
+.ho-lame { --t: 34px; display: flex; height: 380px; overflow: hidden; border-radius: var(--radius-xl); background: var(--nero); }
+#honors .ho-lama { position: relative; flex: 1 1 0; width: auto; min-width: 0; margin-left: calc(var(--t) * -1 + 5px); overflow: hidden; background: linear-gradient(180deg, var(--c) 0%, color-mix(in srgb, var(--c) 60%, var(--nero)) 50%, var(--nero) 88%); clip-path: polygon(var(--t) 0, 100% 0, calc(100% - var(--t)) 100%, 0 100%); text-align: center; }
+#honors .ho-lama:first-child { margin-left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - var(--t)) 100%, 0 100%); }
+#honors .ho-lama:last-child { clip-path: polygon(var(--t) 0, 100% 0, 100% 100%, 0 100%); }
+.ho-ruolo { position: absolute; top: 14px; left: var(--t); right: 0; font: 900 4.6rem/.9 'Archivo Black', sans-serif; letter-spacing: -.05em; color: #fff; }
+.ho-lama > .ho-foto { position: absolute; left: -20%; bottom: 25%; width: 140%; height: 52%; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.ho-lama-testo { position: absolute; left: 6px; right: var(--t); bottom: 22px; display: grid; justify-items: center; gap: 6px; }
+.ho-lama:last-child .ho-lama-testo { right: 14px; }
+.ho-lama-testo b { font: 800 1.15rem/1.05 var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
+.ho-lama-testo em { font: 700 .95rem/1 var(--font-display); font-style: normal; font-variant-numeric: tabular-nums; }
 
-.honors-card-desc {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    margin-top: 2px;
-}
+/* ── prima della serata: i candidati, senza colore e senza numeri ── */
+.ho-attesa { margin: 0 0 26px; max-width: 60ch; font-size: 1.02rem; line-height: 1.5; color: var(--text-secondary); }
+.ho-cand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 32px; }
+.ho-cand article { padding-top: 14px; border-top: 2px solid var(--text-muted); }
+.ho-cand h3 { margin: 0 0 12px; font: 800 1.1rem/1.2 var(--font-display); color: var(--text-primary); }
+.ho-cand p { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font: 600 .95rem/1.2 var(--font-body); color: var(--text-secondary); }
+.ho-cand img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; object-position: 50% 0; background: var(--border-subtle); filter: grayscale(1); }
+.ho-cand img.is-logo { object-fit: contain; object-position: 50% 50%; padding: 6px; }
 
-.honors-winner {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+@media (max-width: 1000px) {
+    .ho-cand { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ho-lame { --t: 22px; height: 330px; }
+    .ho-ruolo { font-size: 3.2rem; }
+    .ho-mvp-eco { font-size: min(18rem, 31vw); }
 }
-
-.honors-winner-name {
-    font-family: var(--font-display);
-    font-size: clamp(1.7rem, 3.4vw, 2.4rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.05;
-    color: color-mix(in srgb, var(--award-color) 45%, var(--text-primary) 60%);
+@media (max-width: 680px) {
+    .ho-mvp-testo { min-height: 500px; max-width: none; padding: 20px; background: linear-gradient(transparent 40%, rgba(11, 10, 13, .88) 72%); }
+    .ho-mvp { background: linear-gradient(180deg, color-mix(in srgb, var(--c) 88%, var(--nero)), var(--nero) 85%); }
+    .ho-mvp > .ho-foto { right: -12%; bottom: auto; top: 26px; width: 124%; height: 292px; }
+    .ho-mvp-eco { font-size: 36vw; right: 10px; left: auto; top: 0; -webkit-text-stroke-width: 1.5px; }
+    .ho-mvp-nome { font-size: clamp(2.3rem, 12vw, 3.2rem); margin: 6px 0 12px; }
+    .ho-mvp .ho-sq { margin-top: 14px; }
+    .ho-conto li { flex-wrap: wrap; justify-content: center; gap: 6px 8px; padding: 18px 0; text-align: center; }
+    .ho-conto img { width: 32px; height: 32px; }
+    .ho-conto b { font-size: 1.9rem; }
+    .ho-conto span { width: 100%; font-size: .78rem; }
+    #honors .ho-capo { margin: 52px 0 16px; }
+    #honors h2.ho-h { font-size: 1.6rem; }
+    .ho-capo p { font-size: .92rem; }
+    /* gli altri premi restano di lato, piu' bassi dell'MVP: sei schermate intere sarebbero troppe */
+    .ho-premi { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .ho-due.ho-mvp { background: linear-gradient(100deg, var(--nero) 8%, color-mix(in srgb, var(--c) 82%, var(--nero)) 78%); }
+    .ho-due.ho-mvp, .ho-due .ho-mvp-testo { min-height: 270px; }
+    .ho-due .ho-mvp-testo { max-width: 60%; padding: 16px 16px 18px; background: none; }
+    .ho-due > .ho-foto { top: auto; bottom: 0; right: -16%; width: 82%; height: 80%; }
+    .ho-due > .ho-foto.is-logo { right: 5%; bottom: 14%; width: 36%; height: 44%; }
+    .ho-due .ho-mvp-eco { left: 0; top: .02em; font-size: calc(72cqi / var(--k)); }
+    .ho-due .ho-mvp-nome { margin: 5px 0 9px; font-size: 1.65rem; }
+    .ho-due .ho-premio { font-size: .84rem; }
+    .ho-due .ho-mvp-num { font-size: 1.05rem; }
+    .ho-due .ho-mvp-poi { font-size: .82rem; margin-top: 4px; }
+    .ho-conf, #honors-content > .ho-cassa .ho-conf { padding: 12px 16px 8px; }
+    .ho-conf th, .ho-conf td { font-size: .88rem; }
+    .ho-conf :is(th, td) + :is(th, td) { padding-left: 10px; }
+    .ho-chi > img { width: 32px; height: 32px; }
+    .ho-chi { gap: 8px; }
+    /* ogni ruolo col suo secondo e terzo subito sotto (--i: l'ordine) */
+    .ho-ruoli { display: flex; flex-direction: column; }
+    .ho-ruoli .ho-lame, .ho-dietro { display: contents; }
+    #honors .ho-ruoli .ho-lama { order: calc(var(--i) * 2); border-radius: var(--radius-lg); }
+    .ho-dietro > div { order: calc(var(--i) * 2 + 1); padding: 4px 10px 20px; }
+    /* le lame diventano fasce, come nella cerimonia */
+    .ho-lame { flex-direction: column; height: auto; gap: 4px; background: none; border-radius: var(--radius-lg); }
+    #honors .ho-lama, #honors .ho-lama:first-child, #honors .ho-lama:last-child { flex: none; width: 100%; height: 92px; margin: 0; clip-path: none; text-align: left; background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 35%, var(--nero)) 78%); }
+    .ho-ruolo { top: 50%; left: 14px; right: auto; transform: translateY(-50%); font-size: 2.3rem; }
+    .ho-lama > .ho-foto { left: auto; right: -4px; bottom: 0; width: 122px; height: 88px; -webkit-mask-image: none; mask-image: none; }
+    .ho-lama-testo, .ho-lama:last-child .ho-lama-testo { left: 102px; right: 116px; bottom: auto; top: 50%; transform: translateY(-50%); justify-items: start; gap: 5px; }
+    .ho-lama-testo b { font-size: 1.05rem; }
+    .ho-cand { grid-template-columns: minmax(0, 1fr); }
 }
+@media (prefers-reduced-motion: reduce) { .ho-foto { transition: none; } }
 
-.honors-card--mvp .honors-winner-name {
-    font-size: clamp(2.4rem, 5.5vw, 3.6rem);
-}
-
-.honors-winner--sealed .honors-winner-name {
-    color: var(--text-muted);
-}
-
-.honors-winner-meta {
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-}
-
-.honors-winner-stat {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-}
-
-.honors-team-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    width: fit-content;
-    margin-top: 6px;
-    padding: 5px 12px 5px 6px;
-    border-radius: var(--pill-radius);
-    border: 1px solid color-mix(in srgb, var(--team-color) 40%, transparent);
-    background: color-mix(in srgb, var(--team-color) 12%, transparent);
-    font-size: 0.75rem;
-    font-weight: 600;
-}
-
-.honors-team-chip img {
-    width: 22px;
-    height: 22px;
-    object-fit: contain;
-}
-
-.honors-finalists {
-    position: relative;
-    margin-top: auto;
-    padding-top: 14px;
-    border-top: 1px solid var(--border-subtle);
-}
-
-.honors-finalists-label {
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-}
-
-.honors-finalists ul {
-    list-style: none;
-    margin-top: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.honors-finalists li {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 0.82rem;
-}
-
-.honors-finalist-name {
-    color: var(--text-secondary);
-    font-weight: 500;
-}
-
-.honors-finalist-stat {
-    color: var(--text-muted);
-    font-size: 0.75rem;
-    /* il Coach of the Year porta tre numeri: se non può andare a capo,
-       l'ultimo resta tagliato a metà */
-    text-align: right;
-    text-wrap: balance;
-}
-
-.honors-sealed-note {
-    text-align: center;
-    margin-top: 28px;
-    color: var(--text-muted);
-    font-size: 0.9rem;
-}
-
+/* la gara ancora aperta: qui e in All-Pro */
 .honors-teaser {
     display: flex;
     flex-direction: column;
@@ -9943,10 +9930,6 @@ html .mosaic .mosaic-card.sala-card.is-albo.is-albo {
     .mc-seed {
         font-size: 1.9rem;
         width: 34px;
-    }
-
-    .honors-card--mvp {
-        grid-column: auto;
     }
 }
 
