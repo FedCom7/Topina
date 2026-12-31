@@ -6,9 +6,9 @@
 
 import { CURRENT_SEASON } from '../data.js?v=601';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=731';
-import { TEAMS } from './team.js?v=972';
+import { TEAMS } from './team.js?v=973';
 import { teamPaletteVars } from '../data/team-config.js?v=539';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=907';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=908';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { drappoAllPro, montaDrappoAllPro, daScoprire } from '../ui/drappo.js?v=1';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';

@@ -43,10 +43,10 @@ import { bustaHTML, premiHTML } from '../ui/honors-envelope.js?v=6';
 import { salaHTML, montaSala } from '../ui/sala-campioni.js?v=6';
 import { TEAM_PALETTE, TEAM_LOGO_SCALE } from '../data/team-config.js?v=539';
 import { electHallOfFame } from '../data/hall-of-fame.js?v=644';
-import { TEAMS } from './team.js?v=972';
+import { TEAMS } from './team.js?v=973';
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
-import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=907';
-import { teamsCardsHTML } from './teams.js?v=863';
+import { paniniCard, hydratePaniniBadges, initPlayerModal } from '../components/player-modal.js?v=908';
+import { teamsCardsHTML } from './teams.js?v=864';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { teamSeasonDetail, numberSets, seasonStarted } from '../data/season-story.js?v=51';
 import { revealOnScroll, countUpWithin, recountWithin, parallax, spotlight } from '../utils/motion.js?v=3';
@@ -55,7 +55,7 @@ import { fieldMarker, fieldClipDefs, hydrateFieldPhotos, hydrateFieldJerseys } f
 import { apFieldSvg, sbLineup, fitEndZones } from '../ui/field-allpro.js?v=26';
 import { fetchLeagueWeek, fillMissingProjections } from '../data/espn-fantasy.js?v=184';
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
-import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=130';
+import { getWaiverMoves, accorpa } from '../data/waiver-moves.js?v=131';
 import { getWeekSchedule, getNextKickoffDate } from '../data/nfl-schedule.js?v=561';
 import { currentScoreBugHTML } from '../ui/score-bug-current.js?v=3';
 import { getWinProbCalib, matchupWinProb } from '../data/win-prob.js?v=3';
@@ -68,7 +68,7 @@ import { computeDraftGrade, getDraftGradeCalib, getAdpDispersion } from '../data
 // in un modulo dati: si importa da lì invece di riscriverlo, per non avere
 // due pipeline di voto che possono scollarsi. Unico caso nel file in cui una
 // sezione ne legge un'altra — vedi loadPostDraftGrades().
-import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=954';
+import { computeGrades, makeEvaluator, gradeLetterHTML } from './draftgrades.js?v=955';
 
 let initialized = false;
 

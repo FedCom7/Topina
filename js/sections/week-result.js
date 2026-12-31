@@ -550,7 +550,7 @@ export async function racconta(data, anno, week, chiave, { onMontata, onChiudi }
 /** Il recap speciale di semifinali e Super Bowl (sections/playoff-recap.js): si
  *  scarica solo in quelle due settimane. */
 export async function mostraRecapPlayoff(data, anno, week, chiave, opz = {}) {
-    const { recapPlayoff } = await import('./playoff-recap.js?v=48');
+    const { recapPlayoff } = await import('./playoff-recap.js?v=49');
     return recapPlayoff(data, anno, week, chiave, { pioggia, ...opz });
 }
 

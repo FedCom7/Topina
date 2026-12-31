@@ -22,7 +22,7 @@
 
 import { fetchFantasyData, fetchDraftData, displayName, CURRENT_SEASON, getSeasonConfig } from '../data.js?v=601';
 import { TEAM_KEYS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { TEAMS } from './team.js?v=972';
+import { TEAMS } from './team.js?v=973';
 import { getWeekSchedule, canonAbbr } from '../data/nfl-schedule.js?v=561';
 import { fetchPlays, fetchPlaysTail, resolveAthlete, fetchSituation } from '../data/nfl-plays.js?v=580';
 import { fieldStripHTML, yardCalcio } from '../ui/field-strip.js?v=196';
@@ -34,9 +34,10 @@ import { fetchLeagueWeek, teamAbbrFromName, teamNameFromAbbr, fillMissingProject
 import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { PLAYER_ID_MAP, ESPN_TEAM_IDS } from '../data/player-map.js?v=513';
 import { statoPartita, drivesDi } from '../data/campo-partita.js?v=57';
-import { initPlayerModal } from '../components/player-modal.js?v=907';
+import { initPlayerModal } from '../components/player-modal.js?v=908';
 import { registroLega, notizieVive, ultimeNotizie } from '../data/record-battuti.js?v=4';
-import { notiziaHTML, targaHTML, idrataNotizie, mandaInOnda, fermaOnda } from '../ui/breaking.js?v=4';
+import { mandaInOnda, fermaOnda } from '../ui/breaking.js?v=4';
+import { riempiCassetto } from '../ui/cassetto-record.js?v=2';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { cacheGet, cacheSet } from '../utils/storage.js?v=22';
 import { episodiFisici, fetchNotizie } from '../data/infortuni-partita.js?v=4';
@@ -1285,7 +1286,7 @@ let recordVisti = null;     // gia' annunciate; null = primo controllo della vis
 const chiaveNotizia = (e) => `${e.ambito}|${e.key}|${e.nuovo.id}`;
 
 /**
- * Un record della lega e' caduto mentre si gioca? La striscia sotto il campo li
+ * Un record della lega e' caduto mentre si gioca? Il cassetto a sinistra li
  * tiene tutti e segue i numeri (una correzione puo' anche toglierne uno); il
  * sottopancia entra solo per quelli caduti a pagina aperta. L'archivio si legge
  * una volta sola, e solo a giornata cominciata.
@@ -1308,20 +1309,10 @@ async function aggiornaRecord(year, week) {
     if (location.hash.startsWith('#live')) nuove.forEach(mandaInOnda);
 }
 
-const recordHTML = () => (recordVivi.length ? `
-    ${targaHTML('live')}
-    <div class="bk-list">${recordVivi.map(e => notiziaHTML(e)).join('')}</div>
-    <p class="bk-nota">Games are still going: stats can be corrected until the week closes.</p>` : '');
-
-function disegnaRecord() {
-    const el = document.getElementById('live-records');
-    if (!el) return;
-    const html = recordHTML();
-    if (el._html === html) return;
-    el._html = html;
-    el.innerHTML = html;
-    idrataNotizie(el);
-}
+/** Tutti quelli della giornata, anche dell'altra partita: la linguetta e' sul bordo dello schermo. */
+const disegnaRecord = () => riempiCassetto('live', recordVivi, {
+    coda: 'live', nota: 'Games are still going: stats can be corrected until the week closes.',
+});
 
 // ─── Motore eventi (delta tra due poll) ──────────────────────────
 
@@ -2001,7 +1992,6 @@ function render() {
         ${duoHTML(s)}
         <div class="palco">${vuota || v.nome === 'lame' ? '' : '<button type="button" class="live-compare-btn">Compare</button>'}<div class="vista"></div><div class="conf"${v.nome === 'campo' ? ' hidden' : ''}>${vuota || v.nome === 'campo' ? '' : pancaHTML(s)}</div></div>
         ${vuota ? `<p class="live-nodraft-note">${matchups.length ? 'The draft has not happened yet: rosters will appear as soon as it is done. <a href="#draft">Go to the draft ›</a>' : 'Lineups are not reachable right now. Try again in a moment.'}</p>` : `
-        <section class="bk-live" id="live-records"></section>
         <section class="sotto"><div class="race"><h2>Score race</h2><div></div></div><div><h2>Latest plays</h2><div class="feed"></div></div></section>
         <section class="ing" hidden><h2>Inside the game</h2><div class="ir" role="group" aria-label="Games"></div><div class="ib"></div></section>
         <section class="infe" hidden><h2>Injury report</h2><div></div></section>`}
@@ -2042,10 +2032,14 @@ function render() {
     // ?fxdemo=rec_td — una volta sola per caricamento, non a ogni ridisegno
     const daUrl = new URLSearchParams(location.search).get('fxdemo');
     if (daUrl && !fxDemoFatta) { fxDemoFatta = true; setTimeout(() => provaEffetto(daUrl), 1500); }
-    // ?recdemo=1: manda in onda gli ultimi record caduti davvero
+    // ?recdemo=1: gli ultimi record caduti davvero, in onda e nel cassetto
     if (new URLSearchParams(location.search).get('recdemo') && !recDemoFatta) {
         recDemoFatta = true;
-        registroLega({ leggero: true }).then(reg => ultimeNotizie(reg).slice(0, 2).forEach(mandaInOnda)).catch(() => {});
+        registroLega({ leggero: true }).then(reg => {
+            recordVivi = ultimeNotizie(reg).slice(0, 2);
+            recordVivi.forEach(mandaInOnda);
+            disegnaRecord();
+        }).catch(() => {});
     }
 }
 

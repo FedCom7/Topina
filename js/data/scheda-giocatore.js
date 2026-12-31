@@ -190,6 +190,7 @@ const vuoto = (s) => !Object.values(s || {}).some(Number);
  * la partita che si sta guardando (dal vivo), l'archivio della lega, Sleeper
  * (che ha anche le settimane in cui non era di nessuno).
  * `tipo`: giocata, prevista, bye, dnp, futura, ignoto.
+ * `squadre`, sull'elenco: con chi ha giocato quell'anno in NFL, in ordine (due se e' stato scambiato).
  */
 export async function stagione({ name, pos, nfl, year, game = null, rose }) {
     const anno = Number(year), ruolo = ruoloVero(pos), calP = calendarioSleeper(anno);
@@ -225,7 +226,17 @@ export async function stagione({ name, pos, nfl, year, game = null, rose }) {
                 tipo: !f ? 'ignoto' : f.bye ? 'bye' : f.giocata ? 'dnp' : 'futura' });
         }
     }
+    const squadre = [...new Set(partite.map(g => sigla(g.team)).filter(Boolean))];
+    out.squadre = squadre.length ? squadre : [sigla(squadra)].filter(Boolean);
     return out;
+}
+
+/** Il bilancio in NFL di queste squadre in quella stagione: [{ sq, v, p, n }]. Vuoto se ESPN non risponde. */
+export async function bilancioNfl(squadre, anno) {
+    const { getLeagueStandings } = await import('./nfl-team-live.js?v=652');
+    const righe = (await getLeagueStandings(anno)).flatMap(c => c.entries);
+    return squadre.map(sq => ({ sq, r: righe.find(e => sigla(e.abbr) === sq) })).filter(x => x.r && x.r.wins + x.r.losses + x.r.ties > 0)
+        .map(({ sq, r }) => ({ sq, v: r.wins, p: r.losses, n: r.ties }));
 }
 
 /** Di chi e' OGGI: { sq, dal } o null. */

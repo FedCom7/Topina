@@ -21,20 +21,20 @@ import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 import { tecaHTML, marchioHTML } from '../ui/teca.js?v=6';
 import { MODELLATI } from '../ui/girevole.js?v=10';
 import { cascoSVG } from '../ui/casco-svg.js?v=19';
-import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=907';
+import { paniniCard, initPlayerModal, hydratePaniniBadges } from '../components/player-modal.js?v=908';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { sbLineup } from '../ui/field-allpro.js?v=26';
 import { lastName } from '../ui/field-formation.js?v=3';
 import { CURRENT_SEASON, fetchFantasyData, SEASONS, SEASONS_DESC, displayName, getSeasonConfig, weeksWithPending } from '../data.js?v=601';
 import { notizieDi, infortunio } from '../data/notizie-giocatori.js?v=3';
-import { ruoloVero } from '../data/scheda-giocatore.js?v=5';
+import { ruoloVero } from '../data/scheda-giocatore.js?v=6';
 import { notizieRosa } from '../ui/notizie-giocatore.js?v=1';
-import { getWaiverMoves } from '../data/waiver-moves.js?v=130';
+import { getWaiverMoves } from '../data/waiver-moves.js?v=131';
 import { TEAM_PALETTE, TEAM_KEYS, TEAM_LOGO_SCALE, teamPaletteVars } from '../data/team-config.js?v=539';
 import { teamLoader } from '../ui/loading-page.js?v=6';
 import { niceTicks } from '../ui/charts.js?v=15';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
-import { montaFascia } from './locker-room.js?v=18';
+import { montaFascia } from './locker-room.js?v=19';
 import { getManagerDNA, CONFIDENCE_LABEL, CONFIDENCE_NOTE } from '../data/manager-dna.js?v=3';
 import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=184';
 
@@ -42,7 +42,7 @@ import { fetchSeasonSchedule } from '../data/espn-fantasy.js?v=184';
 // schermo: sono proiezioni di sette stagioni, e chi guarda la classifica in
 // cima non deve pagarle. La versione è la stessa degli altri import di
 // draftgrades.js, o il modulo verrebbe caricato due volte con due cache.
-const loadDraftGrades = () => import('./draftgrades.js?v=954');
+const loadDraftGrades = () => import('./draftgrades.js?v=955');
 
 // Converte numero in romano per gli sticker Super Bowl (stagione 2019 = I, 2020 = II, …)
 function _toRoman(n) {

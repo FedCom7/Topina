@@ -17,15 +17,15 @@
 
 import { getCareer, getPlayerAwards } from '../data/careers.js?v=655';
 import { CURRENT_SEASON } from '../data.js?v=601';
-import { TEAMS } from '../sections/team.js?v=972';
+import { TEAMS } from '../sections/team.js?v=973';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { getHallOfFameYear } from '../data/hall-of-fame.js?v=644';
 import { paniniCard, paniniBadgesHTML } from '../ui/player-card.js?v=6';
-import { roseDi, daQuando, stagione, squadraDiOggi, postoNelRuolo, ruoloVero } from '../data/scheda-giocatore.js?v=5';
+import { roseDi, daQuando, stagione, bilancioNfl, squadraDiOggi, postoNelRuolo, ruoloVero } from '../data/scheda-giocatore.js?v=6';
 import { resolveDefAbbrSync } from '../data/player-full.js?v=679';
 import {
-    schedaHTML, vestiLega, paginaGame, paginaSeason, paginaCareer, dettaglioGiornata, dettaglioAnno, premiHTML, sigla,
-} from '../ui/scheda-giocatore.js?v=7';
+    schedaHTML, vestiLega, paginaGame, paginaSeason, bilancioHTML, paginaCareer, dettaglioGiornata, dettaglioAnno, premiHTML, sigla,
+} from '../ui/scheda-giocatore.js?v=8';
 import { notizieDi } from '../data/notizie-giocatori.js?v=3';
 import { paginaNews } from '../ui/notizie-giocatore.js?v=1';
 import { bindTabSwipe, nextTab } from '../ui/tab-swipe.js?v=1';
@@ -184,6 +184,8 @@ export async function openPlayerModal({ name, pos, nfl, year, game = null, da = 
         const ultima = game?.week || [...st].reverse().find(r => r.tipo === 'giocata')?.w;
         pag('Season').innerHTML = paginaSeason(st, anno, ultima, pos);
         if (ultima) giornata(Number(ultima));
+        // il bilancio della squadra vera arriva dopo, nella riga che ha gia' il suo posto
+        bilancioNfl(st.squadre, anno).then(b => { const r = vivo() && pag('Season').querySelector('[data-nfl-rec]'); if (r && b.length) r.innerHTML = bilancioHTML(b); }).catch(() => { });
         // solo le colonne: ridisegnando tutto le barre ripartirebbero da capo
         if (game) {
             const nuova = document.createElement('template');

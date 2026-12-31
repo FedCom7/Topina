@@ -4,15 +4,15 @@ import { applyDraftLineups } from '../data/draft-lineups.js?v=52';
 import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=561';
 import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=539';
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=4';
-import { riempiCassetto } from '../ui/cassetto-record.js?v=1';
-import { TEAMS, STADI } from './team.js?v=972';
+import { riempiCassetto } from '../ui/cassetto-record.js?v=2';
+import { TEAMS, STADI } from './team.js?v=973';
 import { modernTheme } from '../ui/sb-logo-moderno.js?v=5';
 import { calendarioCasa } from '../data/calendario-casa.js?v=1';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
 import { tabelloneHTML, confine, quota } from '../ui/tabellone.js?v=2';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
-import { prenotaEsitoPartita } from './week-result.js?v=66';
-import { initPlayerModal } from '../components/player-modal.js?v=907';
+import { prenotaEsitoPartita } from './week-result.js?v=67';
+import { initPlayerModal } from '../components/player-modal.js?v=908';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
@@ -512,7 +512,7 @@ function mostraRecord() {
     // con lo stadio 3D si vede una partita alla volta, senza sono tutte in pagina
     const viste = grid.classList.contains('g3-sola') ? carte.filter(c => c.classList.contains('g3-scelta')) : carte;
     const chiavi = viste.flatMap(c => [...c.querySelectorAll('.tbl-t')].map(t => TEAM_KEYS[t.dataset.nome]));
-    riempiCassetto(recordGiornata.filter(e => chiavi.includes(squadreRecord(e)[0])));
+    riempiCassetto('game-center', recordGiornata.filter(e => chiavi.includes(squadreRecord(e)[0])));
 }
 
 /**

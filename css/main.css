@@ -41966,7 +41966,7 @@ html.apertura-nero:not(.apertura-luce).natale body::before { visibility: hidden;
 .wr-overlay.is-details .wr-breaking { opacity: 1; transform: none; }
 .wr-breaking .bk-list { padding: 14px; }
 
-/* Game Center: il cassetto fuori dallo schermo (js/ui/cassetto-record.js). La linguetta
+/* Game Center e Live: il cassetto fuori dallo schermo (js/ui/cassetto-record.js). La linguetta
    sporge dal bordo sinistro; aperto sta sopra tutto, barra del sito compresa */
 .gc-cassetto {
     position: fixed;
@@ -41981,9 +41981,10 @@ html.apertura-nero:not(.apertura-luce).natale body::before { visibility: hidden;
 }
 .gc-cassetto.is-aperto { transform: translate(var(--tira, 0px), -50%); }
 .gc-cassetto.is-tirato { transition: none; user-select: none; -webkit-user-select: none; }
-body:has(#game-center.active) .gc-cassetto.ha-record { display: block; }
-/* sfogliando le partite verso destra Chrome tornava alla pagina di prima */
-html:has(#game-center.active), body:has(#game-center.active) { overscroll-behavior-x: none; }
+body:has(#game-center.active) .gc-cassetto--game-center.ha-record,
+body:has(#live.active) .gc-cassetto--live.ha-record { display: block; }
+/* sfogliando partite e squadre verso destra Chrome tornava alla pagina di prima */
+html:has(:is(#game-center, #live).active), body:has(:is(#game-center, #live).active) { overscroll-behavior-x: none; }
 .gc-cassetto-pan {
     touch-action: pan-y;
     max-height: calc(100svh - 48px);
@@ -42030,17 +42031,6 @@ html:has(#game-center.active), body:has(#game-center.active) { overscroll-behavi
 @media (prefers-reduced-transparency: reduce) { .gc-cassetto-pan { background: var(--bg-primary) !important; -webkit-backdrop-filter: none; backdrop-filter: none; } }
 @media (prefers-reduced-motion: reduce) { .gc-cassetto { transition: none; } }
 
-/* Live: la striscia sotto il campo */
-.bk-live:empty { display: none; }
-.bk-live {
-    margin: 0 0 20px;
-    overflow: hidden;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: var(--tinta, none), var(--lastra), var(--surface-card);
-    box-shadow: var(--lastra-luce);
-}
-.bk-live .bk-list { padding: 14px; }
 .bk-nota { margin: 0; padding: 0 14px 12px; font-size: 0.78rem; color: var(--text-muted); }
 
 /* Live: il sottopancia, nel momento in cui succede */
@@ -43833,6 +43823,8 @@ html.pg-gameday, html.pg-gameday body { overscroll-behavior-x: none; } /* se no 
 .schg-num > div { display: grid; gap: 3px; min-width: 0; font-size: .84rem; line-height: 1.3; color: rgba(255, 255, 255, .8); }
 .schg-num strong { font-size: .98rem; color: #fff; }
 .schg-num em { font-style: normal; }
+.schg-num [data-nfl-rec] { font-style: normal; }
+.schg-num [data-nfl-rec] b { color: #fff; }
 /* una previsione non e' ancora un punteggio: solo il contorno */
 .schg-num.is-prevista > b { color: transparent; -webkit-text-stroke: 2px #fff; }
 .schg-fisico { font-weight: 700; color: #ffb4a8; }

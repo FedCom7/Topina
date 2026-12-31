@@ -9,7 +9,7 @@
  */
 import { getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { TEAM_KEYS, TEAM_LOGOS, TEAM_PALETTE } from '../data/team-config.js?v=539';
-import { vociPunti, statisticheMute, rigaStats, tondo, totaliStagione } from '../data/scheda-giocatore.js?v=5';
+import { vociPunti, statisticheMute, rigaStats, tondo, totaliStagione } from '../data/scheda-giocatore.js?v=6';
 import { dataBreve, fineLega, etichettaGiornata, sigla } from '../data/giornate-future.js?v=3';
 import { oraItaliana } from '../utils/ora-italiana.js?v=1';
 import { dividiNome } from './player-card.js?v=6';
@@ -85,11 +85,17 @@ function colonneStagione(st, anno, qui, mini = false, fitta = false) {
 const totaliHTML = (g, pos) => `<dl class="schg-tot">${totaliStagione(g, pos).map(r => `
         <div${r.somma ? ' class="is-somma"' : ''}><dt>${r.l}</dt>${r.voci.map(v => `<dd>${v ? `<b>${typeof v[0] === 'number' ? v[0].toLocaleString('en-US') : v[0]}</b> ${v[1]}` : ''}</dd>`).join('')}</div>`).join('')}</dl>`;
 
+/** "Detroit Lions 12–4"; scambiato a stagione in corso, le due squadre in breve. */
+export const bilancioHTML = (b) => b.map(x => {
+    const nome = getTeamIdentity(x.sq)?.name || x.sq;
+    return `${esc(b.length > 1 ? nome.split(' ').at(-1) : nome)} <b>${x.v}–${x.p}${x.n ? `–${x.n}` : ''}</b>`;
+}).join(', ');
+
 export function paginaSeason(st, anno, qui, pos = '') {
     const g = (st || []).filter(r => r.tipo === 'giocata'), tot = g.reduce((a, r) => a + r.pts, 0);
     const top = g.reduce((a, r) => (!a || r.pts > a.pts ? r : a), null);
-    return `${!st ? testata('&nbsp;', `${anno}`) : !g.length ? testata('–', `${anno}`, ['No games played yet'])
-        : testata(f1(tot / g.length), 'points per game', [`${f0(tot)} in ${g.length} game${g.length === 1 ? '' : 's'}, ${anno}`, `Best ${f1(top.pts)}${top.avv ? `, ${top.fuori ? '@' : 'vs '}${esc(top.avv)}` : ''}`])}
+    return `${!st ? testata('&nbsp;', `${anno}`) : !g.length ? testata('–', `${anno}`, ['No games played yet', '<i data-nfl-rec>&nbsp;</i>'])
+        : testata(f1(tot / g.length), 'points per game', [`${f0(tot)} in ${g.length} game${g.length === 1 ? '' : 's'}, ${anno}`, `Best ${f1(top.pts)}${top.avv ? `, ${top.fuori ? '@' : 'vs '}${esc(top.avv)}` : ''}`, '<i data-nfl-rec>&nbsp;</i>'])}
     ${g.length ? totaliHTML(g, pos) : ''}
     <div class="schg-spinta"></div>
     ${colonneStagione(st, anno, qui)}

@@ -14,7 +14,7 @@
  * scritte da cinque pixel.
  */
 
-import { TEAMS, montaStagione } from '../sections/team.js?v=972';
+import { TEAMS, montaStagione } from '../sections/team.js?v=973';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { getSeasonConfig, displayName } from '../data.js?v=601';
 import { ttAttr } from './tooltip-ricco.js?v=3';
@@ -412,7 +412,8 @@ function mekko(c, W) {
 
 function benchStrips(c, W) {
     const stretto = W < 600;
-    const row = stretto ? 84 : 58, H = KEYS.length * row + 26;
+    // sotto ogni barra c'e' la lettera del risultato: 16 px in fondo alla riga sono suoi
+    const row = stretto ? 98 : 72, alto = row - 34, H = KEYS.length * row + 26;
     const P = { l: stretto ? 4 : 170, r: stretto ? 70 : 110 };
     const n = c.cols.length, bw = (W - P.l - P.r) / n;
     const maxP = Math.max(10, ...KEYS.flatMap(k => c.cols.map(x => c.T[k].giornate[x.w]?.persi || 0)));
@@ -422,8 +423,8 @@ function benchStrips(c, W) {
         if (!stretto || x.po || j % 2 === 0) s += `<text x="${P.l + j * bw + bw / 2}" y="${H - 4}" text-anchor="middle" font-size="10.5" ${tinta(x)}>${stretto ? x.corta : x.lab}</text>`;
     });
     ord.forEach((k, i) => {
-        const t = c.T[k], base = 10 + (i + 1) * row - 14, eff = t.ottimale ? (1 - t.persi / t.ottimale) * 100 : 100;
-        const ly = stretto ? base - row + 22 : base - 22;
+        const t = c.T[k], base = 10 + (i + 1) * row - 24, eff = t.ottimale ? (1 - t.persi / t.ottimale) * 100 : 100;
+        const ly = stretto ? base - row + 28 : base - 22;
         s += `<image href="${logo(k)}" x="4" y="${ly - 10}" width="${stretto ? 18 : 24}" height="${stretto ? 18 : 24}"/>
               <text x="${stretto ? 28 : 34}" y="${ly + 3}" font-size="13" class="t-strong">${stretto ? nome(k).split(' ')[0] : nome(k)}${stretto ? `<tspan font-weight="400" dx="8" class="t-muted" style="fill:var(--text-muted)">${f1(eff)}% efficient</tspan>` : ''}</text>
               ${stretto ? '' : `<text x="34" y="${base - 7}" font-size="11" class="t-muted">${f1(eff)}% efficient</text>`}`;
@@ -434,11 +435,12 @@ function benchStrips(c, W) {
                 s += `<rect x="${P.l + j * bw + bw * 0.18}" y="${base - 16}" width="${bw * 0.64}" height="15" rx="${Math.min(4, bw * 0.3)}" class="ls-vuota"/>`;
                 return;
             }
-            const h = (g.persi / maxP) * (row - 18);
-            s += `<rect x="${P.l + j * bw + bw * 0.18}" y="${base - Math.max(2, h)}" width="${bw * 0.64}" height="${Math.max(2, h)}" rx="${Math.min(4, bw * 0.3)}"
-                  fill="${col(k)}" fill-opacity="${g.persi < 5 ? 0.35 : 0.95}" ${g.po ? 'stroke="var(--accent-amber)" stroke-width="1.5"' : ''} class="ls-hit"
-                  ${tt(`<b>${nome(k)} · ${nomeGiornata(x, g)}</b><br>Started ${f1(g.score)} · best possible ${f1(g.ott)}<br>${f1(g.persi)} left on the bench${g.esito === 'L' && g.ott > g.oppScore ? '<br><b>The best lineup would have won</b>' : ''}`)}/>`;
-            if (g.esito === 'L' && g.ott > g.oppScore) s += `<circle cx="${P.l + j * bw + bw / 2}" cy="${base - Math.max(2, h) - 7}" r="3" fill="var(--accent-red)"/>`;
+            const h = Math.max(3, (g.persi / maxP) * (stretto ? alto - 14 : alto)), xc = P.l + j * bw + bw / 2, persa = g.esito === 'L';
+            s += `<rect x="${P.l + j * bw + bw * 0.18}" y="${base - h}" width="${bw * 0.64}" height="${h}" rx="${Math.min(4, bw * 0.3, h / 2)}"
+                  fill="${col(k)}" fill-opacity="${persa ? 0.12 : 0.95}" stroke="${g.po ? 'var(--accent-amber)' : col(k)}" stroke-width="1.5" class="ls-hit"
+                  ${tt(`<b>${nome(k)} · ${nomeGiornata(x, g)}</b>${g.opp ? `<br>${{ W: 'Won', L: 'Lost', T: 'Tied' }[g.esito] || ''} ${f1(g.score)}–${f1(g.oppScore)} vs ${nome(g.opp)}` : ''}<br>Started ${f1(g.score)} · best possible ${f1(g.ott)}<br>${f1(g.persi)} left on the bench${g.esito === 'L' && g.ott > g.oppScore ? '<br><b>The best lineup would have won</b>' : ''}`)}/>`;
+            if (g.esito === 'L' && g.ott > g.oppScore) s += `<circle cx="${xc}" cy="${base - h - 7}" r="3" fill="var(--accent-red)"/>`;
+            if (g.esito) s += `<text x="${xc}" y="${base + 14}" text-anchor="middle" font-size="${stretto ? 10 : 11.5}" ${persa ? 'class="t-muted"' : 'class="t-strong" style="font-weight:800"'}>${g.esito}</text>`;
         });
         s += `<text x="${W - P.r + 14}" y="${base - 8}" font-size="${stretto ? 16 : 18}" font-weight="800" class="t-strong">${f0(t.persi)}</text>
               <text x="${W - P.r + 14}" y="${base + 6}" font-size="10.5" class="t-muted">${stretto ? 'on bench' : 'pts on bench'}</text>`;
@@ -1083,7 +1085,7 @@ function disegna(el, model, cc) {
             ${blocco({ q: 'Where do the points come from?', a: R.mekko, body: mekko(cc, W2), how: 'Column width is the team\'s starter points, the slices are each position\'s share. The small number is the gap from the league\'s share.' })}
             ${blocco({ q: 'Who is hot right now?', a: R.slope, body: slope(cc, W2), how: 'Season average on the left, the last three weeks on the right.' })}
         </div>
-        ${blocco({ q: 'Who is starting the wrong players?', a: R.bench, body: benchStrips(cc, W), how: 'One bar per week: the gap between the lineup that was started and the best one available. A red dot marks a loss the best lineup would have won. The dashed ones are still to play; playoff weeks have an amber outline and stay out of the total.' })}
+        ${blocco({ q: 'Who is starting the wrong players?', a: R.bench, body: benchStrips(cc, W), how: 'One bar per week: the gap between the lineup that was started and the best one available. Filled for a win, hollow for a loss. A red dot marks a loss the best lineup would have won. The dashed ones are still to play; playoff weeks have an amber outline and stay out of the total.' })}
         ${draft ? blocco({ q: 'Which picks paid off?', a: `Best pick: <span class="tm" style="--tm:${col(draft.top.k)}">${esc(draft.top.p.name)}</span>, round ${draft.top.g + 1}, ${f0(draft.top.d)} points over the middle pick of his round.`, body: draft.html, how: 'Each pick in its real slot. Green means the player scored more for his team than the middle pick of that round, red means less. Points count only while he was on the team that drafted him.' }) : ''}
     `;
 }
