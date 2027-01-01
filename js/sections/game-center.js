@@ -5,19 +5,19 @@ import { getWeekSchedule, getWeekGames } from '../data/nfl-schedule.js?v=561';
 import { TEAM_LOGOS, TEAM_LOGO_SCALE, TEAM_KEYS } from '../data/team-config.js?v=539';
 import { registroLega, notizieDi, notizieVive, squadreRecord } from '../data/record-battuti.js?v=4';
 import { riempiCassetto } from '../ui/cassetto-record.js?v=2';
-import { TEAMS, STADI } from './team.js?v=973';
+import { TEAMS, STADI } from './team.js?v=974';
 import { modernTheme } from '../ui/sb-logo-moderno.js?v=5';
 import { calendarioCasa } from '../data/calendario-casa.js?v=1';
 import { uniformSVG, uniformsFor } from '../ui/uniform-svg.js?v=6';
 import { tabelloneHTML, confine, quota } from '../ui/tabellone.js?v=2';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
-import { prenotaEsitoPartita } from './week-result.js?v=67';
-import { initPlayerModal } from '../components/player-modal.js?v=908';
+import { prenotaEsitoPartita } from './week-result.js?v=69';
+import { initPlayerModal } from '../components/player-modal.js?v=909';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
 import { gameCenterFieldSVG } from '../ui/field-gc-svg.js?v=16';
 import { markSVG, leagueShieldSVG, LEAGUE_MARK, PLAYOFF_MARK, SB_LOGO_INK, sbEdition } from '../ui/sb-logo-svg.js?v=15';
-import { preparaVolo, voloDaSolo } from '../ui/volo-stadio.js?v=5';
+import { preparaVolo, voloDaSolo, casaDelVolo } from '../ui/volo-stadio.js?v=7';
 import { modernLogoSVG } from '../ui/sb-logo-moderno.js?v=5';
 
 let currentData = null;
@@ -181,7 +181,7 @@ export async function initGameCenter() {
         return;
     }
     loaded = true;
-    stadio = import('../ui/gc-stadio.js?v=24')
+    stadio = import('../ui/gc-stadio.js?v=26')
         .then(m => { m.montaStadio(); return m; })
         .catch(e => console.warn('Game Center 3D', e));
     initPlayerModal();
@@ -447,9 +447,9 @@ async function showMatchups({ refresh = true } = {}) {
     const record = leggiRecord();
 
     // il volo sullo stadio di chi gioca in casa nella prima partita: si scarica
-    // mentre si prepara il resto. Al Super Bowl no, il campo e' neutro
+    // mentre si prepara il resto. Al Super Bowl quello della finale, se c'e'
     const prima = holder.querySelector('.matchup-card');
-    const casa = prima && !prima.querySelector('[data-neutro]') && TEAM_KEYS[prima.querySelectorAll('.tbl-t')[1]?.dataset.nome];
+    const casa = prima && casaDelVolo(TEAM_KEYS[prima.querySelectorAll('.tbl-t')[1]?.dataset.nome], !!prima.querySelector('[data-neutro]'), currentYear);
     const volo = conVolo && casa && voloDaSolo() ? preparaVolo(casa) : null;
     const pronto = volo?.pronto(VOLO_TIMEOUT_MS);
 

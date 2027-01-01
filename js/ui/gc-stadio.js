@@ -22,7 +22,7 @@
    .gitignore). Il CSS sta in fondo a main.css ("Game Center 3D").
    Si carica solo entrando nel Game Center (import dinamico da
    game-center.js): sono parecchi KB che il resto del sito non usa. */
-import { haVolo, preparaVolo } from './volo-stadio.js?v=5';
+import { haVolo, preparaVolo, casaDelVolo } from './volo-stadio.js?v=7';
 import { telo } from './bandiera-telo.js?v=1';
 
 const root = document.documentElement;
@@ -4096,22 +4096,23 @@ async function rivalita(f) {
 let tAuto = 0;
 const programmaAuto = (ms) => { clearTimeout(tAuto); tAuto = setTimeout(autoTifo, ms); };
 const senzaVolo = new Set();      // il video non c'e' o non parte: il tasto se ne va
+const doveVola = (f) => casaDelVolo(f._casa, f.hasAttribute('data-neutro'), scelto('year'));
 async function aggiornaVolo(f) {
-    const ok = !!(f && root.classList.contains('gc3d') && !f.hasAttribute('data-neutro') && f.getClientRects().length
-        && haVolo(f._casa) && !senzaVolo.has(f._casa));
+    const casa = f && doveVola(f), ok = !!(f && root.classList.contains('gc3d') && f.getClientRects().length
+        && haVolo(casa) && !senzaVolo.has(casa));
     tastoVolo.hidden = !ok;
     if (!ok) return;
     const pal = await PAL;
-    if (pal?.[f._casa]) tastoVolo.style.setProperty('--g3t', pal[f._casa].bright);
+    if (pal?.[casa]) tastoVolo.style.setProperty('--g3t', pal[casa].bright); else tastoVolo.style.removeProperty('--g3t');
 }
 tastoVolo.addEventListener('click', async () => {
     const f = campoScelto();
     if (!f || tastoVolo.getAttribute('aria-busy') === 'true') return;
-    const v = preparaVolo(f._casa);
+    const casa = doveVola(f), v = preparaVolo(casa);
     tastoVolo.setAttribute('aria-busy', 'true');
     const ok = await v?.pronto(12000);
     tastoVolo.removeAttribute('aria-busy');
-    if (!ok) { senzaVolo.add(f._casa); aggiornaVolo(f); }
+    if (!ok) { senzaVolo.add(casa); aggiornaVolo(f); }
     // intanto si puo' aver cambiato partita, giornata o pagina
     if (!ok || campoScelto() !== f || !f.getClientRects().length) { v?.via(); return; }
     if (tasto.classList.contains('is-via')) abbassaGL(f);

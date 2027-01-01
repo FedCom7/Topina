@@ -7,7 +7,8 @@
  * Ogni piano si disegna UNA volta su una tela e poi non si ridisegna piu': la
  * camera muove solo la scala dei livelli, che la scheda video compone da sola.
  *
- * Dei quattro stadi (TETTI) il fuori cambia: petali usa la foto aerea qui sotto,
+ * Dei cinque stadi (TETTI) il fuori cambia: cristallo, quello in linea, e' il modello 3D
+ * della finale coi colori delle due squadre, petali usa la foto aerea qui sotto,
  * cupola l'AT&T Stadium: il terreno e' una ortofoto pubblica, il tetto e'
  * ricostruito a piombo con le misure vere (scripts/pregame-att.py), siro uno
  * stadio aperto sul modello del nuovo San Siro (scripts/pregame-siro.py),
@@ -23,7 +24,7 @@
  * iarda. `d` = quanto fuori dal bordo del campo, `z` = quota (per la parallasse).
  */
 export const VISTA = { w: 2432, h: 2432 / 1.75, cx: 1213.5, cy: 862 };
-const L = 58, R = 2374, T = 96, B = 1628, RAG = 210;
+const L = 58, R = 2374, T = 96, B = 1628, RAG = 60;
 const ANELLI = [
     { id: 'uno', da: 0, a: 250, orlo: 380, z: 80, px: .9 },
     { id: 'due', da: 262, a: 480, orlo: 640, z: 210, px: .6 },
@@ -189,6 +190,7 @@ export const TETTI = {
     // la foto dello stadio vero ha gia' le sue tribune: niente anelli disegnati, e resta anche a scena ferma
     gillette: { foto: true, camera: { parte: .26, scivola: .37 }, da: 'Gillette Stadium, Foxborough' },
     // prologo: il tetto che si apre, prima dell'inno
+    cristallo: { apre: 300, prologo: 3400, camera: { parte: .205, scivola: .32 }, da: 'il modello 3D della finale, reso in images/pregame/sbs-*' },
     cupola: { apre: 300, prologo: 3400, camera: { parte: .212, scivola: .32 }, da: 'AT&T Stadium, Arlington' },
 };
 const CX = VISTA.cx, CY = VISTA.cy, MX = (R - L) / 2, MY = (B - T) / 2;
@@ -293,6 +295,55 @@ async function attTetto() {
     return [{ el: cv, z: 1450 }, { el: guaina, z: 1475, scorrono }];
 }
 
+/* Lo stadio del Super Bowl, di sera: triangoli accesi nei colori delle finaliste, che in mezzo si mescolano
+   (scelto dall'utente, 2026-12-31). Le tele vengono dal modello 3D, stesse misure dell'AT&T. Le due luci,
+   -a a sinistra e -b a destra, sono maschere bianche: il colore lo mette TEAM_PALETTE. */
+const SBS = { fuori: ATT.fuori, tetto: [-700, -460, 700, 460], pannelli: [-222, -150, 222, 150], luce: 1.37 };
+async function accendi(c, nome, box, pa, pb) {
+    const [x0, y0, x1, y1] = att(box);
+    for (const [q, p] of [['a', pa], ['b', pb]]) {
+        const im = await carica(`sbs-${nome}-${q}.webp`), k = document.createElement('canvas'), g = k.getContext('2d');
+        k.width = im.naturalWidth; k.height = im.naturalHeight;
+        g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in';
+        // piu' acceso della tinta piatta, ma senza che un canale sbatta contro il bianco: la tinta cambierebbe
+        const v = [1, 3, 5].map(i => parseInt(p.identity.slice(i, i + 2), 16)), f = Math.min(SBS.luce, 255 / Math.max(...v));
+        g.fillStyle = `rgb(${v.map(n => Math.round(n * f)).join(',')})`; g.fillRect(0, 0, k.width, k.height);
+        c.save(); c.globalCompositeOperation = 'lighter'; c.imageSmoothingQuality = 'high'; c.drawImage(k, CX + x0, CY + y0, x1 - x0, y1 - y0); c.restore();
+    }
+}
+async function sbsFuori() {
+    const [cv, c] = await quadro('sbs-fuori.jpg', ...att(SBS.fuori));
+    c.fillStyle = '#0b0c11'; c.beginPath(); c.ellipse(CX, CY, 2650, 2050, 0, 0, 7); c.fill();
+    return { el: cv, z: 0 };
+}
+async function sbsTetto(pa, pb) {
+    const [cv, c] = await quadro('sbs-tetto.webp', ...att(SBS.tetto));
+    await accendi(c, 'tetto', SBS.tetto, pa, pb);
+    // i due pannelli: chiusi fanno un tetto solo, coi triangoli mescolati; poi scorrono sopra quello fisso
+    const [x0, y0, x1, y1] = att(SBS.pannelli), larga = x1 - x0, alta = y1 - y0;
+    const [intero, k] = tela('', CX + x0, CY + y0, larga, alta, .4);
+    k.drawImage(await carica('sbs-pannelli.webp'), CX + x0, CY + y0, larga, alta);
+    await accendi(k, 'pannelli', SBS.pannelli, pa, pb);
+    const guaina = document.createElement('div'); guaina.className = 'sb3-piano'; piazza(guaina, CX - 3000, CY - 1200, 6000, 2400);
+    const scorrono = [0, 1].map(v => {
+        const [p, g] = tela('sb3-pannello', CX + (v ? 0 : x0), CY + y0, larga / 2 + (v ? 0 : 12), alta, .4);      // un filo di sormonto, o in mezzo si vede la fessura
+        g.drawImage(intero, CX + x0, CY + y0, larga, alta);
+        Object.assign(p.style, { left: `${((v ? 0 : x0) + 3000) / 60}%`, top: `${(y0 + 1200) / 24}%`, width: `${(larga / 2 + (v ? 0 : 12)) / 60}%`, height: `${alta / 24}%` });
+        guaina.append(p);
+        return { el: p, di: v ? 97 : -97 };
+    });
+    // i fari sugli archi, che girano: visti da sopra sono fasci che escono verso fuori
+    const cielo = document.createElement('div'); cielo.className = 'sb3-piano'; piazza(cielo, CX - 6000, CY - 3600, 12000, 7200);
+    const girano = [-1, 1].flatMap(s => [-2700, -1900, -1100, -350, 350, 1100, 1900, 2700].map((x, i) => {
+        const el = document.createElement('i'); el.className = 'sb3-faro';
+        Object.assign(el.style, { left: `${(x + 6000) / 120}%`, top: `${(s * 952 + 3600) / 72}%` });
+        cielo.append(el);
+        const mira = s * 90 - s * x / 2700 * 42, ampio = 26 + i * 7 % 17;
+        return { el, da: mira - ampio, a: mira + ampio, ms: 2600 + i * 613 % 1500 };
+    }));
+    return [{ el: cv, z: 1450 }, { el: guaina, z: 1475, scorrono }, { el: cielo, z: 1500, girano }];
+}
+
 /* Il nuovo San Siro: due immagini gia' pronte, il contorno e il tetto. */
 async function siroFuori(pa, pb) { const [cv, c] = await quadro('siro-fuori.jpg', -5700, -3300, 5700, 3300); await popola(c, 'siro-gente.bin', pa, pb); return { el: cv, z: 0 }; }
 async function siroTetto() { const [cv] = await quadro('siro-tetto.webp', -2960, -2480, 2960, 2480); return { el: cv, z: 900 }; }
@@ -362,7 +413,7 @@ export async function esterno() {
 /** I piani lontani, dal basso in alto; una pausa fra l'uno e l'altro per non fermare la pagina. */
 export async function pianiLontani(pa, pb, quale, sb) {
     if (TETTI[quale].foto) return [await gilletteFuori(pa, pb)];
-    const out = [], { apre } = TETTI[quale], fuori = { petali: esterno, siro: siroFuori, cupola: attFuori }[quale], sopra = { petali: petaliTetto, siro: siroTetto, cupola: attTetto }[quale];
+    const out = [], { apre } = TETTI[quale], fuori = { petali: esterno, siro: siroFuori, cupola: attFuori, cristallo: sbsFuori }[quale], sopra = { petali: petaliTetto, siro: siroTetto, cupola: attTetto, cristallo: sbsTetto }[quale];
     await document.fonts?.load('900 40px "Inter Tight"').catch(() => {});
     for (const f of [() => fuori(pa, pb), () => anello(1, pa, pb, apre), () => anello(2, pa, pb, apre), () => sopra(pa, pb, sb)]) { out.push(...[await f()].flat()); await respira(); }
     return out;

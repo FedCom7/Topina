@@ -14,7 +14,9 @@
  *
  * Come è fatto, e perché:
  *
- * - LO STADIO È UNA FOTO (Rose Bowl 2024, Mark Holtzman, data dall'utente e
+ * - LO STADIO è quello 3D della finale (`stadioFinale`, gli stessi piani della
+ *   card su computer: tetto che si apre e fari). Di riserva, o con
+ *   `?campo=foto`, resta UNA FOTO (Rose Bowl 2024, Mark Holtzman, data dall'utente e
  *   preparata da scripts/pregame-photos.py). IL CAMPO È DISEGNATO, nello stile
  *   di quello del Game Center (field-gc-svg.js); della foto del campo restano
  *   solo i bordi, che lo raccordano allo stadio.
@@ -52,7 +54,7 @@ const DIM = 0.26;                 // quanto la card scurisce la foto del campo (
 
 // i tempi, in millisecondi dall'inizio
 const B2S = 470 / 52.4;            // il B-2 in unità del mondo per metro di apertura
-export const TL = {
+export const TEMPI = {
     b2: [1400, 5300],
     flash: [600, 6400],
     flagOut: [4300, 7100],          // la bandiera si raccoglie: 2,8 s, come nel Game Center
@@ -548,6 +550,41 @@ async function stadioFoto(teams) {
 }
 
 /*
+ * Lo stadio della finale, lo stesso della card su computer: i piani gia' resi di
+ * sb-stadio-alto.js, messi nel mondo di questa card. IARDA = le sue unita' per iarda
+ * (il telo va da goal line a goal line), qui sono 7,5. Le tele si rimpiccioliscono:
+ * a misura piena erano 130 MB di memoria video, troppi per un telefono.
+ */
+const IARDA = 16.32, QUOTA = 3000;
+async function stadioFinale(teams, year) {
+    const { VISTA, TETTI, bordo, anello, pianiLontani } = await import('./sb-stadio-alto.js?v=17');
+    const pa = TEAM_PALETTE[teams.a.key], pb = TEAM_PALETTE[teams.b.key], k = 7.5 / IARDA;
+    const [fuori, ...sopra] = await pianiLontani(pa, pb, 'cristallo', roman(Math.max(1, +year - 2018)));
+    const piu = (p, q) => {
+        if (q < 1 && p.el.tagName === 'CANVAS') {
+            const cv = document.createElement('canvas');
+            cv.className = p.el.className; cv.style.cssText = p.el.style.cssText;
+            cv.width = Math.round(p.el.width * q); cv.height = Math.round(p.el.height * q);
+            cv.getContext('2d').drawImage(p.el, 0, 0, cv.width, cv.height);
+            p.el.width = 0; p.el = cv;
+        }
+        p.el._quota = p.z / QUOTA;
+        return p.el;
+    };
+    const scatola = (els) => {
+        const d = document.createElement('div'), w = VISTA.w * k, h = VISTA.h * k;
+        d.append(...els);
+        return posa(d, { x: CX - w / 2, y: CY - h / 2, w, h });
+    };
+    const alti = [piu(anello(0, pa, pb), 0.8), ...sopra.map(p => piu(p, 0.6))];
+    return {
+        terra: scatola([piu(fuori, 0.6), piu(bordo(pa, pb), 0.6)]), sopra: [scatola(alti)], anelli: alti,
+        prologo: TETTI.cristallo.prologo, scorrono: sopra.flatMap(p => p.scorrono || []), girano: sopra.flatMap(p => p.girano || []),
+        vista: { w: 13200 * k, h: 7800 * k },         // quanto copre la foto del fuori
+    };
+}
+
+/*
  * Le tribune a gradoni: da dove comincia ogni anello (0 = bordo del campo,
  * 1 = bordo alto) e la sua quota. Una cosa più vicina alla camera cresce più
  * in fretta mentre si scende: `quota` dice di quanto (vedi `anelloK`).
@@ -796,8 +833,8 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
     const r0 = portrait ? 84 : -7;
     const largo = portrait ? Math.min(SW / 1720, SHh / 2420) * 1.05 : Math.min(SW / 2450, SHh / 1720) * 1.05;
     // mai così larga da scoprire i bordi della foto, inclinazione compresa
-    const st = piazza(FOTO.stadio), ra = Math.abs(r0) * Math.PI / 180;
-    const s0 = Math.max(largo, 1.06 * (SW * Math.cos(ra) + SHh * Math.sin(ra)) / st.w, 1.06 * (SW * Math.sin(ra) + SHh * Math.cos(ra)) / st.h);
+    const ra = Math.abs(r0) * Math.PI / 180;
+    const copre = (st) => Math.max(1.06 * (SW * Math.cos(ra) + SHh * Math.sin(ra)) / st.w, 1.06 * (SW * Math.sin(ra) + SHh * Math.cos(ra)) / st.h);
     let s1 = fr.width / F.w;
     const off = { x: fr.left - stage.left, y: fr.top - stage.top };
     const c = { x: SW / 2, y: SHh / 2 };
@@ -823,14 +860,21 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
     // ── il mondo: la foto dello stadio, e sopra quella del campo ──
     let stadio, pezzi;
     try {
-        const [st, campo] = await Promise.all([stadioFoto(teams), preparaCampo(teams, year)]);
+        // la foto resta di riserva (`?campo=foto` la forza)
+        const suo = /[?&]campo=foto\b/.test(location.search) ? stadioFoto(teams)
+            : stadioFinale(teams, year).catch(e => { console.error('Stadio della finale:', e); return stadioFoto(teams); });
+        const [st, campo] = await Promise.all([suo, preparaCampo(teams, year)]);
         stadio = st;
         pezzi = pezziCampo(campo);
     } catch (e) { console.error('Pregame:', e); if (!cover) root.remove(); return null; }
     if (!root.isConnected) return null;
+    const s0 = stadio.vista ? copre(stadio.vista) : Math.max(largo, copre(piazza(FOTO.stadio)));
+    // col tetto chiuso si comincia dall'apertura: tutto il resto slitta di P
+    const P = stadio.prologo || 0;
+    const TL = Object.fromEntries(Object.entries(TEMPI).map(([k, v]) => [k, Array.isArray(v) ? v.map(t => t + P) : v + P]));
     cam.append(stadio.terra, ...pezzi);
     cam.insertAdjacentHTML('beforeend', bandieraLayer());
-    cam.append(...stadio.anelli);
+    cam.append(...(stadio.sopra || stadio.anelli));
     cam.insertAdjacentHTML('beforeend', fxHtml());
     const bandiera = cam.querySelector('.sbp-telo');
     telo(bandiera, { rapporto: BAND.h / BAND.w, larghezza: 1400, amp: 0.026, ombra: true, attesa: true });
@@ -875,7 +919,8 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
     };
     // quanto è più grande del terreno un anello a quota h, con la camera a scala
     // s: la prospettiva vera, uguale a 1 alla partenza (dov'è la foto)
-    const anelloK = (h, s) => (1 - h * s0 / s1) / (1 - h * s / s1);
+    // nello stadio della finale i piani hanno gia' la loro misura vera
+    const anelloK = (h, s) => (stadio.vista ? 1 : 1 - h * s0 / s1) / (1 - h * s / s1);
 
     /*
      * Tutto il movimento è dichiarato PRIMA di partire, come animazioni WAAPI
@@ -890,6 +935,7 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
      */
     const fermo = { easing: 'linear', fill: 'forwards' };
     cam.style.transform = camTf(camAt(0));
+    if (stadio.vista) for (const el of stadio.anelli) el.style.transform = `scale(${anelloK(el._quota, s0).toFixed(5)})`;
 
     // il campo parte nelle proporzioni vere della foto dello stadio; in altezza
     // lo riapre la camera (`k`), le end zone si allargano fino a quelle della card
@@ -905,6 +951,11 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
     root.classList.add('is-pronta');
 
     const avvia = async () => {
+    // la card puo' essere ancora in entrata, un filo piu' piccola: misurata allora,
+    // la copertura restava stretta e ai bordi spuntava il campo di sotto
+    for (let i = 0; i < 90 && body.offsetWidth && Math.abs(body.getBoundingClientRect().width / body.offsetWidth - 1) > 0.0005; i++) {
+        await new Promise(r => requestAnimationFrame(r));
+    }
     const anims = [];
     // si atterra sul campo della card com'è ADESSO (al montaggio stava ancora
     // entrando), già allineato ai pixel dello schermo
@@ -937,6 +988,10 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
         anelliFrames[j].push({ offset: 1, transform: `scale(${anelloK(el._quota, s1).toFixed(5)})` });
         anims.push(el.animate(anelliFrames[j], { duration: TL.end, ...fermo }));
     });
+    // il tetto che si apre e i fari che girano, come su computer
+    const apre = Array.from({ length: 41 }, (_, i) => { const x = i / 40; return x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2; });
+    (stadio.scorrono || []).forEach(({ el, di }) => anims.push(el.animate(apre.map(v => ({ transform: `translateX(${(di * v).toFixed(3)}%)` })), { duration: P - 500, delay: 700, fill: 'both' })));
+    (stadio.girano || []).forEach(({ el, da, a, ms }) => anims.push(el.animate([{ transform: `rotate(${da}deg)` }, { transform: `rotate(${a}deg)` }], { duration: ms, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' })));
     const NZ = 30, zoomOpt = { duration: TL.zoom[1] - TL.zoom[0], delay: TL.zoom[0], ...fermo };
     for (const cv of pezzi.filter(z => z._stira)) {
         anims.push(cv.animate(Array.from({ length: NZ + 1 }, (_, i) => ({ offset: i / NZ, transform: stiraTf(cv, ease(i / NZ)) })), zoomOpt));
@@ -959,7 +1014,7 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
     anims.push(vig.animate([{ opacity: 1 }, { opacity: 0 }], cala));
     try { await anims[0].ready; } catch { /* annullata */ }
 
-    const captions = [[0, 'National Anthem'], [TL.b2[0] + 600, 'B-2 Spirit flyover'], [TL.zoom[0] + 900, 'Starting lineups']];
+    const captions = [...(P ? [[0, 'Roof opening']] : []), [P, 'National Anthem'], [TL.b2[0] + 600, 'B-2 Spirit flyover'], [TL.zoom[0] + 900, 'Starting lineups']];
     let finito = false;
     const timers = [];
     const dopo = (ms, f) => timers.push(setTimeout(() => { if (!finito && root.isConnected) f(); }, ms));
@@ -1013,7 +1068,8 @@ async function scena({ body, fd2, teams, year, root: cover = null }) {
         const onResize = () => chiudi(true);
         window.addEventListener('resize', onResize);
 
-        root.classList.add('is-in', 'is-flash');
+        root.classList.add('is-in');
+        if (!stadio.vista) root.classList.add('is-flash');       // sotto il tetto i flash non si vedono
         bandiera._parti?.();
         dopo(TL.flagOut[0], () => bandiera._raccogli?.(TL.flagOut[1] - TL.flagOut[0]));
         dopo(TL.flagVia[1] + 50, () => bandiera.remove());      // libera il contesto WebGL

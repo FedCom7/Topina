@@ -1,7 +1,7 @@
 /**
  * L'intro del recap di fine giornata: lo stadio di chi gioca in casa visto
  * dall'alto, col passaggio degli aerei, e poi i punteggi (chiesto dall'utente,
- * 2026-12-27). Vale per Final Whistle e per il recap delle semifinali; chi la
+ * 2026-12-27). Vale per Final Whistle e per i recap di semifinali e Super Bowl; chi la
  * chiama e' `racconta` in sections/week-result.js.
  *
  * Il file lo sceglie `video-stadio.js`: orizzontale, in 4K sugli schermi grandi, e in piedi per il telefono (lo stesso
@@ -10,8 +10,8 @@
  * browser non lo fa partire da solo (iPhone in risparmio energetico) l'intro
  * salta e si va dritti ai punteggi.
  */
-import { STADI } from '../data/stadi.js?v=5';
-import { caricaVideo } from './video-stadio.js?v=1';
+import { STADI } from '../data/stadi.js?v=6';
+import { caricaVideo } from './video-stadio.js?v=2';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const ATTESA = 6000;      // quanto si aspetta il video, dietro al sipario (chi chiama puo' darsi meno)
@@ -23,7 +23,8 @@ async function parte(v, base, attesa) {
 }
 
 /**
- * @param casa       chiave della squadra di casa
+ * @param casa       chiave della squadra di casa, o dello stadio della finale
+ * @param nome       come si chiama lo stadio
  * @param riga       "Capi dei Pianeti at Oscurus"
  * @param etichetta  "Week 14", "Semifinal"
  * @param attesa     quanto aspettare il video, in ms
@@ -32,19 +33,19 @@ async function parte(v, base, attesa) {
  * @returns null se non si puo' mostrare, se no `{ finita, esci }`: a `finita` lo
  *          schermo e' nero, chi chiama monta la sua scena sotto e chiama `esci`.
  */
-export async function introStadio({ casa, riga, etichetta, onMontata, attesa = ATTESA, valida = () => true } = {}) {
-    if (!STADI[casa] || matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return null;
+export async function introStadio({ casa, nome = STADI[casa], riga, etichetta, onMontata, attesa = ATTESA, valida = () => true } = {}) {
+    if (!nome || matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return null;
     const el = document.createElement('div');
     // `wr-overlay`: per il resto del sito e' il recap gia' aperto (la cerimonia
     // degli Honors e il pregame aspettano che non ci sia piu')
     el.className = 'wr-overlay ist';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', `${STADI[casa]}, ${riga}`);
+    el.setAttribute('aria-label', `${nome}, ${riga}`);
     el.innerHTML = `
         <video class="ist-video" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
         <div class="ist-testo">
             <span class="ist-sett">${esc(etichetta)}</span>
-            <b class="ist-nome"><span>${esc(STADI[casa])}</span></b>
+            <b class="ist-nome"><span>${esc(nome)}</span></b>
             <span class="ist-riga">${esc(riga)}</span>
         </div>
         <button type="button" class="ist-salta">Skip</button>`;

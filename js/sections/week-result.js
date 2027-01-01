@@ -23,7 +23,7 @@ import { registroLega, notizieDi, squadreRecord } from '../data/record-battuti.j
 import { notiziaHTML, targaHTML, idrataNotizie } from '../ui/breaking.js?v=4';
 import { playerImageService } from '../services/player-image-service.js?v=538';
 import { montaLivello, razziDaiLati, coriandoliAttorno, fermaEffetti } from '../ui/live-fx.js?v=38';
-import { CURRENT_SEASON, fetchFantasyData, displayName, getSeasonConfig, processStandings } from '../data.js?v=601';
+import { CURRENT_SEASON, fetchFantasyData, displayName, getSeasonConfig, processStandings, getSuperBowlMatchup } from '../data.js?v=601';
 import { squadraPreferita } from '../utils/preferenze.js?v=2';
 import {
     esitoSettimana, ultimaGiornataChiusa, segnalibroEsito, segnaEsitoVisto, segnaControllato,
@@ -31,7 +31,8 @@ import {
 } from '../data/week-result.js?v=7';
 import { turnoPlayoff } from '../data/playoff-recap.js?v=13';
 import { calendarioCasa } from '../data/calendario-casa.js?v=1';
-import { introStadio } from '../ui/intro-stadio.js?v=5';
+import { introStadio } from '../ui/intro-stadio.js?v=7';
+import { FINALI } from '../data/stadi.js?v=6';
 import { tieni as tieniSipario, rilascia, rilasciato } from '../ui/sipario.js?v=4';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -522,18 +523,23 @@ function sfidaDi(data, anno, week, chiave) {
     return p ? { casa: p.casa, riga: `${nome(p.ospite)} at ${nome(p.casa)}` } : null;
 }
 
+/** La finale: si gioca nello stadio del Super Bowl di quell'anno, se il video c'e'. */
+function sfidaFinale(data, anno) {
+    const f = FINALI[anno], m = f && getSuperBowlMatchup(data, anno);
+    return m?.team1 && m?.team2 ? { casa: f.key, nome: f.nome, etichetta: f.citta, riga: `${displayName(m.team1.name)} vs ${displayName(m.team2.name)}` } : null;
+}
+
 /**
  * Tutto il recap di una giornata, come va in onda aprendo il sito: prima lo
  * stadio di chi gioca in casa (`ui/intro-stadio.js`), poi i punteggi — la scena
  * dei playoff nelle due settimane che contano, se no quella di sempre. Al Super
- * Bowl niente intro: si gioca in campo neutro e quella scena ha gia' la sua
- * apertura. Torna false se la squadra non ha giocato. Lo usano anche i banchi.
+ * Bowl lo stadio e' quello della finale (`FINALI`). Torna false se la squadra non ha giocato. Lo usano anche i banchi.
  */
 export async function racconta(data, anno, week, chiave, { onMontata, onChiudi } = {}) {
     const turno = turnoPlayoff(anno, week);
     const e = esitoSettimana(data, anno, week, chiave, displayName);
-    const sfida = turno === 'finale' ? null : sfidaDi(data, anno, week, chiave);
-    const intro = sfida && await introStadio({ ...sfida, etichetta: etichettaGiornata(anno, week), onMontata }).catch(() => null);
+    const sfida = turno === 'finale' ? sfidaFinale(data, anno) : sfidaDi(data, anno, week, chiave);
+    const intro = sfida && await introStadio({ etichetta: etichettaGiornata(anno, week), ...sfida, onMontata }).catch(() => null);
     const montata = () => { onMontata?.(); intro?.esci(); };
     if (turno) {
         // se la scena non si carica resta la schermata di sempre
@@ -550,7 +556,7 @@ export async function racconta(data, anno, week, chiave, { onMontata, onChiudi }
 /** Il recap speciale di semifinali e Super Bowl (sections/playoff-recap.js): si
  *  scarica solo in quelle due settimane. */
 export async function mostraRecapPlayoff(data, anno, week, chiave, opz = {}) {
-    const { recapPlayoff } = await import('./playoff-recap.js?v=49');
+    const { recapPlayoff } = await import('./playoff-recap.js?v=50');
     return recapPlayoff(data, anno, week, chiave, { pioggia, ...opz });
 }
 

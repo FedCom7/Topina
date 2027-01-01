@@ -2,7 +2,7 @@
  * Quale file di uno stesso video scaricare, e quanto aspettarlo. Tre per stadio:
  * `{key}.mp4` (1920), `{key}-4k.mp4` per gli schermi che hanno davvero quei punti
  * (chiesto dall'utente, 2026-12-29: sullo schermo grande si vedeva la poca
- * qualita'), `{key}-v.mp4` in piedi per il telefono. Se il 4K non arriva in tempo si
+ * qualita'), `{key}-v.mp4` in piedi per il telefono, a 1080. Se il 4K non arriva in tempo si
  * ripiega da soli su quello da 1920.
  */
 const PUNTI_4K = 2400;    // punti veri in larghezza: sotto, il 1920 basta e pesa un quarto

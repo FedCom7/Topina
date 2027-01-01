@@ -14,4 +14,11 @@ export const POSTI = { capi: 67900, lasers: 57600, oscurus: 80900, sommo: 78600 
  * direttamente dentro e il tasto Flyover non c'e'. Per il telefono c'e' un volo a
  * parte, `{key}-v.mp4`, che entra dal tetto; `{key}-4k.mp4` per gli schermi grandi.
  */
-export const VOLI = new Set(['capi', 'lasers', 'oscurus', 'sommo']);
+export const VOLI = new Set(['capi', 'lasers', 'oscurus', 'sommo', 'sb-2026']);
+
+/**
+ * Lo stadio della finale, anno per anno: campo neutro, col tetto acceso nei colori delle due
+ * finaliste. Per questo i video valgono per un solo Super Bowl: senza la voce dell'anno
+ * si entra senza volo e il recap parte senza lo stadio, come prima.
+ */
+export const FINALI = { 2026: { key: 'sb-2026', nome: 'Super Bowl VIII', citta: 'San Francisco' } };

@@ -6,17 +6,18 @@
  * stadio e' disegnato apposta in sb-stadio-alto.js. Il Game Center non c'entra
  * e non si tocca (chiesto dall'utente).
  *
- * E' la card della finale su desktop; sul telefono resta quella con la foto. Lo
+ * E' la card della finale su desktop; sul telefono c'e' quella di
+ * sb-pregame.js, con lo stesso stadio. Lo
  * stadio e' STADIO, qui sotto; `?tetto=` prova gli altri (banco: preview.html#home).
  * CSS `.sb3-*`.
  */
 import { fetchFantasyData, getSuperBowlMatchup, getPlayoffMatchups, weeksWithPending } from '../data.js?v=601';
-import { campoFinaleHTML, hydrateSlotPhotos } from '../sections/game-center.js?v=1002';
-import { initPlayerModal } from '../components/player-modal.js?v=908';
+import { campoFinaleHTML, hydrateSlotPhotos } from '../sections/game-center.js?v=1004';
+import { initPlayerModal } from '../components/player-modal.js?v=909';
 import { TEAM_PALETTE } from '../data/team-config.js?v=539';
 import { telo } from './bandiera-telo.js?v=1';
-import { piazza, bordo, anello, pianiLontani, TETTI } from './sb-stadio-alto.js?v=15';
-import { TL, b2Html, roman, giaVisto, segnaVisto, forzato, ridotto, sipariAperti } from './sb-pregame.js?v=27';
+import { piazza, bordo, anello, pianiLontani, TETTI } from './sb-stadio-alto.js?v=17';
+import { TEMPI as TL, b2Html, roman, giaVisto, segnaVisto, forzato, ridotto, sipariAperti } from './sb-pregame.js?v=28';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -33,7 +34,7 @@ async function finale(year) {
 }
 
 /** Lo stadio in linea; gli altri di TETTI sono pronti per le prossime stagioni. */
-const STADIO = 'cupola';
+const STADIO = 'cristallo';
 // la camera: quanto e' larga la vista all'inizio (1 = il campo riempie la card;
 // sotto .39 ai lati finisce la foto del fuori e si vede il suo riflesso)
 // e a che quota sta all'arrivo, nelle unita' del campo: da li' la parallasse
@@ -68,7 +69,7 @@ export async function montaPregame3d(card, { teams, year }) {
     const scala = (s, z) => { const h = CAMERA.quota / s; return CAMERA.quota / (h - z); };
     const metti = (p, prima) => { mondo.insertBefore(p.el, prima); p.el.style.transform = `scale(${scala(1, p.z)})`; piani.push(p); };
     metti(bordo(pa, pb), campo);
-    // i quattro stadi da scegliere: `?tetto=petali|siro|gillette|cupola`
+    // gli stadi da scegliere: `?tetto=cristallo|petali|siro|gillette|cupola`
     const chiesto = new URLSearchParams(location.search).get('tetto'), tetto = TETTI[chiesto] ? chiesto : STADIO;
     // col tetto chiuso si comincia dall'apertura: tutto il resto slitta di P
     const P = TETTI[tetto].prologo || 0, { parte, scivola } = { ...CAMERA, ...TETTI[tetto].camera };
@@ -111,6 +112,7 @@ export async function montaPregame3d(card, { teams, year }) {
         // il tetto che si apre: la stessa curva della discesa
         const passi = Array.from({ length: 41 }, (_, k) => k / 40);
         piani.flatMap(p => p.scorrono || []).forEach(({ el, di }) => camera.push(el.animate(passi.map(k => ({ transform: `translateX(${(di * curva(k)).toFixed(3)}%)` })), { duration: P - 500, delay: 700, fill: 'both' })));
+        piani.flatMap(p => p.girano || []).forEach(({ el, da, a, ms }) => camera.push(el.animate([{ transform: `rotate(${da}deg)` }, { transform: `rotate(${a}deg)` }], { duration: ms, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' })));
         const scossa = [{ offset: 0, transform: 'translate(0,0)' }];
         for (let t = SCOSSA[0]; t <= SCOSSA[1]; t += 16) {
             const f = Math.sin(Math.PI * (t - SCOSSA[0]) / (SCOSSA[1] - SCOSSA[0])) ** 2, w = t * .0628;

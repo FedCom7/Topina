@@ -44661,6 +44661,7 @@ button.sn-gara { cursor: pointer; transition: transform .2s; } button.sn-gara:ho
 .sb3-campo path[stroke-dasharray="18 16"] { display: none; }
 .sb3-campo .sbp-telo { position: absolute; left: 16.32%; top: 19.07%; width: 67.11%; height: 59.82%; }
 .sb3:not(.is-volo) .sb3-lontano { display: none; }
+.sb3-faro { position: absolute; width: 15%; height: 3.6%; margin-top: -1.8%; transform-origin: 0 50%; clip-path: polygon(0 47%, 100% 0, 100% 100%, 0 53%); background: linear-gradient(90deg, rgba(222, 232, 255, .62), rgba(222, 232, 255, .16) 45%, rgba(222, 232, 255, 0)); will-change: transform; }
 .sb3 .sb3-velo { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
 .sb3 .sb3-velo > div:not(.sbp-vig) { position: absolute; width: 54px; height: 22px; }
 .sb3 :is(.sbp-l3, .sbp-skip, .sbp-replay) { z-index: 6; }

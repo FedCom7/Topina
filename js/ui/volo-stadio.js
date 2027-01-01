@@ -10,8 +10,8 @@
  *   if (await v.pronto(4000)) { v.copri(); v.vola(); await v.visto; ...costruisci...; await v.vola(); v.apri(campo); }
  *   else v.via();
  */
-import { STADI, VOLI } from '../data/stadi.js?v=5';
-import { caricaVideo } from './video-stadio.js?v=1';
+import { STADI, VOLI, FINALI } from '../data/stadi.js?v=6';
+import { caricaVideo } from './video-stadio.js?v=2';
 
 const NERO = 0.09;        // secondi prima della fine: l'ultimo fotogramma e' il contatto
 const TETTO = 15000;      // se la rete si inchioda a meta' volo
@@ -23,13 +23,15 @@ const attendi = (ms) => new Promise(ok => setTimeout(ok, ms));
 /** Da solo parte solo se chi guarda non ha chiesto meno movimento o meno dati. */
 export const voloDaSolo = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData;
 export const haVolo = (casa) => VOLI.has(casa);
+/** Di chi e' lo stadio su cui si vola: di chi gioca in casa, o quello della finale di quell'anno. */
+export const casaDelVolo = (casa, neutro, anno) => neutro ? FINALI[anno]?.key : casa;
 
 export function preparaVolo(casa) {
     if (!haVolo(casa)) return null;
     const el = document.createElement('div');
     el.className = 'volo';
     el.setAttribute('role', 'dialog');
-    el.setAttribute('aria-label', `Flying into ${STADI[casa]}`);
+    el.setAttribute('aria-label', `Flying into ${STADI[casa] || `the ${Object.values(FINALI).find(f => f.key === casa)?.nome} stadium`}`);
     el.innerHTML = `
         <video muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
         <button type="button" class="ist-salta">Skip</button>`;

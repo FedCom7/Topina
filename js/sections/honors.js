@@ -8,10 +8,10 @@
 import { CURRENT_SEASON, getSeasonConfig, fetchFantasyData } from '../data.js?v=601';
 import { getHonorsBundle, honorsSeasons } from '../data/honors.js?v=731';
 import { TEAM_PALETTE, TEAM_LOGOS } from '../data/team-config.js?v=539';
-import { initPlayerModal } from '../components/player-modal.js?v=908';
-import { mostraCerimonia } from '../ui/honors-avvio.js?v=54';
+import { initPlayerModal } from '../components/player-modal.js?v=909';
+import { mostraCerimonia } from '../ui/honors-avvio.js?v=55';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
-import { preparaFoto, squadra, esc } from '../ui/regia-scene.js?v=40';
+import { preparaFoto, squadra, esc } from '../ui/regia-scene.js?v=41';
 
 let initialized = false, giro = 0;
 const RUOLI = ['qb', 'rb', 'wr', 'te', 'k'], ALTRI = ['opoy', 'oroy', 'dpoy', 'coach', 'cpoy', 'steal'];
