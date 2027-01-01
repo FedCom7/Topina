@@ -1,26 +1,24 @@
-// Icona dell'app (home del telefono, tab del browser): quattro cerchi sovrapposti.
+// Icona dell'app (home del telefono, tab del browser): quattro vernici ancora
+// bagnate, in diagonale, che si toccano.
 //
-// Un cerchio per squadra, in fila: a sinistra il campione del Super Bowl
-// della stagione scorsa, poi le altre per classifica di regular season.
+// Un colore per squadra: in alto a sinistra il campione del Super Bowl della
+// stagione scorsa, poi le altre per classifica di regular season.
 // Legge solo data/fantasy/, nessuna rete. Va rilanciato a fine stagione:
 //   npm run build-app-icon [anno]
-// Scrive in icons/ e il sito le legge da <head> (index.html).
+// Scrive in icons/ e il sito le legge da <head> (index.html) e dal manifest:
+// quando cambiano, alzare la loro ?v= in tutti e due.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Resvg } from '@resvg/resvg-js';
+import { crc32, deflateSync } from 'node:zlib';
+import { TEAM_PALETTE } from '../js/data/team-config.js';
+import { dipingi, tinteIcona } from '../js/ui/icon-paint.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'icons');
 
-// Colori `identity` di TEAM_PALETTE (js/data/team-config.js), cioe' quelli
-// veri delle franchigie. Chiave Firebase -> colore.
-const COLORS = {
-    'Capi dei Pianeti': '#FF6600',
-    lasers: '#D4AF37',
-    riccardo97com: '#800020',
-    FedCom: '#1c4750',
-};
+// Chiave Firebase -> squadra in TEAM_PALETTE.
+const SQUADRE = { 'Capi dei Pianeti': 'capi', lasers: 'lasers', riccardo97com: 'oscurus', FedCom: 'sommo' };
 
 // Come getSeasonConfig() in js/data.js (che non si puo' importare da node:
 // tira dentro Firebase da CDN).
@@ -71,106 +69,52 @@ let year, res;
 for (const y of wanted) { res = season(y); if (res) { year = y; break; } }
 if (!res) throw new Error('Nessuna stagione chiusa trovata');
 const stack = [res.champion, ...res.order];
-if (stack.some((n) => !COLORS[n]) || stack.length !== 4) throw new Error(`Squadre inattese: ${stack}`);
+if (stack.some((n) => !SQUADRE[n]) || stack.length !== 4) throw new Error(`Squadre inattese: ${stack}`);
 console.log(`Stagione ${year}: campione ${res.champion}, poi ${res.order.join(' > ')}`);
 
 // ---- disegno -------------------------------------------------------------
-// Una pennellata per squadra, nei colori veri. L'ordine (campione, poi
-// classifica) e' l'indice. Sbordano dall'icona di proposito: iOS e Android
-// la ritagliano comunque a modo loro.
-const BG = '#17181b';
+// La pittura e' in js/ui/icon-paint.js, la stessa del banco preview.html#icon.
+// Si dipinge piu' grande e si fa la media dei punti: cosi' le setole restano
+// pulite anche a 32. L'icona riempie tutto il quadrato: iOS e Android la
+// ritagliano a modo loro; solo la linguetta del browser ha gli angoli tondi.
+const MANO = 'fusa';
+const tinte = tinteIcona(TEAM_PALETTE, stack.map((n) => SQUADRE[n]));
 
-// ---- pennellate ------------------------------------------------------------
-// Una pennellata e' una striscia lungo una linea di centro, con i bordi
-// mossi, la fine che si assottiglia e, in coda, le setole che lasciano il
-// fondo scoperto (pennello a secco). Il caso e' un PRNG a seme fisso: due
-// esecuzioni danno lo stesso disegno.
-function prng(seed) {
-    let a = seed >>> 0;
-    return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a;
-        t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+function punti(lato, tonda) {
+    const k = Math.ceil(1024 / lato), P = lato * k, q = dipingi(MANO, tinte, P), R = P * 0.22;
+    const out = Buffer.alloc(lato * lato * 4);
+    for (let y = 0; y < lato; y++) for (let x = 0; x < lato; x++) {
+        let r = 0, g = 0, b = 0, n = 0;
+        for (let j = y * k; j < (y + 1) * k; j++) for (let i = x * k; i < (x + 1) * k; i++) {
+            const dx = Math.max(R - i - 0.5, i + 0.5 - P + R, 0), dy = Math.max(R - j - 0.5, j + 0.5 - P + R, 0);
+            if (tonda && dx * dx + dy * dy > R * R) continue;
+            const o = (j * P + i) * 4; r += q[o]; g += q[o + 1]; b += q[o + 2]; n++;
+        }
+        if (n) out.set([r / n, g / n, b / n, 255 * n / (k * k)].map(Math.round), (y * lato + x) * 4);
+    }
+    return out;
 }
-const lighten = (hex, f) => { const n = parseInt(hex.slice(1), 16);
-    const ch = (sh) => Math.round(((n >> sh) & 255) + (255 - ((n >> sh) & 255)) * f);
-    return `#${[16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, '0')).join('')}`; };
 
-/** centro(t) -> [x, y, nx, ny] con t in 0..1 (n = normale unitaria). */
-function brush(centro, W, seed, color, rough = 1) {
-    const R = prng(seed), N = 110, k = W / 168;
-    const ph = [R() * 6.28, R() * 6.28, R() * 6.28];
-    const wob = (t) => rough * (0.05 * Math.sin(t * 7 + ph[0]) + 0.04 * Math.sin(t * 17 + ph[1]) + 0.02 * Math.sin(t * 41 + ph[2]));
-    const half = (t, side) => {
-        const taper = t > 0.78 ? 1 - 0.4 * ((t - 0.78) / 0.22) ** 1.5 : 1;
-        const edge = wob(t + side * 0.31) + (R() - 0.5) * 0.035 * rough;
-        return (W / 2) * (taper + edge);
+/** PNG a 8 bit: senza trasparenza se l'icona e' piena (iOS la vuole cosi'). */
+function png(lato, tonda = false) {
+    const p = punti(lato, tonda), c = tonda ? 4 : 3, righe = Buffer.alloc(lato * (lato * c + 1));
+    for (let y = 0; y < lato; y++) {
+        const o = y * (lato * c + 1); righe[o] = 1; // filtro Sub: differenza col punto a sinistra
+        for (let x = 0; x < lato; x++) for (let z = 0; z < c; z++) righe[o + 1 + x * c + z] = p[(y * lato + x) * 4 + z] - (x ? p[(y * lato + x - 1) * 4 + z] : 0);
+    }
+    const pezzo = (tipo, dati) => {
+        const corpo = Buffer.concat([Buffer.from(tipo), dati]), lungo = Buffer.alloc(4), crc = Buffer.alloc(4);
+        lungo.writeUInt32BE(dati.length); crc.writeUInt32BE(crc32(corpo)); return Buffer.concat([lungo, corpo, crc]);
     };
-    const P = (t, u) => { const [x, y, nx, ny] = centro(t); return [x + nx * u, y + ny * u]; };
-    const f = (q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
-    const up = [], dn = [];
-    for (let k = 0; k <= N; k++) { const t = k / N; up.push(P(t, -half(t, 1))); dn.push(P(t, half(t, -1))); }
-    // Teste ragged: l'attacco e' squadrato ma morso, la fine e' piu' sfilacciata.
-    const cap = (t, sgn, ragged) => { const out = [];
-        for (let k = 1; k < 6; k++) { const u = -sgn * (W / 2) * (1 - (k / 3)) ;
-            const dt = (R() - 0.3) * ragged; out.push(P(Math.min(1.02, Math.max(-0.02, t + dt)), u * 0.95)); }
-        return out; };
-    const end = cap(1, 1, 0.05), start = cap(0, -1, 0.025);
-    const d = `M${f(up[0])}L${up.slice(1).map(f).join('L')}L${end.map(f).join('L')}L${[...dn].reverse().map(f).join('L')}L${start.map(f).join('L')}Z`;
-    const line = (t0, t1, u, w, col, op) => { const pts = [];
-        for (let k = 0; k <= 24; k++) { const t = t0 + (t1 - t0) * k / 24; pts.push(f(P(t, u * half(t, 1)))); }
-        return `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`; };
-    const out = [`<path d="${d}" fill="${color}" stroke="${color}" stroke-width="3" stroke-linejoin="round"/>`];
-    // Venature: setole piu' chiare e piu' scure dentro la stesura.
-    for (let j = 0; j < 9 + Math.round(k * 3); j++) {
-        const u = (R() - 0.5) * 1.7, t0 = R() * 0.2, t1 = 0.45 + R() * 0.5;
-        out.push(line(t0, t1, u, (3 + R() * 5) * k, R() < 0.6 ? lighten(color, 0.4) : '#000', (0.14 + R() * 0.16).toFixed(2)));
-    }
-    // Secco: righe di fondo che tagliano la coda in setole.
-    for (let j = 0; j < 7 + Math.round(k * 3); j++) {
-        const u = (R() - 0.5) * 1.8, t0 = 0.66 + R() * 0.2;
-        out.push(line(t0, 1.06, u, (4 + R() * 8) * k, BG, 1));
-    }
-    return out.join('');
+    const testa = Buffer.alloc(13); testa.writeUInt32BE(lato, 0); testa.writeUInt32BE(lato, 4); testa[8] = 8; testa[9] = tonda ? 6 : 2;
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pezzo('IHDR', testa), pezzo('IDAT', deflateSync(righe, { level: 9 })), pezzo('IEND', Buffer.alloc(0))]);
 }
 
-const LAYOUTS = {
-    // Quattro pennellate a 45\u00b0 che escono dal bordo: partono da fuori in basso
-    // a sinistra, ognuna finisce dove vuole (due sbordano, due si seccano
-    // dentro). Si disegnano in orizzontale e poi si ruota il gruppo. Il campione
-    // e' l'angolo in alto a sinistra, la classifica scende verso il basso a destra.
-    pennellate: (cols) => {
-        const PITCH = 330, W = 350, end = [1130, 1010, 1290, 1060], A = [20, -26, 22, -18];
-        const body = cols.map((c, i) => {
-            const y = 512 + (i - 1.5) * PITCH, x0 = -300, x1 = end[i], a = A[i];
-            const len = x1 - x0, ph = i * 1.7;
-            return brush((t) => { const x = x0 + len * t, dyd = a * 2.6 * Math.cos(t * 2.6 + ph) / len,
-                m = Math.hypot(1, dyd);
-                return [x, y + a * Math.sin(t * 2.6 + ph), -dyd / m, 1 / m]; }, W, 11 + i * 7, c, 1.5);
-        }).join('');
-        return `<g transform="rotate(-45 512 512)">${body}</g>`;
-    },
-};
-
-function svg({ rounded, layout = 'pennellate' }) {
-    const cols = stack.map((n) => COLORS[n]);
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-<defs><clipPath id="tile"><rect width="1024" height="1024" rx="${rounded ? 224 : 0}"/></clipPath></defs>
-<g clip-path="url(#tile)">
-<rect width="1024" height="1024" fill="${BG}"/>
-${LAYOUTS[layout](cols)}
-</g>
-</svg>`;
-}
-
-const png = (s, size) => new Resvg(s, { fitTo: { mode: 'width', value: size } }).render().asPng();
 mkdirSync(OUT, { recursive: true });
-const LAYOUT = 'pennellate';
-const full = svg({ rounded: false, layout: LAYOUT });
-const tab = svg({ rounded: true, layout: LAYOUT });
-writeFileSync(join(OUT, 'icon.svg'), tab);
-writeFileSync(join(OUT, 'apple-touch-icon.png'), png(full, 180));   // iOS arrotonda da solo
-writeFileSync(join(OUT, 'icon-192.png'), png(full, 192));
-writeFileSync(join(OUT, 'icon-512.png'), png(full, 512));
-writeFileSync(join(OUT, 'favicon-32.png'), png(tab, 32));
-writeFileSync(join(OUT, 'preview.png'), png(tab, 512));
+writeFileSync(join(OUT, 'apple-touch-icon.png'), png(180)); // iOS arrotonda da solo
+writeFileSync(join(OUT, 'icon-192.png'), png(192));
+writeFileSync(join(OUT, 'icon-512.png'), png(512));
+writeFileSync(join(OUT, 'favicon-32.png'), png(32, true));
+writeFileSync(join(OUT, 'favicon-64.png'), png(64, true));
+writeFileSync(join(OUT, 'preview.png'), png(512, true));
 console.log('Scritte le icone in icons/');

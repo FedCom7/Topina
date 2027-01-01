@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>League logo — Topina League</title>
+    <!--
+        STRUMENTO DI SVILUPPO, non fa parte del sito.
+
+        Studio del logo della lega (2-1-2027). Restano fissi i quattro colori delle squadre e il loro ordine: Oscurus,
+        Capi, Lasers, Sommo. Cambia solo la forma. L'icona dell'app (pennellate) non c'entra e non si tocca.
+        Ogni segno e' una funzione in SEGNI: riceve quattro colori e restituisce le forme. Si apre da preview.html#logo.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --fondo: #000; --testo: #f5f3ee; --piano: #b9b6ae; --riga: rgba(255, 255, 255, .16); --display: 'Inter Tight', system-ui, sans-serif; }
+        :root[data-tema="light"] { --fondo: #fff; --testo: #14120e; --piano: #55524a; --riga: rgba(20, 18, 14, .16); }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 28px 24px 72px; background: var(--fondo); color: var(--testo); font: 400 1rem/1.5 'Inter', system-ui, sans-serif; }
+        main { max-width: 1152px; margin: 0 auto; }
+        svg { display: block; } h1, h2, h3, p { margin: 0; }
+        h1, h2 { font: 900 clamp(1.5rem, 3.4vw, 2.2rem)/1.12 var(--display); letter-spacing: -.02em; text-wrap: balance; }
+        .testa { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; } .testa p, .sotto { max-width: 62ch; margin-top: 8px; color: var(--piano); }
+        button { font: 600 .9rem/1 'Inter', system-ui, sans-serif; color: inherit; cursor: pointer; } button:focus-visible { outline: 3px solid var(--testo); outline-offset: 3px; }
+        .tema { min-height: 44px; padding: 0 18px; border: 1px solid var(--riga); border-radius: 99px; background: none; }
+        section { margin-top: 64px; }
+
+        .segni { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 32px; margin-top: 44px; }
+        .segno { display: flex; flex-direction: column; padding: 0; border: 0; background: none; text-align: left; }
+        .segno .grande { display: grid; place-items: center start; height: 168px; } .segno .grande svg { height: var(--h, 128px); width: auto; }
+        .segno h3 { margin-top: 18px; font: 800 1.2rem/1.2 var(--display); } .segno p { margin-top: 4px; font-size: .94rem; font-weight: 400; line-height: 1.5; color: var(--piano); }
+        .segno h3 { text-decoration: underline transparent 3px; text-underline-offset: 6px; } .segno:hover h3, .segno[aria-pressed="true"] h3 { text-decoration-color: currentColor; }
+
+        .prove { display: grid; grid-template-columns: 132px repeat(3, minmax(0, 1fr)) 196px 74px; gap: 10px; align-items: center; margin-top: 28px; } .prove > b { font: 800 1rem/1.2 var(--display); } .prove > span { font-size: .84rem; color: var(--piano); }
+        .barra { display: flex; align-items: center; gap: 9px; height: 64px; padding: 0 20px; border-radius: 8px; background: #000; color: #fff; border: 1px solid rgba(255, 255, 255, .16); } .barra.chiara { background: #fff; color: #14120e; border-color: rgba(20, 18, 14, .16); } .barra.rossa { background: #b3131f; border-color: transparent; }
+        .barra svg { height: var(--b, 22px); width: auto; } .barra.rossa .piastra { padding: 5px 7px; border-radius: 5px; background: #fff; }
+        .scritta { font: 900 .74rem/1.02 var(--display); letter-spacing: .035em; }
+        .taglie { display: flex; align-items: center; gap: 18px; } .taglie svg { width: auto; }
+
+        .scritte { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 28px; }
+        .foglio { display: grid; place-items: center; gap: 18px; min-height: 230px; padding: 30px 20px 18px; border-radius: 14px; background: #000; color: #fff; border: 1px solid rgba(255, 255, 255, .16); } .foglio.chiaro { background: #fff; color: #14120e; border-color: rgba(20, 18, 14, .16); }
+        .foglio small { align-self: end; justify-self: start; font-size: .86rem; opacity: .75; }
+        .marchio { display: flex; align-items: center; gap: .26em; font: 900 clamp(2.2rem, 6.4vw, 4.2rem)/.9 var(--display); letter-spacing: -.02em; }
+        .marchio.due { font-size: clamp(1.8rem, 4.6vw, 3rem); line-height: .96; letter-spacing: 0; } .marchio.due svg { height: 1.68em; width: auto; }
+        .marchio.lettera { gap: .05em; align-items: baseline; } .marchio.lettera svg { height: .727em; width: auto; } .marchio.riga svg { height: .727em; width: auto; }
+        .campo { background: #2c6a36 repeating-linear-gradient(90deg, rgba(255, 255, 255, .5) 0 3px, transparent 3px 25%); border: 0; } .campo svg { height: 128px; width: auto; }
+        @media (max-width: 900px) { .segni { grid-template-columns: 1fr 1fr; gap: 36px 20px; } .segno .grande { height: 128px; } .segno .grande svg { height: calc(var(--h, 128px) * .72); } .prove { grid-template-columns: 1fr 1fr; } .prove > b { grid-column: 1 / -1; margin-top: 18px; } .prove > .capo { display: none; } .scritte { grid-template-columns: minmax(0, 1fr); } }
+    </style>
+</head>
+<body>
+    <main>
+        <div class="testa"><div><h1>Four teams, one mark</h1><p>Today’s bars are clean, but they could be a chart. Every proposal keeps the four team colors in the same order and changes only the shape.</p></div><button class="tema" type="button">Light background</button></div>
+        <div class="segni"></div>
+        <section><h2>At the size people really see it</h2><p class="sotto">The top bar in dark, light and Christmas red, then 32, 24 and 16 pixels, then one color only.</p><div class="prove"></div></section>
+        <section><h2 class="nome-scelto"></h2><p class="sotto">Select a shape at the top to see it here.</p><div class="scritte"></div></section>
+    </main>
+    <script type="module">
+        import { TEAM_PALETTE } from './js/data/team-config.js?v=539';
+
+        const ORDINE = ['oscurus', 'capi', 'lasers', 'sommo'], scuro = ORDINE.map(k => TEAM_PALETTE[k].bright), chiaro = ORDINE.map(k => TEAM_PALETTE[k].identity);
+        const svg = (w, h, dentro) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${dentro}</svg>`;
+        const r = (x, y, w, h, f, a = 1.6) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${a}" fill="${f}"/>`;
+        let n = 0;   // i ritagli SVG vogliono un id diverso ogni volta
+
+        // ogni segno: nome, perche', alto (px nella griglia), barra (px nella navbar), forme
+        const SEGNI = {
+            today: { nome: 'Today', dice: 'Four equal bars. Clean and quick to read, but nothing says Topina or football.', alto: 104, barra: 20, fai: c => svg(34, 20, c.map((f, i) => r(i * 9, 0, 7, 20, f, 2)).join('')) },
+            t: { nome: 'The T', dice: 'The same four bars. The two outer ones stop early, and together they draw the T of Topina.', alto: 132, barra: 27, fai: c => svg(35.6, 34, r(0, 0, 8, 12.5, c[0]) + r(9.2, 0, 8, 34, c[1]) + r(18.4, 0, 8, 34, c[2]) + r(27.6, 0, 8, 12.5, c[3])) },
+            pali: { nome: 'Goalposts', dice: 'Two uprights, a crossbar and the post: a goal is made of exactly four pieces, one per team.', alto: 144, barra: 29, fai: c => svg(34, 40, r(0, 0, 6, 21, c[0]) + r(0, 23, 34, 6, c[1]) + r(14, 31, 6, 9, c[2]) + r(28, 0, 6, 21, c[3])) },
+            slancio: { nome: 'Forward', dice: 'The bars lean like a runner. Closest to today, and a cousin of the brush strokes on the app icon.', alto: 104, barra: 21, fai: c => svg(42.5, 22, c.map((f, i) => `<path fill="${f}" d="M${7 + i * 9 + .6} 0h6.1q1 0 .7 1l-5.8 20q-.3 1-1.300 1h-6.1q-1 0-.7-1l5.800-20q.3-1 1.300-1z"/>`).join('')) },
+            palla: { nome: 'The ball', dice: 'The bars cut to the outline of a football. The clearest about the sport, the least personal.', alto: 104, barra: 23, fai: c => { const id = `p${++n}`; return svg(44, 27, `<clipPath id="${id}"><path d="M0 13.5C7 3.500 14 0 22 0s15 3.500 22 13.500C37 23.500 30 27 22 27S7 23.500 0 13.500Z"/></clipPath><g clip-path="url(#${id})">${[[0, 12.500], [14.500, 6.500], [23, 6.500], [31.500, 12.500]].map(([x, w], i) => r(x, 0, w, 27, c[i], 0)).join('')}</g>`); } },
+            pila: { nome: 'The stack', dice: 'A T built from lines, like a depth chart: two full ones on top, two short ones below.', alto: 128, barra: 26, fai: c => svg(34, 34, r(0, 0, 34, 7, c[0]) + r(0, 9, 34, 7, c[1]) + r(9.500, 18, 15, 7, c[2]) + r(9.500, 27, 15, 7, c[3])) },
+        };
+        const $ = s => document.querySelector(s), parole = '<span class="scritta">TOPINA<br>LEAGUE</span>', uno = f => [f, f, f, f];
+        let scelto = new URLSearchParams(location.search).get('mark'); if (!SEGNI[scelto]) scelto = 't';
+        const disegna = () => {
+            const tinte = document.documentElement.dataset.tema === 'light' ? chiaro : scuro;
+            $('.segni').innerHTML = Object.entries(SEGNI).map(([k, s]) => `<button type="button" class="segno" data-k="${k}" aria-pressed="${k === scelto}"><span class="grande" style="--h:${s.alto}px">${s.fai(tinte)}</span><h3>${s.nome}</h3><p>${s.dice}</p></button>`).join('');
+            $('.prove').innerHTML = Object.values(SEGNI).map(s => `<b>${s.nome}</b>${[['', scuro], [' chiara', chiaro]].map(([c, t]) => `<div class="barra${c}" style="--b:${s.barra}px">${s.fai(t)}${parole}</div>`).join('')}<div class="barra rossa" style="--b:${s.barra * .86}px"><span class="piastra">${s.fai(chiaro)}</span>${parole}</div><div class="taglie">${[32, 24, 16].map(px => s.fai(tinte).replace('<svg', `<svg style="height:${Math.round(px * s.alto / 132)}px"`)).join('')}</div><div class="taglie">${s.fai(uno('currentColor')).replace('<svg', `<svg style="height:${Math.round(32 * s.alto / 132)}px"`)}</div>`).join('');
+            const s = SEGNI[scelto], coppia = (c, t) => [`<div class="foglio${c}"><span class="marchio due">${s.fai(t)}<span>TOPINA<br>LEAGUE</span></span><small>On two lines, like today</small></div>`,
+                scelto === 't' ? `<div class="foglio${c}"><span class="marchio lettera" role="img" aria-label="Topina">${s.fai(t)}OPINA</span><small>The mark is the first letter</small></div>` : `<div class="foglio${c}"><span class="marchio riga">${s.fai(t)}TOPINA</span><small>On one line</small></div>`].join('');
+            $('.nome-scelto').textContent = `${s.nome}, with the name and on the field`;
+            $('.scritte').innerHTML = coppia('', scuro) + coppia(' chiaro', chiaro) + `<div class="foglio campo">${s.fai(uno('#fff'))}</div><div class="foglio campo">${s.fai(['#800020', '#FF6600', '#D4AF37', '#004C54']).replace('<svg', '<svg style="filter:drop-shadow(0 0 0 #fff);padding:14px;background:#fff;border-radius:12px"')}</div>`;
+        };
+        disegna();
+        $('.segni').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; scelto = b.dataset.k; disegna(); $(`[data-k="${scelto}"]`).focus({ preventScroll: true }); });
+        $('.tema').addEventListener('click', e => { const l = document.documentElement.dataset.tema !== 'light'; document.documentElement.dataset.tema = l ? 'light' : 'dark'; e.target.textContent = l ? 'Dark background' : 'Light background'; disegna(); });
+    </script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>App icon — Topina League</title>
+    <!--
+        STRUMENTO DI SVILUPPO, non fa parte del sito.
+
+        Studio dell'icona dell'app (2-1-2027), quella che si vede sulla schermata Home e nella linguetta del browser.
+        Il logo della lega (barrette) e' un'altra cosa: preview-logo.html. L'utente ha scelto Wet on wet (`fusa`):
+        le icone vere le scrive scripts/build-app-icon.mjs con la stessa pittura. Qui ogni proposta e' una funzione in ICONE che restituisce un SVG 1024x1024 pieno,
+        senza angoli tondi: li taglia il telefono. Si apre da preview.html#icon.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --display: 'Inter Tight', system-ui, sans-serif; --piano: #b9b6ae; --riga: rgba(255, 255, 255, .16); }
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 28px 24px 72px; background: #000; color: #f5f3ee; font: 400 1rem/1.5 'Inter', system-ui, sans-serif; }
+        main { max-width: 1152px; margin: 0 auto; } h1, h2, h3, p { margin: 0; }
+        h1, h2 { font: 900 clamp(1.5rem, 3.4vw, 2.2rem)/1.12 var(--display); letter-spacing: -.02em; text-wrap: balance; } .sotto { max-width: 64ch; margin-top: 8px; color: var(--piano); }
+        section { margin-top: 64px; }
+        .ic { display: block; width: var(--l, 60px); height: var(--l, 60px); border-radius: 22.5%; object-fit: cover; }
+
+        .scelte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 32px; align-items: start; margin-top: 40px; }
+        .scelta { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .scelta:focus-visible { outline: 3px solid #fff; outline-offset: 8px; border-radius: 6px; }
+        .scelta .ic { --l: 190px; } .scelta h3 { margin-top: 18px; font: 800 1.2rem/1.2 var(--display); text-decoration: underline transparent 3px; text-underline-offset: 6px; } .scelta:hover h3, .scelta[aria-pressed="true"] h3 { text-decoration-color: currentColor; } .scelta p { margin-top: 6px; font-size: .94rem; color: var(--piano); }
+
+        .telefoni { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 28px; }
+        .schermo { padding: 34px 26px 30px; border-radius: 40px; background: linear-gradient(165deg, #1d2b44, #0b1018 70%); } .schermo.chiaro { background: linear-gradient(165deg, #dfe9f3, #b9c9d6 75%); color: #10151b; }
+        .griglia { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 10px; justify-items: center; } .app { display: grid; justify-items: center; gap: 6px; font: 500 .74rem/1.2 'Inter', system-ui, sans-serif; } .vuota { background: color-mix(in srgb, currentColor 17%, transparent); } .app.muta { color: color-mix(in srgb, currentColor 55%, transparent); }
+
+        .righe { display: grid; gap: 4px; margin-top: 24px; } .riga { display: grid; grid-template-columns: 150px 340px 1fr 90px; align-items: center; gap: 20px; padding: 14px 0; border-top: 1px solid var(--riga); } .riga > b { font: 800 1rem/1.2 var(--display); } .capi { font-size: .84rem; color: var(--piano); border: 0; padding-bottom: 0; }
+        .taglie { display: flex; align-items: center; gap: 20px; } .tab { display: flex; align-items: center; gap: 9px; width: min(100%, 250px); height: 38px; padding: 0 14px; border-radius: 10px 10px 0 0; background: #35363a; color: #e8eaed; font: 500 .8rem/1 'Inter', system-ui, sans-serif; } .tondo { border-radius: 50%; }
+        @media (max-width: 860px) { .scelte { grid-template-columns: 1fr 1fr; gap: 32px 18px; } .scelta .ic { --l: min(100%, 160px); height: auto; aspect-ratio: 1; } .telefoni { grid-template-columns: minmax(0, 1fr); } .capi { display: none; } .riga { grid-template-columns: 1fr 60px; gap: 12px; } .riga > b, .riga .taglie { grid-column: 1 / -1; } .taglie { gap: 14px; } }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>The icon people tap</h1>
+        <p class="sotto">Wet on wet is the one in use. Here it is next to the brush strokes it replaced and the other ways to paint the same diagonal. The order of the colors always follows the league: last season’s champion first, then the standings. Select one to see it on a phone.</p>
+        <div class="scelte"></div>
+        <section><h2 class="titolo"></h2><p class="sotto">Dark and light wallpaper, with the Game Day icon next to it.</p><div class="telefoni"></div></section>
+        <section><h2>Small, round and in the browser</h2><div class="righe"></div></section>
+        <section><h2>Other ideas, kept aside</h2><p class="sotto">Not diagonal brush strokes. Select one to see it on the phone and at small sizes above.</p><div class="scelte altre"></div></section>
+    </main>
+    <script type="module">
+        import { TEAM_PALETTE } from './js/data/team-config.js?v=539';
+        import { dipingi, tinteIcona } from './js/ui/icon-paint.js?v=7';
+
+        // campione 2025, poi classifica: lo stesso ordine che calcola scripts/build-app-icon.mjs
+        const ORDINE = ['capi', 'oscurus', 'sommo', 'lasers'], piene = ORDINE.map(k => TEAM_PALETTE[k].identity), vive = ORDINE.map(k => TEAM_PALETTE[k].bright);
+
+        const pittura = tinteIcona(TEAM_PALETTE, ORDINE);
+        const quadro = mano => { const c = document.createElement('canvas'), L = 1024; c.width = c.height = L; c.getContext('2d').putImageData(new ImageData(dipingi(mano, pittura, L), L, L), 0, 0); return c.toDataURL('image/png'); };
+        const tela = dentro => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><rect width="1024" height="1024" fill="#17181b"/>${dentro}</svg>`;
+        const ICONE = {
+            oggi: { nome: 'Before', dice: 'The brush strokes used until January 2027.', file: 'icons/archivio/pennellate-generatore/icon-512.png' },
+            fusa: { nome: 'Wet on wet', dice: 'In use. The four colors touch while still wet and run into each other.', mano: 'fusa' },
+            lacci: { nome: 'Painted laces', dice: 'Four strokes, then the laces of a football painted in white on top.', mano: 'lacci' },
+            pennello: { nome: 'Four strokes', dice: 'One stroke per team, full at the start and dry at the end.', mano: 'pennellate' },
+            spessa: { nome: 'Thick paint', dice: 'No background. Heavy paint from edge to edge, each color over the one before.', mano: 'spessa' },
+            campione: { nome: 'Champion’s stroke', dice: 'The champion gets the big brush, the other three a narrow one.', mano: 'campione' },
+            andirivieni: { nome: 'Back and forth', dice: 'Painted without lifting the hand: up, down, up, down. Dry ends in both corners.', mano: 'andirivieni' },
+            asciutta: { nome: 'Dry brush', dice: 'Very little paint on the brush. Fast and rough, with the dark showing through.', mano: 'asciutta' },
+            schizzi: { nome: 'Splash', dice: 'Four strokes that stop hard and throw drops into the corner.', mano: 'schizzi' },
+            // le altre idee, tenute da parte: l'utente vuole le diagonali
+            passata: { altra: 1, nome: 'One sweep', dice: 'A single wide brush loaded with all four colors, in one curved pass.', mano: 'passata' },
+            barrette: { altra: 1, nome: 'Painted bars', dice: 'The four bars of the league logo, painted by hand.', mano: 'barrette' },
+            cucitura: { altra: 1, nome: 'Flat laces', dice: 'The seam of a football, very close, with one lace per team.', svg: () => tela(`<path d="M512-40V1064" stroke="#f2efe8" stroke-width="36"/>${vive.map((c, i) => `<rect x="182" y="${134 + i * 196}" width="660" height="156" rx="46" fill="${c}"/>`).join('')}`) },
+            campo: { altra: 1, nome: 'The field', dice: 'Four stripes of grass in the team colors, with the yard lines and the hash marks.', svg: () => tela(`${piene.map((c, i) => `<rect x="${i * 256}" width="257" height="1024" fill="${c}"/>`).join('')}${Array.from({ length: 16 }, (_, i) => i).filter(i => i % 4).map(i => `<path d="M${i * 64} 318v76M${i * 64} 630v76" stroke="#fff" stroke-width="16"/>`).join('')}${[256, 512, 768].map(x => `<path d="M${x} 0V1024" stroke="#fff" stroke-width="18"/>`).join('')}`) },
+            anno: { altra: 1, nome: 'Champion’s year', dice: 'The champion takes almost the whole icon, the other three stay on the edge.', svg: () => tela(`<g transform="rotate(-45 512 512)"><rect x="-300" y="-300" width="1624" height="1010" fill="${piene[0]}"/>${[1, 2, 3].map(i => `<rect x="-300" y="${710 + (i - 1) * 108 + 22}" width="1624" height="86" fill="${vive[i]}"/>`).join('')}</g>`) },
+        };
+        for (const i of Object.values(ICONE)) i.url = i.file || (i.mano && quadro(i.mano)) || `data:image/svg+xml,${encodeURIComponent(i.svg())}`;
+        const $ = s => document.querySelector(s), img = (i, l, tondo) => `<img class="ic${tondo ? ' tondo' : ''}" style="--l:${l}px" src="${i.url}" alt="">`;
+        let scelta = new URLSearchParams(location.search).get('icon'); if (!ICONE[scelta]) scelta = 'fusa';
+        const disegna = () => {
+            const s = ICONE[scelta];
+            [false, true].forEach(altre => { $(altre ? '.altre' : '.scelte').innerHTML = Object.entries(ICONE).filter(([, i]) => !!i.altra === altre).map(([k, i]) => `<button type="button" class="scelta" data-k="${k}" aria-pressed="${k === scelta}"><img class="ic" src="${i.url}" alt=""><h3>${i.nome}</h3><p>${i.dice}</p></button>`).join(''); });
+            $('.titolo').textContent = `${s.nome}, on the Home Screen`;
+            const vuota = '<span class="app muta"><span class="ic vuota"></span>App</span>';
+            $('.telefoni').innerHTML = ['', ' chiaro'].map(c => `<div class="schermo${c}"><div class="griglia">${vuota.repeat(5)}<span class="app">${img(s, 60)}Topina</span><span class="app"><img class="ic" src="icons/gameday-512.png" alt="">Game Day</span>${vuota.repeat(5)}</div></div>`).join('');
+            $('.righe').innerHTML = `<div class="riga capi"><span></span><span>Home Screen, search, settings, notification</span><span>Browser tab</span><span>Android</span></div>${Object.values(ICONE).filter(i => !i.altra || i === s).map(i => `<div class="riga"><b>${i.nome}</b><div class="taglie">${[76, 60, 40, 29, 20].map(l => img(i, l)).join('')}</div><div class="tab">${img(i, 16)}Topina League</div>${img(i, 56, true)}</div>`).join('')}`;
+        };
+        disegna();
+        $('main').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; scelta = b.dataset.k; disegna(); $(`[data-k="${scelta}"]`).focus({ preventScroll: true }); });
+    </script>
+</body>
+</html>
