@@ -15,7 +15,7 @@
         `?theme=light`, `?open=1` la tiene aperta, `?reveal=1` la busta della
         serata, che si apre e diventa la card dei vincitori (quelli del 2025).
     -->
-    <link rel="stylesheet" href="css/main.css?v=1731">
+    <link rel="stylesheet" href="css/main.css?v=1740">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -43,7 +43,7 @@
 
         /** La card dei vincitori come la stampa home.js (`cardHonors`), coi premi del 2025. */
         async function sbusta() {
-            const [{ getHonorsBundle }, { TEAMS }] = await Promise.all([import('./js/data/honors.js?v=731'), import('./js/sections/team.js?v=971')]);
+            const [{ getHonorsBundle }, { TEAMS }] = await Promise.all([import('./js/data/honors.js?v=731'), import('./js/sections/team.js?v=974')]);
             const premi = (await getHonorsBundle('2025')).awards.filter(a => a.winner)
                 .map(a => ({ premio: a.name, nome: a.kind === 'coach' ? TEAMS[a.winner.teamKey]?.name : a.winner.name }));
             const stampa = () => {
