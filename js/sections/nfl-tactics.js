@@ -23,7 +23,7 @@
 import { DIMS, GRUPPI, FONTI, METRICHE } from '../data/tactics-catalog.js?v=2';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';
 import { pickDropdownHTML, bindPickDropdown } from '../ui/dropdown-pick.js?v=3';
-import { testa, testataHTML, fraseLato, schemiHTML, profiloHTML, fraseProfilo, fraseGruppo, driveHTML, fraseDrive } from '../ui/tactics-campo.js?v=5';
+import { testa, testataHTML, fraseLato, schemiHTML, profiloHTML, fraseProfilo, fraseGruppo, driveHTML, fraseDrive } from '../ui/tactics-campo.js?v=6';
 
 const PRIMO_ANNO = 2016;
 const MIN_PLAYS = 30;

@@ -34,15 +34,29 @@ export function sembraVivo() {
 
 const entro = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(ok, ms, null))]);
 
-let tardi = null, presto = null, prima = null;
+let tardi = null, prima = null;
 /** Il tabellone di adesso, chiesto una volta per caricamento e aspettato con calma (null se ESPN non risponde). */
 export function partiteConCalma() {
     tardi ??= import('../data/nfl-schedule.js?v=561').then(async m => await m.getPartiteOra(8000) || m.getPartiteOra(8000)).catch(() => null);
     return tardi;
 }
 
-/** La stessa risposta, se arriva entro 1,5 s: oltre non si tiene fermo il sito. */
-export const chiediPartite = () => (presto ??= entro(partiteConCalma(), 1500));
-
 /** La stessa, se arriva in tempo per scegliere lo scheletro (0,7 s). index.html e `boot()` leggono questa: cosi' scelgono uguale. */
 export const primaRisposta = () => (prima ??= entro(partiteConCalma(), 700));
+
+/* Le giornate NFL in cui la lega gioca: oltre, il Live non ha sfide. (`superBowlWeek`
+   di data.js, che qui non si puo' importare: si porta dietro Firebase.) */
+const ULTIMA_NOSTRA = 17;
+
+let scelta = null;
+/**
+ * Home o Live? UNA decisione per caricamento: index.html ci sceglie lo
+ * scheletro e `boot()` la pagina, quindi non possono mai dire due cose diverse.
+ * Prima decidevano ognuno per conto suo: dopo una partita finita da poco
+ * index.html stampava il Live senza aspettare, `boot()` scopriva che non si
+ * giocava piu' e ripartiva con la home — due caricamenti in fila.
+ * Se ESPN non risponde in 0,7 s si va a memoria (`sembraVivo`), e ci si resta.
+ */
+export const apreSulLive = () => (scelta ??= primaRisposta().then(ora => ora
+    ? !!(ora.inCorso && ora.type === 2 && ora.week <= ULTIMA_NOSTRA)
+    : sembraVivo()));

@@ -4,11 +4,11 @@
  * data/nfl-analysis.js, i disegni in ui/analisi-nfl.js.
  */
 import { analizza } from '../data/nfl-analysis.js?v=2';
-import { heroHTML, indiceHTML, fasceHTML, squadraHTML, schedaHTML, mappaHTML, formaHTML, fortunaHTML, pronosticiHTML, calendarioHTML, contaHTML, assentiHTML } from '../ui/analisi-nfl.js?v=4';
-import { fiduciaHTML, divisioniHTML, stagioneHTML, annoHTML, yardeHTML } from '../ui/analisi-grafici.js?v=4';
+import { heroHTML, indiceHTML, fasceHTML, squadraHTML, schedaHTML, mappaHTML, formaHTML, fortunaHTML, pronosticiHTML, calendarioHTML, contaHTML, assentiHTML } from '../ui/analisi-nfl.js?v=5';
+import { fiduciaHTML, divisioniHTML, stagioneHTML, annoHTML, yardeHTML } from '../ui/analisi-grafici.js?v=5';
 import { vestiTendine } from '../ui/dropdown-pick.js?v=3';
-import { testa } from '../ui/hub-nfl.js?v=5';
-import { confrontoLibero } from './players-search.js?v=1034';
+import { testa } from '../ui/hub-nfl.js?v=6';
+import { confrontoLibero } from './players-search.js?v=1035';
 import { currentNflSeason, infortunatiOra } from '../data/nfl-team-extras.js?v=1009';
 import { normName } from '../data/projections.js?v=730';
 

@@ -14,7 +14,7 @@
  */
 import { colori, duoHTML, aggiornaDuo, fermo } from './live-scena.js?v=3';
 import { vistaLive } from '../utils/preferenze.js?v=2';
-import { nota, annota } from '../utils/partite-ora.js?v=1';
+import { nota, annota } from '../utils/partite-ora.js?v=2';
 import { apriDaNero } from './skeleton.js?v=12';
 import { prossimoCambio } from '../utils/vetrina.js?v=1';
 

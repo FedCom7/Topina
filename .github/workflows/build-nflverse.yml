@@ -242,6 +242,16 @@ jobs:
         run: python scripts/espn/build_retired.py
         continue-on-error: true   # fonte di rete: se ESPN o nflverse sono giu' resta il file precedente
 
+      # NFL Draft (#nfl-draft): ordine del primo giro, prospetti e classi passate.
+      - name: Draft NFL (ordine, prospetti, classi)
+        run: node scripts/build-nfl-draft.mjs
+        continue-on-error: true   # fonte di rete: se ESPN o nflverse sono giu' restano i dati precedenti
+
+      # Starting Lineups (#nfl-rosters): i titolari delle 32 squadre.
+      - name: Titolari delle 32 squadre
+        run: node scripts/build-nfl-starters.mjs
+        continue-on-error: true   # fonte di rete: se ESPN e' giu' resta il file precedente
+
       - name: Commit dei JSON derivati (se cambiati)
         run: |
           git config user.name  "github-actions[bot]"
@@ -265,7 +275,8 @@ jobs:
                    data/nfl/player_status_*.json data/nfl/inactives_*.json \
                    data/nfl/availability/*.json data/nfl/origins/*.json data/nfl/depth/*.json data/nfl/tactics/*/*.json data/nfl/plays/*/index.json data/nfl/plays/*/*.json.gz \
                    data/nfl/advfull/*.json data/nfl/advweek/*.json \
-                   data/nfl/honors.json data/nfl/rivalries.json; do
+                   data/nfl/honors.json data/nfl/rivalries.json \
+                   data/nfl/draft/*.json data/nfl/starters.json; do
             [ -e "$p" ] && git add "$p"
           done
           # Le partite tolte (rinvii, id cambiati, i vecchi .json non compressi).

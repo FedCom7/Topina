@@ -4,7 +4,7 @@
  * cinque finali possibili (come i grafici di The Athletic), e il triangolo attacco / difesa / special
  * teams sopra quelli delle altre 31. CSS `.sf-*`, scritte `.fs-*`, numeri `.st-numeri`.
  */
-import { testa, nick } from './hub-nfl.js?v=5';
+import { testa, nick } from './hub-nfl.js?v=6';
 import { ttAttr } from './tooltip-ricco.js?v=3';
 import { esc } from '../data/player-search-core.js?v=635';
 import { canonAbbr } from '../data/nfl-schedule.js?v=561';

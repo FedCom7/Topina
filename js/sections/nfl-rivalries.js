@@ -5,9 +5,9 @@
  *  - `rivalitaSettimana(box, games)`: il capitolo sotto le partite dell'NFL Hub.
  */
 import { RIVALITA, rivalita } from '../data/rivalita-nfl.js?v=1';
-import { caricaSfide, sciarpaHTML, testataHTML, fraseSerie, curvaHTML, numeriHTML, momentiHTML, ultimeHTML, prossima, nomi, colori } from '../ui/rivalita-nfl.js?v=2';
-import { optionSquadre } from '../ui/corsa-playoff.js?v=5';
-import { testa } from '../ui/hub-nfl.js?v=5';
+import { caricaSfide, sciarpaHTML, testataHTML, fraseSerie, curvaHTML, numeriHTML, momentiHTML, ultimeHTML, prossima, nomi, colori } from '../ui/rivalita-nfl.js?v=3';
+import { optionSquadre } from '../ui/corsa-playoff.js?v=6';
+import { testa } from '../ui/hub-nfl.js?v=6';
 import { vestiTendine } from '../ui/dropdown-pick.js?v=3';
 import { bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
 import { esc } from '../data/player-search-core.js?v=635';

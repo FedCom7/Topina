@@ -4,7 +4,7 @@
  * tutti vengono da Draft Review (cerchi, flusso, calendario, rischio, uso,
  * sankey, farfalla). I conti stanno in data/fantasy-squadra.js, il CSS e' `.fs-*`.
  */
-import { testa, nick, logoSvg, logoNfl } from './hub-nfl.js?v=5';
+import { testa, nick, logoSvg, logoNfl } from './hub-nfl.js?v=6';
 import { ttAttr, bindTooltipRicco } from './tooltip-ricco.js?v=3';
 import { esc } from '../data/player-search-core.js?v=635';
 import { fantasySquadra, RUOLI, ATTACCO, TITOLARI, PLAYOFF, somma, media } from '../data/fantasy-squadra.js?v=14';

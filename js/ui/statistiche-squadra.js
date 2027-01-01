@@ -5,12 +5,12 @@
  * totali) sono quelli della Home e arrivano gia' fatti in `ctx.tocchi`.
  * CSS `.st-*`, piu' le scritte `.fs-*` di fantasy-squadra.js.
  */
-import { testa, nick, logoSvg, posto } from './hub-nfl.js?v=5';
+import { testa, nick, logoSvg, posto } from './hub-nfl.js?v=6';
 import { ttAttr, bindTooltipRicco } from './tooltip-ricco.js?v=3';
 import { esc } from '../data/player-search-core.js?v=635';
 import { canonAbbr } from '../data/nfl-schedule.js?v=561';
 import { getStatPiu, getTatticheAnni } from '../data/statistiche-piu.js?v=2';
-import { giocatoriHTML, legaGiocatori } from './statistiche-giocatori.js?v=4';
+import { giocatoriHTML, legaGiocatori } from './statistiche-giocatori.js?v=5';
 
 const PARTI = [['overview', 'Overview'], ['offense', 'Offense'], ['defense', 'Defense'], ['special', 'Special teams'], ['players', 'Players'], ['history', 'History']];
 let parte = 'overview';   // resta quella scelta quando cambia l'anno

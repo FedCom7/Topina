@@ -5,7 +5,7 @@
  * a parte. Sotto, la stagione in fila su tre livelli (casa, trasferta, estero) da' l'ordine: la
  * partita scelta accende il suo tratto e lascia visibili quelli gia' fatti. Le partite in casa stanno in colonna. CSS `.mu-*`.
  */
-import { testa, nick, logoSvg, logoNfl } from './hub-nfl.js?v=5';
+import { testa, nick, logoSvg, logoNfl } from './hub-nfl.js?v=6';
 import { esc } from '../data/player-search-core.js?v=635';
 
 /* Contorno dei 48 stati (us-atlas, dominio pubblico), semplificato e gia' proiettato: x da 0 a 1000. */

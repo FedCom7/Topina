@@ -5,9 +5,9 @@
  * Conti in data/scenari-nfl.js, disegni in ui/corsa-playoff.js.
  */
 import { caricaCorsa, giocaCorsa, aggiornaCorsa } from '../data/scenari-nfl.js?v=2';
-import { ramiHTML } from '../ui/rami-corsa.js?v=3';
-import { guidaHTML, notaCorsa, barraHTML, giornataHTML, legaHTML, apertaHTML, optionSquadre } from '../ui/corsa-playoff.js?v=5';
-import { testa } from '../ui/hub-nfl.js?v=5';
+import { ramiHTML } from '../ui/rami-corsa.js?v=4';
+import { guidaHTML, notaCorsa, barraHTML, giornataHTML, legaHTML, apertaHTML, optionSquadre } from '../ui/corsa-playoff.js?v=6';
+import { testa } from '../ui/hub-nfl.js?v=6';
 import { vestiTendine } from '../ui/dropdown-pick.js?v=3';
 import { bindTooltipRicco } from '../ui/tooltip-ricco.js?v=3';
 import { NFL_TEAMS } from '../data/nfl-teams.js?v=513';

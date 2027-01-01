@@ -125,7 +125,7 @@ const DISEGNI = {
 };
 const fondo = (k) => { const [f, d] = DISEGNI[k] || DISEGNI.media; return { classe: `nh-carta nh-carta--${f}`, svg: d() }; };
 
-/* ─── Le tre porte: Tactics, Honors e, sotto, Analysis ───────────────────────────────────── */
+/* ─── Le porte: Tactics, Honors, Analysis e, sotto, College, titolari e Draft ───────────────────────────────────── */
 
 export const PORTE = `
     <div class="nh-porte">
@@ -149,6 +149,21 @@ export const PORTE = `
                 <path d="M347 96L419 66L491 104L563 42L635 68L707 22L779 6"/><circle cx="347" cy="96" r="6"/><circle cx="419" cy="66" r="6"/><circle cx="491" cy="104" r="6"/><circle cx="563" cy="42" r="6"/><circle cx="635" cy="68" r="6"/><circle cx="707" cy="22" r="6"/></g></svg>
             <b>Analysis</b>
             <span>Who is strong, who is weak and why: ratings, strengths, form, luck and the road ahead for all 32 teams.</span>
+        </a>
+        <a class="nh-porta nh-porta--college" href="#nfl-college">
+            <svg viewBox="0 0 420 200" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g class="nh-schema"><path d="M214 18V182"/><path d="M214 24L396 52L214 80Z"/><path d="M214 106L396 134L214 162Z"/><path d="M232 27V77M232 109V159"/></g></svg>
+            <b>College football</b>
+            <span>The playoff, the big conferences and the players the NFL is watching.</span>
+        </a>
+        <a class="nh-porta nh-porta--rose" href="#nfl-rosters">
+            <svg viewBox="0 0 420 200" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g class="nh-schema"><path stroke-dasharray="11 9" d="M186 30H420"/><circle cx="310" cy="52" r="11"/><circle cx="242" cy="66" r="11"/><circle cx="276" cy="62" r="11"/><circle cx="344" cy="62" r="11"/><circle cx="378" cy="66" r="11"/><circle cx="204" cy="52" r="11"/><circle cx="408" cy="52" r="11"/><circle cx="226" cy="98" r="11"/><circle cx="310" cy="108" r="11"/><circle cx="310" cy="164" r="11"/><circle cx="392" cy="98" r="11"/></g></svg>
+            <b>Starting lineups</b>
+            <span>Every starter of all 32 teams, lined up on the field, injuries included.</span>
+        </a>
+        <a class="nh-porta nh-porta--draft" href="#nfl-draft">
+            <svg viewBox="0 0 420 200" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><g class="nh-schema"><path d="M276 22Q310 42 344 22L376 34Q396 62 402 104L366 116L361 92V186H259V92L254 116L218 104Q224 62 244 34Z"/><text x="310" y="150" text-anchor="middle">1</text></g></svg>
+            <b>NFL Draft</b>
+            <span>The next draft order and prospects, live picks, and every class since 1980.</span>
         </a>
     </div>`;
 

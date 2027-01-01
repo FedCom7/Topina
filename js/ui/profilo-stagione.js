@@ -5,9 +5,9 @@
  * Sotto ogni partita, in colonna, punteggio, campo e tv. Un colore solo, quello della squadra, per le
  * vittorie; le note stanno sul disegno. CSS `.tappa-*`.
  */
-import { nick, logoSvg } from './hub-nfl.js?v=5';
+import { nick, logoSvg } from './hub-nfl.js?v=6';
 import { esc } from '../data/player-search-core.js?v=635';
-import { turno, primo, estero, pulitaCitta } from './mappa-viaggi.js?v=4';
+import { turno, primo, estero, pulitaCitta } from './mappa-viaggi.js?v=5';
 
 const f1 = (n) => n.toFixed(1), media = (l) => l.reduce((a, g) => a + g.voto, 0) / l.length;
 const PAROLE = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], parola = (n) => PAROLE[n] || n;

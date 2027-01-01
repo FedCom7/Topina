@@ -8,10 +8,11 @@
  *
  * La domanda parte gia' da index.html (utils/partite-ora.js), che con la
  * risposta sceglie lo scheletro: home o Live. `boot()` legge la stessa risposta
- * PRIMA di disegnare. Se ESPN non risponde entro 0,7 s si apre la home, e ci
+ * PRIMA di disegnare (`apreSulLive`: una decisione sola, o si vedrebbero due
+ * caricamenti). Se ESPN non risponde entro 0,7 s si apre la home, e ci
  * resta: se poi si gioca davvero (`siGiocaTardi`), al Live ci si entra dalla
  * card del Game Center (ui/tuffo-card.js). A meno che il kickoff sia appena
- * passato (`sembraVivo`): li' lo scheletro del Live e' gia' a schermo.
+ * passato (`sembraVivo`): li' si apre il Live.
  *
  * Fuori partita quell'attesa sarebbe un costo per niente, quindi si ricorda
  * quando vale la pena riguardare: il prossimo kickoff, ma mai oltre 12 ore —
@@ -20,10 +21,10 @@
  * attesa: `controllaApertura` si decide senza rete.
  */
 
-import { annota, chiediPartite, partiteConCalma, primaRisposta, sembraVivo } from './partite-ora.js?v=1';
+import { annota, apreSulLive, partiteConCalma } from './partite-ora.js?v=2';
 import { CURRENT_SEASON, getSeasonConfig } from '../data.js?v=601';
 
-export { controllaApertura } from './partite-ora.js?v=1';
+export { controllaApertura } from './partite-ora.js?v=2';
 
 const RIVEDI_ENTRO_MS = 12 * 60 * 60 * 1000;
 
@@ -34,9 +35,10 @@ const RIVEDI_ENTRO_MS = 12 * 60 * 60 * 1000;
  * il Live non ha sfide da mostrare.
  */
 export async function siGiocaOra() {
-    if (!sembraVivo()) return valuta(await primaRisposta());
-    const ora = await chiediPartite();
-    return ora ? valuta(ora) : true;
+    const live = await apreSulLive();
+    // la risposta, appena c'e', vale per l'apertura dopo
+    if (live) siGiocaTardi();
+    return live;
 }
 
 /** La stessa domanda con la risposta aspettata fino in fondo, a home gia' partita. */

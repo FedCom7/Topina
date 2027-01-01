@@ -106,7 +106,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bevan&family=Cinzel:wght@700;800&family=Inter:wght@300;400;500;600;700;800;900&family=Inter+Tight:wght@400;500;600;700;800;900&family=Manufacturing+Consent&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="css/main.css?v=1739">
+    <link rel="stylesheet" href="css/main.css?v=1740">
     <link rel="stylesheet" href="css/home-themes.css?v=16">
     <link rel="stylesheet" href="css/home-themes-reds.css?v=7">
     <!-- I moduli dei caricamenti (allenamento, scheletro della home) si
@@ -120,7 +120,7 @@
     <link rel="modulepreload" href="js/ui/corsa-scritta.js?v=3">
     <link rel="modulepreload" href="js/ui/hero-attesa.js?v=1">
     <link rel="modulepreload" href="js/utils/route.js?v=4">
-    <link rel="modulepreload" href="js/utils/partite-ora.js?v=1">
+    <link rel="modulepreload" href="js/utils/partite-ora.js?v=2">
     <link rel="modulepreload" href="js/ui/carica-pagina.js?v=13">
 </head>
 
@@ -552,6 +552,11 @@
         <!-- Contenuto iniettato da js/sections/nfl-playoffs.js -->
     </section>
 
+    <!-- ====== COLLEGE, TITOLARI, DRAFT NFL: contenuto iniettato dai moduli omonimi in js/sections/ ====== -->
+    <section class="page-section" id="nfl-college" data-route="nfl-college"></section>
+    <section class="page-section" id="nfl-rosters" data-route="nfl-rosters"></section>
+    <section class="page-section" id="nfl-draft" data-route="nfl-draft"></section>
+
     <!-- ====== RIVALRIES: le rivalita' storiche della NFL (#nfl-rivalries/{CHI-GB?}) ====== -->
     <section class="page-section" id="nfl-rivalries" data-route="nfl-rivalries">
         <!-- Contenuto iniettato da js/sections/nfl-rivalries.js -->
@@ -767,6 +772,9 @@
         <!-- Contenuto iniettato da js/sections/game.js -->
     </section>
 
+    <!-- In fondo a ogni pagina: i loghi sono di altri. Sta fuori dalle sezioni, quindi vale per tutte. -->
+    <footer class="nota-marchi">Topina League is a private, non-commercial fan site. It is not affiliated with or endorsed by the NFL, the College Football Playoff, the NCAA, ESPN or any team, school or bowl. All names and logos belong to their respective owners.</footer>
+
     <!-- App Entry Point -->
     <!--
         Il caricamento PRIMA di tutto il resto.
@@ -807,7 +815,7 @@
         import { startPracticeLoaders } from './js/ui/loading-practice.js?v=4';
         import { scheletroHome } from './js/ui/skeleton.js?v=12';
         import { mettiAzione, marcaCaricamenti, caricaPagina } from './js/ui/carica-pagina.js?v=13';
-        import { controllaApertura, sembraVivo, primaRisposta, partiteConCalma } from './js/utils/partite-ora.js?v=1';
+        import { controllaApertura, apreSulLive } from './js/utils/partite-ora.js?v=2';
         import { sectionIdFor, activateSection } from './js/utils/route.js?v=4';
         // Si accende SUBITO la sezione giusta. Senza, resta acceso #home —
         // che qui nasce `active` — e per mezzo secondo si vede il "Loading..."
@@ -827,7 +835,7 @@
         startPracticeLoaders();
         const live = () => {
             activateSection('live');
-            import('./js/ui/live-scheletro.js?v=3').then(m => m.scheletroLive(document.getElementById('live-root')));
+            import('./js/ui/live-scheletro.js?v=4').then(m => m.scheletroLive(document.getElementById('live-root')));
         };
         const casa = () => scheletroHome(document.getElementById('home'));
         if (sez === 'live') live();
@@ -839,10 +847,9 @@
             // dalla sua card (js/ui/tuffo-card.js). Fuori partita non si chiede.
             const hash = location.hash;
             if (!controllaApertura()) casa();
-            else if (sembraVivo()) { partiteConCalma(); live(); }
-            else primaRisposta().then(ora => {
+            else apreSulLive().then(si => {
                 if (location.hash !== hash || document.querySelector('.hv2-skel, #live-root .lv')) return;   // ha gia' scelto app.js
-                if (ora?.inCorso && ora.type === 2) live(); else casa();
+                if (si) live(); else casa();
             });
         }
         // fuori dalla home: una scena sola, a caso, nel sipario e nella pagina
@@ -852,7 +859,7 @@
             caricaPagina(document.getElementById(sez));
         }
     </script>
-    <script type="module" src="js/app.js?v=1868"></script>
+    <script type="module" src="js/app.js?v=1870"></script>
 
 </body>
 

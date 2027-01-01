@@ -5,7 +5,7 @@
  * quelle dell'NFL Hub (ui/hub-nfl.js).
  */
 import { heroHTML, coloriPartita, cascoNfl } from './gameday-scena.js?v=43';
-import { testa, nick, vesti, marchio, posto } from './hub-nfl.js?v=5';
+import { testa, nick, vesti, marchio, posto } from './hub-nfl.js?v=6';
 import { NFL_TEAMS, getTeamIdentity } from '../data/nfl-teams.js?v=513';
 import { esc, teamLogoUrl } from '../data/player-search-core.js?v=635';
 

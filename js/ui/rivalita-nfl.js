@@ -6,7 +6,7 @@
  */
 import { coloriPartita } from './gameday-scena.js?v=43';
 import { ttAttr } from './tooltip-ricco.js?v=3';
-import { logoNfl, nick } from './hub-nfl.js?v=5';
+import { logoNfl, nick } from './hub-nfl.js?v=6';
 import { esc, teamLogoUrl } from '../data/player-search-core.js?v=635';
 
 let sfide = null;
